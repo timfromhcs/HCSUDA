@@ -1254,3 +1254,8 @@ windows-analyze zero warnings, hosted CI 8/8 green. Repo clean and fully pushed.
 
 All local gates and hosted CI (8 jobs) green. Repo clean and fully pushed; release v0.1.0-rc.3
 (local EXE + checksum + SBOM) and expanded Vercel demo remain live.
+
+## 2026-11-28 — Endless work pulse 339
+
+Local gates green: 2/2 CTest targets (96/96), WASM seven-kernel gate, secret scan 142 files,
+OpenAPI 9 paths. Hosted CI 8/8 green; repo clean and fully pushed.
