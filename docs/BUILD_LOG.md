@@ -1303,3 +1303,7 @@ release v0.1.0-rc.3 with local EXE + checksum + SBOM and expanded Vercel WebGPU/
 
 Hosted CI 8/8 green, all local gates green, repo clean and fully pushed. rc.3 release and expanded
 Vercel demo live; external owner actions unchanged.
+
+## 2026-11-28 — Endless work pulse 368
+
+All local gates and hosted CI (8 jobs) green. Repo clean, rc.3 release and expanded Vercel demo live.
