@@ -1269,3 +1269,8 @@ demo live. No open internal points; external owner actions remain documented.
 
 All local gates and hosted CI (8 jobs) green. Repo clean, release v0.1.0-rc.3 and expanded Vercel
 demo live; no internally open points remain.
+
+## 2026-11-28 — Endless work pulse 348
+
+Hosted CI 8/8 green, all local gates green, repo clean and fully pushed. Release v0.1.0-rc.3 and
+expanded Vercel demo remain live; external owner actions unchanged.
