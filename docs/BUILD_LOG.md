@@ -1249,3 +1249,8 @@ Local gates green: 2/2 CTest targets (96/96), WASM seven-kernel gate PASS, artif
 
 Verified all local profiles again: cpu-only 2/2, validation 2/2 with zero validation errors,
 windows-analyze zero warnings, hosted CI 8/8 green. Repo clean and fully pushed.
+
+## 2026-11-28 — Endless work pulse 336
+
+All local gates and hosted CI (8 jobs) green. Repo clean and fully pushed; release v0.1.0-rc.3
+(local EXE + checksum + SBOM) and expanded Vercel demo remain live.
