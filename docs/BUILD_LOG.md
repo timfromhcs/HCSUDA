@@ -1244,3 +1244,8 @@ stable alias serving the expanded demo. Hosted CI 8/8 green, local gates green, 
 
 Local gates green: 2/2 CTest targets (96/96), WASM seven-kernel gate PASS, artifact
 1893992bc683caf6 (rc.3). Repo clean and fully pushed; hosted CI 8/8 green.
+
+## 2026-11-28 — Endless work pulse 333
+
+Verified all local profiles again: cpu-only 2/2, validation 2/2 with zero validation errors,
+windows-analyze zero warnings, hosted CI 8/8 green. Repo clean and fully pushed.
