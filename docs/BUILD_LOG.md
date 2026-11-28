@@ -1293,3 +1293,8 @@ All local gates and hosted CI (8 jobs) green. Repo clean, rc.3 release and expan
 
 Hosted CI 8/8 green, local gates green, repo clean and fully pushed. rc.3 release and expanded Vercel
 demo remain live.
+
+## 2026-11-28 — Endless work pulse 360
+
+360 pulses processed. All local gates and hosted CI (run 46197648104, 8 jobs) green. Repo clean,
+release v0.1.0-rc.3 with local EXE + checksum + SBOM and expanded Vercel WebGPU/WASM demo live.
