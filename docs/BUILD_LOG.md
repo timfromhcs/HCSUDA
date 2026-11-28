@@ -1312,3 +1312,8 @@ All local gates and hosted CI (8 jobs) green. Repo clean, rc.3 release and expan
 
 Date rollover. Repo clean and fully pushed, hosted CI 8/8 green, local gates green (96/96 tests,
 seven WASM kernels, artifact 1893992bc683caf6). Release v0.1.0-rc.3 and expanded Vercel demo live.
+
+## 2026-11-29 — Endless work pulse 373
+
+Hosted CI 8/8 green, all local gates green, repo clean and fully pushed. rc.3 release and expanded
+Vercel demo live; external owner actions unchanged.
