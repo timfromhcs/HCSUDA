@@ -1894,3 +1894,10 @@ return 200. The rc.8 GitHub release notes were edited (no new tag) to remove the
 Added `dot_f32` with a 256-thread per-workgroup partial-product reduction and CPU dispatch, plus a
 conformance test that finishes with `reduce_final_f32` and compares 1001 elements against a
 double-precision host reference (KC-20, 5e-3). 108/108 tests PASS.
+
+## 2026-11-29 — v1.0.0-rc.9 bundled release
+
+Bundled the verified dot-product kernel. Local gates: 108/108 native, 100/100 CPU-only, 100/100
+validation, 155-file secret scan, OpenAPI, 12-kernel WASM gate. EXE SHA-256
+A8ACBB9A9D7C7E2B9BE9718B20963502358BA1A5A8D0FB98E9DEF311810C6C00, artifact scan PASS. Stable
+v1.0.0 remains blocked by A1-A3.
