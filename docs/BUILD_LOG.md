@@ -1784,3 +1784,10 @@ the reference Radeon 680M machine at 256x256 with 2 warm-ups and 5 repetitions: 
 JSON stored in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`; no speedup or SOTA claim
 is made. Per-repetition samples are not exported by this hcsbench build and that limitation is
 documented.
+
+## 2026-11-29 — v1.0.0-rc.4 bundled release
+
+Bundled row-major 2-D CUDA source indexing (TR-06) and the verified matvec microbenchmark. Local
+gates: 104/104 native, 100/100 CPU-only, 100/100 validation, 152-file secret scan, OpenAPI,
+11-kernel WASM gate. EXE SHA-256 9FBE963A2EA3A5903D7AFC09AEA85DA72DB3F6FAD164DCFFF6FF80EDEACF314F,
+artifact scan PASS. Stable v1.0.0 remains blocked by A1-A3.
