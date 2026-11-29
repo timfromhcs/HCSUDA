@@ -41,7 +41,7 @@ four-stage scan. Correct, not fast. No claim is made otherwise.
 ## B5 — Missing in-repo validation for generated GLSL from HCSCC (verified present)
 
 The build already lowers `tests/fixtures/ir/vecadd.hcsir` with `hcscc` and compiles the result with
-`glslc` as a build dependency (`CMakeLists.txt`, `hcs_ir_shader_check`). That is a real, cheap
+`glslc` as a build dependency (`CMakeLists.txt`, `hcs_ir_shader_check`), now covering two fixtures (`vecadd`, `vecminmax`). That is a real, cheap
 regression gate: a lowering bug breaks the build, not the user. Keep it; extend the fixture list
 when new IR opcodes land.
 
@@ -57,7 +57,7 @@ build-time compile path green; there is no runtime shader compilation.
    device-enumeration seam exists.
 2. Before adding kernels, check the 8-binding budget; reuse buffers instead of widening the layout.
 3. Device-local + staging allocation is the single largest real performance gap for discrete GPUs.
-4. **Addressed**: `tests/fixtures/ir/vecminmax.hcsir` (min/max/add) is now lowered and compiled by the build-time glslc gate (IR-20).
+4. **Addressed**: `tests/fixtures/ir/vecminmax.hcsir` (min/max/add) is now lowered and compiled by the build-time glslc gate (IR-25).
 
 ## Verification status
 
