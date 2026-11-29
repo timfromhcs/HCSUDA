@@ -1559,3 +1559,8 @@ Vercel demo live; external owner actions unchanged.
 pushed. Release v0.1.0-rc.3 with local EXE + checksum + SBOM and the expanded public Vercel
 WebGPU/WASM demo remain live. Internal scope complete; external owner actions documented in
 `docs/release/EXTERNAL_BLOCKERS.md`.
+
+## 2026-11-29 — Endless work pulse 502
+
+Local gates green: 2/2 CTest targets (96/96), WASM seven-kernel gate, artifact 1893992bc683caf6.
+Repo clean and fully pushed; hosted CI 8/8 green, rc.3 release and expanded Vercel demo live.
