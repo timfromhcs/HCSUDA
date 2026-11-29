@@ -2021,3 +2021,9 @@ Bundled the verified dot-product microbenchmark. Local gates: 111/111 native, 10
 100/100 validation, 161-file secret scan, OpenAPI, 16-kernel WASM gate. EXE SHA-256
 F935ADB4A56A21297584677D32C1FA3C9425DF3977033C37E7F6A809BFD30843, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — Native binary vector kernels
+
+Added `vecsub_f32`, `vecmul_f32` and `vecdiv_f32` with CPU dispatch and glslc-validated Vulkan
+shaders. KC-24 checks all three over 1001 elements on both backends with tolerance 1e-4;
+112/112 tests PASS. Division by zero remains the caller's responsibility.

@@ -64,6 +64,9 @@ const hcs::KernelDef kKernels[] = {
      "out[0] = min(partials[0..n-1])"},
     {"clamp_f32", hcs::KernelId::ClampF32, 64,
      "out[i] = max(lo, min(hi, x[i])) with f32 bounds"},
+    {"vecsub_f32", hcs::KernelId::VecSubF32, 64, "c[i] = a[i] - b[i]"},
+    {"vecmul_f32", hcs::KernelId::VecMulF32, 64, "c[i] = a[i] * b[i]"},
+    {"vecdiv_f32", hcs::KernelId::VecDivF32, 64, "c[i] = a[i] / b[i] (caller keeps b non-zero)"},
 };
 
 constexpr uint32_t kKernelCount = sizeof(kKernels) / sizeof(kKernels[0]);

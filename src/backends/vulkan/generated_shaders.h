@@ -58,3 +58,12 @@ extern const unsigned int hcs_spv_reduce_min_final_len;
 
 extern const unsigned char hcs_spv_clamp[];
 extern const unsigned int hcs_spv_clamp_len;
+
+extern const unsigned char hcs_spv_vecsub[];
+extern const unsigned int hcs_spv_vecsub_len;
+
+extern const unsigned char hcs_spv_vecmul[];
+extern const unsigned int hcs_spv_vecmul_len;
+
+extern const unsigned char hcs_spv_vecdiv[];
+extern const unsigned int hcs_spv_vecdiv_len;

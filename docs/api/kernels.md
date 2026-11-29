@@ -233,6 +233,13 @@ Elementwise clamp: `out[i] = max(lo, min(hi, x[i]))` with FP32 bounds.
 Push constants: offset 0 `u32 n`, 4 `f32 lo`, 8 `f32 hi`, 12 padding. Verified on CPU and Vulkan
 over 1001 elements with bounds `[-2.5, 3.5]` (KC-23).
 
+## vecsub_f32 / vecmul_f32 / vecdiv_f32
+
+Plain FP32 elementwise binary kernels: `c[i] = a[i] - b[i]`, `a[i] * b[i]` or `a[i] / b[i]`.
+Each uses local size 64, three storage buffers (`a`, `b`, `c`) and an `u32 n` push constant at
+offset 0. `vecdiv_f32` requires non-zero `b[i]`; division by zero is not portable on Vulkan.
+Verified on CPU and Vulkan over 1001 elements (KC-24).
+
 ## Numerical expectations
 
 * FP32 accumulation; comparisons against the CPU backend use relative tolerance 1e-4 to

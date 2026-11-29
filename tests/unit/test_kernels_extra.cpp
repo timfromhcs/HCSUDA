@@ -618,6 +618,47 @@ HCS_TEST(clamp_matches_reference)
     }
 }
 
+HCS_TEST(binary_vec_kernels_match_reference)
+{
+    const char* names[] = {"vecsub_f32", "vecmul_f32", "vecdiv_f32"};
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) continue;
+        const uint32_t n = 1001;
+        std::vector<float> a(n), b(n), c(n, 0.0f);
+        for (uint32_t i = 0; i < n; ++i) {
+            a[i] = static_cast<float>(i % 13) * 0.25f;
+            b[i] = 1.0f + static_cast<float>(i % 7) * 0.5f;
+        }
+        hcsBuffer bufA = nullptr, bufB = nullptr, bufC = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), a.data(), &bufA));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), b.data(), &bufB));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), nullptr, &bufC));
+        struct Push { uint32_t n, p0, p1, p2; } push{n, 0, 0, 0};
+        for (uint32_t op = 0; op < 3; ++op) {
+            hcsKernel kernel = nullptr;
+            HCS_REQUIRE_OK(hcsKernelCreate(session.context, names[op], &kernel));
+            auto desc = testutil::makeDispatch({bufA, bufB, bufC}, (n + 63) / 64, &push,
+                                              sizeof(push));
+            HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+            HCS_REQUIRE_OK(hcsBufferDownload(bufC, 0, c.data(), n * sizeof(float)));
+            float worst = 0.0f;
+            for (uint32_t i = 0; i < n; ++i) {
+                const float expected = op == 0 ? a[i] - b[i]
+                                      : op == 1 ? a[i] * b[i]
+                                                : a[i] / b[i];
+                worst = std::max(worst, std::fabs(c[i] - expected));
+            }
+            CHECK_MSG(worst < 1e-4f, std::string(names[op]) + " worst=" + std::to_string(worst) +
+                                         " backend=" + std::to_string(backend));
+            hcsKernelDestroy(kernel);
+        }
+        hcsBufferDestroy(bufA);
+        hcsBufferDestroy(bufB);
+        hcsBufferDestroy(bufC);
+    }
+}
+
 HCS_TEST(histogram_rejects_multiple_workgroups)
 {
     for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {

@@ -37,7 +37,10 @@ enum class KernelId : int {
     ReduceMinF32 = 18,
     ReduceMinFinalF32 = 19,
     ClampF32 = 20,
-    Count = 21
+    VecSubF32 = 21,
+    VecMulF32 = 22,
+    VecDivF32 = 23,
+    Count = 24
 };
 
 struct KernelDef {

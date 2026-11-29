@@ -271,6 +271,12 @@ public:
         switch (kernel->def->id) {
         case KernelId::VecAddF32:
             return dispatchVecAdd(desc);
+        case KernelId::VecSubF32:
+            return dispatchBinaryVec(desc, 1);
+        case KernelId::VecMulF32:
+            return dispatchBinaryVec(desc, 2);
+        case KernelId::VecDivF32:
+            return dispatchBinaryVec(desc, 3);
         case KernelId::ScaleF32:
             return dispatchScale(desc);
         case KernelId::ReduceSumF32:
@@ -333,6 +339,31 @@ private:
             }
         }
         return true;
+    }
+
+    hcsResult dispatchBinaryVec(const hcsDispatchDesc* desc, int op)
+    {
+        if (!validBuffers(desc, 3)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t n = pcU32(desc, 0);
+        const auto* a = static_cast<const float*>(desc->buffers[0]->host);
+        const auto* b = static_cast<const float*>(desc->buffers[1]->host);
+        auto* c = static_cast<float*>(desc->buffers[2]->host);
+        const uint64_t elements = std::min<uint64_t>(
+            n, std::min(desc->buffers[0]->size, std::min(desc->buffers[1]->size,
+                                                         desc->buffers[2]->size)) /
+                   sizeof(float));
+        if (elements == 0 && n != 0) {
+            return fail(HCS_E_INVALID_ARGUMENT, "cpu.dispatch.binary_vec",
+                        "buffer is smaller than the element count");
+        }
+        parallelFor(elements, 1u << 16, [&](uint64_t begin, uint64_t end) {
+            for (uint64_t i = begin; i < end; ++i) {
+                c[i] = op == 1 ? a[i] - b[i] : op == 2 ? a[i] * b[i] : a[i] / b[i];
+            }
+        });
+        return HCS_SUCCESS;
     }
 
     hcsResult dispatchVecAdd(const hcsDispatchDesc* desc)
