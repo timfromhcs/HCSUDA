@@ -2265,3 +2265,8 @@ v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46254904279 passed all eight jobs on the tagged `v1.0.0-rc.21` commit, including
 the document-consistency gate and the kernel-registry truth test.
+
+## 2026-11-29 — CI after rc.21 evidence green
+
+Hosted CI run 46255207042 passed all eight jobs with the aligned rc.21 evidence. Local gates remain
+green; the repository is clean.
