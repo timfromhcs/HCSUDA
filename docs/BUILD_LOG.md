@@ -2447,3 +2447,9 @@ clamp benchmark additions.
 ## 2026-11-29 — Latest CI green
 
 Hosted CI run 46264137801 passed all eight jobs; local gates re-run green.
+
+## 2026-11-29 — Verified binary vector benchmarks
+
+Added vecsub/vecmul/vecdiv benchmark rows with independent host-reference verification. Both
+backends verified; hcsbench now emits 30 rows (15 kernels x 2 backends). Methodology in
+`benchmarks/baselines/radeon680m-2026-11-29-binary-vec.json`.

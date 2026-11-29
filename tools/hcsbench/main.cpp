@@ -828,6 +828,65 @@ int main(int argc, char** argv)
             if (bufOut) hcsBufferDestroy(bufOut);
         }
 
+        /* vecsub / vecmul / vecdiv: verified elementwise binary operations. */
+        {
+            const uint32_t n = options.vecElements;
+            const char* names[] = {"vecsub_f32", "vecmul_f32", "vecdiv_f32"};
+            std::vector<float> a(n), b(n), expected(n);
+            fill(a, 13);
+            fill(b, 14);
+            for (uint32_t i = 0; i < n; ++i) {
+                b[i] = b[i] == 0.0f ? 1.0f : b[i];
+            }
+            hcsBufferDesc bd{};
+            bd.struct_size = sizeof(bd);
+            bd.size = static_cast<uint64_t>(n) * sizeof(float);
+            hcsBuffer bufA = nullptr, bufB = nullptr, bufC = nullptr;
+            if (hcsBufferCreate(context, &bd, &bufA) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &bd, &bufB) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &bd, &bufC) == HCS_SUCCESS &&
+                hcsBufferUpload(bufA, 0, a.data(), bd.size) == HCS_SUCCESS &&
+                hcsBufferUpload(bufB, 0, b.data(), bd.size) == HCS_SUCCESS) {
+                for (uint32_t op = 0; op < 3; ++op) {
+                    hcsKernel kernel = nullptr;
+                    if (hcsKernelCreate(context, names[op], &kernel) != HCS_SUCCESS) continue;
+                    struct { uint32_t n, p0, p1, p2; } push{n, 0, 0, 0};
+                    hcsDispatchDesc desc{};
+                    desc.struct_size = sizeof(desc);
+                    desc.buffer_count = 3;
+                    desc.buffers[0] = bufA;
+                    desc.buffers[1] = bufB;
+                    desc.buffers[2] = bufC;
+                    desc.group_count_x = (n + 63) / 64;
+                    desc.group_count_y = 1;
+                    desc.group_count_z = 1;
+                    desc.push_constants_size = sizeof(push);
+                    std::memcpy(desc.push_constants, &push, sizeof(push));
+                    for (uint32_t i = 0; i < n; ++i) {
+                        expected[i] = op == 0 ? a[i] - b[i] : op == 1 ? a[i] * b[i] : a[i] / b[i];
+                    }
+                    BenchRow row;
+                    row.device = deviceName;
+                    row.backend = backendName;
+                    row.kernel = names[op];
+                    row.shape = "n=" + std::to_string(n);
+                    row.gbytes = 3.0 * n * sizeof(float) / 1e9;
+                    row.timing = measure(options.warmup, options.reps, [&]() {
+                        return hcsDispatch(kernel, &desc, nullptr);
+                    });
+                    if (row.timing.ok) {
+                        row.verified = verifyOutput(bufC, expected, 1e-3f, names[op],
+                                                    deviceName.c_str());
+                    }
+                    rows.push_back(row);
+                    hcsKernelDestroy(kernel);
+                }
+            }
+            if (bufA) hcsBufferDestroy(bufA);
+            if (bufB) hcsBufferDestroy(bufB);
+            if (bufC) hcsBufferDestroy(bufC);
+        }
+
         /* clamp: verified elementwise bound operation. */
         {
             const uint32_t n = options.vecElements;

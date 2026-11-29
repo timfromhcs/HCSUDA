@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-29",
+  "version": "1.0.0",
+  "build": "MSVC x64 RelWithDebInfo",
+  "hardware": "AMD Ryzen 7 7735HS / Radeon 680M, Windows 11 x64",
+  "driver": "AMD Adrenalin 32.0.21043.12001, Vulkan 1.4.315",
+  "command": "build\\windows-tests\\RelWithDebInfo\\hcsbench.exe --reps 5 --warmup 2 --json",
+  "kernels": [
+    "vecsub_f32",
+    "vecmul_f32",
+    "vecdiv_f32"
+  ],
+  "warmup": 2,
+  "reps": 5,
+  "data_type": "FP32",
+  "timing_scope": "dispatch wall time incl. synchronization; upload excluded",
+  "verification": "independent host binary operations with 1e-3 tolerance",
+  "raw_samples_note": "summary statistics only",
+  "results": [
+    {
+      "device": "AMD Radeon(TM) Graphics",
+      "backend": "Vulkan",
+      "kernel": "vecsub_f32",
+      "shape": "n=1048576",
+      "median_ms": 0.6434,
+      "p10_ms": 0.3402,
+      "p90_ms": 0.714,
+      "gb_per_s": 19.557,
+      "gflop_per_s": 0.0,
+      "verified": true
+    },
+    {
+      "device": "AMD Radeon(TM) Graphics",
+      "backend": "Vulkan",
+      "kernel": "vecmul_f32",
+      "shape": "n=1048576",
+      "median_ms": 0.3908,
+      "p10_ms": 0.3738,
+      "p90_ms": 0.4033,
+      "gb_per_s": 32.198,
+      "gflop_per_s": 0.0,
+      "verified": true
+    },
+    {
+      "device": "AMD Radeon(TM) Graphics",
+      "backend": "Vulkan",
+      "kernel": "vecdiv_f32",
+      "shape": "n=1048576",
+      "median_ms": 0.4449,
+      "p10_ms": 0.3641,
+      "p90_ms": 0.5063,
+      "gb_per_s": 28.283,
+      "gflop_per_s": 0.0,
+      "verified": true
+    },
+    {
+      "device": "AMD Ryzen 7 7735HS with Radeon Graphics",
+      "backend": "CPU",
+      "kernel": "vecsub_f32",
+      "shape": "n=1048576",
+      "median_ms": 1.0988,
+      "p10_ms": 1.0043,
+      "p90_ms": 1.1021,
+      "gb_per_s": 11.452,
+      "gflop_per_s": 0.0,
+      "verified": true
+    },
+    {
+      "device": "AMD Ryzen 7 7735HS with Radeon Graphics",
+      "backend": "CPU",
+      "kernel": "vecmul_f32",
+      "shape": "n=1048576",
+      "median_ms": 1.1182,
+      "p10_ms": 1.107,
+      "p90_ms": 1.1454,
+      "gb_per_s": 11.253,
+      "gflop_per_s": 0.0,
+      "verified": true
+    },
+    {
+      "device": "AMD Ryzen 7 7735HS with Radeon Graphics",
+      "backend": "CPU",
+      "kernel": "vecdiv_f32",
+      "shape": "n=1048576",
+      "median_ms": 1.1033,
+      "p10_ms": 1.053,
+      "p90_ms": 1.1397,
+      "gb_per_s": 11.405,
+      "gflop_per_s": 0.0,
+      "verified": true
+    }
+  ]
+}
