@@ -268,11 +268,13 @@ benchmark uses 256 groups for 1 Mi elements and the result stays fully verified.
 | transpose_f32 | 256² | 0.134 ms | 3.9 | 1.061 ms | 0.5 |
 | matvec_f32 | 256² | 0.125 ms (1.05 GFLOP/s) | 2.1 | 1.087 ms (0.12 GFLOP/s) | 0.2 |
 | gemm_f32 | 256³ (alpha=2, beta=0) | 0.312 ms (107 GFLOP/s) | 2.5 | 2.704 ms (12.4 GFLOP/s) | 0.3 |
+| dot_f32 | 1,048,576 (256 groups) | 0.482 ms (4.4 GFLOP/s) | 17.4 | 0.981 ms (2.1 GFLOP/s) | 8.6 |
 
 `matvec_f32` and `gemm_f32` were measured separately with 2 warm-ups and 5 repetitions on the same
 reference machine; their full JSON (hardware, driver, command, timing scope and verification) is in
 `benchmarks/baselines/radeon680m-2026-11-29-matvec.json` and
-`benchmarks/baselines/radeon680m-2026-11-29-gemm.json`. GEMM uses `beta=0` so repeated dispatches
+`benchmarks/baselines/radeon680m-2026-11-29-gemm.json` and
+`benchmarks/baselines/radeon680m-2026-11-29-dot.json`. GEMM uses `beta=0` so repeated dispatches
 stay idempotent; non-zero beta is covered by conformance test KC-19. This build exports summary
 statistics only, not per-repetition raw samples.
 

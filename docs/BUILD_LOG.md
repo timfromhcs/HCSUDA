@@ -2006,3 +2006,11 @@ A1-A3.
 Hosted CI run 46246428618 passed all eight jobs on the tagged `v1.0.0-rc.12` commit, including
 artifact scan, validation layers and the sixteen-kernel WebGPU/WASM gate. Documentation counts were
 audited and found consistent with the tagged build.
+
+## 2026-11-29 — Verified dot microbenchmark
+
+Added a `dot_f32` row to hcsbench (partial dot + final reduce) with a double-precision host
+reference. Build-Test-Fix: the first run reported dispatch failure because the new dispatch
+descriptors left group_count_y/z at zero; set both to 1. Both backends then verified: Vulkan median
+0.482 ms (17.4 GB/s), CPU median 0.981 ms (8.6 GB/s). Methodology in
+`benchmarks/baselines/radeon680m-2026-11-29-dot.json`.

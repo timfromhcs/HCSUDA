@@ -575,6 +575,89 @@ int main(int argc, char** argv)
             if (bufY) hcsBufferDestroy(bufY);
         }
 
+        /* dot: partial products, then a single-workgroup final reduction. */
+        {
+            const uint32_t n = options.vecElements;
+            const uint32_t groups = 256;
+            std::vector<float> a(n), b(n), out(1, 0.0f);
+            fill(a, 8);
+            fill(b, 9);
+            hcsBufferDesc vectorDesc{};
+            vectorDesc.struct_size = sizeof(vectorDesc);
+            vectorDesc.size = static_cast<uint64_t>(n) * sizeof(float);
+            hcsBufferDesc partialDesc{};
+            partialDesc.struct_size = sizeof(partialDesc);
+            partialDesc.size = static_cast<uint64_t>(groups) * sizeof(float);
+            hcsBufferDesc outDesc{};
+            outDesc.struct_size = sizeof(outDesc);
+            outDesc.size = sizeof(float);
+            hcsBuffer bufA = nullptr, bufB = nullptr, bufP = nullptr, bufOut = nullptr;
+            if (hcsBufferCreate(context, &vectorDesc, &bufA) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &vectorDesc, &bufB) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &partialDesc, &bufP) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &outDesc, &bufOut) == HCS_SUCCESS &&
+                hcsBufferUpload(bufA, 0, a.data(), vectorDesc.size) == HCS_SUCCESS &&
+                hcsBufferUpload(bufB, 0, b.data(), vectorDesc.size) == HCS_SUCCESS) {
+                hcsKernel dotKernel = nullptr, finalKernel = nullptr;
+                if (hcsKernelCreate(context, "dot_f32", &dotKernel) == HCS_SUCCESS &&
+                    hcsKernelCreate(context, "reduce_final_f32", &finalKernel) == HCS_SUCCESS) {
+                    struct { uint32_t n, groups, pad0, pad1; } dotPush{n, groups, 0, 0};
+                    struct { uint32_t n, pad0, pad1, pad2; } finalPush{groups, 0, 0, 0};
+                    hcsDispatchDesc dotDesc{};
+                    dotDesc.struct_size = sizeof(dotDesc);
+                    dotDesc.buffer_count = 3;
+                    dotDesc.buffers[0] = bufA;
+                    dotDesc.buffers[1] = bufB;
+                    dotDesc.buffers[2] = bufP;
+                    dotDesc.group_count_x = groups;
+                    dotDesc.group_count_y = 1;
+                    dotDesc.group_count_z = 1;
+                    dotDesc.push_constants_size = sizeof(dotPush);
+                    std::memcpy(dotDesc.push_constants, &dotPush, sizeof(dotPush));
+                    hcsDispatchDesc finalDesc{};
+                    finalDesc.struct_size = sizeof(finalDesc);
+                    finalDesc.buffer_count = 2;
+                    finalDesc.buffers[0] = bufP;
+                    finalDesc.buffers[1] = bufOut;
+                    finalDesc.group_count_x = 1;
+                    finalDesc.group_count_y = 1;
+                    finalDesc.group_count_z = 1;
+                    finalDesc.push_constants_size = sizeof(finalPush);
+                    std::memcpy(finalDesc.push_constants, &finalPush, sizeof(finalPush));
+                    BenchRow row;
+                    row.device = deviceName;
+                    row.backend = backendName;
+                    row.kernel = "dot_f32";
+                    row.shape = "n=" + std::to_string(n) + ", g=" + std::to_string(groups);
+                    row.gbytes = 2.0 * n * sizeof(float) / 1e9;
+                    row.gflops = 2.0 * n / 1e9;
+                    row.timing = measure(options.warmup, options.reps, [&]() {
+                        hcsResult result = hcsDispatch(dotKernel, &dotDesc, nullptr);
+                        if (result == HCS_SUCCESS) {
+                            result = hcsDispatch(finalKernel, &finalDesc, nullptr);
+                        }
+                        return result;
+                    });
+                    if (row.timing.ok) {
+                        double expected = 0.0;
+                        for (uint32_t i = 0; i < n; ++i) {
+                            expected += static_cast<double>(a[i]) * static_cast<double>(b[i]);
+                        }
+                        std::vector<float> expectedOut(1, static_cast<float>(expected));
+                        row.verified = verifyOutput(bufOut, expectedOut, 1e-2f, "dot_f32",
+                                                    deviceName.c_str());
+                    }
+                    rows.push_back(row);
+                    hcsKernelDestroy(dotKernel);
+                    hcsKernelDestroy(finalKernel);
+                }
+            }
+            if (bufA) hcsBufferDestroy(bufA);
+            if (bufB) hcsBufferDestroy(bufB);
+            if (bufP) hcsBufferDestroy(bufP);
+            if (bufOut) hcsBufferDestroy(bufOut);
+        }
+
         /* gemm: C = alpha*A*B + beta*C, verified against a double-precision host reference. */
         {
             const uint32_t d = options.matSize;
