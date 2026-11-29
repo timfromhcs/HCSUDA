@@ -37,7 +37,7 @@ kernel references — not the native runtime).
 * 107/107 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
 * Secret scan over 154 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
-  and an twelve-kernel WASM reference gate all pass.
+  and a twelve-kernel WASM reference gate all pass.
 * `hcsbench` includes verified `matvec_f32` and `gemm_f32` rows at 256 elements/dimension with
   2 warm-ups and 5 repetitions. GEMM uses `beta=0` for idempotent repetition (non-zero beta is
   covered by KC-19). Full methodology in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`
