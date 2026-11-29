@@ -2094,3 +2094,10 @@ This is a short regression check; the earlier 60-minute SOAK-02 remains the long
 Hosted CI run 46249072619 passed all eight jobs after the soak evidence and secret-count
 alignment. The demo kernel selector was also verified to be data-driven from the KERNELS registry,
 so all twenty-one kernels are reachable in the UI.
+
+## 2026-11-29 — Clean out-of-tree build re-verified
+
+Fresh `build/clean-verify` configure/build passed with 25 SPIR-V shaders generated and embedded.
+`ctest -C Debug` passed 2/2 targets and 113/113 tests. Build-Test-Fix: the first clean build emitted
+MSVC C4456 in hcsbench (a shadowed `i` in the dot reference loop); renamed it to `idx`, after which
+the clean build produced no warnings. Note: CTest on MSVC multi-config requires `-C Debug`.

@@ -640,8 +640,8 @@ int main(int argc, char** argv)
                     });
                     if (row.timing.ok) {
                         double expected = 0.0;
-                        for (uint32_t i = 0; i < n; ++i) {
-                            expected += static_cast<double>(a[i]) * static_cast<double>(b[i]);
+                        for (uint32_t idx = 0; idx < n; ++idx) {
+                            expected += static_cast<double>(a[idx]) * static_cast<double>(b[idx]);
                         }
                         std::vector<float> expectedOut(1, static_cast<float>(expected));
                         row.verified = verifyOutput(bufOut, expectedOut, 1e-2f, "dot_f32",
