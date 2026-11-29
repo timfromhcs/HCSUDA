@@ -1,12 +1,12 @@
-# HCSUDA 1.0.0-rc.19 — release notes
+# HCSUDA 1.0.0-rc.20 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.18` tags remain
+`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.19` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`2FE7104BEBACF988E9D9C2DD3067EEF1440407A83C29E803D6C2762F58FB882C`.
+`6B82AEC776A063E2758FD3C852AB89C5DA013984F8907C5906086117DDDE99E6`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, twenty-one
 kernel references — not the native runtime).
 
@@ -28,7 +28,7 @@ kernel references — not the native runtime).
   row-major 2-D indexing; bounded read-only CUBIN/fatbin/PTX inspection. **No CUBIN/SASS execution**.
 * **Models:** local catalog with SHA-256, path allowlist and format inspection — storage only;
   every model is reported `runnable: false`.
-* **Local services:** REST on `127.0.0.1` with random bearer token, bounded bodies, Origin checks
+* **Local services:** REST on `127.0.0.1` with random bearer token, bounded bodies, Origin checks, static compatibility endpoint
   and rate limit; MCP stdio with seven read-only tools, including a static CUDA compatibility report and safe model
   metadata lookup; self-contained
   browser UI with live data.
@@ -36,7 +36,7 @@ kernel references — not the native runtime).
 
 ## Evidence
 
-* 116/116 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
+* 117/117 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
 * Secret scan over 167 tracked files, OpenAPI 3.1 contract gate (10 paths), artifact import scan,
   and a twenty-one-kernel WASM reference gate all pass. A verified `dot_f32` benchmark row

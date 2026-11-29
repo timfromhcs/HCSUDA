@@ -2204,3 +2204,10 @@ MSVC static analysis, artifact scan, validation layers and the 21-kernel WASM ga
 Added `GET /api/v1/compatibility` returning the same static CUDA migration scope report as the MCP
 tool. It requires the bearer token and exposes no file access. REST-08 verifies auth and payload;
 OpenAPI now lists 10 paths; 117/117 tests PASS.
+
+## 2026-11-29 — v1.0.0-rc.20 bundled release
+
+Bundled the authenticated REST compatibility endpoint. Local gates: 117/117 native, 100/100 CPU-only
+and validation, 167-file secret scan, OpenAPI 10 paths, 21-kernel WASM gate. EXE SHA-256
+6B82AEC776A063E2758FD3C852AB89C5DA013984F8907C5906086117DDDE99E6, artifact scan PASS. Stable
+v1.0.0 remains blocked by A1-A3.
