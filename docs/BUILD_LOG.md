@@ -2198,3 +2198,9 @@ v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46252311201 passed all eight jobs on the tagged `v1.0.0-rc.19` commit, including
 MSVC static analysis, artifact scan, validation layers and the 21-kernel WASM gate.
+
+## 2026-11-29 — Authenticated REST compatibility endpoint
+
+Added `GET /api/v1/compatibility` returning the same static CUDA migration scope report as the MCP
+tool. It requires the bearer token and exposes no file access. REST-08 verifies auth and payload;
+OpenAPI now lists 10 paths; 117/117 tests PASS.

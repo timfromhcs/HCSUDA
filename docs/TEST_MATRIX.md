@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 116/116 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 117/117 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s and has
 produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
@@ -18,7 +18,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | API-05 | kernel_lookup_is_strict | CPU | PASS | unknown kernel → `HCS_E_KERNEL_NOT_FOUND`, message + correlation id |
 | API-06 | buffer_bounds_are_checked | CPU | PASS | upload/download/clear range validation |
 | API-07 | dispatch_requires_matching_context | CPU | PASS | ABI size check, zero group count rejected, buffer arity |
-| API-08 | scripts/check-openapi.ps1 | API contract | PASS | OpenAPI 3.1.0 parsed, version 1.0.0, 9 paths incl. 8 required endpoints and documented 429 rate-limit behaviour |
+| API-08 | scripts/check-openapi.ps1 | API contract | PASS | OpenAPI 3.1.0 parsed, version 1.0.0, 10 paths incl. 8 required endpoints and documented 429 rate-limit behaviour |
 | CV-01 | clean out-of-tree build (re-run 2026-11-29) | full build | PASS | fresh `build/clean-verify` configure + build + `ctest -C Debug`: 25 shaders compiled by glslc, 2/2 CTest targets, 113/113 HCS tests. Build-Test-Fix: MSVC C4456 (shadowed loop variable) in hcsbench was corrected; final build emitted no warnings |
 | ART-01 | scripts/check-artifact.ps1 | release artifact | PASS | installer SHA-256 matches published checksum, no secret-like patterns in binary, no static imports of `nvcuda.dll`/`nvrtc.dll`/`cudart64`/`vulkan-1.dll` (dumpbin inspected) |
 | LEG-01 | license and SBOM presence (2026-11-28) | repository | PASS | LICENSE, NOTICE, THIRD_PARTY_NOTICES, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, CITATION all present and non-empty; `docs/release/sbom.json` parses with 5 components |
@@ -116,6 +116,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | REST-04 | rest_returns_real_runtime_data | REST handler | PASS | device list and memory budget from live runtime |
 | REST-05 | live loopback request (manual) | REST server | PASS | health=200, unauthorized=401, devices=200 with Radeon 680M + CPU |
 | REST-06 | rest_rate_limits_requests_per_process | REST handler | PASS | 120 requests/window accepted, 121st → 429 `rate_limited`; window resets; pure callers unlimited; health stays 200 while exhausted |
+| REST-08 | rest_compatibility_endpoint_is_authenticated_and_static | REST | PASS | new /api/v1/compatibility route requires the bearer token and returns the static CUDA migration subset without file access |
 | REST-07 | rest_models_endpoint_returns_safe_metadata | REST handler | PASS | authenticated `GET /api/v1/models` returns `configured`/`models` with no paths; unauthenticated request is 401; documented in OpenAPI. Live loopback smoke: health=ok, models.configured=false, models.count=0, unauthenticated=401 |
 | TR-01 | translate_vecadd_subset_produces_runnable_hcsir | translator | PASS | fixture → HCSIR → compile → interpreter over 1001 elements matches CPU reference |
 | TR-02 | translate_fma_variant_uses_fma_opcode | translator | PASS | scalar-factor variant emits `fma` |

@@ -290,6 +290,15 @@ std::string handleRequest(const std::string& method, const std::string& target,
     if (path == "/api/v1/memory/budget") {
         return response(200, budgetsJson());
     }
+    if (path == "/api/v1/compatibility") {
+        return response(200, "{\"translation\":{\"status\":\"supported_subset\",\"shapes\":11,"
+                             "\"index_models\":[\"1d_flat\",\"2d_row_major\"],"
+                             "\"binary_inspection\":[\"elf_cubin\",\"fatbin\",\"ptx_text\"],"
+                             "\"unsupported\":[\"cubin_sass_execution\",\"ptx_import\","
+                             "\"general_cuda_compilation\",\"cuda_library_abi\"],"
+                             "\"note\":\"Cross-vendor Vulkan runtime with a CUDA-source migration "
+                             "subset; not NVIDIA CUDA\"}}");
+    }
     return response(404, errorBody(404, "not_found", "unknown endpoint"));
 }
 

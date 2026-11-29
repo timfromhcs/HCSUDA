@@ -15,7 +15,7 @@ portable C ABI, a CPU reference backend, and an expanding CUDA-source migration 
 > **Status: 1.0.0 release candidate.** Local: single-file EXE, checksum and SBOM on the
 > [`v1.0.0-rc.19`](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.19) GitHub release.
 > Cloud: a clearly scoped [WebGPU/WASM browser demo](https://hcsuda-webgpu-demo.vercel.app)
-> is deployed on Vercel. Waves 0–13 are implemented; 116/116 tests, 8/8 hosted CI jobs, a 60-minute
+> is deployed on Vercel. Waves 0–13 are implemented; 117/117 tests, 8/8 hosted CI jobs, a 60-minute
 > soak (1418 iterations, 0 failures) and all release gates are green. Runtime, kernels,
 > HCSIR/HCSCC, CUDA-source migration subset, model catalog, local REST/MCP with browser UI and a
 > single-file installer are tested on Radeon 680M (Vulkan 1.4.315) and CPU. GGUF inference, PTX

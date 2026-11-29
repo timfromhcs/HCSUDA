@@ -109,6 +109,19 @@ HCS_TEST(rest_returns_real_runtime_data)
     CHECK_MSG(budget.find("heap_bytes") != std::string::npos, budget);
 }
 
+HCS_TEST(rest_compatibility_endpoint_is_authenticated_and_static)
+{
+    const auto config = configWithToken("token");
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/compatibility", "", "", config),
+                   401));
+    const std::string answer = hcs::rest::handleRequest(
+        "GET", "/api/v1/compatibility", authHeader("token"), "", config);
+    CHECK(statusIs(answer, 200));
+    CHECK_MSG(answer.find("supported_subset") != std::string::npos, answer);
+    CHECK_MSG(answer.find("cubin_sass_execution") != std::string::npos, answer);
+    CHECK_MSG(answer.find("not NVIDIA CUDA") != std::string::npos, answer);
+}
+
 HCS_TEST(rest_serves_self_contained_local_ui)
 {
     hcs::rest::RestConfig config;

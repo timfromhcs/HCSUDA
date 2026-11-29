@@ -83,6 +83,16 @@
         }
       }
     },
+    "/api/v1/compatibility": {
+      "get": {
+        "summary": "Static CUDA migration scope report (read-only, no file access)",
+        "responses": {
+          "200": { "description": "OK" },
+          "401": { "description": "Missing or invalid token" },
+          "429": { "description": "Rate limit exceeded" }
+        }
+      }
+    },
     "/api/v1/version": {
       "get": {
         "summary": "Product, version and C ABI version",
