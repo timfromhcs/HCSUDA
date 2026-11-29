@@ -2443,3 +2443,7 @@ v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46263825065 passed all eight jobs on the tagged `v1.0.0-rc.27` commit, including the
 clamp benchmark additions.
+
+## 2026-11-29 — Latest CI green
+
+Hosted CI run 46264137801 passed all eight jobs; local gates re-run green.
