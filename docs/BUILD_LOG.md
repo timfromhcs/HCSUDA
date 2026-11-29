@@ -2157,3 +2157,8 @@ redeploy needed (demo unchanged). Stable v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46250941203 passed all eight jobs on the tagged `v1.0.0-rc.17` commit. The six-tool
 MCP registry, 114-test native suite and 21-kernel WASM gate remain green.
+
+## 2026-11-29 — CI after rc.17 evidence green
+
+Hosted CI run 46251115799 passed all eight jobs after the rc.17 evidence update. Repository is
+clean and fully pushed.
