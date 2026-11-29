@@ -7,7 +7,7 @@ available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
 `0EFE97E8160D400287D49CFE791B40C069E210EA555FA3BC3ABF1A2FB5D9BDE8`.
-**Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, eleven
+**Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, twelve
 kernel references — not the native runtime).
 
 ## What is included
@@ -19,7 +19,7 @@ kernel references — not the native runtime).
   (scalar + runtime AVX2/FMA), with explicit backend reporting and CPU-only mode.
 * **Kernels:** vecadd, scale, two-stage reduce, global scan pipeline, transpose, FP32 matmul,
   256-bin histogram, matadd, matsub, matscale, matvec and GEMM (`C = alpha*A*B + beta*C`) — each
-  compared against a CPU reference. GEMM is native-only; the browser demo stays at eleven kernels.
+  compared against a CPU reference. GEMM is also available in the browser demo (WGSL + WASM reference).
 * **Compiler path:** HCSIR v1 verifier/interpreter with a verified `div` opcode and GLSL `/`
   lowering, HCSCC GLSL generation, build-time `glslc` validation, experimental SPIR-V program API.
 * **Migration:** `hcsport --scan` plus a conformance-tested translation subset of eleven CUDA
@@ -37,7 +37,7 @@ kernel references — not the native runtime).
 * 107/107 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
 * Secret scan over 154 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
-  and an eleven-kernel WASM reference gate all pass.
+  and an twelve-kernel WASM reference gate all pass.
 * `hcsbench` includes verified `matvec_f32` and `gemm_f32` rows at 256 elements/dimension with
   2 warm-ups and 5 repetitions. GEMM uses `beta=0` for idempotent repetition (non-zero beta is
   covered by KC-19). Full methodology in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`
