@@ -1846,3 +1846,11 @@ v1.0.0 remains blocked by A1-A3.
 Hosted CI run 46241778806 passed all eight jobs on the tagged `v1.0.0-rc.7` commit, including
 artifact scan, validation layers and the eleven-kernel WebGPU/WASM gate. No Vercel redeploy was
 needed because the browser demo was unchanged after rc.3.
+
+## 2026-11-29 — Verified GEMM microbenchmark
+
+Added a `gemm_f32` row to hcsbench with a double-precision host reference. Build-Test-Fix: the
+first run showed `worst 13.1` because beta=0.5 accumulated C across warmup/repetition dispatches
+while the reference computed a single update; set beta=0 in the benchmark (non-zero beta stays
+covered by KC-19) and replaced the ignored `--mat-size` flag with `--mat`. Both backends now
+verify; raw methodology JSON in `benchmarks/baselines/radeon680m-2026-11-29-gemm.json`.

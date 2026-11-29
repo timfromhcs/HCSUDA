@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-29",
+  "version": "1.0.0",
+  "build": "MSVC x64 RelWithDebInfo",
+  "hardware": "AMD Ryzen 7 7735HS / Radeon 680M (integrated), Windows 11 x64",
+  "driver": "AMD Adrenalin 32.0.21043.12001, Vulkan 1.4.315",
+  "command": "build\\windows-tests\\RelWithDebInfo\\hcsbench.exe --reps 5 --warmup 2 --mat 256 --json",
+  "warmup": 2,
+  "reps": 5,
+  "mat_dim": 256,
+  "data_type": "FP32",
+  "timing_scope": "dispatch wall time including synchronization; buffer upload and kernel creation excluded",
+  "raw_samples_note": "hcsbench exports summary statistics only; per-repetition samples are not emitted by this build",
+  "kernel": "gemm_f32",
+  "shape": "256x256x256 row-major",
+  "alpha": 2.0,
+  "beta": 0.0,
+  "verification": "each element compared to a double-precision host reference with 2e-3 tolerance; beta=0 keeps repeated dispatches idempotent, non-zero beta is covered by KC-19",
+  "results": [
+    {
+      "device": "AMD Radeon(TM) Graphics",
+      "backend": "Vulkan",
+      "kernel": "gemm_f32",
+      "shape": "256x256x256",
+      "median_ms": 0.3122,
+      "p10_ms": 0.3092,
+      "p90_ms": 0.8979,
+      "gb_per_s": 2.519,
+      "gflop_per_s": 107.477,
+      "verified": true
+    },
+    {
+      "device": "AMD Ryzen 7 7735HS with Radeon Graphics",
+      "backend": "CPU",
+      "kernel": "gemm_f32",
+      "shape": "256x256x256",
+      "median_ms": 2.7038,
+      "p10_ms": 2.5844,
+      "p90_ms": 3.0729,
+      "gb_per_s": 0.291,
+      "gflop_per_s": 12.41,
+      "verified": true
+    }
+  ]
+}

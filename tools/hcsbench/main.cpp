@@ -575,6 +575,82 @@ int main(int argc, char** argv)
             if (bufY) hcsBufferDestroy(bufY);
         }
 
+        /* gemm: C = alpha*A*B + beta*C, verified against a double-precision host reference. */
+        {
+            const uint32_t d = options.matSize;
+            std::vector<float> a(static_cast<size_t>(d) * d), b(static_cast<size_t>(d) * d),
+                c(static_cast<size_t>(d) * d), initial(static_cast<size_t>(d) * d);
+            fill(a, 5);
+            fill(b, 6);
+            fill(initial, 7);
+            c = initial;
+            hcsBufferDesc descBuf{};
+            descBuf.struct_size = sizeof(descBuf);
+            descBuf.size = static_cast<uint64_t>(d) * d * sizeof(float);
+            hcsBuffer bufA = nullptr, bufB = nullptr, bufC = nullptr;
+            if (hcsBufferCreate(context, &descBuf, &bufA) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &descBuf, &bufB) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &descBuf, &bufC) == HCS_SUCCESS &&
+                hcsBufferUpload(bufA, 0, a.data(), descBuf.size) == HCS_SUCCESS &&
+                hcsBufferUpload(bufB, 0, b.data(), descBuf.size) == HCS_SUCCESS &&
+                hcsBufferUpload(bufC, 0, c.data(), descBuf.size) == HCS_SUCCESS) {
+                hcsKernel kernel = nullptr;
+                if (hcsKernelCreate(context, "gemm_f32", &kernel) == HCS_SUCCESS) {
+                    struct {
+                        uint32_t m, n, k, pad;
+                        float alpha, beta, pad0, pad1;
+                    } push{d, d, d, 0, 2.0f, 0.0f, 0.0f, 0.0f};
+                    hcsDispatchDesc desc{};
+                    desc.struct_size = sizeof(desc);
+                    desc.buffer_count = 3;
+                    desc.buffers[0] = bufA;
+                    desc.buffers[1] = bufB;
+                    desc.buffers[2] = bufC;
+                    desc.group_count_x = (d + 15) / 16;
+                    desc.group_count_y = (d + 15) / 16;
+                    desc.group_count_z = 1;
+                    desc.push_constants_size = sizeof(push);
+                    std::memcpy(desc.push_constants, &push, sizeof(push));
+                    BenchRow row;
+                    row.device = deviceName;
+                    row.backend = backendName;
+                    row.kernel = "gemm_f32";
+                    row.shape = std::to_string(d) + "x" + std::to_string(d) + "x" +
+                                std::to_string(d);
+                    row.gbytes = (3.0 * static_cast<double>(d) * d) * sizeof(float) / 1e9;
+                    row.gflops = 2.0 * d * d * d / 1e9;
+                    row.timing = measure(options.warmup, options.reps, [&]() {
+                        return hcsDispatch(kernel, &desc, nullptr);
+                    });
+                    if (row.timing.ok) {
+                        std::vector<float> expected(static_cast<size_t>(d) * d, 0.0f);
+                        for (uint32_t rowIdx = 0; rowIdx < d; ++rowIdx) {
+                            for (uint32_t col = 0; col < d; ++col) {
+                                double sum = 0.0;
+                                for (uint32_t t = 0; t < d; ++t) {
+                                    sum += static_cast<double>(
+                                               a[static_cast<size_t>(rowIdx) * d + t]) *
+                                           static_cast<double>(
+                                               b[static_cast<size_t>(t) * d + col]);
+                                }
+                                const size_t index = static_cast<size_t>(rowIdx) * d + col;
+                                /* beta=0 keeps repeated benchmark dispatches idempotent;
+                                 * the non-zero beta path is covered by KC-19. */
+                                expected[index] = static_cast<float>(2.0 * sum);
+                            }
+                        }
+                        row.verified = verifyOutput(bufC, expected, 2e-3f, "gemm_f32",
+                                                    deviceName.c_str());
+                    }
+                    rows.push_back(row);
+                    hcsKernelDestroy(kernel);
+                }
+            }
+            if (bufA) hcsBufferDestroy(bufA);
+            if (bufB) hcsBufferDestroy(bufB);
+            if (bufC) hcsBufferDestroy(bufC);
+        }
+
         /* scan: exclusive chunked prefix sum; the shader now handles chunks
          * larger than one workgroup by iterating over 256-element blocks. */
         {

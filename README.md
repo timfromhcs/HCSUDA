@@ -266,7 +266,8 @@ benchmark uses 256 groups for 1 Mi elements and the result stays fully verified.
 | matmul_f32 | 256³ | 0.208 ms (161 GFLOP/s) | 3.8 | 1.918 ms (17.5 GFLOP/s) | 0.4 |
 | scan_f32 | 1,048,576 (256 chunks) | 0.088 ms | 95.8 | 1.133 ms | 7.4 |
 | transpose_f32 | 256² | 0.134 ms | 3.9 | 1.061 ms | 0.5 |
-| matvec_f32 | 256² | 0.336 ms (0.39 GFLOP/s) | 0.8 | 1.071 ms (0.12 GFLOP/s) | 0.2 |
+| matvec_f32 | 256² | 0.125 ms (1.05 GFLOP/s) | 2.1 | 1.087 ms (0.12 GFLOP/s) | 0.2 |
+| gemm_f32 | 256³ (alpha=2, beta=0) | 0.312 ms (107 GFLOP/s) | 2.5 | 2.704 ms (12.4 GFLOP/s) | 0.3 |
 
 `matvec_f32` was measured separately with 2 warm-ups and 5 repetitions on the same reference
 machine; its full JSON (hardware, driver, timing scope and verification) is in
