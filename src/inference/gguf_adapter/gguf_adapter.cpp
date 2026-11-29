@@ -60,6 +60,8 @@ std::string escapeJson(const std::string& text)
 
 } // namespace
 
+std::string escapeJsonString(const std::string& text) { return escapeJson(text); }
+
 hcsResult inspectHeader(const std::filesystem::path& path, GgufInfo* out)
 {
     if (!out) {

@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 130/130 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 131/131 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): configure + build OK, **117/117 HCS tests
 passed** (PORT-LX-01) — this gate covers non-MSVC portability only, not Vulkan or Windows behaviour.

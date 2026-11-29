@@ -18,6 +18,9 @@ into the installer and nothing here is executed by HCSUDA V1.
 Validation: `hcsgguf <file>` (header-only, read-only) reports GGUF v3, tensor/metadata counters and
 `{"runnable":false,"backend":"not_configured"}`. Counters are header values, not verified payloads.
 
+| `qwen2.5-1.5b-instruct-q4_k_m.gguf` | 1,117,320,736 | `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` | LLM 1.5B, GGUF v3 / 339 tensors | Apache-2.0 | `Qwen/Qwen2.5-1.5B-Instruct-GGUF` |
+| `Qwen3-1.7B-Q4_K_M.gguf` | 1,107,409,472 | `b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897` | LLM 1.7B, GGUF v3 / 310 tensors | Apache-2.0 | `unsloth/Qwen3-1.7B-GGUF` |
+
 ## Training base (full precision, stored for future finetune — NOT trainable by V1)
 
 Downloaded from `HuggingFaceTB/SmolLM2-135M` (Apache-2.0) into `D:\HCSUDA\models\train\`:

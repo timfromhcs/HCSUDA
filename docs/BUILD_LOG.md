@@ -2950,3 +2950,11 @@ Added `GET /api/v1/models/inspect` (REST-11): bearer-protected, path-scoped to t
 `model_dir`, delegates to `scanDirectory()` and never accepts a caller path. Fixed a test-only JSON
 bug (unescaped Windows backslashes, now `generic_string()`). 130/130 tests PASS. Wrote
 `docs/design/TRAIN_TO_SERVER_ROADMAP.md` recording what is real vs designed vs out of scope.
+
+## 2026-11-29 — Fix Windows-only GGUF control-character test; add 1.5B/1.7B LLMs
+
+The cloud agent's control-character regression assumed POSIX file names; Windows forbids those
+characters, so only 1 of 4 files was created and CI failed. Fix: expose `escapeJsonString()` and
+verify `\u0001`, `\t`, `\n`, quote/backslash escaping directly; the directory scan test now uses
+legal names and checks existence. 131/131 PASS. Downloaded and verified Qwen2.5-1.5B-Instruct Q4_K_M
+and Qwen3-1.7B Q4_K_M (both Apache-2.0) to D:\HCSUDA\models.

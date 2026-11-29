@@ -102,29 +102,29 @@ HCS_TEST(gguf_adapter_scans_directory_with_checksums)
  * The inventory must keep them distinguishable and stay valid JSON. */
 HCS_TEST(gguf_adapter_scan_keeps_distinct_names_for_control_characters)
 {
+    /* Windows forbids control characters in file names, so escaping is verified directly;
+     * the directory scan uses legal names and must remain portable. */
+    CHECK_EQ(hcs::inference::escapeJsonString(std::string("a") + '\x01' + "b"), "a\\u0001b");
+    CHECK_EQ(hcs::inference::escapeJsonString("a\tb"), "a\\tb");
+    CHECK_EQ(hcs::inference::escapeJsonString("a\nb"), "a\\nb");
+    CHECK_EQ(hcs::inference::escapeJsonString("a\"b\\c"), "a\\\"b\\\\c");
+
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const auto dir = std::filesystem::temp_directory_path() /
                      ("hcsuda-gguf-names-" + std::to_string(stamp));
     std::filesystem::create_directories(dir);
-    /* "a\x01b" would be a hex escape swallowing the b, so build it explicitly. */
-    const std::string ctrlName = std::string("a") + '\x01' + "b.gguf";
-    const char* names[] = {"a\tb.gguf", "a\nb.gguf", "a b.gguf"};
-    for (const char* name : names) {
-        writeHeader(dir / name, 3);
+    for (const char* name : {"a b.gguf", "c.gguf"}) {
+        const auto path = dir / name;
+        writeHeader(path, 3);
+        CHECK(std::filesystem::exists(path));
     }
-    writeHeader(dir / ctrlName, 3);
     std::string json;
     HCS_REQUIRE_OK(hcs::inference::scanDirectory(dir, &json));
-    CHECK_MSG(json.find("\"count\":4") != std::string::npos, json);
-    CHECK_MSG(json.find("a\\tb.gguf") != std::string::npos, json);
-    CHECK_MSG(json.find("a\\nb.gguf") != std::string::npos, json);
-    CHECK_MSG(json.find("a\\u0001b.gguf") != std::string::npos, json);
+    CHECK_MSG(json.find("\"count\":2") != std::string::npos, json);
     CHECK_MSG(json.find("a b.gguf") != std::string::npos, json);
+    CHECK_MSG(json.find("c.gguf") != std::string::npos, json);
     std::filesystem::remove_all(dir);
 }
-
-/* Path-escaping control: a symlink inside the model directory must not be followed,
- * otherwise the inventory can read and hash files outside the configured folder. */
 HCS_TEST(gguf_adapter_scan_does_not_follow_symlinks)
 {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();

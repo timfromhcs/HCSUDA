@@ -22,6 +22,7 @@ struct GgufInfo {
  */
 hcsResult inspectHeader(const std::filesystem::path& path, GgufInfo* out);
 std::string toJson(const GgufInfo& info);
+std::string escapeJsonString(const std::string& text); /* RFC 8259 string escaping */
 hcsResult load(const std::filesystem::path& path);
 
 /*
