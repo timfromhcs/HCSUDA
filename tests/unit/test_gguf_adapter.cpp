@@ -97,3 +97,28 @@ HCS_TEST(gguf_adapter_scans_directory_with_checksums)
     CHECK_EQ(hcs::inference::scanDirectory(dir / "missing", &json), HCS_E_IO);
     std::filesystem::remove_all(dir);
 }
+/* Regression: control characters in file names were replaced with spaces, so distinct
+ * model files collapsed onto the same reported name ("a\tb", "a\nb", "a\x01b" -> "a b").
+ * The inventory must keep them distinguishable and stay valid JSON. */
+HCS_TEST(gguf_adapter_scan_keeps_distinct_names_for_control_characters)
+{
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto dir = std::filesystem::temp_directory_path() /
+                     ("hcsuda-gguf-names-" + std::to_string(stamp));
+    std::filesystem::create_directories(dir);
+    /* "a\x01b" would be a hex escape swallowing the b, so build it explicitly. */
+    const std::string ctrlName = std::string("a") + '\x01' + "b.gguf";
+    const char* names[] = {"a\tb.gguf", "a\nb.gguf", "a b.gguf"};
+    for (const char* name : names) {
+        writeHeader(dir / name, 3);
+    }
+    writeHeader(dir / ctrlName, 3);
+    std::string json;
+    HCS_REQUIRE_OK(hcs::inference::scanDirectory(dir, &json));
+    CHECK_MSG(json.find("\"count\":4") != std::string::npos, json);
+    CHECK_MSG(json.find("a\\tb.gguf") != std::string::npos, json);
+    CHECK_MSG(json.find("a\\nb.gguf") != std::string::npos, json);
+    CHECK_MSG(json.find("a\\u0001b.gguf") != std::string::npos, json);
+    CHECK_MSG(json.find("a b.gguf") != std::string::npos, json);
+    std::filesystem::remove_all(dir);
+}

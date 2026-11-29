@@ -26,13 +26,34 @@ uint64_t readU64(const unsigned char* p)
     return value;
 }
 
+/* RFC 8259 string escaping. Control characters must become \uXXXX escapes; replacing
+ * them with spaces silently collapses distinct model files onto the same reported name. */
 std::string escapeJson(const std::string& text)
 {
     std::string out;
+    out.reserve(text.size() + 8);
     for (char c : text) {
-        if (c == '"' || c == '\\') out.push_back('\\');
-        if (static_cast<unsigned char>(c) < 0x20) out.push_back(' ');
-        else out.push_back(c);
+        switch (c) {
+        case '"': out += "\\\""; break;
+        case '\\': out += "\\\\"; break;
+        case '\b': out += "\\b"; break;
+        case '\f': out += "\\f"; break;
+        case '\n': out += "\\n"; break;
+        case '\r': out += "\\r"; break;
+        case '\t': out += "\\t"; break;
+        default: {
+            const unsigned char byte = static_cast<unsigned char>(c);
+            if (byte < 0x20) {
+                static const char* kHex = "0123456789abcdef";
+                out += "\\u00";
+                out.push_back(kHex[(byte >> 4) & 0x0F]);
+                out.push_back(kHex[byte & 0x0F]);
+            } else {
+                out.push_back(c); /* bytes >= 0x20 pass through as UTF-8 */
+            }
+            break;
+        }
+        }
     }
     return out;
 }
