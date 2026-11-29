@@ -160,11 +160,14 @@ hcsResult importText(const char* text, size_t size, std::string* outHcsir,
         }
         const std::string dst = "v" + std::to_string(valueCount++);
         if (mapped == "mov") {
-            hcsir << "  " << dst << " = add " << resolve(inst.args[1]) << ", zero\n";
-        } else {
-            hcsir << "  " << dst << " = " << mapped << ' ' << resolve(inst.args[1]) << ", "
-                  << resolve(inst.args[2]) << '\n';
+            /* PTX mov.f32 is a bit copy. `add x, zero` is not equivalent for -0.0
+             * (-0.0 + 0.0 == +0.0) so the value is aliased instead of recomputed. */
+            values[inst.args[0]] = resolve(inst.args[1]);
+            --valueCount;
+            continue;
         }
+        hcsir << "  " << dst << " = " << mapped << ' ' << resolve(inst.args[1]) << ", "
+              << resolve(inst.args[2]) << '\n';
         values[inst.args[0]] = dst;
         ++opCount;
     }

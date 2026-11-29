@@ -130,6 +130,8 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | PTX-03 | ptx_import_rejects_unsupported_target | PTX importer | PASS | sm_100a rejected with actionable diagnostic |
 | GGUF-01 | gguf_adapter_inspects_header_without_inference | GGUF adapter | PASS | header v3/272 tensors/30 metadata parsed; toJson reports runnable=false and backend=not_configured; load fails closed |
 | GGUF-02 | gguf_adapter_rejects_bad_and_missing_files | GGUF adapter | PASS | missing file=IO, bad magic/version=MODEL_CORRUPT |
+| PTX-04 | ptx_import_mov_is_a_bit_copy | PTX importer | PASS | `mov.f32` aliases the source instead of emitting `add x, zero`; regression proof: the test fails with the old lowering (`-0.0 + 0.0 == +0.0`) and passes with the fix |
+| REST-10 | rest_translation_scan_keeps_shared_security_guards | REST | PASS | the new `/api/v1/translation/scan` route still rejects path traversal in the target (400), a cross-origin browser request (403) and a >64 KiB body (413) before the scanner runs |
 | TR-01 | translate_vecadd_subset_produces_runnable_hcsir | translator | PASS | fixture → HCSIR → compile → interpreter over 1001 elements matches CPU reference |
 | TR-02 | translate_fma_variant_uses_fma_opcode | translator | PASS | scalar-factor variant emits `fma` |
 | TR-03 | translate_fails_closed_on_unsupported_constructs | translator | PASS | atomics/no-kernel/null input rejected with no partial output |

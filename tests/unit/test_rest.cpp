@@ -140,6 +140,26 @@ HCS_TEST(rest_translation_scan_is_authenticated_and_memory_only)
     CHECK(statusIs(empty, 400));
 }
 
+/* The scan endpoint must keep the shared guards: no path traversal in the target, no
+ * cross-origin browser call and no oversized body can reach the scanner. */
+HCS_TEST(rest_translation_scan_keeps_shared_security_guards)
+{
+    const auto config = configWithToken("secret");
+    const std::string source = "__global__ void k(float* a) { a[0] = 1.0f; }\n";
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/translation/../scan",
+                                           authHeader("secret"), source, config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "POST", "/api/v1/translation/scan",
+                       authHeader("secret") + "Origin: http://evil.example\r\n", source, config),
+                   403));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/translation/scan",
+                                           authHeader("secret"),
+                                           std::string(64 * 1024 + 1, 'a'), config),
+                   413));
+}
+
 HCS_TEST(rest_serves_self_contained_local_ui)
 {
     hcs::rest::RestConfig config;

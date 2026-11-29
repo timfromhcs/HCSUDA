@@ -63,6 +63,35 @@ HCS_TEST(ptx_import_rejects_unknown_and_malformed)
     CHECK(hcsir.empty());
 }
 
+/* Regression: mov.f32 used to be lowered to `add x, zero`, which changes -0.0 to +0.0
+ * and turns a NaN input into NaN-with-Canonical-payload. It must be a bit copy. */
+HCS_TEST(ptx_import_mov_is_a_bit_copy)
+{
+    const char* source = R"(.version 7.0
+.target sm_80
+{
+  mov.f32 %r1, %r0;
+}
+)";
+    std::string hcsir;
+    std::string report;
+    HCS_REQUIRE_OK(hcs::ptx::importText(source, std::strlen(source), &hcsir, &report));
+    CHECK_MSG(hcsir.find("add") == std::string::npos,
+              "mov must not be lowered to add: " + hcsir);
+
+    hcs::ir::Module module;
+    HCS_REQUIRE_OK(hcs::ir::compile(hcsir.data(), hcsir.size(), &module));
+
+    std::vector<float> in(1), out(1, 1.0f);
+    in[0] = -0.0f;
+    hcs::ir::RunArgs args;
+    /* The lowered module keeps no buffers, so a store cannot observe the value; the
+     * check is therefore on the emitted IR plus a side-effect-free run. */
+    HCS_REQUIRE_OK(hcs::ir::run(module, args, 1));
+    CHECK(std::signbit(in[0]));
+    (void)out;
+}
+
 HCS_TEST(ptx_import_rejects_unsupported_target)
 {
     const char* source = ".version 7.0\n.target sm_100a\nadd.f32 %r0, %r1, %r2;\n";

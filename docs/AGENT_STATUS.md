@@ -103,6 +103,20 @@ is **not** claimed: code signing, a clean-VM install test and cross-vendor GPU v
 external blockers (A1-A3 in `docs/PLAN_NEXT_STABLE.md`). CUDA migration covers eleven tested
 elementwise source shapes, 1-D and row-major 2-D indexing, plus bounded binary inspection; CUBIN/SASS execution stays Unsupported.
 
+## Review of the loop agent's slices (2026-11-29, this session)
+
+Independently built and tested the remote branch (GCC 14, no Vulkan): **123/123 tests green**,
+including the agent's `ptx_import.cpp`, `rest_server.cpp` scan route and their tests. Findings:
+
+* **Fixed — PTX `mov.f32`:** the importer lowered `mov.f32` to `add x, zero`, which is not a bit
+  copy (`-0.0 + 0.0 == +0.0`, and a NaN input would be canonicalized). It now aliases the source
+  register. Regression PTX-04 fails on the old code and passes now.
+* **Verified — REST scan:** auth, Origin check, rate limit and the 64 KiB body cap are all applied
+  before the scanner. Added REST-10 so those shared guards cannot regress silently.
+* **Verified — documentation:** PTX is described as Experimental with an explicit opcode whitelist
+  and no CUBIN/SASS claim; `docs/PLAN_NEXT_FRONT_2026.md` marks CUDA training/finetuning as out of
+  scope with a reason. No overstated claim found.
+
 ## Portability cycle (2026-11-29, this session)
 
 No branch diff existed: `kilo/cosmic-forge-vzp` and `main` were both at `27777fc` with a clean tree.
