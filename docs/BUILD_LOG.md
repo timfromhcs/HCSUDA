@@ -2253,3 +2253,10 @@ Hosted CI run 46254552118 passed all eight jobs with the consolidated evidence d
 Added KREG-01 verifying that all 25 built-in kernel names advertised in documentation resolve via
 hcsKernelCreate on the CPU backend. This fails closed if docs claim a kernel that does not exist.
 118/118 tests PASS.
+
+## 2026-11-29 — v1.0.0-rc.21 bundled release
+
+Bundled the kernel registry truth test (KREG-01). Local gates: 118/118 native, 100/100 CPU-only and
+validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate. EXE SHA-256
+AC9352E54506653B7923670E7789EA13F00283EEC9FBF8CEB71D512D6EDCB81F, artifact scan PASS. Stable
+v1.0.0 remains blocked by A1-A3.
