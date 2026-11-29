@@ -23,6 +23,21 @@ Validation: `hcsgguf <file>` (header-only, read-only) reports GGUF v3, tensor/me
 |---|---:|---|---|---|
 | `ernie-image-turbo-Q2_K.gguf` | 3,178,545,856 | text-to-image | Apache-2.0 | `unsloth/ERNIE-Image-Turbo-GGUF` |
 
+## Training base (full precision, stored for future finetune — NOT trainable by V1)
+
+Downloaded from `HuggingFaceTB/SmolLM2-135M` (Apache-2.0) into `D:\HCSUDA\models\train\`:
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `model.safetensors` | 269,060,552 | `80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1` |
+| `tokenizer.json` | 2,104,556 | `9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c` |
+| `tokenizer_config.json` | 3,658 | `4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424` |
+| `special_tokens_map.json` | 831 | `e786b595b9a23148bf1630df78d9037a048ea671e48bfd3549a1e3c233742bb3` |
+| `config.json` | 704 | `1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843` |
+| `vocab.json` | 800,662 | `82b84012e3add4d01d12ba14442026e49b8cbbaead1f79ecf3d919784f82dc79` |
+
+This is an unquantized training/finetune base. HCSUDA V1 has no autograd, optimizer or training loop;
+these bytes are inventory only.
 ## Honest capability status
 
 - **HCSUDA V1 cannot run any of these.** The GGUF adapter is a bounded header inspector; `load()`
