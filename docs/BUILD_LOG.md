@@ -2397,3 +2397,7 @@ Hosted CI run 46261206414 passed all eight jobs; local gates re-run green.
 
 STABLE_GATE_STATUS still reported 113/113 native tests and MCP-01.. without the newer IDs. Corrected
 to 119/119, KREG-01 and MCP-01..09.
+
+## 2026-11-29 — CI after gate matrix correction green
+
+Hosted CI run 46261774614 passed all eight jobs with the corrected stable gate matrix.
