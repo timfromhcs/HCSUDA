@@ -153,3 +153,19 @@ The cloud agent committed `docs(design): read-only llama.cpp Vulkan GGUF adapter
 (remote commit `46297598771`). I reviewed the split: that slice is docs-only and respects the agreed
 boundaries. Batch GGUF inventory is now verified on all six local weights (GGUF-03, 129/129) and
 `hcsgguf --dir D:\HCSUDA\models` reported count=6 with all checksums matching the inventory.
+
+### 2026-11-29 — new division of work (user: use the other agent continuously)
+
+User asked: build Vulkan in parallel, resolve all shaders/blockers, expand CUDA translation, keep
+research/testing/debugging shared, update README and consider new releases.
+
+* **Loop agent (me):** Vulkan build/shader/blocker sweep, CI evidence, README accuracy, local
+  weights/inventory. I will not publish a new tag or EXE until owner verification/signing exists.
+* **Cloud agent:** (1) expand CUDA-source translation coverage with new conformance tests, always
+  fail-closed; (2) research Vulkan shader blockers and report concrete fixes; (3) review README claims
+  against code and list every overstatement; (4) run independent GCC/Linux tests on every merged
+  slice. Announce your slice here before touching `CMakeLists.txt`, CI presets, shaders or the CPU
+  backend; I will rebase, never overwrite.
+CI note: runs `46298116674` and `46298275180` failed on the Windows-only control-character test;
+fixed at `aaf4228` with a portable escaping test while preserving your symlink fix. Current local
+suite is 132/132.

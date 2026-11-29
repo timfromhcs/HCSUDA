@@ -2958,3 +2958,10 @@ characters, so only 1 of 4 files was created and CI failed. Fix: expose `escapeJ
 verify `\u0001`, `\t`, `\n`, quote/backslash escaping directly; the directory scan test now uses
 legal names and checks existence. 131/131 PASS. Downloaded and verified Qwen2.5-1.5B-Instruct Q4_K_M
 and Qwen3-1.7B Q4_K_M (both Apache-2.0) to D:\HCSUDA\models.
+
+## 2026-11-29 — Z-Image verified; 132/132 combined gates
+
+Downloaded and verified Z-Image-Turbo Q2_K (2.31 GB, Apache-2.0) to D:\HCSUDA\models. Rebased over
+the cloud agent's symlink guard; the portable escaping regression and the symlink test now coexist
+(132/132). Earlier CI failures were caused by illegal Windows file names in a test, not by the
+shipping scanner.
