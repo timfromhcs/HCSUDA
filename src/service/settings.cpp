@@ -165,8 +165,15 @@ hcsResult SettingsStore::save() const
             return fail(HCS_E_IO, "settings.save", "cannot write settings temporary file");
         }
         file << toJson() << '\n';
+        file.flush();
+        if (!file) {
+            return fail(HCS_E_IO, "settings.save", "cannot flush settings temporary file");
+        }
     }
-    std::filesystem::remove(path_, error);
+    /* Rename directly over the target. std::filesystem::rename is replace-semantics on POSIX
+     * and uses MoveFileEx(MOVEFILE_REPLACE_EXISTING) semantics on Windows, so deleting the old
+     * file first is unnecessary. Removing it first was a data-loss window: a failed rename left
+     * no settings file at all, only an orphaned .tmp. On failure the previous file survives. */
     std::filesystem::rename(temp, path_, error);
     if (error) {
         return fail(HCS_E_IO, "settings.save", "cannot finalize settings: " + error.message());

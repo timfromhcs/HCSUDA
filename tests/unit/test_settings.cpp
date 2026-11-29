@@ -87,3 +87,38 @@ HCS_TEST(settings_recover_from_corrupt_file)
     CHECK_EQ(result, HCS_E_INVALID_ARGUMENT);
     CHECK_EQ(store.get().apiPort, 8710u);
 }
+
+/* Regression: save() removed the target file before renaming the temporary one, so a
+ * failed rename could destroy the only copy of the settings. These two properties hold
+ * for the atomic form and fail for the remove-then-rename form: (1) a successful save
+ * leaves no .tmp behind, (2) repeated saves keep the file and the newest content. */
+HCS_TEST(settings_save_is_atomic_and_keeps_previous_file_on_failure)
+{
+    const fs::path dir = testDir("atomic");
+    hcs::service::SettingsStore store(dir);
+    HCS_REQUIRE_OK(store.save());
+    const fs::path file = dir / "settings.json";
+    CHECK_MSG(fs::exists(file), "settings file must exist after save");
+    CHECK_MSG(!fs::exists(dir / "settings.json.tmp"), "no temporary file may remain");
+
+    HCS_REQUIRE_OK(store.updateFromJson("{\"theme\":\"light\"}"));
+    HCS_REQUIRE_OK(store.save());
+    CHECK_MSG(!fs::exists(dir / "settings.json.tmp"), "second save must not leave a temp file");
+    hcs::service::SettingsStore reloaded(dir);
+    HCS_REQUIRE_OK(reloaded.load());
+    CHECK_MSG(reloaded.get().theme == "light", "the newest content must survive the replace");
+
+    /* A directory in the target position makes the replace fail on every platform; the
+     * stored file must still be there afterwards instead of being deleted first. */
+    const fs::path blocked = testDir("atomic-blocked");
+    hcs::service::SettingsStore blockedStore(blocked);
+    HCS_REQUIRE_OK(blockedStore.save());
+    const fs::path blockedFile = blocked / "settings.json";
+    fs::remove(blockedFile);
+    fs::create_directories(blockedFile);
+    const hcsResult result = blockedStore.save();
+    CHECK_MSG(result == HCS_E_IO, "save must report an IO error when it cannot replace the file");
+    CHECK_MSG(fs::exists(blockedFile), "the existing target must not disappear on failure");
+    fs::remove_all(dir);
+    fs::remove_all(blocked);
+}

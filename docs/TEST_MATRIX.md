@@ -170,6 +170,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | SET-02 | settings_persist_and_reset | settings | PASS | JSON persist/reload for 5 fields plus reset to defaults |
 | SET-03 | settings_reject_invalid_values | settings | PASS | invalid policy/port/threads/theme/prefetch and traversal paths rejected atomically |
 | SET-04 | settings_recover_from_corrupt_file | settings | PASS | corrupt stored settings → error + defaults |
+| SET-06 | settings_save_is_atomic_and_keeps_previous_file_on_failure | settings | PASS | save() replaces the file atomically and leaves no `.tmp`; the previous version removed the target before renaming, so a failed rename destroyed the only copy (fails on the old code). Same defect fixed in the model-vault catalog writer |
 | SET-05 | rest_settings_roundtrip_and_validation | REST | PASS | authenticated GET/POST/reset with 400 on invalid values |
 | UI-03 | settings controls in local UI | UI | PASS | Save/Reset buttons wired to the real settings endpoints |
 | UI-04 | real console screenshot (manual, 2026-11-28) | UI + REST | PASS | headless Chrome captured `docs/screenshots/ui-dashboard.png` from a live server; shows real Radeon 680M + CPU devices, queried memory budgets and persisted settings |

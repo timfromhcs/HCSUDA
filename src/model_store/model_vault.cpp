@@ -222,7 +222,8 @@ hcsResult ModelVault::save() const
         }
     }
     std::error_code error;
-    std::filesystem::remove(catalogPath_, error);
+    /* Rename replaces the target atomically; removing it first opened a data-loss window
+     * where a failed rename left no catalog at all. */
     std::filesystem::rename(temp, catalogPath_, error);
     if (error) {
         return fail(HCS_E_IO, "models.save", "cannot finalize catalog: " + error.message());
