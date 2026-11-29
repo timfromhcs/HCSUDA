@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 134/134 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 135/135 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): configure + build OK, **131/131 HCS tests
 (134 minus the 3 Vulkan-only tests in `test_ir_vulkan.cpp`)
@@ -35,6 +35,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | CPU-04 | cpu_matmul_matches_reference | CPU | PASS | 37×31×29 odd dimensions, rel 1e-5 |
 | CPU-05 | cpu_vecadd_large_parallel_run | CPU | PASS | 1 Mi element, thread-parallel AVX2 path |
 | CPU-06 | cpu_rejects_undersized_buffers | CPU | PASS | no out-of-bounds writes, clamped to smallest bound |
+| VK-07 | vulkan_dispatch_rejects_more_buffers_than_bindings | Vulkan | PASS | descriptor layout requests 4 bindings (Vulkan guaranteed minimum); dispatch with 5 buffers returns HCS_E_INVALID_ARGUMENT; validation layers clean |
 | VK-01 | vulkan_device_report_is_truthful | Vulkan | PASS | caps sane; heap 9569.9 MiB, budget 9091.4 MiB reported by driver |
 | VK-02 | vulkan_vecadd_matches_cpu_reference | Vulkan | PASS | 65536 elements vs double reference, rel 1e-5 |
 | VK-03 | vulkan_reduce_matches_cpu_reference | Vulkan | PASS | 100000 elements, 64 groups, rel 2e-4 |

@@ -80,11 +80,10 @@ Across all 25 shaders the **highest binding index is 2** (three storage buffers)
 layout nonetheless declares **8** bindings. The largest push-constant block is `gemm` with 96 bytes
 against a 128-byte limit.
 
-Consequence: `kStorageBindingCount = 8` is a request, not a requirement. Reducing it to the actual
-maximum (3) would widen hardware compatibility from "8-per-stage" to the Vulkan-guaranteed 4 while
-staying device-limit gated. It is **not** done here because every pipeline and every future kernel
-depends on it and it must be validated on Windows with validation layers; it is recorded as the
-cheapest real portability win.
+Consequence resolved: `kStorageBindingCount` was reduced from 8 to **4** (the Vulkan-guaranteed
+per-stage minimum, enough for the largest shipped shader at binding 2). Dispatch now rejects more
+than 4 buffers with `HCS_E_INVALID_ARGUMENT` (VK-07); the device gate and descriptor layout share
+the constant. Windows validation-layer suite passes with zero errors.
 
 ## Verification status
 

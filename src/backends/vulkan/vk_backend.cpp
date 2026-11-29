@@ -1033,9 +1033,10 @@ public:
         if (!device_) {
             return fail(HCS_E_NOT_INITIALIZED, "vulkan.dispatch", "context is not ready");
         }
-        if (desc->buffer_count > 8) {
+        if (desc->buffer_count > hcs::kStorageBindingCount) {
             return fail(HCS_E_INVALID_ARGUMENT, "vulkan.dispatch",
-                        "at most 8 storage buffers are supported");
+                        "at most " + std::to_string(hcs::kStorageBindingCount) +
+                            " storage buffers are supported");
         }
         if (kernel->def && kernel->def->id == KernelId::HistogramU32 &&
             desc->group_count_x != 1) {
@@ -1088,8 +1089,8 @@ public:
             }
         }
 
-        VkDescriptorBufferInfo bufferInfos[8]{};
-        VkWriteDescriptorSet writes[8]{};
+        VkDescriptorBufferInfo bufferInfos[hcs::kStorageBindingCount]{};
+        VkWriteDescriptorSet writes[hcs::kStorageBindingCount]{};
         for (uint32_t i = 0; i < desc->buffer_count; ++i) {
             bufferInfos[i].buffer = reinterpret_cast<VkBuffer>(desc->buffers[i]->vk_buffer);
             bufferInfos[i].offset = 0;

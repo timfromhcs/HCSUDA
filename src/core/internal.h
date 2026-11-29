@@ -14,8 +14,9 @@ namespace hcs {
 constexpr uint32_t kMaxBuffers = 8;
 constexpr uint32_t kMaxPushConstants = 128;
 /* Storage-buffer bindings requested by every HCSUDA compute pipeline (binding 0..N-1).
- * Vulkan only guarantees 4 per stage, so devices are gated on this value. */
-constexpr uint32_t kStorageBindingCount = 8;
+ * The largest shipped shader uses binding 2; 4 is the Vulkan-guaranteed per-stage minimum,
+ * so devices are gated on this value without demanding more than the spec guarantees. */
+constexpr uint32_t kStorageBindingCount = 4;
 
 /* Internal kernel ids. Public names are resolved through the registry. */
 enum class KernelId : int {

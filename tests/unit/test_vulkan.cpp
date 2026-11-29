@@ -246,3 +246,29 @@ HCS_TEST(vulkan_pipeline_cache_persists_across_contexts)
     CHECK_MSG(found, "Vulkan context should persist a pipeline cache blob");
     std::filesystem::remove_all(dir, ec);
 }
+
+HCS_TEST(vulkan_dispatch_rejects_more_buffers_than_bindings)
+{
+    DeviceSession session;
+    if (!openVulkan(&session)) {
+        return;
+    }
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "vecadd_f32", &kernel));
+    std::vector<hcsBuffer> buffers;
+    for (uint32_t i = 0; i <= hcs::kStorageBindingCount; ++i) {
+        buffers.push_back(upload(session.context, std::vector<float>(64, 0.0f)));
+    }
+    CHECK_EQ(buffers.size(), static_cast<size_t>(hcs::kStorageBindingCount + 1));
+    hcsDispatchDesc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.buffer_count = hcs::kStorageBindingCount + 1;
+    for (uint32_t i = 0; i < desc.buffer_count; ++i) desc.buffers[i] = buffers[i];
+    desc.group_count_x = 1;
+    const PushConsts push{64, 1.0f, 0, 0};
+    desc.push_constants_size = sizeof(push);
+    std::memcpy(desc.push_constants, &push, sizeof(push));
+    CHECK_EQ(hcsDispatch(kernel, &desc, nullptr), HCS_E_INVALID_ARGUMENT);
+    hcsKernelDestroy(kernel);
+    for (hcsBuffer buffer : buffers) hcsBufferDestroy(buffer);
+}

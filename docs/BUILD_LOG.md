@@ -2996,3 +2996,10 @@ scratch after the HCSIR fixture-loop refactor: 25 shaders and both IR fixtures c
 installer target produced, 2/2 CTest targets and 134/134 native tests PASS. An initial Ninja attempt
 failed because the ambient clang++ is not usable without MSVC env; the VS generator is the supported
 path. No release artifact was published from this verification build.
+
+## 2026-11-29 — Portability win: 4 storage bindings instead of 8
+
+Reduced `kStorageBindingCount` from 8 to the Vulkan-guaranteed 4 per-stage minimum after the shader
+audit showed the largest shipped module uses binding 2. Dispatch now rejects >4 buffers, the device
+gate and descriptor layout share the constant, and VK-07 plus the validation-layer suite pass
+(135/135). This widens compatibility without assuming optional device limits.
