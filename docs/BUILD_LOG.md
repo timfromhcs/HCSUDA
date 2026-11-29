@@ -2453,3 +2453,10 @@ Hosted CI run 46264137801 passed all eight jobs; local gates re-run green.
 Added vecsub/vecmul/vecdiv benchmark rows with independent host-reference verification. Both
 backends verified; hcsbench now emits 30 rows (15 kernels x 2 backends). Methodology in
 `benchmarks/baselines/radeon680m-2026-11-29-binary-vec.json`.
+
+## 2026-11-29 — v1.0.0-rc.28 bundled release
+
+Bundled verified vecsub/vecmul/vecdiv benchmark rows (30 rows total). Local gates: 119/119 native,
+100/100 CPU-only and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM
+gate. EXE SHA-256 93C5CAF87435F73BE9F6135B7F73560745A0BF2BA8025EAB233E1ABE1516CBBE, artifact scan
+PASS. Stable v1.0.0 remains blocked by A1-A3.
