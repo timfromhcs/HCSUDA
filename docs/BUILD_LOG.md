@@ -2965,3 +2965,9 @@ Downloaded and verified Z-Image-Turbo Q2_K (2.31 GB, Apache-2.0) to D:\HCSUDA\mo
 the cloud agent's symlink guard; the portable escaping regression and the symlink test now coexist
 (132/132). Earlier CI failures were caused by illegal Windows file names in a test, not by the
 shipping scanner.
+
+## 2026-11-29 — Shader coverage guard
+
+Added `scripts/check-shader-coverage.ps1`: compares every `shaders/hksl/*.comp` with the
+`HCS_SHADERS` list in CMakeLists.txt and fails on drift. All 25 shaders currently match. README
+counts and PTX/GGUF status were corrected earlier in this cycle; 132/132 gates remain green.
