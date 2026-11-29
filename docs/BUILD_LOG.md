@@ -2145,3 +2145,10 @@ Added `hcsuda_get_compatibility_report` to the MCP tool registry: a static read-
 of the eleven CUDA source shapes, 1-D/2-D index models, bounded binary inspection and explicit
 unsupported list. No path access, shell or code execution. MCP-03/MCP-08 verify registration and
 payload; 114/114 tests PASS.
+
+## 2026-11-29 — v1.0.0-rc.17 bundled release
+
+Bundled the safe MCP compatibility report tool. Local gates: 114/114 native, 100/100 CPU-only,
+100/100 validation, 167-file secret scan, OpenAPI, 21-kernel WASM gate. EXE SHA-256
+CF20246BD555894A7938A42B3C7AD3951A311DF2601EB1394F913BEB304B3273, artifact scan PASS. No Vercel
+redeploy needed (demo unchanged). Stable v1.0.0 remains blocked by A1-A3.
