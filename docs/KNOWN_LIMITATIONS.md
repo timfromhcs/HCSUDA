@@ -59,7 +59,7 @@ the current truth of the code in this repository. It is kept consistent with
 
 * `hcsport --scan` reports constructs; `hcsport --convert` translates eleven documented elementwise
   and scalar-broadcast CUDA shapes with 1-D and row-major 2-D indexing and fails closed otherwise
-  (PORT-01..03, TR-01..08). It is not a CUDA compiler; PTX import, multi-kernel files, arbitrary
+  (PORT-01..03, TR-01..08). It is not a CUDA compiler; generic PTX import, multi-kernel files, arbitrary
   device C++ and CUDA library APIs remain unsupported.
 * `hcsport --inspect` performs bounded read-only classification of CUBIN, fatbin and textual PTX
   (BIN-01..02). It never extracts, decodes or executes a payload.
@@ -96,7 +96,7 @@ the current truth of the code in this repository. It is kept consistent with
   embeds the token in its same-origin page so the browser can call the API; any process running as
   the same user could read that page, so the API is **not** a boundary against same-user processes.
   No remote binding or cross-origin token exposure exists.
-* HCSIR and CUDA-source parsers are bounded and fuzz-tested. A PTX parser does not exist in V1.
+* HCSIR and CUDA-source parsers are bounded and fuzz-tested. Only the experimental scalar PTX subset importer exists (PTX-01..03); generic PTX is unsupported.
 
 ## What would block a final V1 release today
 

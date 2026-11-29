@@ -9,7 +9,7 @@ without a test and real evidence.
 
 | Slice | Deliverable | Gate |
 |---|---|---|
-| P1 | Textual PTX importer, **small explicit opcode whitelist**, HCSIR lowering, malformed-input fuzzing; Experimental only | PTX-01..03 tests, unknown version/opcode rejects |
+| P1 (closed) | Textual PTX importer, **small explicit opcode whitelist**, HCSIR lowering, malformed-input fuzzing; Experimental only | PTX-01..03 tests, unknown version/opcode rejects |
 | P2 | Matrix multiply coverage already present (`matmul_f32`, `gemm_f32`); add any further verified tile only if a CPU reference exists | KC conformance, benchmark row |
 | P3 | GGUF adapter **interface** with explicit `not configured` state, model metadata/capability checks; no bundled weights | MV tests, no runnable claim without real model |
 | P4 | Local LLM/VLM use through a user-provided, approved adapter; actual backend/offload reported | Real inference on user-provided model; otherwise scoped out |
@@ -27,7 +27,7 @@ without a test and real evidence.
 
 ## Order of work
 
-1. P1 first (self-contained, testable, no external assets).
+1. P1 closed first (self-contained, testable, no external assets).
 2. P3/P4 only after a user provides an approved local GGUF/VLM model and backend; otherwise remain
    documented as not configured.
 3. P5 on explicit request; generated media is a branding/demo asset, not proof of runtime capability.
