@@ -2508,3 +2508,7 @@ Endless loop reached pulse 800. State: repository `main` clean and fully pushed;
 119/119 native tests, 100/100 CPU-only and validation profiles, 21 WASM kernel references, 36
 verified benchmark rows, 25 built-in kernels, 11 CUDA source shapes, bounded binary inspection.
 V1 stable remains blocked only by owner actions A1 (signing), A2 (clean VM) and A3 (cross-vendor GPU).
+
+## 2026-11-29 — CI at pulse 800 green
+
+Hosted CI run 46266750680 passed all eight jobs; the milestone commit is fully green.
