@@ -286,3 +286,19 @@ HCS_TEST(rest_models_endpoint_returns_safe_metadata)
     CHECK_MSG(answer.find("path") == std::string::npos, "no filesystem paths must be exposed");
     CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/models", "", "", config), 401));
 }
+
+/* Fail-closed contract: an unconfigured (empty) token must never expose authenticated
+ * endpoints. Before this guard, `if (!config.token.empty())` skipped authentication
+ * entirely and every protected route answered 200 without a bearer token. */
+HCS_TEST(rest_empty_token_fails_closed)
+{
+    hcs::rest::RestConfig config;   /* token intentionally left empty */
+    const std::string noAuth =
+        hcs::rest::handleRequest("GET", "/api/v1/devices", "", "", config);
+    CHECK(statusIs(noAuth, 401));
+    const std::string bearer =
+        hcs::rest::handleRequest("GET", "/api/v1/devices", authHeader(""), "", config);
+    CHECK(statusIs(bearer, 401));
+    /* Health stays reachable before the auth gate so monitoring still works. */
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/health", "", "", config), 200));
+}

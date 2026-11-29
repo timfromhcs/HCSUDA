@@ -223,7 +223,14 @@ std::string handleRequest(const std::string& method, const std::string& target,
     if (method == "GET" && path == "/api/v1/health") {
         return response(200, "{\"status\":\"ok\",\"local_only\":true}");
     }
-    if (!config.token.empty()) {
+    /* Fail closed: a configuration without a token must not silently expose every
+     * authenticated endpoint. The server always generates a token, so an empty one can only
+     * come from a programming error or a mis-wired embedding; refuse instead of opening up. */
+    if (config.token.empty()) {
+        return response(401, errorBody(401, "unauthorized",
+                                       "server token is not configured; refusing the request"));
+    }
+    {
         const std::string authorization = headerValue(headers, "Authorization");
         const std::string prefix = "Bearer ";
         if (authorization.compare(0, prefix.size(), prefix) != 0 ||
