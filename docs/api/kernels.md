@@ -187,6 +187,20 @@ Push constants: offset 0 `u32 m`, 4 `u32 n`, 8 `u32 k`, 12 padding, 16 `f32 alph
 24/28 padding. This is a plain dot-product implementation with no cooperative-matrix or tensor
 support. Verified on CPU and Vulkan for 17x13x11 odd dimensions with tolerance 2e-3 (KC-19).
 
+## dot_f32
+
+Per-workgroup partial dot products: `out[g] = sum(a[i]*b[i])` over chunk `g`. Finish with
+`reduce_final_f32` on the `groups` partials to obtain the scalar dot product.
+
+| Item | Value |
+|---|---|
+| Buffers | 0: `a`, 1: `b`, 2: `out` (one float per group) |
+| Local size | 256 |
+| Groups | user-chosen, default pattern 4 for 1001 elements |
+
+Push constants: offset 0 `u32 n`, 4 `u32 groups`, 8/12 padding. Verified on CPU and Vulkan over
+1001 elements with four partials and a double-precision host reference (KC-20, tolerance 5e-3).
+
 ## Numerical expectations
 
 * FP32 accumulation; comparisons against the CPU backend use relative tolerance 1e-4 to

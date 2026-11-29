@@ -292,6 +292,8 @@ public:
             return dispatchMatVec(desc);
         case KernelId::GemmF32:
             return dispatchGemm(desc);
+        case KernelId::DotF32:
+            return dispatchDot(desc);
         case KernelId::ScanF32:
             return dispatchScan(desc);
         case KernelId::TransposeF32:
@@ -578,6 +580,39 @@ private:
                     const uint64_t index = row * n + col;
                     c[index] = alpha * acc + beta * c[index];
                 }
+            }
+        });
+        return HCS_SUCCESS;
+    }
+
+    hcsResult dispatchDot(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 3)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t n = pcU32(desc, 0);
+        const uint32_t groups = std::max(1u, pcU32(desc, 1));
+        const auto* a = static_cast<const float*>(desc->buffers[0]->host);
+        const auto* b = static_cast<const float*>(desc->buffers[1]->host);
+        auto* out = static_cast<float*>(desc->buffers[2]->host);
+        const uint64_t elements = std::min<uint64_t>(
+            n, std::min(desc->buffers[0]->size, desc->buffers[1]->size) / sizeof(float));
+        const uint64_t outCount = std::min<uint64_t>(
+            groups, desc->buffers[2]->size / sizeof(float));
+        if (outCount < groups) {
+            return fail(HCS_E_INVALID_ARGUMENT, "cpu.dispatch.dot",
+                        "output buffer is too small for the requested group count");
+        }
+        const uint64_t chunk = (elements + groups - 1) / groups;
+        parallelFor(groups, 1, [&](uint64_t begin, uint64_t end) {
+            for (uint64_t g = begin; g < end; ++g) {
+                const uint64_t first = g * chunk;
+                const uint64_t last = std::min<uint64_t>(elements, first + chunk);
+                double sum = 0.0;
+                for (uint64_t i = first; i < last; ++i) {
+                    sum += static_cast<double>(a[i]) * static_cast<double>(b[i]);
+                }
+                out[g] = static_cast<float>(sum);
             }
         });
         return HCS_SUCCESS;

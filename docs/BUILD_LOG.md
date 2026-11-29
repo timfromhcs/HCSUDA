@@ -1888,3 +1888,9 @@ Hosted CI run 46242728399 passed all eight jobs on the GEMM demo commit with the
 WASM gate. The demo was redeployed to Vercel production and `/`, `/app.js`, `/kernel.wasm` all
 return 200. The rc.8 GitHub release notes were edited (no new tag) to remove the stale
 "GEMM is native-only" statement.
+
+## 2026-11-29 — Dot product kernel
+
+Added `dot_f32` with a 256-thread per-workgroup partial-product reduction and CPU dispatch, plus a
+conformance test that finishes with `reduce_final_f32` and compares 1001 elements against a
+double-precision host reference (KC-20, 5e-3). 108/108 tests PASS.

@@ -40,3 +40,6 @@ extern const unsigned int hcs_spv_matvec_len;
 
 extern const unsigned char hcs_spv_gemm[];
 extern const unsigned int hcs_spv_gemm_len;
+
+extern const unsigned char hcs_spv_dot[];
+extern const unsigned int hcs_spv_dot_len;

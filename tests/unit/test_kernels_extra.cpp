@@ -485,6 +485,48 @@ HCS_TEST(gemm_matches_reference)
     }
 }
 
+HCS_TEST(dot_matches_reference)
+{
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) continue;
+        const uint32_t n = 1001, groups = 4;
+        std::vector<float> a(n), b(n), partials(groups, 0.0f), dot(1, 0.0f);
+        for (uint32_t i = 0; i < n; ++i) {
+            a[i] = static_cast<float>(i % 13) * 0.25f;
+            b[i] = static_cast<float>(i % 7) * 0.5f;
+        }
+        hcsBuffer bufA = nullptr, bufB = nullptr, bufP = nullptr, bufOut = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), a.data(), &bufA));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), b.data(), &bufB));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, groups * sizeof(float), nullptr, &bufP));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, sizeof(float), nullptr, &bufOut));
+        hcsKernel dotKernel = nullptr, finalKernel = nullptr;
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "dot_f32", &dotKernel));
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "reduce_final_f32", &finalKernel));
+        struct Push { uint32_t n, groups, p0, p1; } dotPush{n, groups, 0, 0};
+        auto dotDesc = testutil::makeDispatch({bufA, bufB, bufP}, groups, &dotPush, sizeof(dotPush));
+        HCS_REQUIRE_OK(hcsDispatch(dotKernel, &dotDesc, nullptr));
+        struct FinalPush { uint32_t n, p0, p1, p2; } finalPush{groups, 0, 0, 0};
+        auto finalDesc = testutil::makeDispatch({bufP, bufOut}, 1, &finalPush, sizeof(finalPush));
+        HCS_REQUIRE_OK(hcsDispatch(finalKernel, &finalDesc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufOut, 0, dot.data(), sizeof(float)));
+        double expected = 0.0;
+        for (uint32_t i = 0; i < n; ++i) {
+            expected += static_cast<double>(a[i]) * static_cast<double>(b[i]);
+        }
+        CHECK_MSG(std::fabs(dot[0] - static_cast<float>(expected)) < 5e-3f,
+                  std::string("dot got=") + std::to_string(dot[0]) +
+                      " want=" + std::to_string(expected) + " backend=" + std::to_string(backend));
+        hcsKernelDestroy(dotKernel);
+        hcsKernelDestroy(finalKernel);
+        hcsBufferDestroy(bufA);
+        hcsBufferDestroy(bufB);
+        hcsBufferDestroy(bufP);
+        hcsBufferDestroy(bufOut);
+    }
+}
+
 HCS_TEST(histogram_rejects_multiple_workgroups)
 {
     for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {

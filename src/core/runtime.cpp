@@ -52,6 +52,8 @@ const hcs::KernelDef kKernels[] = {
      "y[row] = sum_k a[row*cols+k] * x[k], row major"},
     {"gemm_f32", hcs::KernelId::GemmF32, 16,
      "c = alpha * a*b + beta * c, row major, m*n*k"},
+    {"dot_f32", hcs::KernelId::DotF32, 256,
+     "out[g] = sum(a[i]*b[i]) over chunk g; final reduction uses reduce_final_f32"},
 };
 
 constexpr uint32_t kKernelCount = sizeof(kKernels) / sizeof(kKernels[0]);

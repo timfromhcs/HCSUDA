@@ -1,0 +1,43 @@
+#version 450
+// HCSUDA built-in kernel: per-workgroup partial dot products.
+// out[g] = sum(a[i]*b[i] for i in chunk g); finish with reduce_final_f32.
+layout(local_size_x = 256) in;
+
+layout(std430, binding = 0) buffer A { float a_data[]; };
+layout(std430, binding = 1) buffer B { float b_data[]; };
+layout(std430, binding = 2) buffer O { float outv[]; };
+
+layout(push_constant) uniform Params {
+    uint n;
+    uint groups;
+    uint pad0;
+    uint pad1;
+};
+
+shared float scratch[256];
+
+void main()
+{
+    uint gid = gl_WorkGroupID.x;
+    uint lid = gl_LocalInvocationID.x;
+    uint chunk = (n + groups - 1u) / groups;
+    uint first = gid * chunk;
+    uint last = min(n, first + chunk);
+
+    float sum = 0.0;
+    for (uint i = first + lid; i < last; i += 256u) {
+        sum += a_data[i] * b_data[i];
+    }
+    scratch[lid] = sum;
+    barrier();
+
+    for (uint stride = 128u; stride > 0u; stride >>= 1) {
+        if (lid < stride) {
+            scratch[lid] += scratch[lid + stride];
+        }
+        barrier();
+    }
+    if (lid == 0u) {
+        outv[gid] = scratch[0];
+    }
+}
