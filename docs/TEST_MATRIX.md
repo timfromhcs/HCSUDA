@@ -188,6 +188,10 @@ benchmark run failed because `beta=0.5` accumulated C across warmup/repetition d
 the reference assumed one update; `beta=0` makes the benchmark idempotent and the ignored
 `--mat-size` flag was corrected to `--mat`. hcsbench exports summary statistics only, so no
 per-repetition raw samples exist for this build.
+`dot_f32`, `fill_f32` and `copy_f32` were added later; their methodology is in
+`benchmarks/baselines/radeon680m-2026-11-29-dot.json` and
+`radeon680m-2026-11-29-fill-copy.json`, all rows `verified:true`. The current hcsbench emits 22 rows
+(11 kernels x 2 backends). `--list-kernels` prints the runtime kernel inventory.
 Post-change smoke on 2026-11-28 (`--reps 5 --warmup 2 --json`): all six rows report
 `verified:true`. This required two fixes: a `std::max` float/double deduction error in the new
 verification helper, and an invalid benchmark configuration for `scan_f32` (groups=256 on
