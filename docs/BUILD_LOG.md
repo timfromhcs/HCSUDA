@@ -2347,3 +2347,9 @@ Hosted CI run 46258277214 passed all eight jobs. All durable documents remain al
 
 Hosted CI run 46258625915 passed all eight jobs with the rc.24 documentation state. Repository and
 release evidence remain aligned.
+
+## 2026-11-29 — Verified fill/copy benchmarks
+
+Added `fill_f32` and `copy_f32` rows to hcsbench with host-reference verification. Both backends
+verified; methodology recorded in `benchmarks/baselines/radeon680m-2026-11-29-fill-copy.json`.
+hcsbench now reports 22 rows (11 kernels x 2 backends).

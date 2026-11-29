@@ -746,6 +746,79 @@ int main(int argc, char** argv)
             if (bufC) hcsBufferDestroy(bufC);
         }
 
+        /* fill and copy: verified device-side buffer primitives. */
+        {
+            const uint32_t n = options.vecElements;
+            std::vector<float> x(n), expectedFill(n, 3.5f);
+            fill(x, 11);
+            hcsBufferDesc bd{};
+            bd.struct_size = sizeof(bd);
+            bd.size = static_cast<uint64_t>(n) * sizeof(float);
+            hcsBuffer bufX = nullptr, bufOut = nullptr;
+            if (hcsBufferCreate(context, &bd, &bufX) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &bd, &bufOut) == HCS_SUCCESS &&
+                hcsBufferUpload(bufX, 0, x.data(), bd.size) == HCS_SUCCESS) {
+                hcsKernel fillKernel = nullptr, copyKernel = nullptr;
+                if (hcsKernelCreate(context, "fill_f32", &fillKernel) == HCS_SUCCESS &&
+                    hcsKernelCreate(context, "copy_f32", &copyKernel) == HCS_SUCCESS) {
+                    struct { uint32_t n; float value; uint32_t p0, p1; } fillPush{n, 3.5f, 0, 0};
+                    struct { uint32_t n, p0, p1, p2; } copyPush{n, 0, 0, 0};
+                    hcsDispatchDesc fillDesc{};
+                    fillDesc.struct_size = sizeof(fillDesc);
+                    fillDesc.buffer_count = 1;
+                    fillDesc.buffers[0] = bufOut;
+                    fillDesc.group_count_x = (n + 63) / 64;
+                    fillDesc.group_count_y = 1;
+                    fillDesc.group_count_z = 1;
+                    fillDesc.push_constants_size = sizeof(fillPush);
+                    std::memcpy(fillDesc.push_constants, &fillPush, sizeof(fillPush));
+                    BenchRow fillRow;
+                    fillRow.device = deviceName;
+                    fillRow.backend = backendName;
+                    fillRow.kernel = "fill_f32";
+                    fillRow.shape = "n=" + std::to_string(n);
+                    fillRow.gbytes = static_cast<double>(n) * sizeof(float) / 1e9;
+                    fillRow.timing = measure(options.warmup, options.reps, [&]() {
+                        return hcsDispatch(fillKernel, &fillDesc, nullptr);
+                    });
+                    if (fillRow.timing.ok) {
+                        fillRow.verified = verifyOutput(bufOut, expectedFill, 1e-3f, "fill_f32",
+                                                        deviceName.c_str());
+                    }
+                    rows.push_back(fillRow);
+
+                    hcsDispatchDesc copyDesc{};
+                    copyDesc.struct_size = sizeof(copyDesc);
+                    copyDesc.buffer_count = 2;
+                    copyDesc.buffers[0] = bufX;
+                    copyDesc.buffers[1] = bufOut;
+                    copyDesc.group_count_x = (n + 63) / 64;
+                    copyDesc.group_count_y = 1;
+                    copyDesc.group_count_z = 1;
+                    copyDesc.push_constants_size = sizeof(copyPush);
+                    std::memcpy(copyDesc.push_constants, &copyPush, sizeof(copyPush));
+                    BenchRow copyRow;
+                    copyRow.device = deviceName;
+                    copyRow.backend = backendName;
+                    copyRow.kernel = "copy_f32";
+                    copyRow.shape = "n=" + std::to_string(n);
+                    copyRow.gbytes = 2.0 * n * sizeof(float) / 1e9;
+                    copyRow.timing = measure(options.warmup, options.reps, [&]() {
+                        return hcsDispatch(copyKernel, &copyDesc, nullptr);
+                    });
+                    if (copyRow.timing.ok) {
+                        copyRow.verified = verifyOutput(bufOut, x, 1e-3f, "copy_f32",
+                                                        deviceName.c_str());
+                    }
+                    rows.push_back(copyRow);
+                    hcsKernelDestroy(fillKernel);
+                    hcsKernelDestroy(copyKernel);
+                }
+            }
+            if (bufX) hcsBufferDestroy(bufX);
+            if (bufOut) hcsBufferDestroy(bufOut);
+        }
+
         /* scan: exclusive chunked prefix sum; the shader now handles chunks
          * larger than one workgroup by iterating over 256-element blocks. */
         {

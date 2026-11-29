@@ -1,0 +1,68 @@
+{
+  "date": "2026-11-29",
+  "version": "1.0.0",
+  "build": "MSVC x64 RelWithDebInfo",
+  "hardware": "AMD Ryzen 7 7735HS / Radeon 680M (integrated), Windows 11 x64",
+  "driver": "AMD Adrenalin 32.0.21043.12001, Vulkan 1.4.315",
+  "command": "build\\windows-tests\\RelWithDebInfo\\hcsbench.exe --reps 5 --warmup 2 --json",
+  "kernels": [
+    "fill_f32",
+    "copy_f32"
+  ],
+  "warmup": 2,
+  "reps": 5,
+  "data_type": "FP32",
+  "timing_scope": "dispatch wall time including synchronization; buffer upload excluded",
+  "verification": "host-expected constants and copied inputs compared with 1e-3 tolerance",
+  "raw_samples_note": "hcsbench exports summary statistics only",
+  "results": [
+    {
+      "device": "AMD Radeon(TM) Graphics",
+      "backend": "Vulkan",
+      "kernel": "fill_f32",
+      "shape": "n=1048576",
+      "median_ms": 0.266,
+      "p10_ms": 0.1394,
+      "p90_ms": 0.2841,
+      "gb_per_s": 15.768,
+      "gflop_per_s": 0.0,
+      "verified": true
+    },
+    {
+      "device": "AMD Radeon(TM) Graphics",
+      "backend": "Vulkan",
+      "kernel": "copy_f32",
+      "shape": "n=1048576",
+      "median_ms": 0.2736,
+      "p10_ms": 0.2656,
+      "p90_ms": 0.2959,
+      "gb_per_s": 30.66,
+      "gflop_per_s": 0.0,
+      "verified": true
+    },
+    {
+      "device": "AMD Ryzen 7 7735HS with Radeon Graphics",
+      "backend": "CPU",
+      "kernel": "fill_f32",
+      "shape": "n=1048576",
+      "median_ms": 1.0236,
+      "p10_ms": 1.0153,
+      "p90_ms": 1.1089,
+      "gb_per_s": 4.098,
+      "gflop_per_s": 0.0,
+      "verified": true
+    },
+    {
+      "device": "AMD Ryzen 7 7735HS with Radeon Graphics",
+      "backend": "CPU",
+      "kernel": "copy_f32",
+      "shape": "n=1048576",
+      "median_ms": 1.0641,
+      "p10_ms": 1.0203,
+      "p90_ms": 1.0894,
+      "gb_per_s": 7.883,
+      "gflop_per_s": 0.0,
+      "verified": true
+    }
+  ]
+}
