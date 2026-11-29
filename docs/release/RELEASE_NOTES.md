@@ -1,18 +1,18 @@
-# HCSUDA 1.0.0-rc.21 — release notes
+# HCSUDA 1.0.0-rc.22 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.20` tags remain
+`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.21` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`AC9352E54506653B7923670E7789EA13F00283EEC9FBF8CEB71D512D6EDCB81F`.
+`054337562F13D8F045384EEF9CA4E35865E88031290B2EA54B919E85D6C16564`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, twenty-one
 kernel references — not the native runtime).
 
 ## What is included
 
-* **Runtime:** C ABI v1, reported product version `1.0.0`; device discovery and capability
+* **Runtime:** C ABI v1 (additive `hcsEnumerateKernels`), reported product version `1.0.0`; device discovery and capability
   reporting; host-visible buffers with a conservative memory cap; synchronous and asynchronous
   dispatch; HEvent flow markers; bounded HCSGraph replay.
 * **Backends:** Vulkan (dynamic `vulkan-1.dll` load, no bundled loader or driver) and CPU

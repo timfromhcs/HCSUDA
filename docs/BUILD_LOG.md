@@ -2285,3 +2285,10 @@ Hosted CI run 46255556695 passed all eight jobs. Repository and release evidence
 Added `hcsEnumerateKernels(hcsKernelInfo*, uint32_t*)` to the stable C ABI (additive, HCS_API_VERSION
 remains 1). It reports all 25 built-in kernels with local size and validates struct_size and small
 buffers. API-09 covers the new entry point; 119/119 tests PASS.
+
+## 2026-11-29 — v1.0.0-rc.22 bundled release
+
+Bundled the additive C ABI kernel enumeration API. Local gates: 119/119 native, 100/100 CPU-only and
+validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate. EXE SHA-256
+054337562F13D8F045384EEF9CA4E35865E88031290B2EA54B919E85D6C16564, artifact scan PASS. Stable
+v1.0.0 remains blocked by A1-A3.
