@@ -67,3 +67,9 @@ extern const unsigned int hcs_spv_vecmul_len;
 
 extern const unsigned char hcs_spv_vecdiv[];
 extern const unsigned int hcs_spv_vecdiv_len;
+
+extern const unsigned char hcs_spv_fill[];
+extern const unsigned int hcs_spv_fill_len;
+
+extern const unsigned char hcs_spv_copy[];
+extern const unsigned int hcs_spv_copy_len;

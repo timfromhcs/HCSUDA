@@ -659,6 +659,46 @@ HCS_TEST(binary_vec_kernels_match_reference)
     }
 }
 
+HCS_TEST(fill_and_copy_match_reference)
+{
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) continue;
+        const uint32_t n = 1001;
+        std::vector<float> x(n), out(n, -1.0f);
+        for (uint32_t i = 0; i < n; ++i) x[i] = static_cast<float>(i % 17) * 0.5f;
+        hcsBuffer bufX = nullptr, bufOut = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), x.data(), &bufX));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), nullptr, &bufOut));
+        hcsKernel fill = nullptr, copy = nullptr, clear = nullptr;
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "fill_f32", &fill));
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "copy_f32", &copy));
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "fill_f32", &clear));
+        struct FillPush { uint32_t n; float value; uint32_t p0, p1; } fillPush{n, 7.5f, 0, 0};
+        struct CopyPush { uint32_t n, p0, p1, p2; } copyPush{n, 0, 0, 0};
+        struct ClearPush { uint32_t n; float value; uint32_t p0, p1; } clearPush{n, 0.0f, 0, 0};
+        auto fillDesc = testutil::makeDispatch({bufOut}, (n + 63) / 64, &fillPush, sizeof(fillPush));
+        HCS_REQUIRE_OK(hcsDispatch(fill, &fillDesc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufOut, 0, out.data(), n * sizeof(float)));
+        for (uint32_t i = 0; i < n; ++i) CHECK_EQ(out[i], 7.5f);
+        auto copyDesc = testutil::makeDispatch({bufX, bufOut}, (n + 63) / 64, &copyPush,
+                                               sizeof(copyPush));
+        HCS_REQUIRE_OK(hcsDispatch(copy, &copyDesc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufOut, 0, out.data(), n * sizeof(float)));
+        for (uint32_t i = 0; i < n; ++i) CHECK_EQ(out[i], x[i]);
+        auto clearDesc = testutil::makeDispatch({bufOut}, (n + 63) / 64, &clearPush,
+                                                sizeof(clearPush));
+        HCS_REQUIRE_OK(hcsDispatch(clear, &clearDesc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufOut, 0, out.data(), n * sizeof(float)));
+        for (uint32_t i = 0; i < n; ++i) CHECK_EQ(out[i], 0.0f);
+        hcsKernelDestroy(fill);
+        hcsKernelDestroy(copy);
+        hcsKernelDestroy(clear);
+        hcsBufferDestroy(bufX);
+        hcsBufferDestroy(bufOut);
+    }
+}
+
 HCS_TEST(histogram_rejects_multiple_workgroups)
 {
     for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {

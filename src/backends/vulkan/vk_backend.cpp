@@ -635,6 +635,8 @@ SpvBlob blobFor(KernelId id)
     case KernelId::VecSubF32: return {hcs_spv_vecsub, hcs_spv_vecsub_len};
     case KernelId::VecMulF32: return {hcs_spv_vecmul, hcs_spv_vecmul_len};
     case KernelId::VecDivF32: return {hcs_spv_vecdiv, hcs_spv_vecdiv_len};
+    case KernelId::FillF32: return {hcs_spv_fill, hcs_spv_fill_len};
+    case KernelId::CopyF32: return {hcs_spv_copy, hcs_spv_copy_len};
     default: return {nullptr, 0};
     }
 }

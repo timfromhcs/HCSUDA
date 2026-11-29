@@ -67,6 +67,8 @@ const hcs::KernelDef kKernels[] = {
     {"vecsub_f32", hcs::KernelId::VecSubF32, 64, "c[i] = a[i] - b[i]"},
     {"vecmul_f32", hcs::KernelId::VecMulF32, 64, "c[i] = a[i] * b[i]"},
     {"vecdiv_f32", hcs::KernelId::VecDivF32, 64, "c[i] = a[i] / b[i] (caller keeps b non-zero)"},
+    {"fill_f32", hcs::KernelId::FillF32, 64, "out[i] = value; use value=0 for clear"},
+    {"copy_f32", hcs::KernelId::CopyF32, 64, "out[i] = x[i]"},
 };
 
 constexpr uint32_t kKernelCount = sizeof(kKernels) / sizeof(kKernels[0]);

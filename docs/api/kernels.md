@@ -240,6 +240,13 @@ Each uses local size 64, three storage buffers (`a`, `b`, `c`) and an `u32 n` pu
 offset 0. `vecdiv_f32` requires non-zero `b[i]`; division by zero is not portable on Vulkan.
 Verified on CPU and Vulkan over 1001 elements (KC-24).
 
+## fill_f32 / copy_f32
+
+`fill_f32` writes a constant to every element (`out[i] = value`; `value=0` implements clear).
+`copy_f32` performs a device-side buffer copy (`out[i] = x[i]`). Both use local size 64 and an
+`u32 n` push constant at offset 0; `fill_f32` reads `f32 value` at offset 4. Verified on CPU and
+Vulkan over 1001 elements including a clear pass (KC-25).
+
 ## Numerical expectations
 
 * FP32 accumulation; comparisons against the CPU backend use relative tolerance 1e-4 to

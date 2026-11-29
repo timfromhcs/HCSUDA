@@ -277,6 +277,10 @@ public:
             return dispatchBinaryVec(desc, 2);
         case KernelId::VecDivF32:
             return dispatchBinaryVec(desc, 3);
+        case KernelId::FillF32:
+            return dispatchFill(desc);
+        case KernelId::CopyF32:
+            return dispatchCopy(desc);
         case KernelId::ScaleF32:
             return dispatchScale(desc);
         case KernelId::ReduceSumF32:
@@ -339,6 +343,38 @@ private:
             }
         }
         return true;
+    }
+
+    hcsResult dispatchFill(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 1)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t n = pcU32(desc, 0);
+        float value = 0.0f;
+        std::memcpy(&value, &desc->push_constants[4], sizeof(value));
+        auto* out = static_cast<float*>(desc->buffers[0]->host);
+        const uint64_t elements = std::min<uint64_t>(n, desc->buffers[0]->size / sizeof(float));
+        parallelFor(elements, 1u << 16, [&](uint64_t begin, uint64_t end) {
+            std::fill(out + begin, out + end, value);
+        });
+        return HCS_SUCCESS;
+    }
+
+    hcsResult dispatchCopy(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 2)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t n = pcU32(desc, 0);
+        const auto* x = static_cast<const float*>(desc->buffers[0]->host);
+        auto* out = static_cast<float*>(desc->buffers[1]->host);
+        const uint64_t elements = std::min<uint64_t>(
+            n, std::min(desc->buffers[0]->size, desc->buffers[1]->size) / sizeof(float));
+        parallelFor(elements, 1u << 16, [&](uint64_t begin, uint64_t end) {
+            std::copy(x + begin, x + end, out + begin);
+        });
+        return HCS_SUCCESS;
     }
 
     hcsResult dispatchBinaryVec(const hcsDispatchDesc* desc, int op)

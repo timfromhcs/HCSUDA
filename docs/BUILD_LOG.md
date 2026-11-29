@@ -2046,3 +2046,8 @@ remains blocked by A1-A3.
 
 Hosted CI run 46247539814 passed all eight jobs on the tagged `v1.0.0-rc.14` commit, including
 artifact scan, validation layers and the nineteen-kernel WebGPU/WASM gate.
+
+## 2026-11-29 — Fill, copy and clear kernels
+
+Added `fill_f32` and `copy_f32` native kernels; fill with `value=0` provides clear. KC-25 verifies
+fill (7.5), copy and clear over 1001 elements on CPU and Vulkan; 113/113 tests PASS.
