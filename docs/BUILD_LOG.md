@@ -1670,3 +1670,9 @@ and fail-closed tests; no execution claimed. Phase 2 added `matadd_f32` to the n
 (CPU + Vulkan, KC-15/16) and to the browser demo (WASM reference + WebGPU WGSL, 8-kernel gate).
 Build-Test-Fix: a parallel build collided with the background loop (LNK1104); rebuilt through the
 lock-protected helper. Result: 100/100 native tests, WASM eight-kernel gate PASS.
+
+## 2026-11-29 — Full gates after matadd and binary inspector
+
+Lock-protected build + test: 100/100 native, 100/100 CPU-only, 100/100 validation, analyze clean.
+Secret scan 148 files, OpenAPI 9 paths, artifact b25dde7abb72376f, WASM eight-kernel gate PASS.
+Plan file normalized (CR artifacts removed) and Phase 3 left open until hosted CI is verified.
