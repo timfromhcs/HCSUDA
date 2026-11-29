@@ -2475,3 +2475,10 @@ Hosted CI run 46264888908 passed all eight jobs; local gates re-run green.
 Added matadd/matsub/matscale benchmark rows with independent host-reference verification at 256x256.
 Both backends verified; hcsbench now emits 36 rows (18 kernels x 2 backends). Methodology in
 `benchmarks/baselines/radeon680m-2026-11-29-matrix-elementwise.json`.
+
+## 2026-11-29 — v1.0.0-rc.29 bundled release
+
+Bundled verified matadd/matsub/matscale benchmark rows (36 rows total). Local gates: 119/119 native,
+100/100 CPU-only and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM
+gate. EXE SHA-256 09E4FEE7AAD5C68B413745EEFC4F2A1517C30AB79D0073916E1F5ED9AC7924B3, artifact scan
+PASS. Stable v1.0.0 remains blocked by A1-A3.
