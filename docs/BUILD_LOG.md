@@ -2482,3 +2482,8 @@ Bundled verified matadd/matsub/matscale benchmark rows (36 rows total). Local ga
 100/100 CPU-only and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM
 gate. EXE SHA-256 09E4FEE7AAD5C68B413745EEFC4F2A1517C30AB79D0073916E1F5ED9AC7924B3, artifact scan
 PASS. Stable v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.29 CI verified
+
+Hosted CI run 46265395455 passed all eight jobs on the tagged `v1.0.0-rc.29` commit with the
+36-row benchmark set and corrected release notes.
