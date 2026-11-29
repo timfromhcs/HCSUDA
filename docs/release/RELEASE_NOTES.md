@@ -1,12 +1,12 @@
-# HCSUDA 1.0.0-rc.24 — release notes
+# HCSUDA 1.0.0-rc.25 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.23` tags remain
+`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.24` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`5694686631A298DCCA15FCD48960C268FC997C2E8B4AA4A5A2B08249FC05692C`.
+`00D5B57C11A2E26F85831C9359F63549A29C5E8E901B66A60C067AB5D7E570F2`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, twenty-one
 kernel references — not the native runtime).
 
@@ -43,7 +43,7 @@ kernel references — not the native runtime).
   (1 Mi elements, 256 groups, Vulkan median 0.482 ms / CPU 0.981 ms, both `verified:true`) is
   recorded in `benchmarks/baselines/radeon680m-2026-11-29-dot.json`.
 * `hcsbench` provides `--list-kernels` (25 built-in kernels from the runtime) and verified
-  `matvec_f32` and `gemm_f32` rows at 256 elements/dimension with
+  `matvec_f32`, `gemm_f32`, `fill_f32` and `copy_f32` rows (22 verified rows in total) with
   2 warm-ups and 5 repetitions. GEMM uses `beta=0` for idempotent repetition (non-zero beta is
   covered by KC-19). Full methodology in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`
   and `radeon680m-2026-11-29-gemm.json`. No speedup or SOTA claim is made.

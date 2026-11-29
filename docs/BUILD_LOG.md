@@ -2353,3 +2353,10 @@ release evidence remain aligned.
 Added `fill_f32` and `copy_f32` rows to hcsbench with host-reference verification. Both backends
 verified; methodology recorded in `benchmarks/baselines/radeon680m-2026-11-29-fill-copy.json`.
 hcsbench now reports 22 rows (11 kernels x 2 backends).
+
+## 2026-11-29 — v1.0.0-rc.25 bundled release
+
+Bundled verified fill/copy benchmark rows (22 rows total). Local gates: 119/119 native, 100/100
+CPU-only and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate.
+EXE SHA-256 00D5B57C11A2E26F85831C9359F63549A29C5E8E901B66A60C067AB5D7E570F2, artifact scan PASS.
+Stable v1.0.0 remains blocked by A1-A3.
