@@ -16,7 +16,7 @@ for V1.
 | Host/device copies | **Native (HCS API)** | `hcsBufferUpload`/`Download`; host-visible buffers in v1 |
 | Kernel launch (`<<<>>>`) | **Translated / Supported subset** | Eleven documented elementwise/scalar-shape translations, 1-D and row-major 2-D indexing; no general device C++ compiler |
 | CUDA C++ source (`.cu`) | **Translated / Supported subset** | vecadd/vecsub/vecmul/vecdiv/vecscale/fma/axpby + four scalar broadcasts; conformance tests TR-01..08; all other constructs fail closed |
-| Textual PTX | **Unsupported (inspection only)** | `hcsport --inspect` reports version/target and a reason; no importer in V1 |
+| Textual PTX | **Experimental (small scalar subset)** | `hcs::ptx::importText` accepts .version 3.x–8.x, selected sm_ targets and add/sub/mul/div.approx/mov on %-registers; all other PTX fails closed; no CUBIN/SASS execution |
 | CUBIN / SASS | **Unsupported, permanent** | `hcsport --inspect` identifies ELF/CUBIN and reports why execution on AMD is impossible |
 | CUDA fatbin | **Inspected, metadata only** | `hcsport --inspect` detects the container; no extraction or execution |
 | Streams | **Native (HCSFlow)** | Async submit + synchronize; fence fallback, no timeline semaphores |

@@ -2918,3 +2918,11 @@ concurrent portable-CPU-backend/Linux-CI work from main; no code from that work 
 Added `POST /api/v1/translation/scan` to the local REST service. It classifies raw CUDA source in
 memory (64 KiB body cap, no path argument, no file access), requires the bearer token and returns the
 machine-readable scanner report. REST-09 covers auth and fail-closed empty input; 121/121 tests PASS.
+
+## 2026-11-29 — Experimental textual PTX subset (P1)
+
+Implemented `src/translation/ptx_experimental/ptx_import.{h,cpp}` with 64 KiB/256-byte/64-instruction
+bounds, explicit PTX version (3.x–8.x) and target whitelist, scalar FP32 opcode whitelist
+(add/sub/mul/div.approx/mov on %-registers) and HCSIR v1 lowering. Unknown opcodes/versions/targets
+fail closed. Build-Test-Fix: a double-terminator strip and unskipped PTX kernel framing were fixed;
+result 124/124 tests (PTX-01..03). No CUBIN/SASS or generic PTX claim.

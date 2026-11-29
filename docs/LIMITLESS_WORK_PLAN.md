@@ -11,7 +11,7 @@ Created: 2026-11-28. Owner: autonomous agent loop. Language: German request / En
 | Other branches | **None** (`git branch -a` shows only `main` + `origin/main`) |
 | Diff to main / branches | **Empty** — nothing to port or merge |
 | Remote | `https://github.com/timfromhcs/HCSUDA.git` (fetch+push) |
-| Project phase | 1.0.0 release candidate; Waves 0–13 implemented, 121/121 tests green |
+| Project phase | 1.0.0 release candidate; Waves 0–13 implemented, 124/124 tests green |
 | Test evidence | `docs/TEST_MATRIX.md` (API/CPU/VK/IR/FL/GR/KC/PORT/MV/MCP/REST/TR/UI/INS/SEC/SOAK/CI/SA/SET/STR) |
 | Hardware | Ryzen 7 7735HS + Radeon 680M (Vulkan 1.4.315), Windows 11 Pro 26200 |
 

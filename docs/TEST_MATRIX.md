@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 121/121 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 124/124 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): configure + build OK, **117/117 HCS tests
 passed** (PORT-LX-01) — this gate covers non-MSVC portability only, not Vulkan or Windows behaviour.
@@ -125,6 +125,9 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | REST-09 | rest_translation_scan_is_authenticated_and_memory_only | REST | PASS | authenticated in-memory CUDA scan returns classification with no filesystem access; empty body rejected with 400 |
 | REST-08 | rest_compatibility_endpoint_is_authenticated_and_static | REST | PASS | new /api/v1/compatibility route requires the bearer token and returns the static CUDA migration subset without file access |
 | REST-07 | rest_models_endpoint_returns_safe_metadata | REST handler | PASS | authenticated `GET /api/v1/models` returns `configured`/`models` with no paths; unauthenticated request is 401; documented in OpenAPI. Live loopback smoke: health=ok, models.configured=false, models.count=0, unauthenticated=401 |
+| PTX-01 | ptx_import_lowers_supported_scalar_subset | PTX importer | PASS | .version 7.0/.target sm_80 with add.f32/sub.f32 lowered to verified HCSIR and compiled |
+| PTX-02 | ptx_import_rejects_unknown_and_malformed | PTX importer | PASS | empty/binary/no-version/unknown-version/opcode fail closed with no output |
+| PTX-03 | ptx_import_rejects_unsupported_target | PTX importer | PASS | sm_100a rejected with actionable diagnostic |
 | TR-01 | translate_vecadd_subset_produces_runnable_hcsir | translator | PASS | fixture → HCSIR → compile → interpreter over 1001 elements matches CPU reference |
 | TR-02 | translate_fma_variant_uses_fma_opcode | translator | PASS | scalar-factor variant emits `fma` |
 | TR-03 | translate_fails_closed_on_unsupported_constructs | translator | PASS | atomics/no-kernel/null input rejected with no partial output |
