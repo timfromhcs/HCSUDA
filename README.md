@@ -15,11 +15,12 @@ portable C ABI, a CPU reference backend, and an expanding CUDA-source migration 
 > **Status: 1.0.0 release candidate.** Local: single-file EXE, checksum and SBOM on the
 > [`v1.0.0-rc.30`](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.30) GitHub release.
 > Cloud: a clearly scoped [WebGPU/WASM browser demo](https://hcsuda-webgpu-demo.vercel.app)
-> is deployed on Vercel. Waves 0–13 are implemented; 119/119 tests, 8/8 hosted CI jobs, a 60-minute
-> soak (1418 iterations, 0 failures) and all release gates are green. Runtime, kernels,
+> is deployed on Vercel. Waves 0–13 are implemented; 132/132 native tests, 9/9 hosted CI jobs, a
+> 60-minute soak (1418 iterations, 0 failures) and all release gates are green. Runtime, kernels,
 > HCSIR/HCSCC, CUDA-source migration subset, model catalog, local REST/MCP with browser UI and a
-> single-file installer are tested on Radeon 680M (Vulkan 1.4.315) and CPU. GGUF inference, PTX
-> import and a native Qt/WebView2 shell are out of V1 scope. Evidence: `docs/TEST_MATRIX.md`;
+> single-file installer are tested on Radeon 680M (Vulkan 1.4.315) and CPU. GGUF inference and a
+> native Qt/WebView2 shell are out of V1 scope; textual PTX import is Experimental and limited to a
+> scalar opcode subset. Evidence: `docs/TEST_MATRIX.md`;
 > remaining owner actions: `docs/release/EXTERNAL_BLOCKERS.md`.
 
 HCSUDA is an independent project. It is **not** affiliated with, endorsed by, or sponsored by
@@ -50,7 +51,9 @@ unavailable GPU metrics are explicitly marked rather than invented.*
 | Diagnostics CLI (`hcsdoctor`) | **Native / Stable** | this repo |
 | Benchmarks (`hcsbench`) | **Native / Stable** | `benchmarks/baselines/` |
 | HCSIR v1 parser/verifier + CPU interpreter + HCSCC GLSL lowering → Vulkan execution | **Experimental** | `ir_*` tests, IR-18 GPU run, `docs/api/hcsir.md` |
-| CUDA source scan + eleven-shape elementwise/scalar translation (`hcsport`), binary/PTX inspection only | **Experimental** | PORT-01..03, TR-01..08, BIN-01..02, `docs/api/hcsport.md` |
+| CUDA source scan + eleven-shape elementwise/scalar translation (`hcsport`) | **Experimental** | PORT-01..03, TR-01..08, BIN-01..02, `docs/api/hcsport.md` |
+| Experimental textual PTX subset importer (scalar FP32 opcodes, HCSIR v1 lowering) | **Experimental** | PTX-01..04; unknown versions/opcodes fail closed; no CUBIN/SASS execution |
+| GGUF header inspection + authenticated local model inventory (`hcsgguf`, REST) | **Experimental** | GGUF-01..03, REST-11; `runnable:false` and `backend:not_configured` always |
 | CUBIN/SASS execution on AMD | **Unsupported** | Inspector reports the exact reason; no binary execution or driver modification |
 | Model vault catalog (SHA-256, path allowlist, storage only); GGUF inference out of V1 scope | **Experimental** | MV-01..04, `docs/api/model-vault.md` |
 | Local-only REST with token auth, rate limit and safe model listing + MCP stdio (7 read-only tools) | **Experimental** | REST-01..07, MCP-01..07, `docs/api/openapi.json` |
@@ -60,7 +63,6 @@ unavailable GPU metrics are explicitly marked rather than invented.*
 ### Roadmap (not in V1, no feature claimed today)
 
 * GGUF inference adapter with a tested Vulkan backend and published quantisation support.
-* Textual PTX importer for a verified opcode subset; CUBIN/SASS translation remains unsupported.
 * Native Qt/WebView2 desktop shell (ADR-0003 currently selects the local browser console).
 * Streamable HTTP MCP transport with localhost-only authentication and Origin validation.
 * Additional UI sections: Translate, Benchmarks, Visualizer, API/MCP, Diagnostics.
@@ -80,7 +82,8 @@ These items are **not** shipped in this release candidate. See `docs/release/v1-
 | CPU fallback | **Native / Stable** | Scalar + runtime-gated AVX2/FMA; works without any Vulkan driver |
 | FP16 / BF16 / INT8 / matrix | **Not claimed** | No tested feature gate or kernel in V1 |
 | CUDA source | **Translated subset** | Eleven documented elementwise/scalar shapes; unsupported constructs fail closed |
-| PTX text / CUBIN / SASS | **Unsupported** | No importer and no NVIDIA binary execution on AMD hardware |
+| PTX text | **Experimental (small subset)** | `.version` 3.x–8.x and add/sub/mul/div.approx/mov on %-registers; unknown versions/opcodes fail closed |
+| CUBIN / SASS | **Unsupported** | No NVIDIA binary execution on AMD hardware; inspector reports the exact reason |
 | GGUF inference | **Out of V1 scope** | Model catalog stores and hashes; every model reports `runnable: false` |
 
 ## What HCSUDA is not
@@ -124,7 +127,7 @@ IR and translation only — **no** Vulkan backend, native UI or installer):
 ```bash
 cmake --preset linux-cpu
 cmake --build --preset linux-cpu --parallel
-ctest --preset linux-cpu --output-on-failure   # 117/117 HCS tests on GCC 14
+ctest --preset linux-cpu --output-on-failure   # CPU-only portability gate; count grows with merged slices
 ```
 
 Outputs land in `build/<preset>/RelWithDebInfo/`:
