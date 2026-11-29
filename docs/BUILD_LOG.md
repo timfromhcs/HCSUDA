@@ -2332,3 +2332,8 @@ scan PASS. Stable v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46257490286 passed all eight jobs. Release notes were corrected to mention the new
 `hcsbench --list-kernels` mode; the GitHub release notes were updated without a new tag.
+
+## 2026-11-29 — CI after rc.24 note correction green
+
+Hosted CI run 46257927044 passed all eight jobs with the corrected release notes and aligned
+evidence IDs.
