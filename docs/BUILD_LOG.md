@@ -2532,5 +2532,10 @@ Build-Test-Fix evidence (real, executed in this Linux sandbox; no Windows GPU cl
 - MCP transport version `2025-11-25` was re-verified against the official specification page; the
   implemented stdio-only transport matches it. Streamable HTTP remains deliberately out of scope.
 
-GitHub publication was not attempted with the sandbox credential: `gh auth status` reports the
-`GH_TOKEN` as invalid. No tag or release was fabricated. See `docs/HANDOFF_PLAN.md`.
+GitHub: `gh auth status` reports an invalid `GH_TOKEN`, but Git's credential helper pushed the
+session branch successfully. No new tag or GitHub Release was fabricated. The 2-minute CI
+loop advanced `main` during this cycle; the branch was rebased onto `origin/main` before the
+merge. See `docs/HANDOFF_PLAN.md`.
+
+Re-verification after the rebase: `ctest --preset linux-cpu` still 117/117, and the
+WASM reference gate still `WASM_TEST_PASS kernels=21`; SBOM parses as CycloneDX 1.5.

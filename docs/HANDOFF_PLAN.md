@@ -12,7 +12,8 @@ Read `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/PLAN_NEXT_STABLE.md` a
 | Working tree | Contains this cycle's coherent, locally tested changes (portability + docs + CI gate) |
 | Release identity | `v1.0.0-rc.30` (unchanged; no new tag was fabricated) |
 | Remote | `https://github.com/timfromhcs/HCSUDA.git` |
-| GitHub auth in sandbox | **Invalid** — `gh auth status` reports `GH_TOKEN` login failure. No push/release performed. |
+| GitHub auth in sandbox | `gh auth status` reports an invalid `GH_TOKEN`, but Git's own credential helper works: the session branch was pushed successfully. No tag or GitHub Release was created. |
+| Remote activity | The 2-minute CI loop continued pushing "record latest green CI" commits to `main` during this cycle; this branch was rebased onto `origin/main` (`fa4c3c3`) before the merge. |
 | Windows/Vulkan evidence | Previous reference-machine runs: 119/119 native, 100/100 CPU-only, 100/100 validation, 8 hosted jobs green |
 | New portable evidence | GCC 14 / Linux: preset build + 117/117 tests green (`docs/TEST_MATRIX.md`, PORT-LX-01) |
 
@@ -34,16 +35,19 @@ Read `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/PLAN_NEXT_STABLE.md` a
 
 ### 3.1 On a machine with valid GitHub credentials (owner or next agent)
 
+The commit `fix: portable CPU backend, Linux CI gate and release-doc consistency` is already on
+`origin/kilo/cosmic-forge-vzp`. Because another automation keeps pushing to `main`, always re-check
+the remote tip and rebase before merging:
+
 ```powershell
-# From the repository root, on the session branch:
-git status --short
-git diff --check
-git add -A
-git commit -m "fix: portable CPU backend and consistent release docs"
-git push -u origin HEAD:kilo/cosmic-forge-vzp
+git fetch origin
+git ls-remote origin refs/heads/main
+git rebase origin/main        # on the session branch
+git push --force-with-lease origin HEAD:kilo/cosmic-forge-vzp
 ```
 
-Open a PR into `main` (or fast-forward locally if the owner explicitly authorises a direct merge):
+Open a PR into `main` (preferred, keeps the session history linked) or, with explicit owner
+approval for a direct merge:
 
 ```powershell
 git checkout main
@@ -51,7 +55,7 @@ git merge --ff-only kilo/cosmic-forge-vzp
 git push origin main
 ```
 
-Do **not** claim the push succeeded until `git ls-remote origin main` shows the new commit.
+Do **not** claim the merge succeeded until `git ls-remote origin main` shows the new commit.
 
 ### 3.2 After the merge: run the full gate set on Windows
 
