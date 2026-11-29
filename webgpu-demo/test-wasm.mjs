@@ -73,6 +73,14 @@ function check(label, got, want, tol = 1e-4) {
     check(`matmul[${r},${c}]`, mem[cOff / 4 + r * n + c], want, 1e-3);
   }
 }
+// clamp
+{
+  const { exports: e, mem } = await load();
+  const n = 21, outOff = n * 4;
+  for (let i = 0; i < n; i++) mem[i] = (i % 17) - 8;
+  e.hcs_clamp_ref(n, 0, outOff, -2.5, 3.5);
+  for (let i = 0; i < n; i++) check(`clamp[${i}]`, mem[outOff / 4 + i], Math.max(-2.5, Math.min(3.5, i % 17 - 8)));
+}
 // reduce min
 {
   const { exports: e, mem } = await load();
@@ -179,4 +187,4 @@ function check(label, got, want, tol = 1e-4) {
 }
 
 function instanceMemoryBuffer(exports) { return exports.memory.buffer; }
-console.log('WASM_TEST_PASS kernels=15');
+console.log('WASM_TEST_PASS kernels=16');

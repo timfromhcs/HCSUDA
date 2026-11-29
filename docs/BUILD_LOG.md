@@ -1986,3 +1986,9 @@ The repository is clean and fully pushed at this point.
 
 Added `clamp_f32` with CPU dispatch, glslc-validated Vulkan shader and a 1001-element conformance
 test against a host reference (KC-23, bounds -2.5..3.5). 111/111 tests PASS.
+
+## 2026-11-29 — Clamp in the browser demo
+
+Added `hcs_clamp_ref` to WASM and a WebGPU WGSL clamp kernel with the same fixed [-2.5, 3.5]
+bounds as the native conformance test, bringing the demo to sixteen kernel references. The
+16-kernel gate passes.

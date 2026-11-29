@@ -137,6 +137,19 @@
       (local.set $row (i32.add (local.get $row) (i32.const 1)))
       (br $rowLoop))))
 
+  ;; out[i] = max(lo, min(hi, x[i]))
+  (func (export "hcs_clamp_ref")
+    (param $n i32) (param $x i32) (param $out i32) (param $lo f32) (param $hi f32)
+    (local $i i32) (local $v f32) (local $addr i32)
+    (block $exit (loop $loop
+      (br_if $exit (i32.ge_u (local.get $i) (local.get $n)))
+      (local.set $addr (i32.mul (local.get $i) (i32.const 4)))
+      (local.set $v (f32.load (i32.add (local.get $x) (local.get $addr))))
+      (f32.store (i32.add (local.get $out) (local.get $addr))
+        (f32.max (local.get $lo) (f32.min (local.get $hi) (local.get $v))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br $loop))))
+
   ;; out[g] = min(x[i]) over chunk g of n elements
   (func (export "hcs_reduce_min_ref")
     (param $n i32) (param $x i32) (param $out i32) (param $groups i32)
