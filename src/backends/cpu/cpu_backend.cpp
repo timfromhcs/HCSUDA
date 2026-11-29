@@ -282,6 +282,8 @@ public:
             return dispatchHistogram(desc);
         case KernelId::MatMulF32:
             return dispatchMatMul(desc);
+        case KernelId::MatAddF32:
+            return dispatchMatAdd(desc);
         case KernelId::ScanF32:
             return dispatchScan(desc);
         case KernelId::TransposeF32:
@@ -502,6 +504,31 @@ private:
                         crow[col] += aval * brow[col];
                     }
                 }
+            }
+        });
+        return HCS_SUCCESS;
+    }
+
+    hcsResult dispatchMatAdd(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 3)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t rows = pcU32(desc, 0);
+        const uint32_t cols = pcU32(desc, 1);
+        const uint64_t elements = static_cast<uint64_t>(rows) * cols;
+        if (desc->buffers[0]->size < elements * sizeof(float) ||
+            desc->buffers[1]->size < elements * sizeof(float) ||
+            desc->buffers[2]->size < elements * sizeof(float)) {
+            return fail(HCS_E_INVALID_ARGUMENT, "cpu.dispatch.matadd",
+                        "buffer is too small for the matrix dimensions");
+        }
+        const auto* a = static_cast<const float*>(desc->buffers[0]->host);
+        const auto* b = static_cast<const float*>(desc->buffers[1]->host);
+        auto* c = static_cast<float*>(desc->buffers[2]->host);
+        parallelFor(elements, 1, [&](uint64_t begin, uint64_t end) {
+            for (uint64_t i = begin; i < end; ++i) {
+                c[i] = a[i] + b[i];
             }
         });
         return HCS_SUCCESS;

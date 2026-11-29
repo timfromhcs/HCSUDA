@@ -139,6 +139,18 @@ Push constants: offset 0 `u32 n`, offset 4 `u32 groups`, 8/12 padding. The calle
 Push constants: offset 0 `u32 n`, 4/8/12 padding. More than one group is rejected with
 `HCS_E_INVALID_ARGUMENT` on the Vulkan backend.
 
+## matadd_f32
+
+Elementwise FP32 matrix addition, row major: `C[row*n+col] = A[row*n+col] + B[row*n+col]`.
+
+| Item | Value |
+|---|---|
+| Buffers | 0: `A`, 1: `B`, 2: `C` |
+| Local size | 16 x 16 |
+| Groups | `x = ceil(cols/16)`, `y = ceil(rows/16)`, `z = 1` |
+
+Push constants: offset 0 `u32 rows`, 4 `u32 cols`, 8/12 padding.
+
 ## Numerical expectations
 
 * FP32 accumulation; comparisons against the CPU backend use relative tolerance 1e-4 to

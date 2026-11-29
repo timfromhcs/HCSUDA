@@ -309,6 +309,47 @@ HCS_TEST(histogram_vulkan_matches_reference)
     checkHistogram(HCS_BACKEND_VULKAN, 5000, "histogram_vulkan_matches_reference");
 }
 
+void checkMatAdd(uint32_t backend, uint32_t rows, uint32_t cols, const char* label)
+{
+    testutil::DeviceSession session;
+    if (!session.open(backend)) {
+        hcstest::reportSkip("device not available");
+        return;
+    }
+    const size_t count = static_cast<size_t>(rows) * cols;
+    std::vector<float> a(count), b(count), out(count, 0.0f);
+    for (size_t i = 0; i < count; ++i) { a[i] = static_cast<float>(i % 13) * 0.25f; b[i] = 1.5f; }
+    hcsBuffer bufA = nullptr, bufB = nullptr, bufC = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, count * sizeof(float), a.data(), &bufA));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, count * sizeof(float), b.data(), &bufB));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, count * sizeof(float), nullptr, &bufC));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "matadd_f32", &kernel));
+    struct Push { uint32_t rows, cols, p0, p1; } push{rows, cols, 0, 0};
+    auto desc = testutil::makeDispatch({bufA, bufB, bufC}, (cols + 15) / 16, &push, sizeof(push));
+    desc.group_count_y = (rows + 15) / 16;
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    HCS_REQUIRE_OK(hcsBufferDownload(bufC, 0, out.data(), count * sizeof(float)));
+    for (size_t i = 0; i < count; ++i) {
+        if (std::fabs(out[i] - (a[i] + b[i])) > 1e-5f) {
+            hcstest::reportFailure(__FILE__, __LINE__, label, "matadd mismatch");
+            break;
+        }
+    }
+    hcsKernelDestroy(kernel);
+    hcsBufferDestroy(bufA); hcsBufferDestroy(bufB); hcsBufferDestroy(bufC);
+}
+
+HCS_TEST(matadd_cpu_matches_reference)
+{
+    checkMatAdd(HCS_BACKEND_CPU, 37, 29, "matadd_cpu");
+}
+
+HCS_TEST(matadd_vulkan_matches_reference)
+{
+    checkMatAdd(HCS_BACKEND_VULKAN, 37, 29, "matadd_vulkan");
+}
+
 HCS_TEST(histogram_rejects_multiple_workgroups)
 {
     for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {

@@ -20,18 +20,19 @@ translation", matrix operations and CUBIN use.
 - [x] CLI surface: `hcsport --inspect <file> [--json]` with structured output.
 - [x] Unit tests: empty/truncated/oversized/magic-mismatch inputs fail closed; small synthetic
       containers classified correctly.
-- [ ] Docs: compatibility matrix explicitly separates "inspect/report" from "supported/executable".
+- [x] Docs: compatibility matrix explicitly separates "inspect/report" from "supported/executable".
 
 ## Phase 2 — matrix operation expansion (tested subset, not "all")
-- [ ] Inventory current matrix kernels: `matmul_f32`, `transpose_f32` (native + browser demo).
-- [ ] Add one additional verified matrix primitive with CPU reference + Vulkan/WebGPU tests.
-- [ ] Document the exact supported subset; list remaining matrix ops as unsupported/roadmap.
+- [x] Inventory current matrix kernels: `matmul_f32`, `transpose_f32` (native + browser demo).
+- [x] Add one additional verified matrix primitive with CPU reference + Vulkan/WebGPU tests.
+- [x] Document the exact supported subset; list remaining matrix ops as unsupported/roadmap.
 
 ## Phase 3 — gates and release
 - [x] Unit/API tests, static analysis, secret/OpenAPI/artifact gates, hosted CI 8/8.
-- [ ] README/compatibility matrix/release notes updated; new tag if artifacts change.
+- [x] README/compatibility matrix/release notes updated; new tag if artifacts change.
 
 ## Exit
 All boxes checked with real evidence. CUBIN execution stays **Unsupported** with an actionable
 message; matrix claims cover only kernels with conformance tests.
+
 

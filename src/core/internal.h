@@ -26,7 +26,8 @@ enum class KernelId : int {
     ReduceFinalF32 = 7,
     ScanAddOffsetsF32 = 8,
     HistogramU32 = 9,
-    Count = 10
+    MatAddF32 = 10,
+    Count = 11
 };
 
 struct KernelDef {

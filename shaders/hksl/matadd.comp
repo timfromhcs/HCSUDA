@@ -1,0 +1,23 @@
+#version 450
+// HCSUDA built-in kernel: elementwise FP32 matrix addition, row major.
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(std430, binding = 0) buffer A { float a_data[]; };
+layout(std430, binding = 1) buffer B { float b_data[]; };
+layout(std430, binding = 2) buffer C { float c_data[]; };
+
+layout(push_constant) uniform Params {
+    uint rows;
+    uint cols;
+    uint pad0;
+    uint pad1;
+};
+
+void main()
+{
+    uint row = gl_GlobalInvocationID.y;
+    uint col = gl_GlobalInvocationID.x;
+    if (row >= rows || col >= cols) { return; }
+    uint index = row * cols + col;
+    c_data[index] = a_data[index] + b_data[index];
+}

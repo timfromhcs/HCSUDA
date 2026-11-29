@@ -137,6 +137,27 @@
       (local.set $row (i32.add (local.get $row) (i32.const 1)))
       (br $rowLoop))))
 
+  ;; c[row*cols+col] = a[row*cols+col] + b[row*cols+col]
+  (func (export "hcs_matadd_ref")
+    (param $rows i32) (param $cols i32) (param $a i32) (param $b i32) (param $c i32)
+    (local $row i32) (local $col i32) (local $idx i32) (local $addr i32)
+    (block $rowExit (loop $rowLoop
+      (br_if $rowExit (i32.ge_u (local.get $row) (local.get $rows)))
+      (local.set $col (i32.const 0))
+      (block $colExit (loop $colLoop
+        (br_if $colExit (i32.ge_u (local.get $col) (local.get $cols)))
+        (local.set $idx (i32.add (i32.mul (local.get $row) (local.get $cols))
+                                 (local.get $col)))
+        (local.set $addr (i32.mul (local.get $idx) (i32.const 4)))
+        (f32.store (i32.add (local.get $c) (local.get $addr))
+          (f32.add
+            (f32.load (i32.add (local.get $a) (local.get $addr)))
+            (f32.load (i32.add (local.get $b) (local.get $addr)))))
+        (local.set $col (i32.add (local.get $col) (i32.const 1)))
+        (br $colLoop)))
+      (local.set $row (i32.add (local.get $row) (i32.const 1)))
+      (br $rowLoop))))
+
   ;; b[col*rows+row] = a[row*cols+col]
   (func (export "hcs_transpose_ref")
     (param $rows i32) (param $cols i32) (param $a i32) (param $b i32)

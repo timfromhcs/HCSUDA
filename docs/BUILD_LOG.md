@@ -1662,3 +1662,11 @@ a separate bounded reader. Build-Test-Fix: missing `core/internal.h` include and
 offset mistakes were fixed; result 98/98 tests and a live CLI check on synthetic PTX/CUBIN with
 the explicit unsupported-on-AMD message. Compatibility matrix and hcsport docs updated: inspection
 is supported, execution remains Unsupported.
+
+## 2026-11-29 — Binary inspector + matrix add
+
+Phase 1 of `docs/PLAN_BINARY_MIGRATION.md` completed: bounded CUBIN/fatbin/PTX inspector with CLI
+and fail-closed tests; no execution claimed. Phase 2 added `matadd_f32` to the native kernels
+(CPU + Vulkan, KC-15/16) and to the browser demo (WASM reference + WebGPU WGSL, 8-kernel gate).
+Build-Test-Fix: a parallel build collided with the background loop (LNK1104); rebuilt through the
+lock-protected helper. Result: 100/100 native tests, WASM eight-kernel gate PASS.

@@ -42,6 +42,8 @@ const hcs::KernelDef kKernels[] = {
      "result[i] = local_scan[i] + offsets[group], completing a global prefix sum"},
     {"histogram_u32", hcs::KernelId::HistogramU32, 256,
      "out[value & 255]++ for each u32 input element"},
+    {"matadd_f32", hcs::KernelId::MatAddF32, 16,
+     "c[row*n+col] = a[row*n+col] + b[row*n+col], row major"},
 };
 
 constexpr uint32_t kKernelCount = sizeof(kKernels) / sizeof(kKernels[0]);

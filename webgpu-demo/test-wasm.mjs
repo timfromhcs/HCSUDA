@@ -73,6 +73,14 @@ function check(label, got, want, tol = 1e-4) {
     check(`matmul[${r},${c}]`, mem[cOff / 4 + r * n + c], want, 1e-3);
   }
 }
+// matadd
+{
+  const { exports: e, mem } = await load();
+  const rows = 7, cols = 5, aOff = 0, bOff = rows * cols * 4, cOff = bOff * 2;
+  for (let i = 0; i < rows * cols; i++) { mem[aOff / 4 + i] = i * 0.5; mem[bOff / 4 + i] = 2; }
+  e.hcs_matadd_ref(rows, cols, aOff, bOff, cOff);
+  for (let i = 0; i < rows * cols; i++) check(`matadd[${i}]`, mem[cOff / 4 + i], i * 0.5 + 2);
+}
 // transpose
 {
   const { exports: e, mem } = await load();
@@ -84,4 +92,4 @@ function check(label, got, want, tol = 1e-4) {
 }
 
 function instanceMemoryBuffer(exports) { return exports.memory.buffer; }
-console.log('WASM_TEST_PASS kernels=7');
+console.log('WASM_TEST_PASS kernels=8');
