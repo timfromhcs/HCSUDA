@@ -7,7 +7,7 @@ release-candidate notes, not a claim that every V1 gate from `AGENTS.md` has pas
 `v0.1.0-rc.1` and `v0.1.0-rc.2` tags remain available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`B25DDE7ABB72376F478C72D9EF28A4B5F6A4396FAD0B6DF5A25BD476F9F286AD`.
+`8A7C7857DD22380B06F237DB060071AB7DB35971F275C3D01750EFD7EB337A9E`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone demo, not the native runtime).
 
 ## What is included

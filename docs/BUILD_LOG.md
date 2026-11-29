@@ -1676,3 +1676,9 @@ lock-protected helper. Result: 100/100 native tests, WASM eight-kernel gate PASS
 Lock-protected build + test: 100/100 native, 100/100 CPU-only, 100/100 validation, analyze clean.
 Secret scan 148 files, OpenAPI 9 paths, artifact b25dde7abb72376f, WASM eight-kernel gate PASS.
 Plan file normalized (CR artifacts removed) and Phase 3 left open until hosted CI is verified.
+
+## 2026-11-29 — Ship matadd artifacts
+
+Redeployed the eight-kernel browser demo to Vercel production and rebuilt the single-file EXE with
+the new native kernels and binary inspector. SHA-256 8A7C7857DD22380B06F237DB060071AB7DB35971F275C3D01750EFD7EB337A9E,
+artifact scan PASS; release docs and TEST_MATRIX checksums aligned.
