@@ -2297,3 +2297,9 @@ v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46256421740 passed all eight jobs on the tagged `v1.0.0-rc.22` commit, including
 the additive-API build and the document-consistency gate.
+
+## 2026-11-29 — hcsdoctor reports kernel inventory
+
+`hcsdoctor --json` now includes `kernel_count` and the `kernels` array obtained from the additive
+`hcsEnumerateKernels` API. Verified locally: version 1.0.0, kernel_count 25, names from vecadd_f32
+to copy_f32.

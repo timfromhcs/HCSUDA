@@ -138,6 +138,15 @@ int main(int argc, char** argv)
                         static_cast<unsigned long long>(budget.budget_bytes),
                         static_cast<unsigned long long>(budget.usage_bytes));
         }
+        uint32_t kernelCount = 0;
+        hcsEnumerateKernels(nullptr, &kernelCount);
+        std::vector<hcsKernelInfo> kernels(kernelCount);
+        for (auto& item : kernels) item.struct_size = sizeof(item);
+        hcsEnumerateKernels(kernels.data(), &kernelCount);
+        std::printf("],\"kernel_count\":%u,\"kernels\":[", kernelCount);
+        for (uint32_t i = 0; i < kernelCount; ++i) {
+            std::printf("%s\"%s\"", i == 0 ? "" : ",", escapeJson(kernels[i].name).c_str());
+        }
         std::printf("]}\n");
         hcsShutdown();
         return count > 0 ? 0 : 2;
