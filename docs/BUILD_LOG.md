@@ -2106,3 +2106,10 @@ the clean build produced no warnings. Note: CTest on MSVC multi-config requires 
 
 Hosted CI run 46249500184 passed all eight jobs after the shadowed-variable fix and clean build
 evidence. The repository remains clean and fully pushed.
+
+## 2026-11-29 — v1.0.0-rc.16 binary sync release
+
+Rebuilt the single-file EXE after the clean-build warning fix so the published binary matches
+`main`. SHA-256 DD2B9BDD7B19EF7E2FC93848389EF08E3B484FCEA577EE2D3FFF6CC7034540EF, artifact scan
+PASS. No functional change from rc.15; all 113 tests and gates remain green. Stable v1.0.0 is still
+blocked by A1-A3.
