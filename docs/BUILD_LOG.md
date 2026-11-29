@@ -2469,3 +2469,9 @@ Hosted CI run 46264693640 passed all eight jobs on the tagged `v1.0.0-rc.28` com
 ## 2026-11-29 — Latest CI green
 
 Hosted CI run 46264888908 passed all eight jobs; local gates re-run green.
+
+## 2026-11-29 — Verified matrix elementwise benchmarks
+
+Added matadd/matsub/matscale benchmark rows with independent host-reference verification at 256x256.
+Both backends verified; hcsbench now emits 36 rows (18 kernels x 2 backends). Methodology in
+`benchmarks/baselines/radeon680m-2026-11-29-matrix-elementwise.json`.

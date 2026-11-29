@@ -934,6 +934,63 @@ int main(int argc, char** argv)
             if (bufOut) hcsBufferDestroy(bufOut);
         }
 
+        /* matadd / matsub / matscale: verified row-major matrix primitives. */
+        {
+            const uint32_t d = options.matSize;
+            const uint32_t count = d * d;
+            const char* names[] = {"matadd_f32", "matsub_f32", "matscale_f32"};
+            std::vector<float> a(count), b(count), expected(count);
+            fill(a, 15);
+            fill(b, 16);
+            hcsBufferDesc bd{};
+            bd.struct_size = sizeof(bd);
+            bd.size = static_cast<uint64_t>(count) * sizeof(float);
+            hcsBuffer bufA = nullptr, bufB = nullptr, bufC = nullptr;
+            if (hcsBufferCreate(context, &bd, &bufA) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &bd, &bufB) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &bd, &bufC) == HCS_SUCCESS &&
+                hcsBufferUpload(bufA, 0, a.data(), bd.size) == HCS_SUCCESS &&
+                hcsBufferUpload(bufB, 0, b.data(), bd.size) == HCS_SUCCESS) {
+                for (uint32_t op = 0; op < 3; ++op) {
+                    hcsKernel kernel = nullptr;
+                    if (hcsKernelCreate(context, names[op], &kernel) != HCS_SUCCESS) continue;
+                    struct { uint32_t rows, cols; uint32_t pad0; float alpha; } push{d, d, 0, 2.0f};
+                    hcsDispatchDesc desc{};
+                    desc.struct_size = sizeof(desc);
+                    desc.buffer_count = op == 2 ? 2 : 3;
+                    desc.buffers[0] = bufA;
+                    desc.buffers[1] = op == 2 ? bufC : bufB;
+                    desc.buffers[2] = op == 2 ? nullptr : bufC;
+                    desc.group_count_x = (d + 15) / 16;
+                    desc.group_count_y = (d + 15) / 16;
+                    desc.group_count_z = 1;
+                    desc.push_constants_size = sizeof(push);
+                    std::memcpy(desc.push_constants, &push, sizeof(push));
+                    for (uint32_t i = 0; i < count; ++i) {
+                        expected[i] = op == 0 ? a[i] + b[i] : op == 1 ? a[i] - b[i] : 2.0f * a[i];
+                    }
+                    BenchRow row;
+                    row.device = deviceName;
+                    row.backend = backendName;
+                    row.kernel = names[op];
+                    row.shape = std::to_string(d) + "x" + std::to_string(d);
+                    row.gbytes = static_cast<double>(count) * sizeof(float) * (op == 2 ? 2 : 3) / 1e9;
+                    row.timing = measure(options.warmup, options.reps, [&]() {
+                        return hcsDispatch(kernel, &desc, nullptr);
+                    });
+                    if (row.timing.ok) {
+                        row.verified = verifyOutput(bufC, expected, 1e-3f, names[op],
+                                                    deviceName.c_str());
+                    }
+                    rows.push_back(row);
+                    hcsKernelDestroy(kernel);
+                }
+            }
+            if (bufA) hcsBufferDestroy(bufA);
+            if (bufB) hcsBufferDestroy(bufB);
+            if (bufC) hcsBufferDestroy(bufC);
+        }
+
         /* scan: exclusive chunked prefix sum; the shader now handles chunks
          * larger than one workgroup by iterating over 256-element blocks. */
         {
