@@ -2033,3 +2033,11 @@ shaders. KC-24 checks all three over 1001 elements on both backends with toleran
 Added one WASM `hcs_binary_vec_ref` (op codes 1/2/3) plus three WebGPU WGSL entries and bounds
 checks for `vecsub_f32`, `vecmul_f32` and `vecdiv_f32`, bringing the demo to nineteen kernel
 references. The 19-kernel gate passes.
+
+## 2026-11-29 — v1.0.0-rc.14 bundled release
+
+Bundled the native vecsub/vecmul/vecdiv kernels and their browser mirrors (19 kernels). Local
+gates: 112/112 native, 100/100 CPU-only, 100/100 validation, 164-file secret scan, OpenAPI,
+19-kernel WASM gate. EXE SHA-256 0FAE91ABA3A101429D27C044EDAB7738E0F10B1DD00D42BAEBFF1CE13CE5FA63,
+artifact scan PASS. Vercel redeployed with 200 on /, /app.js and /kernel.wasm. Stable v1.0.0
+remains blocked by A1-A3.

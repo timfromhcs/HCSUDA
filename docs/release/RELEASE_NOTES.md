@@ -1,13 +1,13 @@
-# HCSUDA 1.0.0-rc.13 — release notes
+# HCSUDA 1.0.0-rc.14 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.12` tags remain
+`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.13` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`F935ADB4A56A21297584677D32C1FA3C9425DF3977033C37E7F6A809BFD30843`.
-**Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, sixteen
+`0FAE91ABA3A101429D27C044EDAB7738E0F10B1DD00D42BAEBFF1CE13CE5FA63`.
+**Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, nineteen
 kernel references — not the native runtime).
 
 ## What is included
@@ -18,8 +18,9 @@ kernel references — not the native runtime).
 * **Backends:** Vulkan (dynamic `vulkan-1.dll` load, no bundled loader or driver) and CPU
   (scalar + runtime AVX2/FMA), with explicit backend reporting and CPU-only mode.
 * **Kernels:** vecadd, scale, sum/min/max reductions, clamp, chunked scan, transpose, FP32 matmul,
-  256-bin histogram, matadd, matsub, matscale, matvec, GEMM and partial dot product — each compared
-  against a CPU reference. The browser demo carries sixteen of these kernels.
+  256-bin histogram, matadd, matsub, matscale, vecsub/vecmul/vecdiv, matvec, GEMM and partial dot
+  product — each compared
+  against a CPU reference. The browser demo carries nineteen of these kernels.
 * **Compiler path:** HCSIR v1 verifier/interpreter (including `div`), HCSCC GLSL lowering, and GPU
   execution of generated SPIR-V via an experimental program API.
 * **Migration:** `hcsport --scan` plus eleven conformance-tested CUDA source shapes with 1-D and
@@ -32,10 +33,10 @@ kernel references — not the native runtime).
 
 ## Evidence
 
-* 111/111 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
+* 112/112 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
-* Secret scan over 161 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
-  and a sixteen-kernel WASM reference gate all pass. A verified `dot_f32` benchmark row
+* Secret scan over 164 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
+  and a nineteen-kernel WASM reference gate all pass. A verified `dot_f32` benchmark row
   (1 Mi elements, 256 groups, Vulkan median 0.482 ms / CPU 0.981 ms, both `verified:true`) is
   recorded in `benchmarks/baselines/radeon680m-2026-11-29-dot.json`.
 * `hcsbench` includes verified `matvec_f32` and `gemm_f32` rows at 256 elements/dimension with
