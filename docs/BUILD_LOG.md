@@ -2270,3 +2270,8 @@ the document-consistency gate and the kernel-registry truth test.
 
 Hosted CI run 46255207042 passed all eight jobs with the aligned rc.21 evidence. Local gates remain
 green; the repository is clean.
+
+## 2026-11-29 — Latest CI green after rc.21 evidence
+
+Hosted CI run 46255375333 passed all eight jobs. All durable documents remain consistent and the
+repository is clean.
