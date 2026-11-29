@@ -9,11 +9,13 @@ verified. These decisions are explicit so that no README or UI claim exceeds the
   graphs, kernels, dispatch, structured errors.
 * CPU backend (scalar + runtime AVX2/FMA) and Vulkan backend (dynamic loader, capability probing,
   host-visible buffers, compute pipelines, async flows with fence fallback).
-* Built-in kernels: vecadd, scale, reduce-sum, chunked scan, transpose, FP32 matmul.
-* HCSIR v1 verifier/interpreter, HCSCC GLSL lowering, and GPU execution of generated SPIR-V via
-  an experimental program API.
-* Narrow CUDA source scan plus one conformance-tested vecadd translation; all other constructs
-  fail closed.
+* Built-in kernels: vecadd, scale, reduce-sum, chunked scan, transpose, FP32 matmul, 256-bin
+  histogram, matadd, matsub, matscale, matvec and GEMM.
+* HCSIR v1 verifier/interpreter (including `div`), HCSCC GLSL lowering, and GPU execution of
+  generated SPIR-V via an experimental program API.
+* Narrow CUDA source scan plus eleven conformance-tested elementwise/scalar translation shapes
+  with 1-D and row-major 2-D indexing; bounded read-only CUBIN/fatbin/PTX inspection. All other
+  constructs fail closed.
 * Model catalog with SHA-256, path allowlist and format inspection (storage only).
 * Local-only REST API with token auth and a self-contained browser UI; MCP stdio server with
   five read-only tools.

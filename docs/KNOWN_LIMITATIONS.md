@@ -57,11 +57,15 @@ the current truth of the code in this repository. It is kept consistent with
 
 ## Translation
 
-* `hcsport --scan` reports constructs; `hcsport --convert` translates exactly one documented
-  vecadd kernel shape and fails closed otherwise (PORT-01..03, TR-01..03). It is not a CUDA
-  compiler; PTX text, CUBIN/SASS, multi-kernel files and CUDA library APIs remain unsupported.
+* `hcsport --scan` reports constructs; `hcsport --convert` translates eleven documented elementwise
+  and scalar-broadcast CUDA shapes with 1-D and row-major 2-D indexing and fails closed otherwise
+  (PORT-01..03, TR-01..08). It is not a CUDA compiler; PTX import, multi-kernel files, arbitrary
+  device C++ and CUDA library APIs remain unsupported.
+* `hcsport --inspect` performs bounded read-only classification of CUBIN, fatbin and textual PTX
+  (BIN-01..02). It never extracts, decodes or executes a payload.
 * CUBIN/SASS execution on AMD hardware is explicitly unsupported and will remain so.
-* `docs/compatibility/cuda-api-matrix.md` marks everything except the tested vecadd subset as unsupported.
+* `docs/compatibility/cuda-api-matrix.md` marks exactly which constructs are tested and leaves
+  everything else unsupported.
 
 ## Platform and validation
 
@@ -94,7 +98,8 @@ the current truth of the code in this repository. It is kept consistent with
 ## What would block a final V1 release today
 
 Only external items remain: clean-VM install testing, code signing (no certificate) and
-cross-vendor hardware verification. The `v0.1.0-rc.1` GitHub Release is published. Same-version and cross-version
+cross-vendor hardware verification. The current release candidate is `v1.0.0-rc.8`; a stable
+`v1.0.0` is deliberately not claimed while those gates are open. Same-version and cross-version
 upgrade are already verified on the reference machine (INS-03/INS-04). See `docs/AGENT_STATUS.md`.
 
 ## Model store (updated Wave 8)
