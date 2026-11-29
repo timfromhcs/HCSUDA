@@ -1,12 +1,12 @@
-# HCSUDA 1.0.0-rc.2 — release notes
+# HCSUDA 1.0.0-rc.3 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). Earlier `v0.1.0-rc.1` through `v0.1.0-rc.5` and `v1.0.0-rc.1` tags remain available.
+`docs/PLAN_NEXT_STABLE.md`). Earlier `v0.1.0-rc.1` through `v0.1.0-rc.5` and `v1.0.0-rc.1`/`rc.2` tags remain available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`2BF33465101EFD899E776726F0F237D187772B7BB2B18ECD9CED22B3A6566089`.
-**Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, ten
+`32A4A8A38F0ABD5DC52FBE6AD41D5AF700A63AA07E08D051F95766854392607E`.
+**Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, eleven
 kernel references — not the native runtime).
 
 ## What is included
@@ -17,7 +17,7 @@ kernel references — not the native runtime).
 * **Backends:** Vulkan (dynamic `vulkan-1.dll` load, no bundled loader or driver) and CPU
   (scalar + runtime AVX2/FMA), with explicit backend reporting and CPU-only mode.
 * **Kernels:** vecadd, scale, two-stage reduce, global scan pipeline, transpose, FP32 matmul,
-  256-bin histogram, matadd, matsub and matscale — each compared against a CPU reference.
+  256-bin histogram, matadd, matsub, matscale and matvec — each compared against a CPU reference.
 * **Compiler path:** HCSIR v1 verifier/interpreter, HCSCC GLSL lowering, build-time `glslc`
   validation, GPU execution of generated SPIR-V via an experimental program API.
 * **Migration:** `hcsport --scan` plus a conformance-tested translation subset of six CUDA source
@@ -32,10 +32,10 @@ kernel references — not the native runtime).
 
 ## Evidence
 
-* 102/102 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
+* 103/103 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
-* Secret scan over 150 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
-  and a ten-kernel WASM reference gate all pass.
+* Secret scan over 151 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
+  and an eleven-kernel WASM reference gate all pass.
 * Install, uninstall, same-version and cross-version upgrades tested on the reference machine
   (INS-01..04); the system Vulkan loader and AMD driver were unchanged.
 * 60-minute soak with bounded allocations (SOAK-02); no performance superiority claim is made.

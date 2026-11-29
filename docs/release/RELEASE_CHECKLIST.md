@@ -48,15 +48,15 @@ Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_
 - [x] Clean-ish staged install, uninstall, in-place and cross-version upgrade — INS-01..04.
 - [x] No driver/loader/registry modification — INS-01, uninstall tests.
 - [x] Third-party notices, SBOM, license files — `THIRD_PARTY_NOTICES.md`, `NOTICE`, SBOM artifact.
-- [x] EXE scanned, checksum published — SEC-01 (150 tracked files), installer docs. Rebuilt for
-      `1.0.0-rc.1`; SHA-256 `2BF33465101EFD899E776726F0F237D187772B7BB2B18ECD9CED22B3A6566089`.
-- [x] Hosted CI green — GitHub Actions run 46239183734, all eight jobs success incl. artifact scan and WASM gate (CI-01).
+- [x] EXE scanned, checksum published — SEC-01 (151 tracked files), installer docs. Rebuilt for
+      `1.0.0-rc.1`; SHA-256 `32A4A8A38F0ABD5DC52FBE6AD41D5AF700A63AA07E08D051F95766854392607E`.
+- [x] Hosted CI green — GitHub Actions run 46239737493, all eight jobs success incl. artifact scan and WASM gate (CI-01).
 - [x] WebGPU/WASM browser demo deployed to Vercel production and public — WEB-01, `webgpu-demo/`.
 - [x] README and compatibility matrix match the build — README compatibility matrix, this file.
 - [ ] Code signing with a publisher certificate — **no certificate configured**; installer is
       honestly unsigned and published with SHA-256.
-- [x] GitHub Release/tag `v1.0.0-rc.2` — published with the 1.0.0 EXE, checksum and SBOM:
-      <https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.2>. Earlier `v0.1.0-rc.1`–`rc.5`
+- [x] GitHub Release/tag `v1.0.0-rc.3` — published with the 1.0.0 EXE, checksum and SBOM:
+      <https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.3>. Earlier `v0.1.0-rc.1`–`rc.5`
       tags remain. Stable `v1.0.0` is not claimed while A1–A3 are open.
 
 ## Hardware QA

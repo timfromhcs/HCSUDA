@@ -1755,3 +1755,10 @@ Build-Test-Fix: the first WAT build failed because the new function had one extr
 the gate then passed at 11/11 kernels. Also added bounded WASM memory growth in `wasmRun` so large
 matrix inputs no longer overflow the initial four pages, and a per-kernel buffer `size` override
 for matvec's A+x+y layout. Native `matvec_f32` remains verified on CPU and Vulkan (KC-18).
+
+## 2026-11-29 — v1.0.0-rc.3 bundled release
+
+Bundled native and browser matvec plus the WASM memory-growth fix. Local gates: 103/103 native,
+100/100 CPU-only, 100/100 validation, 151-file secret scan, OpenAPI, 11-kernel WASM gate. EXE
+rebuilt with SHA-256 32A4A8A38F0ABD5DC52FBE6AD41D5AF700A63AA07E08D051F95766854392607E and artifact
+scan PASS. Stable v1.0.0 remains blocked by A1-A3.
