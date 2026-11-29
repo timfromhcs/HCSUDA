@@ -2303,3 +2303,10 @@ the additive-API build and the document-consistency gate.
 `hcsdoctor --json` now includes `kernel_count` and the `kernels` array obtained from the additive
 `hcsEnumerateKernels` API. Verified locally: version 1.0.0, kernel_count 25, names from vecadd_f32
 to copy_f32.
+
+## 2026-11-29 — v1.0.0-rc.23 bundled release
+
+Bundled the hcsdoctor kernel inventory JSON output. Local gates: 119/119 native, 100/100 CPU-only
+and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate. EXE
+SHA-256 C9F8FD8EBCBB7EBB3104C24148E0CD6A411748DE5C1EFF71F206D44EB0C1AB8D, artifact scan PASS.
+Stable v1.0.0 remains blocked by A1-A3.

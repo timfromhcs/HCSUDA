@@ -1,6 +1,6 @@
 # V1 stable gate status (honest, evidence-linked)
 
-Current identity: product version `1.0.0`, release candidate `v1.0.0-rc.22`.
+Current identity: product version `1.0.0`, release candidate `v1.0.0-rc.23`.
 This document maps every mandatory V1 item in `AGENTS.md` §18 to evidence or an open blocker.
 A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 
@@ -55,12 +55,12 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| Single `HCSUDA-Setup-x64.exe` | **Green** | artifact `05433756…`, one EXE |
+| Single `HCSUDA-Setup-x64.exe` | **Green** | artifact `c9f8fd8e…`, one EXE |
 | Clean VM install, launch, upgrade, uninstall | **Open (A2, owner)** | Reference machine INS-01..04 pass; clean VM not executed |
 | No AMD/Vulkan/NVIDIA driver modification | **Green** | INS-01/02 checks |
 | Third-party licenses and notices complete | **Green** | `THIRD_PARTY_NOTICES.md`, SBOM |
 | EXE scanned; checksum and SBOM exist | **Green** | SEC-01, artifact scan, release assets |
-| README and compatibility matrix match build | **Green** | audited for rc.22 |
+| README and compatibility matrix match build | **Green** | audited for rc.23 |
 | Real CI and test reports linked | **Green** | CI-01 `46256421740`, TEST_MATRIX |
 | No P0/P1 or critical/high security issue | **Green** within tested scope | SEC-01, fuzz tests STR-03; clean VM/signing not yet in scope |
 
