@@ -1564,3 +1564,8 @@ WebGPU/WASM demo remain live. Internal scope complete; external owner actions do
 
 Local gates green: 2/2 CTest targets (96/96), WASM seven-kernel gate, artifact 1893992bc683caf6.
 Repo clean and fully pushed; hosted CI 8/8 green, rc.3 release and expanded Vercel demo live.
+
+## 2026-11-29 — Endless work pulse 505
+
+Hosted CI 8/8 green, all local gates green, repo clean and fully pushed. rc.3 release and expanded
+Vercel demo live; external owner actions unchanged.
