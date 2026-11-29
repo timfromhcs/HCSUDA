@@ -1762,3 +1762,9 @@ Bundled native and browser matvec plus the WASM memory-growth fix. Local gates: 
 100/100 CPU-only, 100/100 validation, 151-file secret scan, OpenAPI, 11-kernel WASM gate. EXE
 rebuilt with SHA-256 32A4A8A38F0ABD5DC52FBE6AD41D5AF700A63AA07E08D051F95766854392607E and artifact
 scan PASS. Stable v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.3 cloud parity
+
+Redeployed the eleven-kernel WebGPU/WASM demo to Vercel production; `/`, `/app.js` and
+`/kernel.wasm` all return 200. Hosted CI run 46239911874 verified the matvec demo commit with all
+eight jobs green. The rc.3 tagged run is still in progress and will be checked next.
