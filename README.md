@@ -304,7 +304,8 @@ a fabricated "VRAM" size.
 `hcsport --scan` classifies CUDA constructs as manual port required or unsupported with line
 and column information. `hcsport --convert` translates exactly eleven documented elementwise/scalar kernels
 shapes and fails closed on everything else (TR-01..04). CUBIN/SASS and PTX text are out of scope
-on AMD hardware. See `docs/api/hcsport.md` and `docs/compatibility/cuda-api-matrix.md`.
+on AMD hardware. See `docs/api/hcsport.md`, `docs/compatibility/cuda-api-matrix.md` and the per-statement
+`docs/compatibility/CUDA_SHAPE_COVERAGE.md`.
 
 ```powershell
 hcsport --scan tests\fixtures\cuda\vecadd.cu --json

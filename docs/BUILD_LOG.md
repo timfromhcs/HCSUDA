@@ -2377,3 +2377,10 @@ Hosted CI run 46259993911 passed all eight jobs. Local gates re-run green afterw
 ## 2026-11-29 — Latest CI green
 
 Hosted CI run 46260314201 passed all eight jobs; local gates re-run green.
+
+## 2026-11-29 — Exact CUDA shape coverage document
+
+Added `docs/compatibility/CUDA_SHAPE_COVERAGE.md`: every translated CUDA statement with its HCSIR
+lowering and conformance test ID, the two index forms, bounded binary inspection scope and an
+explicit unsupported list. Linked from README and the compatibility matrix. No new code; no false
+full-CUDA claim.
