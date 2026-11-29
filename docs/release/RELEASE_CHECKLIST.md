@@ -49,14 +49,14 @@ Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_
 - [x] No driver/loader/registry modification — INS-01, uninstall tests.
 - [x] Third-party notices, SBOM, license files — `THIRD_PARTY_NOTICES.md`, `NOTICE`, SBOM artifact.
 - [x] EXE scanned, checksum published — SEC-01 (all tracked files), installer docs. Rebuilt for
-      `1.0.0-rc.29`; SHA-256 `09E4FEE7AAD5C68B413745EEFC4F2A1517C30AB79D0073916E1F5ED9AC7924B3`.
+      `1.0.0-rc.30`; SHA-256 `04C3C9672A8AFDA2F9CC3DDA4B4932C27248D771D7E2396A6AACFCEF4E0AFEFC`.
 - [x] Hosted CI green — GitHub Actions run 46274148600, all eight jobs success incl. artifact scan and WASM gate (CI-01).
 - [x] WebGPU/WASM browser demo deployed to Vercel production and public — WEB-01, `webgpu-demo/`.
 - [x] README and compatibility matrix match the build — README compatibility matrix, this file.
 - [ ] Code signing with a publisher certificate — **no certificate configured**; installer is
       honestly unsigned and published with SHA-256.
-- [x] GitHub Release/tag `v1.0.0-rc.29` — published with the 1.0.0 EXE, checksum and SBOM:
-      <https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.29>. Earlier `v0.1.0-rc.1`–`rc.5`
+- [x] GitHub Release/tag `v1.0.0-rc.30` — published with the 1.0.0 EXE, checksum and SBOM:
+      <https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.30>. Earlier `v0.1.0-rc.1`–`rc.5`
       tags remain. Stable `v1.0.0` is not claimed while A1–A3 are open.
 
 ## Hardware QA

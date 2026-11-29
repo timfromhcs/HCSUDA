@@ -1,12 +1,12 @@
-# HCSUDA 1.0.0-rc.29 — release notes
+# HCSUDA 1.0.0-rc.30 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.28` tags remain
+`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.29` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`09E4FEE7AAD5C68B413745EEFC4F2A1517C30AB79D0073916E1F5ED9AC7924B3`.
+`04C3C9672A8AFDA2F9CC3DDA4B4932C27248D771D7E2396A6AACFCEF4E0AFEFC`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, twenty-one
 kernel references — not the native runtime).
 
@@ -25,7 +25,7 @@ kernel references — not the native runtime).
 * **Compiler path:** HCSIR v1 verifier/interpreter (including `div`), HCSCC GLSL lowering, and GPU
   execution of generated SPIR-V via an experimental program API.
 * **Migration:** `hcsport --scan` plus eleven conformance-tested CUDA source shapes with 1-D and
-  row-major 2-D indexing; bounded read-only CUBIN/fatbin/PTX inspection. **No CUBIN/SASS execution**.
+  row-major 2-D indexing; bounded read-only CUBIN/fatbin/PTX inspection (ELF class, e_machine, sm target). **No CUBIN/SASS execution**.
 * **Models:** local catalog with SHA-256, path allowlist and format inspection — storage only;
   every model is reported `runnable: false`.
 * **Local services:** REST on `127.0.0.1` with random bearer token, bounded bodies, Origin checks, static compatibility endpoint

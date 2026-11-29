@@ -2658,3 +2658,11 @@ Hosted CI run 46274148600 passed all eight jobs; local gates re-run green.
 `hcsport --inspect` now reports ELF class, e_machine and a bounded first `sm_XX` target token for
 ELF CUBIN and fatbin inputs. Pure metadata; `executable` remains false and no payload is decoded or
 run. BIN-04 covers the new fields; 119/119 tests PASS.
+
+## 2026-11-29 — v1.0.0-rc.30 bundled release
+
+Bundled CUBIN ELF header metadata reporting and the web-backed binary migration boundary document.
+Local gates: 119/119 native, 100/100 CPU-only and validation, secret scan, OpenAPI 10 paths,
+document consistency, 21-kernel WASM gate. EXE SHA-256
+04C3C9672A8AFDA2F9CC3DDA4B4932C27248D771D7E2396A6AACFCEF4E0AFEFC, artifact scan PASS. Stable
+v1.0.0 remains blocked by A1-A3.
