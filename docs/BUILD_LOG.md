@@ -1682,3 +1682,9 @@ Plan file normalized (CR artifacts removed) and Phase 3 left open until hosted C
 Redeployed the eight-kernel browser demo to Vercel production and rebuilt the single-file EXE with
 the new native kernels and binary inspector. SHA-256 8A7C7857DD22380B06F237DB060071AB7DB35971F275C3D01750EFD7EB337A9E,
 artifact scan PASS; release docs and TEST_MATRIX checksums aligned.
+
+## 2026-11-29 — rc.5 merge verified
+
+Hosted CI run 46236742262 passed all eight jobs on the merged main commit after the matadd kernel
+and binary inspector. All Phase 1–3 boxes of `docs/PLAN_BINARY_MIGRATION.md` are closed with real
+evidence; CUBIN execution remains Unsupported with an actionable inspector report.
