@@ -2088,3 +2088,9 @@ and linked from README. Documentation consistency was audited across all durable
 Ran the bounded soak script for 2 minutes on device 0 with the current 21-kernel build:
 46 iterations, 0 failed runs, 0 unverified rows (`logs/soak-20261129-104239.log` and summary).
 This is a short regression check; the earlier 60-minute SOAK-02 remains the long-duration evidence.
+
+## 2026-11-29 — Latest CI verified
+
+Hosted CI run 46249072619 passed all eight jobs after the soak evidence and secret-count
+alignment. The demo kernel selector was also verified to be data-driven from the KERNELS registry,
+so all twenty-one kernels are reachable in the UI.
