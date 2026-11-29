@@ -1804,3 +1804,10 @@ Added a verified `div` opcode to HCSIR v1 (parser, serializer/interpreter, GLSL 
 seventh CUDA source shape `vecdiv_f32`. TR-04 now covers six additional shapes over 257 elements
 with non-zero denominators; IR-21 verifies GLSL lowering emits a real `/` operator. Division by
 zero is explicitly documented as non-portable on Vulkan. 105/105 tests PASS.
+
+## 2026-11-29 — v1.0.0-rc.5 bundled release
+
+Bundled HCSIR `div` and the seventh CUDA source shape. Local gates: 105/105 native, 100/100
+CPU-only, 100/100 validation, 152-file secret scan, OpenAPI, 11-kernel WASM gate. EXE SHA-256
+DE811154D2B718249C3534015E2DDEF2D9468773E565B8168D4A62F114C70647, artifact scan PASS.
+Stable v1.0.0 still blocked by A1-A3.

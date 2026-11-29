@@ -1,12 +1,12 @@
-# HCSUDA 1.0.0-rc.4 — release notes
+# HCSUDA 1.0.0-rc.5 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). Earlier `v0.1.0-rc.1`–`rc.5` and `v1.0.0-rc.1`–`rc.3` tags remain
+`docs/PLAN_NEXT_STABLE.md`). Earlier `v0.1.0-rc.1`–`rc.5` and `v1.0.0-rc.1`–`rc.4` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`9FBE963A2EA3A5903D7AFC09AEA85DA72DB3F6FAD164DCFFF6FF80EDEACF314F`.
+`DE811154D2B718249C3534015E2DDEF2D9468773E565B8168D4A62F114C70647`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, eleven
 kernel references — not the native runtime).
 
@@ -19,10 +19,10 @@ kernel references — not the native runtime).
   (scalar + runtime AVX2/FMA), with explicit backend reporting and CPU-only mode.
 * **Kernels:** vecadd, scale, two-stage reduce, global scan pipeline, transpose, FP32 matmul,
   256-bin histogram, matadd, matsub, matscale and matvec — each compared against a CPU reference.
-* **Compiler path:** HCSIR v1 verifier/interpreter, HCSCC GLSL lowering, build-time `glslc`
-  validation, GPU execution of generated SPIR-V via an experimental program API.
-* **Migration:** `hcsport --scan` plus a conformance-tested translation subset of six CUDA source
-  shapes (vecadd, vecsub, vecmul, vecscale, fma, axpby) with 1-D and row-major 2-D indexing.
+* **Compiler path:** HCSIR v1 verifier/interpreter with a verified `div` opcode and GLSL `/`
+  lowering, HCSCC GLSL generation, build-time `glslc` validation, experimental SPIR-V program API.
+* **Migration:** `hcsport --scan` plus a conformance-tested translation subset of seven CUDA source
+  shapes (vecadd, vecsub, vecmul, vecdiv, vecscale, fma, axpby) with 1-D and row-major 2-D indexing.
   Bounded read-only inspection of CUBIN, fatbin and textual PTX, including bounded embedded-payload
   counts; **no CUBIN/SASS execution**.
 * **Models:** local catalog with SHA-256, path allowlist and format inspection — storage only;
@@ -33,12 +33,12 @@ kernel references — not the native runtime).
 
 ## Evidence
 
-* 104/104 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
+* 105/105 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
 * Secret scan over 152 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
   and an eleven-kernel WASM reference gate all pass.
-* `hcsbench` now includes a verified `matvec_f32` row: 256x256, 2 warm-ups, 5 repetitions;
-  Vulkan median 0.336 ms, CPU median 1.071 ms, both `verified:true`. Full methodology in
+* `hcsbench` includes a verified `matvec_f32` row: 256x256, 2 warm-ups, 5 repetitions; Vulkan
+  median 0.336 ms, CPU median 1.071 ms, both `verified:true`. Full methodology in
   `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`. No speedup or SOTA claim is made.
 * Install, uninstall, same-version and cross-version upgrades tested on the reference machine
   (INS-01..04); the system Vulkan loader and AMD driver were unchanged.
@@ -47,7 +47,8 @@ kernel references — not the native runtime).
 ## Explicitly not part of this RC
 
 GGUF inference adapter, PTX importer, Qt/WebView2 shell, Streamable HTTP MCP, timeline semaphores,
-multi-GPU, CUDA library ABI compatibility, CUBIN/SASS execution and code signing. See
+multi-GPU, CUDA library ABI compatibility, CUBIN/SASS execution and code signing. Division by zero in
+translated CUDA source is not portable and remains the caller's responsibility. See
 `docs/release/v1-scope.md`.
 
 ## Remaining verification before a stable `v1.0.0` tag
