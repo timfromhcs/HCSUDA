@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 108/108 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 109/109 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s and has
 produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
@@ -88,6 +88,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | KC-18 | matvec_matches_reference | both | PASS | 37x29 row-major matrix-vector product vs CPU reference, tolerance 2e-4 |
 | KC-19 | gemm_matches_reference | both | PASS | 17x13x11 row-major GEMM with alpha=2/beta=0.5 vs double-precision host reference, tolerance 2e-3; fixed CPU push-constant offsets 16/20 to match the shader |
 | KC-20 | dot_matches_reference | both | PASS | 1001-element dot product via four partials and reduce_final vs double-precision host reference, tolerance 5e-3 |
+| KC-21 | reduce_max_matches_reference | both | PASS | 1001-element two-stage max reduction vs std::max_element on CPU and Vulkan |
 | PORT-01 | hcsport_scan_reports_constructs_without_claiming_translation | scanner | PASS | line/column findings, manual vs unsupported, JSON states `translated:0` |
 | PORT-02 | hcsport_rejects_binary_and_oversized_input | scanner | PASS | NUL bytes, >4 MiB, empty and null inputs rejected |
 | PORT-03 | hcsport_plain_host_code_has_no_findings | scanner | PASS | plain C++ produces an empty report |

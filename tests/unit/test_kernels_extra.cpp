@@ -527,6 +527,38 @@ HCS_TEST(dot_matches_reference)
     }
 }
 
+HCS_TEST(reduce_max_matches_reference)
+{
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) continue;
+        const uint32_t n = 1001, groups = 4;
+        std::vector<float> x(n), partials(groups, 0.0f), best(1, 0.0f);
+        for (uint32_t i = 0; i < n; ++i) x[i] = static_cast<float>(i % 97) - 40.0f;
+        hcsBuffer bufX = nullptr, bufP = nullptr, bufOut = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), x.data(), &bufX));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, groups * sizeof(float), nullptr, &bufP));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, sizeof(float), nullptr, &bufOut));
+        hcsKernel partialKernel = nullptr, finalKernel = nullptr;
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "reduce_max_f32", &partialKernel));
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "reduce_max_final_f32", &finalKernel));
+        struct Push { uint32_t n, groups, p0, p1; } push{n, groups, 0, 0};
+        auto partialDesc = testutil::makeDispatch({bufX, bufP}, groups, &push, sizeof(push));
+        HCS_REQUIRE_OK(hcsDispatch(partialKernel, &partialDesc, nullptr));
+        struct FinalPush { uint32_t n, p0, p1, p2; } finalPush{groups, 0, 0, 0};
+        auto finalDesc = testutil::makeDispatch({bufP, bufOut}, 1, &finalPush, sizeof(finalPush));
+        HCS_REQUIRE_OK(hcsDispatch(finalKernel, &finalDesc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufOut, 0, best.data(), sizeof(float)));
+        const float expected = *std::max_element(x.begin(), x.end());
+        CHECK_EQ(best[0], expected);
+        hcsKernelDestroy(partialKernel);
+        hcsKernelDestroy(finalKernel);
+        hcsBufferDestroy(bufX);
+        hcsBufferDestroy(bufP);
+        hcsBufferDestroy(bufOut);
+    }
+}
+
 HCS_TEST(histogram_rejects_multiple_workgroups)
 {
     for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {

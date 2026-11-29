@@ -54,6 +54,10 @@ const hcs::KernelDef kKernels[] = {
      "c = alpha * a*b + beta * c, row major, m*n*k"},
     {"dot_f32", hcs::KernelId::DotF32, 256,
      "out[g] = sum(a[i]*b[i]) over chunk g; final reduction uses reduce_final_f32"},
+    {"reduce_max_f32", hcs::KernelId::ReduceMaxF32, 256,
+     "out[g] = max(x[chunk g]); final reduction uses reduce_max_final_f32"},
+    {"reduce_max_final_f32", hcs::KernelId::ReduceMaxFinalF32, 256,
+     "out[0] = max(partials[0..n-1])"},
 };
 
 constexpr uint32_t kKernelCount = sizeof(kKernels) / sizeof(kKernels[0]);

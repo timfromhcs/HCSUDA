@@ -201,6 +201,20 @@ Per-workgroup partial dot products: `out[g] = sum(a[i]*b[i])` over chunk `g`. Fi
 Push constants: offset 0 `u32 n`, 4 `u32 groups`, 8/12 padding. Verified on CPU and Vulkan over
 1001 elements with four partials and a double-precision host reference (KC-20, tolerance 5e-3).
 
+## reduce_max_f32 / reduce_max_final_f32
+
+Two-stage maximum reduction. `reduce_max_f32` writes one maximum per workgroup chunk to `out[g]`;
+`reduce_max_final_f32` reduces those partials to `out[0]`. Empty chunks return `-FLT_MAX`.
+
+| Item | Value |
+|---|---|
+| Buffers | partial: 0 `x`, 1 `out`; final: 0 `partials`, 1 `out` |
+| Local size | 256 |
+| Groups | partial: user-chosen (test uses 4); final: 1 |
+
+Push constants: partial offset 0 `u32 n`, 4 `u32 groups`; final offset 0 `u32 partialCount`.
+Verified on CPU and Vulkan over 1001 elements (KC-21).
+
 ## Numerical expectations
 
 * FP32 accumulation; comparisons against the CPU backend use relative tolerance 1e-4 to

@@ -43,3 +43,9 @@ extern const unsigned int hcs_spv_gemm_len;
 
 extern const unsigned char hcs_spv_dot[];
 extern const unsigned int hcs_spv_dot_len;
+
+extern const unsigned char hcs_spv_reduce_max[];
+extern const unsigned int hcs_spv_reduce_max_len;
+
+extern const unsigned char hcs_spv_reduce_max_final[];
+extern const unsigned int hcs_spv_reduce_max_final_len;

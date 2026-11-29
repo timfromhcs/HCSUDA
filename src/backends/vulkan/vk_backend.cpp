@@ -625,6 +625,9 @@ SpvBlob blobFor(KernelId id)
     case KernelId::MatVecF32: return {hcs_spv_matvec, hcs_spv_matvec_len};
     case KernelId::GemmF32: return {hcs_spv_gemm, hcs_spv_gemm_len};
     case KernelId::DotF32: return {hcs_spv_dot, hcs_spv_dot_len};
+    case KernelId::ReduceMaxF32: return {hcs_spv_reduce_max, hcs_spv_reduce_max_len};
+    case KernelId::ReduceMaxFinalF32:
+        return {hcs_spv_reduce_max_final, hcs_spv_reduce_max_final_len};
     default: return {nullptr, 0};
     }
 }

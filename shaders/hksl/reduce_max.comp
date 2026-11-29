@@ -1,0 +1,42 @@
+#version 450
+// HCSUDA built-in kernel: per-workgroup maximum.
+// out[g] = max(x[g*chunk .. min(n, (g+1)*chunk)))
+layout(local_size_x = 256) in;
+
+layout(std430, binding = 0) buffer X { float x[]; };
+layout(std430, binding = 1) buffer O { float outv[]; };
+
+layout(push_constant) uniform Params {
+    uint n;
+    uint groups;
+    uint pad0;
+    uint pad1;
+};
+
+shared float scratch[256];
+
+void main()
+{
+    uint gid = gl_WorkGroupID.x;
+    uint lid = gl_LocalInvocationID.x;
+    uint chunk = (n + groups - 1u) / groups;
+    uint first = gid * chunk;
+    uint last = min(n, first + chunk);
+    float best = -3.4028235e38;
+
+    for (uint i = first + lid; i < last; i += 256u) {
+        best = max(best, x[i]);
+    }
+    scratch[lid] = best;
+    barrier();
+
+    for (uint stride = 128u; stride > 0u; stride >>= 1) {
+        if (lid < stride) {
+            scratch[lid] = max(scratch[lid], scratch[lid + stride]);
+        }
+        barrier();
+    }
+    if (lid == 0u) {
+        outv[gid] = scratch[0];
+    }
+}

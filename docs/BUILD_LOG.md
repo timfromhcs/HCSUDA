@@ -1920,3 +1920,9 @@ by the reduce reference. The 13-kernel gate now passes.
 Hosted CI run 46243835044 passed all eight jobs on the dot-demo commit with the thirteen-kernel
 WASM gate. The demo was redeployed to Vercel production; `/`, `/app.js` and `/kernel.wasm` all
 return 200. The rc.9 release notes were edited (no new tag) to reflect the additional kernel.
+
+## 2026-11-29 — Two-stage maximum reduction
+
+Added `reduce_max_f32` and `reduce_max_final_f32` with CPU dispatch and glslc-validated Vulkan
+shaders. KC-21 compares the two-stage result over 1001 elements with `std::max_element` on both
+backends; 109/109 tests PASS. Added `<limits>` to the CPU backend for the -FLT_MAX identity.

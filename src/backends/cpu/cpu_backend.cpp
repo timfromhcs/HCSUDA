@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <thread>
 #include <vector>
 
@@ -294,6 +295,10 @@ public:
             return dispatchGemm(desc);
         case KernelId::DotF32:
             return dispatchDot(desc);
+        case KernelId::ReduceMaxF32:
+            return dispatchReduceMax(desc);
+        case KernelId::ReduceMaxFinalF32:
+            return dispatchReduceMaxFinal(desc);
         case KernelId::ScanF32:
             return dispatchScan(desc);
         case KernelId::TransposeF32:
@@ -615,6 +620,57 @@ private:
                 out[g] = static_cast<float>(sum);
             }
         });
+        return HCS_SUCCESS;
+    }
+
+    hcsResult dispatchReduceMax(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 2)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t n = pcU32(desc, 0);
+        const uint32_t groups = std::max(1u, pcU32(desc, 1));
+        const auto* x = static_cast<const float*>(desc->buffers[0]->host);
+        auto* out = static_cast<float*>(desc->buffers[1]->host);
+        const uint64_t elements = std::min<uint64_t>(
+            n, desc->buffers[0]->size / sizeof(float));
+        if (desc->buffers[1]->size / sizeof(float) < groups) {
+            return fail(HCS_E_INVALID_ARGUMENT, "cpu.dispatch.reduce_max",
+                        "output buffer is too small for the requested group count");
+        }
+        const uint64_t chunk = (elements + groups - 1) / groups;
+        parallelFor(groups, 1, [&](uint64_t begin, uint64_t end) {
+            for (uint64_t g = begin; g < end; ++g) {
+                const uint64_t first = g * chunk;
+                const uint64_t last = std::min<uint64_t>(elements, first + chunk);
+                float best = -std::numeric_limits<float>::max();
+                for (uint64_t i = first; i < last; ++i) {
+                    best = std::max(best, x[i]);
+                }
+                out[g] = best;
+            }
+        });
+        return HCS_SUCCESS;
+    }
+
+    hcsResult dispatchReduceMaxFinal(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 2)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        if (desc->buffers[1]->size < sizeof(float)) {
+            return fail(HCS_E_INVALID_ARGUMENT, "cpu.dispatch.reduce_max_final",
+                        "output buffer must hold at least one float");
+        }
+        const uint64_t n = std::min<uint64_t>(pcU32(desc, 0),
+                                              desc->buffers[0]->size / sizeof(float));
+        const auto* partials = static_cast<const float*>(desc->buffers[0]->host);
+        auto* out = static_cast<float*>(desc->buffers[1]->host);
+        float best = -std::numeric_limits<float>::max();
+        for (uint64_t i = 0; i < n; ++i) {
+            best = std::max(best, partials[i]);
+        }
+        out[0] = best;
         return HCS_SUCCESS;
     }
 
