@@ -2233,3 +2233,8 @@ DOC_CONSISTENCY_PASS version=1.0.0 tag=v1.0.0-rc.20 tests=117/117.
 
 Hosted CI run 46253815898 passed all eight jobs, including the new document-consistency gate, after
 the tracked-file wording was made drift-free. Repository is clean and fully pushed.
+
+## 2026-11-29 — Latest CI green
+
+Hosted CI run 46254086810 passed all eight jobs. Cloud demo endpoints returned 200 and the
+published rc.20 artifact remains consistent with the repository.
