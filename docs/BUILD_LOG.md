@@ -2384,3 +2384,7 @@ Added `docs/compatibility/CUDA_SHAPE_COVERAGE.md`: every translated CUDA stateme
 lowering and conformance test ID, the two index forms, bounded binary inspection scope and an
 explicit unsupported list. Linked from README and the compatibility matrix. No new code; no false
 full-CUDA claim.
+
+## 2026-11-29 — CUDA coverage doc CI green
+
+Hosted CI run 46260869967 passed all eight jobs with the exact CUDA shape coverage documentation.
