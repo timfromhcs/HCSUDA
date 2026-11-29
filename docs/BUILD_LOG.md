@@ -2790,3 +2790,12 @@ Hosted CI run $id passed all eight jobs; local gates re-run green.
 ## 2026-11-29 — Latest CI green
 
 Hosted CI run $id passed all eight jobs; local gates re-run green.
+
+## 2026-11-29 — Pulse 900 milestone
+
+Endless loop reached pulse 900. State: main clean and fully pushed; release candidate v1.0.0-rc.30
+published with EXE SHA-256 04C3C9672A8AFDA2F9CC3DDA4B4932C27248D771D7E2396A6AACFCEF4E0AFEFC;
+119/119 native tests, 100/100 CPU-only and validation, 21 WASM kernel references, 36 verified
+benchmark rows, 25 built-in kernels, 11 CUDA source shapes, safe CUBIN/fatbin/PTX inspection.
+Web-backed binary boundaries documented. V1 stable remains blocked only by owner actions A1 signing,
+A2 clean VM, A3 cross-vendor hardware.
