@@ -2369,3 +2369,7 @@ fill/copy benchmark additions and the document-consistency gate.
 ## 2026-11-29 — CI after benchmark evidence green
 
 Hosted CI run 46259829263 passed all eight jobs with the extended benchmark evidence.
+
+## 2026-11-29 — Latest CI green after benchmark evidence
+
+Hosted CI run 46259993911 passed all eight jobs. Local gates re-run green afterwards.
