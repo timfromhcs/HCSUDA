@@ -1435,3 +1435,8 @@ Vercel demo live; external owner actions unchanged.
 
 Hosted CI 8/8 green, all local gates green, repo clean and fully pushed. rc.3 release and expanded
 Vercel demo live.
+
+## 2026-11-29 — Endless work pulse 437
+
+Hosted CI 8/8 green, all local gates green, repo clean and fully pushed. rc.3 release and expanded
+Vercel demo live.
