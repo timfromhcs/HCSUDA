@@ -2077,3 +2077,8 @@ Added `docs/release/STABLE_GATE_STATUS.md` mapping every AGENTS.md §18 criterio
 evidence or an explicit blocker. Green: runtime/compute, translation subset, model storage,
 UI/API/MCP, artifact integrity and Radeon 680M QA. Open owner actions: code signing, clean-VM
 install, cross-vendor hardware. GGUF inference and PTX import remain deliberately scoped out.
+
+## 2026-11-29 — Gate matrix CI verified
+
+Hosted CI run 46248442480 passed all eight jobs after the stable gate status document was added
+and linked from README. Documentation consistency was audited across all durable status files.
