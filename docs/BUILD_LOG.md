@@ -1818,3 +1818,10 @@ Added four scalar-broadcast translations in one batch: `A+alpha` (both operand o
 `A*alpha`, `A/alpha`, each lowering to verified HCSIR arithmetic with two buffers and one parameter.
 TR-07 executes all five variants over 257 elements; 106/106 tests PASS. This expands the
 documented CUDA source subset to eleven shapes without claiming general CUDA compilation.
+
+## 2026-11-29 — v1.0.0-rc.6 bundled release
+
+Bundled four scalar-broadcast CUDA source shapes and the verified rc.5 CI evidence. Local gates:
+106/106 native, 100/100 CPU-only, 100/100 validation, 152-file secret scan, OpenAPI, 11-kernel WASM
+gate. EXE SHA-256 802444B4CFD463346E139F3D1F60F4CB36A9EE9582C55FD159E1A5DD9384E09A, artifact scan
+PASS. Stable v1.0.0 remains blocked by A1-A3.
