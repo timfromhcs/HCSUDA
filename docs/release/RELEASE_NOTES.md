@@ -1,12 +1,12 @@
-# HCSUDA 1.0.0-rc.12 — release notes
+# HCSUDA 1.0.0-rc.13 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.11` tags remain
+`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.12` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`4844BDF02A80BC91A18AEAD4C57E61CD075536DDA70A3EB18452B0383D17BFEE`.
+`F935ADB4A56A21297584677D32C1FA3C9425DF3977033C37E7F6A809BFD30843`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, sixteen
 kernel references — not the native runtime).
 
@@ -34,8 +34,10 @@ kernel references — not the native runtime).
 
 * 111/111 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
-* Secret scan over 160 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
-  and a sixteen-kernel WASM reference gate all pass.
+* Secret scan over 161 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
+  and a sixteen-kernel WASM reference gate all pass. A verified `dot_f32` benchmark row
+  (1 Mi elements, 256 groups, Vulkan median 0.482 ms / CPU 0.981 ms, both `verified:true`) is
+  recorded in `benchmarks/baselines/radeon680m-2026-11-29-dot.json`.
 * `hcsbench` includes verified `matvec_f32` and `gemm_f32` rows at 256 elements/dimension with
   2 warm-ups and 5 repetitions. GEMM uses `beta=0` for idempotent repetition (non-zero beta is
   covered by KC-19). Full methodology in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`

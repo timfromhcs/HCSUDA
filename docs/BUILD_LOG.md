@@ -2014,3 +2014,10 @@ reference. Build-Test-Fix: the first run reported dispatch failure because the n
 descriptors left group_count_y/z at zero; set both to 1. Both backends then verified: Vulkan median
 0.482 ms (17.4 GB/s), CPU median 0.981 ms (8.6 GB/s). Methodology in
 `benchmarks/baselines/radeon680m-2026-11-29-dot.json`.
+
+## 2026-11-29 — v1.0.0-rc.13 bundled release
+
+Bundled the verified dot-product microbenchmark. Local gates: 111/111 native, 100/100 CPU-only,
+100/100 validation, 161-file secret scan, OpenAPI, 16-kernel WASM gate. EXE SHA-256
+F935ADB4A56A21297584677D32C1FA3C9425DF3977033C37E7F6A809BFD30843, artifact scan PASS. Stable
+v1.0.0 remains blocked by A1-A3.
