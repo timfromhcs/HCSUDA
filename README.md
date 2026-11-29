@@ -51,18 +51,19 @@ unavailable GPU metrics are explicitly marked rather than invented.*
 | Diagnostics CLI (`hcsdoctor`) | **Native / Stable** | this repo |
 | Benchmarks (`hcsbench`) | **Native / Stable** | `benchmarks/baselines/` |
 | HCSIR v1 parser/verifier + CPU interpreter + HCSCC GLSL lowering → Vulkan execution | **Experimental** | `ir_*` tests, IR-18 GPU run, `docs/api/hcsir.md` |
-| CUDA source scan + eleven-shape elementwise/scalar translation (`hcsport`) | **Experimental** | PORT-01..03, TR-01..08, BIN-01..02, `docs/api/hcsport.md` |
+| CUDA source scan + eleven-shape elementwise/scalar translation (`hcsport`), plus bounded binary/PTX inspection | **Experimental** | PORT-01..04, TR-01..07, BIN-01..04, `docs/api/hcsport.md` |
 | Experimental textual PTX subset importer (scalar FP32 opcodes, HCSIR v1 lowering) | **Experimental** | PTX-01..04; unknown versions/opcodes fail closed; no CUBIN/SASS execution |
 | GGUF header inspection + authenticated local model inventory (`hcsgguf`, REST) | **Experimental** | GGUF-01..03, REST-11; `runnable:false` and `backend:not_configured` always |
 | CUBIN/SASS execution on AMD | **Unsupported** | Inspector reports the exact reason; no binary execution or driver modification |
-| Model vault catalog (SHA-256, path allowlist, storage only); GGUF inference out of V1 scope | **Experimental** | MV-01..04, `docs/api/model-vault.md` |
-| Local-only REST with token auth, rate limit and safe model listing + MCP stdio (7 read-only tools) | **Experimental** | REST-01..07, MCP-01..07, `docs/api/openapi.json` |
+| Model vault catalog (SHA-256, path allowlist) + GGUF header inspector/inventory (`hcsgguf`); **no inference** | **Experimental** | MV-01..04, GGUF-01..04, `docs/api/model-vault.md` |
+| Local-only REST with token auth, rate limit and safe model listing + MCP stdio (7 read-only tools) | **Experimental** | REST-01..10, MCP-01..09, `docs/api/openapi.json` |
 | Local browser UI (Dashboard, Devices, Memory, Models, Settings, About, Compatibility) | **Experimental** | UI-01..05, SET-01..05, served at `http://127.0.0.1:<port>/ui/` |
 | One-file native EXE installer (unsigned, SHA-256 published) | **Experimental** | INS-01..04, `docs/release/installer.md` |
 
 ### Roadmap (not in V1, no feature claimed today)
 
 * GGUF inference adapter with a tested Vulkan backend and published quantisation support.
+* Broader textual PTX coverage beyond the current scalar subset; CUBIN/SASS translation remains unsupported.
 * Native Qt/WebView2 desktop shell (ADR-0003 currently selects the local browser console).
 * Streamable HTTP MCP transport with localhost-only authentication and Origin validation.
 * Additional UI sections: Translate, Benchmarks, Visualizer, API/MCP, Diagnostics.

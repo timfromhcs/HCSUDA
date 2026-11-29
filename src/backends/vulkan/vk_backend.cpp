@@ -599,6 +599,29 @@ void populateDeviceRecord(hcs_device_t* device, VkPhysicalDevice physical, uint3
     if (device->caps.capabilities & HCS_CAP_SUBGROUP) {
         device->score += 3;
     }
+
+    /* The backend requests kStorageBindingCount storage buffers at binding 0..N-1 and
+     * kMaxPushConstants bytes of push constants. Vulkan only guarantees a minimum of 4
+     * per-stage storage buffers and 128 bytes of push constants, so a device that exposes
+     * fewer cannot run any HCSUDA kernel. Drop it from the usable set instead of failing
+     * later at vkCreateDescriptorSetLayout / pipeline creation. The documented limits are
+     * the only ones used here; no feature is assumed. */
+    const VkPhysicalDeviceLimits& limits = props.limits;
+    const uint32_t requestedBindings = static_cast<uint32_t>(kStorageBindingCount);
+    const bool bindingsOk = limits.maxPerStageDescriptorStorageBuffers >= requestedBindings &&
+                            limits.maxDescriptorSetStorageBuffers >= requestedBindings &&
+                            limits.maxStorageBufferRange >= 16u;
+    const bool pushOk = limits.maxPushConstantsSize >= kMaxPushConstants;
+    if (!bindingsOk || !pushOk) {
+        device->caps.compute_queue_count = 0;
+        device->score = 0;
+        std::fprintf(stderr,
+                     "[hcs] device '%s' rejected: needs %u storage bindings and %u push-constant "
+                     "bytes, driver reports %u/%u and %u\n",
+                     info.name, requestedBindings, kMaxPushConstants,
+                     limits.maxPerStageDescriptorStorageBuffers,
+                     limits.maxDescriptorSetStorageBuffers, limits.maxPushConstantsSize);
+    }
 }
 
 struct SpvBlob {
@@ -1226,8 +1249,8 @@ private:
 
     bool createDescriptorLayouts()
     {
-        VkDescriptorSetLayoutBinding bindings[8]{};
-        for (uint32_t i = 0; i < 8; ++i) {
+        VkDescriptorSetLayoutBinding bindings[kStorageBindingCount]{};
+        for (uint32_t i = 0; i < kStorageBindingCount; ++i) {
             bindings[i].binding = i;
             bindings[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
             bindings[i].descriptorCount = 1;
