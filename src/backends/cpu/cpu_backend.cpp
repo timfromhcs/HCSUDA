@@ -6,11 +6,14 @@
 #include "core/internal.h"
 
 #include <immintrin.h>
+#if defined(_MSC_VER)
 #include <intrin.h>
 #include <malloc.h>
+#endif
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <thread>
@@ -19,9 +22,40 @@
 #if defined(_WIN32)
 #include <windows.h>
 #endif
+#if (defined(__GNUC__) || defined(__clang__)) && (defined(__x86_64__) || defined(__i386__))
+#include <cpuid.h>
+#endif
+
+/* GCC/Clang require a per-function target attribute for AVX2 intrinsics; MSVC
+ * does not. The runtime CPUID gate still decides whether these paths execute. */
+#if defined(__GNUC__) || defined(__clang__)
+#define HCS_TARGET_AVX2 __attribute__((target("avx2,fma")))
+#else
+#define HCS_TARGET_AVX2
+#endif
 
 namespace hcs {
 namespace {
+
+/* Portable 64-byte aligned host allocation. MSVC keeps _aligned_malloc so the
+ * Windows release binary is unchanged; other toolchains use C++17 aligned_alloc. */
+void* alignedHostAlloc(size_t bytes)
+{
+#if defined(_MSC_VER)
+    return _aligned_malloc(bytes, 64);
+#else
+    return std::aligned_alloc(64, ((bytes + 63) / 64) * 64);
+#endif
+}
+
+void alignedHostFree(void* memory)
+{
+#if defined(_MSC_VER)
+    _aligned_free(memory);
+#else
+    std::free(memory);
+#endif
+}
 
 uint64_t alignUp(uint64_t value, uint64_t alignment)
 {
@@ -34,6 +68,21 @@ struct CpuInfo {
     bool avx2;
     uint32_t logical_threads;
 };
+
+void trimBrand(char* brand)
+{
+    char* start = brand;
+    while (*start == ' ') {
+        ++start;
+    }
+    if (start != brand) {
+        std::memmove(brand, start, std::strlen(start) + 1);
+    }
+    size_t len = std::strlen(brand);
+    while (len > 0 && brand[len - 1] == ' ') {
+        brand[--len] = '\0';
+    }
+}
 
 CpuInfo queryCpu()
 {
@@ -50,15 +99,7 @@ CpuInfo queryCpu()
             std::memcpy(dst + i * 4, regs, 16);
         }
         /* Drop leading spaces that CPUID vendors include. */
-        char* start = info.brand;
-        while (*start == ' ') {
-            ++start;
-        }
-        std::memmove(info.brand, start, std::strlen(start) + 1);
-        size_t len = std::strlen(info.brand);
-        while (len > 0 && info.brand[len - 1] == ' ') {
-            info.brand[--len] = '\0';
-        }
+        trimBrand(info.brand);
     }
     __cpuid(regs, 0);
     /* Vendor string order is EBX, EDX, ECX (not EBX, ECX, EDX). */
@@ -76,8 +117,52 @@ CpuInfo queryCpu()
     }
     __cpuidex(regs, 7, 0);
     info.avx2 = ymm_ok && ((regs[1] & (1 << 5)) != 0);
+#elif (defined(__GNUC__) || defined(__clang__)) && (defined(__x86_64__) || defined(__i386__))
+    unsigned eax = 0, ebx = 0, ecx = 0, edx = 0;
+    unsigned maxExt = 0;
+    if (__get_cpuid(0x80000000u, &eax, &ebx, &ecx, &edx)) {
+        maxExt = eax;
+    }
+    if (maxExt >= 0x80000004u) {
+        char* dst = info.brand;
+        for (unsigned leaf = 0x80000002u; leaf <= 0x80000004u; ++leaf) {
+            if (!__get_cpuid(leaf, &eax, &ebx, &ecx, &edx)) {
+                dst = nullptr;
+                break;
+            }
+            std::memcpy(dst, &eax, 4);
+            std::memcpy(dst + 4, &ebx, 4);
+            std::memcpy(dst + 8, &ecx, 4);
+            std::memcpy(dst + 12, &edx, 4);
+            dst += 16;
+        }
+        if (dst != nullptr) {
+            trimBrand(info.brand);
+        }
+    }
+    if (__get_cpuid(0, &eax, &ebx, &ecx, &edx)) {
+        /* Vendor string order is EBX, EDX, ECX (not EBX, ECX, EDX). */
+        std::memcpy(info.vendor, &ebx, 4);
+        std::memcpy(info.vendor + 4, &edx, 4);
+        std::memcpy(info.vendor + 8, &ecx, 4);
+        info.vendor[12] = '\0';
+    }
+    bool osxsave = false;
+    if (__get_cpuid(1, &eax, &ebx, &ecx, &edx)) {
+        osxsave = (ecx & (1u << 27)) != 0;
+    }
+    bool ymm_ok = false;
+    if (osxsave) {
+        unsigned xcr0lo = 0, xcr0hi = 0;
+        __asm__ volatile("xgetbv" : "=a"(xcr0lo), "=d"(xcr0hi) : "c"(0));
+        const uint64_t xcr0 = (static_cast<uint64_t>(xcr0hi) << 32) | xcr0lo;
+        ymm_ok = (xcr0 & 0x6u) == 0x6u;
+    }
+    if (__get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)) {
+        info.avx2 = ymm_ok && ((ebx & (1u << 5)) != 0);
+    }
 #else
-    std::snprintf(info.brand, sizeof(info.brand), "Generic x86-64 CPU");
+    std::snprintf(info.brand, sizeof(info.brand), "Generic CPU");
     std::snprintf(info.vendor, sizeof(info.vendor), "Unknown");
     info.avx2 = false;
 #endif
@@ -135,7 +220,7 @@ void vecaddScalar(const float* a, const float* b, float* c, uint64_t n, float al
     }
 }
 
-void vecaddAvx2(const float* a, const float* b, float* c, uint64_t n, float alpha)
+HCS_TARGET_AVX2 void vecaddAvx2(const float* a, const float* b, float* c, uint64_t n, float alpha)
 {
     const __m256 va = _mm256_set1_ps(alpha);
     uint64_t i = 0;
@@ -149,7 +234,7 @@ void vecaddAvx2(const float* a, const float* b, float* c, uint64_t n, float alph
     }
 }
 
-void scaleAvx2(const float* x, float* y, uint64_t n, float alpha)
+HCS_TARGET_AVX2 void scaleAvx2(const float* x, float* y, uint64_t n, float alpha)
 {
     const __m256 va = _mm256_set1_ps(alpha);
     uint64_t i = 0;
@@ -222,7 +307,7 @@ public:
             return fail(HCS_E_OUT_OF_MEMORY, "cpu.bufferCreate",
                         "allocation would exceed the configured memory cap");
         }
-        void* memory = _aligned_malloc(static_cast<size_t>(aligned), 64);
+        void* memory = alignedHostAlloc(static_cast<size_t>(aligned));
         if (!memory) {
             return fail(HCS_E_OUT_OF_MEMORY, "cpu.bufferCreate",
                         "host allocation failed");
@@ -236,7 +321,7 @@ public:
     void destroyBuffer(hcs_buffer_t* buffer) override
     {
         if (buffer->host) {
-            _aligned_free(buffer->host);
+            alignedHostFree(buffer->host);
             buffer->host = nullptr;
             allocated_ -= alignUp(buffer->size, 64);
         }

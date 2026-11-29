@@ -38,7 +38,7 @@ Limitless Work loop active: `docs/LIMITLESS_WORK_PLAN.md`, continuous build/test
 | 10 | Desktop UI | **Done for V1 scope** | local browser UI with live data + persisted settings; native Qt/WebView2 shell and screenshots explicitly out of V1 scope |
 | 11 | Installer (one EXE) | **Done on reference machine** | native single EXE, silent per-user install, install/uninstall + same-version AND cross-version upgrade tested (INS-01..04); clean VM unverified |
 | 12 | Stress/security/performance hardening | **Done for V1 scope** | stress/fuzz, 60-min soak, validation layers, secret scan and MSVC /analyze pass |
-| 13 | Docs, CI, release candidate | **Partial** | OpenAPI, SBOM, scope doc, public repo pushed, `v0.1.0-rc.1` GitHub Release published; clean VM and signing still external |
+| 13 | Docs, CI, release candidate | **Partial** | OpenAPI, SBOM, scope doc, public repo pushed, `v1.0.0-rc.30` GitHub Release published; clean VM and signing still external |
 
 ## Implemented surface
 
@@ -93,7 +93,7 @@ remains available (IR-21..23) but is not used as a runtime module cache.
 
 See `docs/KNOWN_LIMITATIONS.md` and `docs/release/v1-scope.md`. Only external items remain:
 clean-VM testing, code signing (no certificate) and cross-vendor hardware verification (only
-Radeon 680M + CPU tested). The GitHub Release `v0.1.0-rc.1` was published with owner approval.
+Radeon 680M + CPU tested). The GitHub Release `v1.0.0-rc.30` was published with owner approval.
 Cross-version upgrade is verified on the reference machine (INS-04).
 
 ## Current identity (2026-11-29)
@@ -102,3 +102,14 @@ Binary/CMake version is `1.0.0`; the published release candidate is `v1.0.0-rc.3
 is **not** claimed: code signing, a clean-VM install test and cross-vendor GPU verification remain
 external blockers (A1-A3 in `docs/PLAN_NEXT_STABLE.md`). CUDA migration covers eleven tested
 elementwise source shapes, 1-D and row-major 2-D indexing, plus bounded binary inspection; CUBIN/SASS execution stays Unsupported.
+
+## Portability cycle (2026-11-29, this session)
+
+No branch diff existed: `kilo/cosmic-forge-vzp` and `main` were both at `27777fc` with a clean tree.
+The CPU backend now builds with GCC/Clang as well as MSVC (guarded MSVC headers, portable aligned
+allocation, GCC/Clang CPUID + OSXSAVE detection, per-function AVX2 target attribute). A `linux-cpu`
+preset and hosted CI job were added. Real local evidence: configure + build + `ctest --preset
+linux-cpu` = **117/117** HCS tests, zero failures (PORT-LX-01), with a new regression test for CPU
+identity detection. Windows/Vulkan claims are unchanged and still rely on the reference-machine
+evidence. The published release remains `v1.0.0-rc.30`: the sandbox `GH_TOKEN` is invalid, so no
+new tag, push or GitHub Release was fabricated. Next-agent steps are in `docs/HANDOFF_PLAN.md`.

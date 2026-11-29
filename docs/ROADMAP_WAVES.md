@@ -24,7 +24,11 @@ with a build, a test run, and an updated TEST_MATRIX entry.
 
 Only external blockers remain: clean-VM test, code signing, a manually approved GitHub
 Release, and cross-vendor hardware verification. Cross-version upgrade is verified on the
-reference machine (INS-04). No local wave work is open.
+reference machine (INS-04). No V1 feature work is open.
+
+Closed in the 2026-11-29 portability cycle: the CPU backend now builds and detects CPUID on
+GCC/Clang as well as MSVC; a `linux-cpu` preset and hosted CI job guard that path
+(117/117 native tests on GCC 14, PORT-LX-01). This does not change the Windows release target.
 
 Deferred (not a release blocker): a persistent on-disk shader/module cache built on the new HCSIR serialization.
 

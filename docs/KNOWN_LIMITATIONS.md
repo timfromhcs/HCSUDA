@@ -75,7 +75,10 @@ the current truth of the code in this repository. It is kept consistent with
   hosted runners usually lack the SDK, so real GPU validation remains a self-hosted concern.
 * No Intel/NVIDIA-specific ICD probing or software-adapter filtering policy beyond
   compute-queue presence and scoring.
-* Windows-only. No Linux or macOS backend in this build.
+* Windows 11 x64 is the only released target. A portable CPU-only build gate (`linux-cpu`) exists
+  for non-MSVC regression testing of the core, CPU backend, REST/MCP handler, IR and translation;
+  it does **not** provide a Linux Vulkan backend, native UI, installer or release artifact.
+  macOS is not supported.
 
 ## Product surface
 
@@ -113,7 +116,7 @@ upgrade are already verified on the reference machine (INS-03/INS-04). See `docs
 
 ## API surface (updated Wave 9)
 
-* MCP supports stdio only. There is no Streamable HTTP transport and no remote binding. The five
+* MCP supports stdio only. There is no Streamable HTTP transport and no remote binding. The seven
   read-only tools include `hcsuda_list_models`, which returns catalog metadata only (id, name,
   format, size, hash flag, `runnable:false`) and no filesystem paths or file contents.
 * The REST API is local-only and token-authenticated. An OpenAPI 3.1 contract exists at

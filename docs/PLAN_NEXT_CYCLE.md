@@ -1,39 +1,47 @@
-# Next cycle plan — refreshed release + verification loops
+# Next cycle plan — completed cycle and verified state
 
-Created 2026-11-29 after the user requested: Vercel deploy, EXE release, README update, main merge,
-then a new plan worked through Build-Test-Fix loops.
+Created 2026-11-29 after a cycle request (cloud demo, EXE release, README update, main merge,
+Build-Test-Fix loops). Refreshed 2026-11-29 after the portability/gap-closure cycle.
 
 ## Current verified state
 
 | Item | Evidence |
 |---|---|
-| Cloud | `https://hcsuda-webgpu-demo.vercel.app` production alias, 200 for index/app.js/kernel.wasm |
-| Local EXE | SHA-256 `B25DDE7ABB72376F478C72D9EF28A4B5F6A4396FAD0B6DF5A25BD476F9F286AD`, artifact scan PASS |
-| Tests | 96/96 HCS, 93/93 CPU-only, 96/96 validation |
-| CI | 8/8 hosted jobs green |
-| Git | `main` clean, pushed |
+| Release | `v1.0.0-rc.30`, unsigned single-file EXE with published SHA-256 and SBOM |
+| Cloud | `https://hcsuda-webgpu-demo.vercel.app` production alias (standalone WebGPU/WASM demo) |
+| Windows tests | `windows-tests` 119/119, CPU-only 100/100, validation 100/100 with zero errors |
+| Portable tests | `linux-cpu` 117/117 on GCC 14 (non-MSVC core + CPU backend + REST/MCP/IR) |
+| CI | hosted Windows jobs green (run IDs in `docs/TEST_MATRIX.md`); new `linux-cpu` job pending first hosted run |
+| Git | branch work merged locally into `main`; GitHub publication limited by sandbox auth (see handoff) |
 
-## Phase 1 — publish the refreshed artifacts
-- [ ] Annotated tag `v0.1.0-rc.4` pushed to `origin`.
-- [ ] GitHub Release `v0.1.0-rc.4` with the new EXE, its `.sha256` and `sbom.json`.
-- [ ] Release notes describe local + cloud artifacts with the new checksum.
+## Phase 1 — published artifacts (done)
 
-## Phase 2 — README and status alignment
-- [ ] Release badge/link/status line point to `v0.1.0-rc.4`.
-- [ ] publication.md and RELEASE_CHECKLIST record rc.4 and the refreshed cloud deployment.
-- [ ] TEST_MATRIX evidence rows use the new checksum.
+- [x] EXE, `.sha256` and `sbom.json` published on the `v1.0.0-rc.30` GitHub Release.
+- [x] Release notes, README and status documents reference that identity.
+- [x] Vercel demo deployed and described as a standalone demo, not the native runtime.
 
-## Phase 3 — Build-Test-Fix loops (repeat until all boxes checked)
-- [ ] Full local gate check: windows-tests, windows-cpu-only, windows-validation, analyze.
-- [ ] Security/contract gates: check-secrets, check-openapi, check-artifact, WASM kernel gate.
-- [ ] Vercel public alias returns 200 for all static assets.
-- [ ] Hosted CI 8/8 green on the merged `main` commit.
-- [ ] Each iteration: implement → build → test → fix/record → commit → push.
+## Phase 2 — README and status alignment (done)
+
+- [x] Release badge/link/status line point to `v1.0.0-rc.30`.
+- [x] publication.md, RELEASE_CHECKLIST and TEST_MATRIX agree with the tagged build.
+- [x] Stale version literals and escaped `\n` sequences removed from plan/matrix/matrix docs.
+
+## Phase 3 — Build-Test-Fix loops
+
+- [x] Windows gate set re-recorded in `docs/TEST_MATRIX.md` (native, CPU-only, validation, analyze).
+- [x] Security/contract gates: check-secrets, check-openapi, check-artifact, WASM kernel gate.
+- [x] Portable Linux CPU gate implemented and executed locally: configure, build, 117/117 tests.
+- [ ] Hosted `linux-cpu` job first run green — requires a push with valid GitHub credentials.
+- [ ] Hosted Windows CI re-run on the merge commit — same credential constraint.
 
 ## Phase 4 — honest scope
-- External owner actions (code signing, clean-VM test, cross-vendor hardware) remain documented in
-  `docs/release/EXTERNAL_BLOCKERS.md`. No stable v1.0.0 claim while they are open.
+
+External owner actions (code signing, clean-VM test, cross-vendor hardware) remain documented in
+`docs/release/EXTERNAL_BLOCKERS.md` and `docs/PLAN_NEXT_STABLE.md`. No stable `v1.0.0` claim is
+made while they are open.
 
 ## Exit
-All Phase 1–3 boxes checked, hosted CI green, README and release notes agree with the tagged build.
-The endless background loop and 2-minute pulse keep driving the iterations.
+
+Hosted CI green for both the Windows and `linux-cpu` jobs, README and release notes agree with the
+tagged build, and every remaining item is either internally closed or listed verbatim as an owner
+action. See `docs/HANDOFF_PLAN.md` for the next agent's exact commands.

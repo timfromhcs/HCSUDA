@@ -227,3 +227,38 @@ HCS_TEST(cpu_rejects_undersized_buffers)
     hcsBufferDestroy(bufB);
     hcsBufferDestroy(bufC);
 }
+
+/* Regression: non-MSVC builds previously reported "Generic x86-64 CPU"/"Unknown"
+ * and disabled AVX2 unconditionally because CPUID was only implemented for MSVC. */
+HCS_TEST(cpu_device_reports_queried_identity)
+{
+    struct InitGuard {
+        bool ok = hcsInit(nullptr) == HCS_SUCCESS;
+        ~InitGuard() { if (ok) { hcsShutdown(); } }
+    } init;
+    HCS_REQUIRE_OK(init.ok ? HCS_SUCCESS : HCS_E_NOT_INITIALIZED);
+
+    uint32_t count = 0;
+    HCS_REQUIRE_OK(hcsEnumerateDevices(nullptr, &count));
+    CHECK_MSG(count >= 1, "at least the CPU device must be present");
+    std::vector<hcsDeviceInfo> infos(count);
+    HCS_REQUIRE_OK(hcsEnumerateDevices(infos.data(), &count));
+
+    const hcsDeviceInfo* cpu = nullptr;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (infos[i].backend == HCS_BACKEND_CPU) {
+            cpu = &infos[i];
+            break;
+        }
+    }
+    CHECK_MSG(cpu != nullptr, "CPU backend must be enumerated");
+    if (!cpu) {
+        return;
+    }
+#if defined(_MSC_VER) || defined(__x86_64__) || defined(__i386__)
+    CHECK_MSG(std::string(cpu->name) != "Generic CPU", "CPUID brand must be queried on x86");
+    CHECK_MSG(std::string(cpu->vendor) != "Unknown", "CPUID vendor must be queried on x86");
+#else
+    CHECK_MSG(cpu->name[0] != '\0' && cpu->vendor[0] != '\0', "CPU identity must not be empty");
+#endif
+}

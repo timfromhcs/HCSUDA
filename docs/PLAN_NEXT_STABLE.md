@@ -1,4 +1,6 @@
-# Plan to the next stable version (v1.0.0)\n\nCurrent criterion-by-criterion evidence: docs/release/STABLE_GATE_STATUS.md.
+# Plan to the next stable version (v1.0.0)
+
+Current criterion-by-criterion evidence: docs/release/STABLE_GATE_STATUS.md.
 
 Created 2026-11-28 from the verified `v0.1.0-rc.2` state. This plan is a working contract for the
 endless Build → Test → Fix → Record → Push loop. It does **not** declare v1.0.0 stable early.
@@ -82,13 +84,18 @@ Every 2-minute pulse: do not wait. Each cycle:
 
 When §1 is fully satisfied, create annotated tag `v1.0.0`, publish the GitHub Release with the
 signed EXE, checksum, SBOM and notes, update README to stable, and record the final evidence in
-`docs/TEST_MATRIX.md` and `docs/release/RELEASE_CHECKLIST.md`. Until then: `v0.1.0-rc.2` is the
+`docs/TEST_MATRIX.md` and `docs/release/RELEASE_CHECKLIST.md`. Until then: `v1.0.0-rc.30` is the
 honest current release.
 
 Made with love by HCSMedia & timfromhcs.
 
 ## Update 2026-11-29
 
-The product version is now `1.0.0` with release tag `v1.0.0-rc.1`. This does **not** satisfy the
+The product version is now `1.0.0` with release tag `v1.0.0-rc.30`. This does **not** satisfy the
 stable criteria above: A1 (signing), A2 (clean VM) and A3 (cross-vendor hardware) are still open.
 No stable `v1.0.0` claim may appear in README, UI or release notes until they pass.
+
+A portable non-MSVC gate was added on 2026-11-29 (`linux-cpu` preset + CI job) after the CPU
+backend was made portable (runtime CPUID for GCC/Clang, aligned host allocation and per-function
+AVX2 target attribute). Evidence: 117/117 native tests on GCC 14/Linux, detail in
+`docs/TEST_MATRIX.md` (PORT-LX-01). Windows/Vulkan evidence is unchanged.

@@ -39,7 +39,7 @@ Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_
 - [x] Settings persist, validate and reset — SET-01..05.
 - [x] Visualizer shows only queried data or "Not exposed" — UI-01, Dashboard screenshot.
 - [x] REST local-only, authenticated, documented — REST-01..07, `docs/api/openapi.json`, API-08.
-- [x] MCP stdio protocol-tested, five read-only tools — MCP-01..07.
+- [x] MCP stdio protocol-tested, seven read-only tools — MCP-01..07.
 - [x] No shell/arbitrary file/network tool — MCP-03, REST-03, code review.
 
 ## Installer and release

@@ -78,7 +78,10 @@ Timing measure(int warmup, int reps, const std::function<hcsResult()>& fn)
     return timing;
 }
 
-double mib(uint64_t bytes) { return static_cast<double>(bytes) / (1024.0 * 1024.0); }
+[[maybe_unused]] double mib(uint64_t bytes)
+{
+    return static_cast<double>(bytes) / (1024.0 * 1024.0);
+}
 
 void fill(std::vector<float>& data, int seed)
 {

@@ -1,4 +1,6 @@
-# CUDA compatibility matrix (conservative, as implemented)\n\nFor the exact per-statement source subset with test IDs, see \CUDA_SHAPE_COVERAGE.md\.
+# CUDA compatibility matrix (conservative, as implemented)
+
+For the exact per-statement source subset with test IDs, see `CUDA_SHAPE_COVERAGE.md`.
 
 This matrix is the contract for what HCSUDA may claim. Anything not implemented is marked
 unsupported and must stay unsupported in user-facing copy until a test exists.

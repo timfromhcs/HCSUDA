@@ -118,6 +118,15 @@ cmake --build --preset windows-cpu-only --parallel
 ctest --preset windows-cpu-only --output-on-failure
 ```
 
+A portable non-MSVC gate exists for contributors on Linux (core, CPU backend, REST/MCP handler,
+IR and translation only — **no** Vulkan backend, native UI or installer):
+
+```bash
+cmake --preset linux-cpu
+cmake --build --preset linux-cpu --parallel
+ctest --preset linux-cpu --output-on-failure   # 117/117 HCS tests on GCC 14
+```
+
 Outputs land in `build/<preset>/RelWithDebInfo/`:
 
 * `hcsdoctor.exe` — device, capability, memory-budget and built-in kernel inventory report

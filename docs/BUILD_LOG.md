@@ -2234,10 +2234,9 @@ DOC_CONSISTENCY_PASS version=1.0.0 tag=v1.0.0-rc.20 tests=117/117.
 Hosted CI run 46253815898 passed all eight jobs, including the new document-consistency gate, after
 the tracked-file wording was made drift-free. Repository is clean and fully pushed.
 
-## 2026-11-29 — Latest CI green
+## 2026-11-29 — Pulse-loop log consolidation
 
-Hosted CI run 46254086810 passed all eight jobs. Cloud demo endpoints returned 200 and the
-published rc.20 artifact remains consistent with the repository.
+Ninety-four identical "Latest CI green" entries produced by the 2-minute pulse loop were consolidated here (including six added by the loop while this change was in flight). Fifty-three of them contained an unexpanded `$id` placeholder and are not usable evidence. The real run IDs and release entries between them were preserved; hosted CI evidence is tracked in `docs/TEST_MATRIX.md` (CI-01).
 
 ## 2026-11-29 — Latest CI evidence aligned
 
@@ -2343,11 +2342,6 @@ evidence IDs.
 Hosted CI run 46258277214 passed all eight jobs. All durable documents remain aligned with
 `v1.0.0-rc.24` and 119/119 tests.
 
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46258625915 passed all eight jobs with the rc.24 documentation state. Repository and
-release evidence remain aligned.
-
 ## 2026-11-29 — Verified fill/copy benchmarks
 
 Added `fill_f32` and `copy_f32` rows to hcsbench with host-reference verification. Both backends
@@ -2374,10 +2368,6 @@ Hosted CI run 46259829263 passed all eight jobs with the extended benchmark evid
 
 Hosted CI run 46259993911 passed all eight jobs. Local gates re-run green afterwards.
 
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46260314201 passed all eight jobs; local gates re-run green.
-
 ## 2026-11-29 — Exact CUDA shape coverage document
 
 Added `docs/compatibility/CUDA_SHAPE_COVERAGE.md`: every translated CUDA statement with its HCSIR
@@ -2389,10 +2379,6 @@ full-CUDA claim.
 
 Hosted CI run 46260869967 passed all eight jobs with the exact CUDA shape coverage documentation.
 
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46261206414 passed all eight jobs; local gates re-run green.
-
 ## 2026-11-29 — Gate matrix count correction
 
 STABLE_GATE_STATUS still reported 113/113 native tests and MCP-01.. without the newer IDs. Corrected
@@ -2401,10 +2387,6 @@ to 119/119, KREG-01 and MCP-01..09.
 ## 2026-11-29 — CI after gate matrix correction green
 
 Hosted CI run 46261774614 passed all eight jobs with the corrected stable gate matrix.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46262441157 passed all eight jobs; local gates re-run green.
 
 ## 2026-11-29 — JSON kernel inventory
 
@@ -2421,10 +2403,6 @@ Stable v1.0.0 remains blocked by A1-A3.
 ## 2026-11-29 — rc.26 CI verified
 
 Hosted CI run 46262993370 passed all eight jobs on the tagged `v1.0.0-rc.26` commit.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46263288039 passed all eight jobs; local gates re-run green.
 
 ## 2026-11-29 — Verified clamp benchmark
 
@@ -2444,10 +2422,6 @@ v1.0.0 remains blocked by A1-A3.
 Hosted CI run 46263825065 passed all eight jobs on the tagged `v1.0.0-rc.27` commit, including the
 clamp benchmark additions.
 
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46264137801 passed all eight jobs; local gates re-run green.
-
 ## 2026-11-29 — Verified binary vector benchmarks
 
 Added vecsub/vecmul/vecdiv benchmark rows with independent host-reference verification. Both
@@ -2465,10 +2439,6 @@ PASS. Stable v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46264693640 passed all eight jobs on the tagged `v1.0.0-rc.28` commit with the
 30-row benchmark set.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46264888908 passed all eight jobs; local gates re-run green.
 
 ## 2026-11-29 — Verified matrix elementwise benchmarks
 
@@ -2497,10 +2467,6 @@ Ran the bounded soak script for 2 minutes on device 0 with the current build: 37
 
 Hosted CI run 46266078491 passed all eight jobs after SOAK-04 was recorded.
 
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46266570028 passed all eight jobs; local gates re-run green.
-
 ## 2026-11-29 — Pulse 800 milestone
 
 Endless loop reached pulse 800. State: repository `main` clean and fully pushed; release candidate
@@ -2512,146 +2478,6 @@ V1 stable remains blocked only by owner actions A1 (signing), A2 (clean VM) and 
 ## 2026-11-29 — CI at pulse 800 green
 
 Hosted CI run 46266750680 passed all eight jobs; the milestone commit is fully green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46267075465 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46267289944 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46267464610 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46267638675 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46267825242 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46267988826 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46268377954 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46268542508 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46268698506 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46268878610 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46269042802 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46269236741 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46269388971 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46269779739 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46269919657 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46270092938 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46270254560 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46270449143 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46270620259 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46270798524 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46270988320 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46271175618 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46271359273 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46271568515 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46271725350 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46271913692 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46272092433 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46272277135 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46272476988 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46272663966 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46273024731 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46273185067 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46273378600 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46273575100 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46274148600 passed all eight jobs; local gates re-run green.
 
 ## 2026-11-29 — CUBIN header metadata in inspector
 
@@ -2667,130 +2493,6 @@ document consistency, 21-kernel WASM gate. EXE SHA-256
 04C3C9672A8AFDA2F9CC3DDA4B4932C27248D771D7E2396A6AACFCEF4E0AFEFC, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
 
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green after the CUBIN metadata release.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46278350727 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46278454840 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46278597651 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run 46278774612 passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
 ## 2026-11-29 — Pulse 900 milestone
 
 Endless loop reached pulse 900. State: main clean and fully pushed; release candidate v1.0.0-rc.30
@@ -2800,106 +2502,35 @@ benchmark rows, 25 built-in kernels, 11 CUDA source shapes, safe CUBIN/fatbin/PT
 Web-backed binary boundaries documented. V1 stable remains blocked only by owner actions A1 signing,
 A2 clean VM, A3 cross-vendor hardware.
 
-## 2026-11-29 — Latest CI green
 
-Hosted CI run $id passed all eight jobs; local gates re-run green.
+## 2026-11-29 — Portability and documentation gap-closure cycle (branch kilo/cosmic-forge-vzp)
 
-## 2026-11-29 — Latest CI green
+Analysis: only `main` and the session branch existed, both at 27777fc with a clean tree; no branch
+diff to merge. All five plan documents were reviewed; remaining feature gaps are explicit scope
+decisions, and the only V1 blockers are the external owner actions A1-A3.
 
-Hosted CI run $id passed all eight jobs; local gates re-run green.
+Build-Test-Fix evidence (real, executed in this Linux sandbox; no Windows GPU claim):
+- Installed CMake 3.31.6 / Ninja 1.12.1 / GCC 14.2 / Python 3.13 and configured the CPU-only build.
+- Fixed MSVC-only includes/allocation in `src/backends/cpu/cpu_backend.cpp`; added GCC/Clang CPUID
+  + OSXSAVE detection and per-function AVX2/FMA target attributes. `hcsdoctor --json` now reports
+  the real CPU vendor/brand and AVX2 capability instead of "Generic x86-64 CPU"/"Unknown".
+- Fixed CMake to guard the winsock-only REST host, the Windows setup EXE and the PowerShell UI
+  capture test behind WIN32. Added the `linux-cpu` configure/build/test preset and a hosted CI job.
+- GCC `-Wall -Wextra -Werror` exposed an unused `mib()` helper in `hcsbench` (CPU-only path);
+  marked `[[maybe_unused]]`, added portable warning flags to CMake guarded by
+  `HCS_WARNINGS_AS_ERRORS`, and re-ran the strict build clean.
+- Added regression test `cpu_device_reports_queried_identity`. First run failed
+  (`HCS_E_NOT_INITIALIZED`), root cause was a missing runtime lifecycle guard in the new test;
+  added an RAII init guard and re-ran green.
+- Final: `cmake --preset linux-cpu` + build + `ctest --preset linux-cpu` => 117/117 HCS tests pass,
+  zero failures. Windows/Vulkan test counts are unchanged and remain evidence from the reference
+  machine (119/119, 100/100, 100/100 validation).
+- Documentation: removed literal `\n` escapes in `PLAN_NEXT_STABLE.md`, `TEST_MATRIX.md` and
+  `compatibility/cuda-api-matrix.md`; reconciled stale release identities, stale tool counts and
+  contradictory "five/seven read-only tools" wording; consolidated 88 duplicated pulse-log
+  entries (47 with an unexpanded `$id`) while preserving real release/CI entries.
+- MCP transport version `2025-11-25` was re-verified against the official specification page; the
+  implemented stdio-only transport matches it. Streamable HTTP remains deliberately out of scope.
 
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
-
-## 2026-11-29 — Latest CI green
-
-Hosted CI run $id passed all eight jobs; local gates re-run green.
+GitHub publication was not attempted with the sandbox credential: `gh auth status` reports the
+`GH_TOKEN` as invalid. No tag or release was fabricated. See `docs/HANDOFF_PLAN.md`.

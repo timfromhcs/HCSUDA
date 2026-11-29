@@ -6,6 +6,8 @@ AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 Run: `ctest --preset windows-tests --output-on-failure`
 Last result: **2/2 CTest targets passed; 119/119 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
+Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): configure + build OK, **117/117 HCS tests
+passed** (PORT-LX-01) — this gate covers non-MSVC portability only, not Vulkan or Windows behaviour.
 The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s and has
 produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 
@@ -19,7 +21,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | API-05 | kernel_lookup_is_strict | CPU | PASS | unknown kernel → `HCS_E_KERNEL_NOT_FOUND`, message + correlation id |
 | API-06 | buffer_bounds_are_checked | CPU | PASS | upload/download/clear range validation |
 | API-07 | dispatch_requires_matching_context | CPU | PASS | ABI size check, zero group count rejected, buffer arity |
-| DOC-01 | scripts/check-doc-consistency.ps1 | durable state | PASS | version 1.0.0, tag v1.0.0-rc.20, 117/117 tests and EXE checksum agree across README, AGENT_STATUS, TEST_MATRIX, STABLE_GATE_STATUS, KNOWN_LIMITATIONS, RELEASE_NOTES and RELEASE_CHECKLIST |
+| DOC-01 | scripts/check-doc-consistency.ps1 | durable state | PASS | version 1.0.0, tag v1.0.0-rc.30, 119/119 tests and EXE checksum agree across README, AGENT_STATUS, TEST_MATRIX, STABLE_GATE_STATUS, KNOWN_LIMITATIONS, RELEASE_NOTES and RELEASE_CHECKLIST |
 | API-08 | scripts/check-openapi.ps1 | API contract | PASS | OpenAPI 3.1.0 parsed, version 1.0.0, 10 paths incl. 8 required endpoints and documented 429 rate-limit behaviour |
 | CV-01 | clean out-of-tree build (re-run 2026-11-29) | full build | PASS | fresh `build/clean-verify` configure + build + `ctest -C Debug`: 25 shaders compiled by glslc, 2/2 CTest targets, 113/113 HCS tests. Build-Test-Fix: MSVC C4456 (shadowed loop variable) in hcsbench was corrected; final build emitted no warnings |
 | ART-01 | scripts/check-artifact.ps1 | release artifact | PASS | installer SHA-256 matches published checksum, no secret-like patterns in binary, no static imports of `nvcuda.dll`/`nvrtc.dll`/`cudart64`/`vulkan-1.dll` (dumpbin inspected) |
@@ -87,7 +89,8 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | KC-13 | scan_chunk_larger_than_workgroup | both | PASS | n=10000, 4 groups → 2500-element chunks processed in ten 256-element blocks per workgroup |
 | KC-14 | histogram_rejects_multiple_workgroups | both | PASS | `group_count_x=2` returns `HCS_E_INVALID_ARGUMENT` on CPU and Vulkan, matching the documented single-workgroup contract |
 | KC-15 | matadd_cpu_matches_reference | CPU | PASS | 37x29 row-major elementwise add vs reference |
-| KC-16 | matadd_vulkan_matches_reference | Vulkan | PASS | same odd dimensions on Radeon 680M, glslc-validated matadd.comp |\n| KC-17 | matrix_sub_and_scale_match_reference | both | PASS | 17x13 matsub and matscale vs CPU reference; fixed a Vulkan binding bug where matscale wrote into the matsub output |
+| KC-16 | matadd_vulkan_matches_reference | Vulkan | PASS | same odd dimensions on Radeon 680M, glslc-validated matadd.comp |
+| KC-17 | matrix_sub_and_scale_match_reference | both | PASS | 17x13 matsub and matscale vs CPU reference; fixed a Vulkan binding bug where matscale wrote into the matsub output |
 | KC-18 | matvec_matches_reference | both | PASS | 37x29 row-major matrix-vector product vs CPU reference, tolerance 2e-4 |
 | KC-19 | gemm_matches_reference | both | PASS | 17x13x11 row-major GEMM with alpha=2/beta=0.5 vs double-precision host reference, tolerance 2e-3; fixed CPU push-constant offsets 16/20 to match the shader |
 | KC-20 | dot_matches_reference | both | PASS | 1001-element dot product via four partials and reduce_final vs double-precision host reference, tolerance 5e-3 |
@@ -154,6 +157,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | STR-01 | stress_repeated_cpu_dispatch_reuses_buffers | CPU | PASS | 2000 synchronous dispatches reusing the same buffers |
 | STR-02 | stress_async_flow_many_submissions | Vulkan | PASS | 500 async submissions on one flow, chunked fence wait, verified output |
 | STR-03 | fuzz_bounded_parsers_reject_random_input | parsers/API | PASS | 200 seeded random inputs through HCSIR, scanner, MCP and REST handlers |
+| PORT-LX-01 | portable CPU-only build + CPUID regression | GCC 14 / Linux | PASS | `cmake --preset linux-cpu`, full build, `ctest --preset linux-cpu` and 117/117 HCS tests green; fixed MSVC-only `<intrin.h>`/`<malloc.h>`/`_aligned_malloc` usage, added GCC/Clang CPUID + OSXSAVE detection and per-function AVX2 target attribute; `hcsdoctor --json` now reports a real CPU vendor/brand instead of "Generic x86-64 CPU"/"Unknown"; new regression test `cpu_device_reports_queried_identity` fails before and passes after the fix; an extra `-Wall -Wextra -Werror` build exposed and fixed an unused `mib()` helper in `hcsbench`, then passed clean |
 
 ## Not yet covered (explicit gaps)
 
@@ -166,7 +170,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | PTX textual importer | out of V1 scope (not implemented) | — |
 | Model catalog / checksum / path safety | **tested** (MV-01..04); no inference adapter | 8 |
 | MCP stdio protocol conformance | **tested** (MCP-01..09) | 9 |
-| Browser UI served locally | **tested** (UI-01..02); no automated screenshot capture yet | 10 |
+| Browser UI served locally | **tested** (UI-01..05); automated capture exists but needs a browser at runtime | 10 |
 | Installer staged + reference-machine install/uninstall + in-place and cross-version upgrade | **tested** (INS-01..04); clean VM still not tested | 11 |
 | SOAK-04 | rc.29 regression soak (2 min, bounded) | Vulkan | PASS | 37 iterations, 0 failed runs, 0 unverified rows with the 36-row benchmark set (`logs/soak-20261129-140752.log`, `.summary.json`) |
 | Stress/fuzz (2000 CPU, 500 GPU submissions, 200 fuzz inputs) + 60-min soak | **tested** (STR-01..03, SOAK-01) | 12 |
