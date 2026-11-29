@@ -1840,3 +1840,9 @@ Bundled the native GEMM kernel and verified rc.6 CI. Local gates: 107/107 native
 100/100 validation, 153-file secret scan, OpenAPI, 11-kernel WASM gate. EXE SHA-256
 FEEFAB0A2AE39C0300F20288F8A9A26100694679E6F91C69D087EA2752D8AD7D, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.7 CI verified
+
+Hosted CI run 46241778806 passed all eight jobs on the tagged `v1.0.0-rc.7` commit, including
+artifact scan, validation layers and the eleven-kernel WebGPU/WASM gate. No Vercel redeploy was
+needed because the browser demo was unchanged after rc.3.
