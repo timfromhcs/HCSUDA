@@ -2425,3 +2425,9 @@ Hosted CI run 46262993370 passed all eight jobs on the tagged `v1.0.0-rc.26` com
 ## 2026-11-29 — Latest CI green
 
 Hosted CI run 46263288039 passed all eight jobs; local gates re-run green.
+
+## 2026-11-29 — Verified clamp benchmark
+
+Added a `clamp_f32` benchmark row with a host-reference check (bounds -0.25..0.25, tolerance 1e-3).
+Both backends verified; hcsbench now emits 24 rows (12 kernels x 2 backends). Methodology in
+`benchmarks/baselines/radeon680m-2026-11-29-clamp.json`.

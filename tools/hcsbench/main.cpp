@@ -828,6 +828,53 @@ int main(int argc, char** argv)
             if (bufOut) hcsBufferDestroy(bufOut);
         }
 
+        /* clamp: verified elementwise bound operation. */
+        {
+            const uint32_t n = options.vecElements;
+            std::vector<float> x(n), expected(n);
+            fill(x, 12);
+            for (uint32_t i = 0; i < n; ++i) expected[i] = std::max(-0.25f, std::min(0.25f, x[i]));
+            hcsBufferDesc bd{};
+            bd.struct_size = sizeof(bd);
+            bd.size = static_cast<uint64_t>(n) * sizeof(float);
+            hcsBuffer bufX = nullptr, bufOut = nullptr;
+            if (hcsBufferCreate(context, &bd, &bufX) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &bd, &bufOut) == HCS_SUCCESS &&
+                hcsBufferUpload(bufX, 0, x.data(), bd.size) == HCS_SUCCESS) {
+                hcsKernel kernel = nullptr;
+                if (hcsKernelCreate(context, "clamp_f32", &kernel) == HCS_SUCCESS) {
+                    struct { uint32_t n; float lo, hi; uint32_t pad; } push{n, -0.25f, 0.25f, 0};
+                    hcsDispatchDesc desc{};
+                    desc.struct_size = sizeof(desc);
+                    desc.buffer_count = 2;
+                    desc.buffers[0] = bufX;
+                    desc.buffers[1] = bufOut;
+                    desc.group_count_x = (n + 63) / 64;
+                    desc.group_count_y = 1;
+                    desc.group_count_z = 1;
+                    desc.push_constants_size = sizeof(push);
+                    std::memcpy(desc.push_constants, &push, sizeof(push));
+                    BenchRow row;
+                    row.device = deviceName;
+                    row.backend = backendName;
+                    row.kernel = "clamp_f32";
+                    row.shape = "n=" + std::to_string(n);
+                    row.gbytes = 2.0 * n * sizeof(float) / 1e9;
+                    row.timing = measure(options.warmup, options.reps, [&]() {
+                        return hcsDispatch(kernel, &desc, nullptr);
+                    });
+                    if (row.timing.ok) {
+                        row.verified = verifyOutput(bufOut, expected, 1e-3f, "clamp_f32",
+                                                    deviceName.c_str());
+                    }
+                    rows.push_back(row);
+                    hcsKernelDestroy(kernel);
+                }
+            }
+            if (bufX) hcsBufferDestroy(bufX);
+            if (bufOut) hcsBufferDestroy(bufOut);
+        }
+
         /* scan: exclusive chunked prefix sum; the shader now handles chunks
          * larger than one workgroup by iterating over 256-element blocks. */
         {
