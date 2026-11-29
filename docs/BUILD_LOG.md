@@ -2127,3 +2127,9 @@ release candidate `v1.0.0-rc.16` has 8/8 hosted CI jobs green, 113/113 native te
 CPU-only and validation profiles, 21 WASM kernel references, a 25-shader clean build and a verified
 release artifact/checksum pair. V1 stable remains blocked only by owner actions A1-A3; no false
 CUDA compatibility or hardware claim is present in user-facing copy.
+
+## 2026-11-29 — Pulse 700 CI verified
+
+Hosted CI run 46249973238 passed all eight jobs on the milestone commit. Local gates were re-run
+green immediately afterwards: 113/113 native, 100/100 CPU-only and validation, 167-file secret
+scan, OpenAPI, artifact `dd2b9bdd` and the 21-kernel WASM gate.
