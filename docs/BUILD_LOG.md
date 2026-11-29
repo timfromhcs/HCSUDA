@@ -2410,3 +2410,10 @@ Hosted CI run 46262441157 passed all eight jobs; local gates re-run green.
 
 `hcsbench --json --list-kernels` now emits a structured `kernel_count`/`kernels` array from the
 additive enumeration API. Verified: 25 kernels, first vecadd_f32.
+
+## 2026-11-29 — v1.0.0-rc.26 bundled release
+
+Bundled structured JSON kernel inventory from hcsbench. Local gates: 119/119 native, 100/100
+CPU-only and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate.
+EXE SHA-256 222068D74E265D09EC2033D2DB12C87A252F26CD1DD53ACA0B281CC338E8C595, artifact scan PASS.
+Stable v1.0.0 remains blocked by A1-A3.
