@@ -25,7 +25,7 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 |---|---|---|
 | Report distinguishes translated/manual/unsupported | **Green** | PORT-01..03, machine-readable JSON |
 | Every advertised construct has conformance tests | **Green** | TR-01..08, 11 CUDA source shapes incl. 2-D indexing and scalar broadcasts |
-| PTX version/opcode subset published and tested | **Scoped out** | No importer; `hcsport --inspect` only reports metadata |
+| PTX version/opcode subset published and tested | **Experimental** | `hcs::ptx::importText` scalar subset (PTX-01..04); `hcsport --inspect` remains metadata-only for binaries |
 | CUBIN/SASS and CUDA libraries marked unsupported | **Green** | `docs/compatibility/cuda-api-matrix.md`, `docs/KNOWN_LIMITATIONS.md`; no execution |
 | No global CUDA DLL or driver replacement | **Green** | Installer/user-mode only; INS-01..04 |
 

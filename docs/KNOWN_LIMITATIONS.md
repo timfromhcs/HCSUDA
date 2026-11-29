@@ -57,9 +57,9 @@ the current truth of the code in this repository. It is kept consistent with
 
 ## Translation
 
-* `hcsport --scan` reports constructs; `hcsport --convert` translates eleven documented elementwise
+* `hcsport --scan` reports constructs; `hcsport --convert` translates thirteen documented elementwise
   and scalar-broadcast CUDA shapes with 1-D and row-major 2-D indexing and fails closed otherwise
-  (PORT-01..03, TR-01..08). It is not a CUDA compiler; generic PTX import, multi-kernel files, arbitrary
+  (PORT-01..03, TR-01..08). It is not a CUDA compiler; only the experimental scalar PTX subset is imported, generic PTX import, multi-kernel files, arbitrary
   device C++ and CUDA library APIs remain unsupported.
 * `hcsport --inspect` performs bounded read-only classification of CUBIN, fatbin and textual PTX
   (BIN-01..02). It never extracts, decodes or executes a payload.

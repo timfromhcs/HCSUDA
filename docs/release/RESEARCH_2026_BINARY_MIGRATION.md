@@ -38,7 +38,7 @@ Sources checked (official/primary where possible):
 | # | Slice | Gate before claim |
 |---|---|---|
 | B1 | More ELF/fatbin header metadata (class, machine, sm target) | BIN-04, 119/119 tests |
-| B2 | PTX-text opcode whitelist design document only (no importer yet) | Document + explicit unsupported list |
+| B2 | PTX-text opcode whitelist (implemented as an experimental scalar subset after this research) | PTX-01..04 + explicit unsupported list |
 | B3 | Capability-tier diagnostic output for subgroup size | Existing VK tests, no hardcoding |
 | B4 | Owner actions A1/A2/A3 | Real evidence or remain blocked |
 

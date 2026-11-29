@@ -63,7 +63,7 @@ is open, the product remains a release candidate — no stable claim in README, 
 These remain documented as deferred/out of scope; each needs its own tests before any claim:
 
 * GGUF inference adapter with a tested llama.cpp Vulkan backend and published quantisation support.
-* Textual PTX importer for a verified opcode subset; CUBIN/SASS stays unsupported.
+* Broader textual PTX coverage beyond the current experimental scalar subset; CUBIN/SASS stays unsupported.
 * Native Qt/WebView2 shell (ADR-0003 currently selects the local browser console).
 * Streamable HTTP MCP with localhost-only authentication and Origin validation.
 * Additional UI sections: Translate, Benchmarks, Visualizer, API/MCP, Diagnostics.

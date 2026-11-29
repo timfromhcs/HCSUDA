@@ -13,7 +13,7 @@ verified. These decisions are explicit so that no README or UI claim exceeds the
   histogram, matadd, matsub, matscale, matvec and GEMM.
 * HCSIR v1 verifier/interpreter (including `div`), HCSCC GLSL lowering, and GPU execution of
   generated SPIR-V via an experimental program API.
-* Narrow CUDA source scan plus eleven conformance-tested elementwise/scalar translation shapes
+* Narrow CUDA source scan plus thirteen conformance-tested elementwise/scalar translation shapes
   with 1-D and row-major 2-D indexing; bounded read-only CUBIN/fatbin/PTX inspection. All other
   constructs fail closed.
 * Model catalog with SHA-256, path allowlist and format inspection (storage only).
@@ -23,10 +23,10 @@ verified. These decisions are explicit so that no README or UI claim exceeds the
 
 ## Explicitly out of V1 scope (not "coming soon" claims)
 
-* **GGUF inference through llama.cpp.** No adapter is integrated, no model was downloaded, and no
+* **GGUF inference through llama.cpp.** No adapter is integrated and no weights are bundled; user-requested Apache-2.0 models are stored locally on D: (git-ignored), and no
   token-generation benchmark exists. The ModelVault stores and hashes files but reports every
   model as `runnable: false`. Any AI feature claim is removed from V1 copy.
-* **Textual PTX importer.** `hcsport` handles a narrow CUDA source subset only. PTX text, CUBIN
+* **Textual PTX importer.** An **experimental** scalar FP32 subset importer exists (PTX-01..04); generic PTX, CUBIN
   and SASS are unsupported; there is no whitelist to publish because no importer exists.
 * **Qt/WebView2 native desktop shell.** The V1 UI is a local browser page served by REST. No Qt
   license review or WebView2 COM host is required for V1.

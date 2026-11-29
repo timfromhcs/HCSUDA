@@ -1,6 +1,6 @@
 # HCSPORT — supported translation subset (Wave 7)
 
-`hcsport --convert` translates **exactly eleven** documented CUDA C++ kernel shapes. Everything else
+`hcsport --convert` translates **exactly thirteen** documented CUDA C++ kernel shapes. Everything else
 fails closed with `HCS_E_TRANSLATION_UNSUPPORTED` and no output file is written. This is a migration
 aid for source the user has rights to, not a CUDA compiler and not "full CUDA translation".
 

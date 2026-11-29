@@ -24,7 +24,7 @@ kernel references — not the native runtime).
   against a CPU reference. The browser demo carries twenty-one of these kernels.
 * **Compiler path:** HCSIR v1 verifier/interpreter (including `div`), HCSCC GLSL lowering, and GPU
   execution of generated SPIR-V via an experimental program API.
-* **Migration:** `hcsport --scan` plus eleven conformance-tested CUDA source shapes with 1-D and
+* **Migration:** `hcsport --scan` plus thirteen conformance-tested CUDA source shapes with 1-D and
   row-major 2-D indexing; bounded read-only CUBIN/fatbin/PTX inspection (ELF class, e_machine, sm target). **No CUBIN/SASS execution**.
 * **Models:** local catalog with SHA-256, path allowlist and format inspection — storage only;
   every model is reported `runnable: false`.
@@ -54,7 +54,7 @@ kernel references — not the native runtime).
 
 ## Explicitly not part of this RC
 
-GGUF inference adapter, PTX importer, Qt/WebView2 shell, Streamable HTTP MCP, timeline semaphores,
+GGUF inference adapter, broader PTX coverage, Qt/WebView2 shell, Streamable HTTP MCP, timeline semaphores,
 multi-GPU, CUDA library ABI compatibility, CUBIN/SASS execution and code signing. Division by zero
 in translated CUDA source is not portable and remains the caller's responsibility. See
 `docs/release/v1-scope.md`.
