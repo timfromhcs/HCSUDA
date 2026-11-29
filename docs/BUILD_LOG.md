@@ -1867,3 +1867,9 @@ artifact scan PASS. Stable v1.0.0 remains blocked by A1-A3.
 Updated the current-state fields of TEST_MATRIX, AGENT_STATUS and LIMITLESS_WORK_PLAN to 107/107
 native, 100/100 CPU-only and 100/100 validation tests. Older dated rows remain historical evidence
 and were not rewritten.
+
+## 2026-11-29 — rc.8 CI verified
+
+Hosted CI run 46242355958 passed all eight jobs on the tagged `v1.0.0-rc.8` commit, including
+artifact scan, validation layers and the eleven-kernel WebGPU/WASM gate. Current-state test counts
+were aligned in the durable docs; older dated rows remain historical evidence.
