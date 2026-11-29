@@ -1969,3 +1969,10 @@ by A1-A3.
 Hosted CI run 46245529076 passed all eight jobs on the tagged `v1.0.0-rc.11` commit, including
 artifact scan, validation layers and the fifteen-kernel WebGPU/WASM gate. No Vercel redeploy was
 needed because the demo was already published with the min-reduction parity update.
+
+## 2026-11-29 — Installer re-verified on rc.11 build
+
+`tests/installer/test_installer.ps1` and `test_upgrade.ps1` both re-run PASS with the current
+15-kernel build; `hcsdoctor --json` reports product HCSUDA, version 1.0.0, API v1 and two real
+devices on the reference machine. INS-01/INS-03 evidence dates updated. Clean-VM install remains
+an owner-side external blocker.
