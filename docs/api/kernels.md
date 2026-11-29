@@ -172,6 +172,21 @@ Push constants: offset 0 `u32 rows`, offset 4 `u32 cols`, 8/12 padding. Verified
 reference for 37x29 odd dimensions on both backends (KC-18); accumulation order is row-major and
 the test tolerance is 2e-4.
 
+## gemm_f32
+
+Row-major GEMM `C = alpha * A*B + beta * C`, with `A` of shape `m x k`, `B` of shape `k x n` and
+`C` of shape `m x n`.
+
+| Item | Value |
+|---|---|
+| Buffers | 0: `A`, 1: `B`, 2: `C` (read and written) |
+| Local size | 16 x 16 |
+| Groups | `x = ceil(n/16)`, `y = ceil(m/16)`, `z = 1` |
+
+Push constants: offset 0 `u32 m`, 4 `u32 n`, 8 `u32 k`, 12 padding, 16 `f32 alpha`, 20 `f32 beta`,
+24/28 padding. This is a plain dot-product implementation with no cooperative-matrix or tensor
+support. Verified on CPU and Vulkan for 17x13x11 odd dimensions with tolerance 2e-3 (KC-19).
+
 ## Numerical expectations
 
 * FP32 accumulation; comparisons against the CPU backend use relative tolerance 1e-4 to

@@ -30,7 +30,8 @@ enum class KernelId : int {
     MatSubF32 = 11,
     MatScaleF32 = 12,
     MatVecF32 = 13,
-    Count = 14
+    GemmF32 = 14,
+    Count = 15
 };
 
 struct KernelDef {

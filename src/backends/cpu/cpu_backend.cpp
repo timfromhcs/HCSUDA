@@ -290,6 +290,8 @@ public:
             return dispatchMatScale(desc);
         case KernelId::MatVecF32:
             return dispatchMatVec(desc);
+        case KernelId::GemmF32:
+            return dispatchGemm(desc);
         case KernelId::ScanF32:
             return dispatchScan(desc);
         case KernelId::TransposeF32:
@@ -539,6 +541,43 @@ private:
                     acc += arow[col] * x[col];
                 }
                 y[row] = acc;
+            }
+        });
+        return HCS_SUCCESS;
+    }
+
+    hcsResult dispatchGemm(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 3)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t m = pcU32(desc, 0);
+        const uint32_t n = pcU32(desc, 1);
+        const uint32_t k = pcU32(desc, 2);
+        float alpha = 1.0f;
+        float beta = 0.0f;
+        std::memcpy(&alpha, &desc->push_constants[16], sizeof(alpha));
+        std::memcpy(&beta, &desc->push_constants[20], sizeof(beta));
+        const auto* a = static_cast<const float*>(desc->buffers[0]->host);
+        const auto* b = static_cast<const float*>(desc->buffers[1]->host);
+        auto* c = static_cast<float*>(desc->buffers[2]->host);
+        if (desc->buffers[0]->size < static_cast<uint64_t>(m) * k * sizeof(float) ||
+            desc->buffers[1]->size < static_cast<uint64_t>(k) * n * sizeof(float) ||
+            desc->buffers[2]->size < static_cast<uint64_t>(m) * n * sizeof(float)) {
+            return fail(HCS_E_INVALID_ARGUMENT, "cpu.dispatch.gemm",
+                        "buffer is too small for the GEMM dimensions");
+        }
+        parallelFor(m, 1, [&](uint64_t rowBegin, uint64_t rowEnd) {
+            for (uint64_t row = rowBegin; row < rowEnd; ++row) {
+                const float* arow = a + row * k;
+                for (uint32_t col = 0; col < n; ++col) {
+                    float acc = 0.0f;
+                    for (uint32_t t = 0; t < k; ++t) {
+                        acc += arow[t] * b[static_cast<uint64_t>(t) * n + col];
+                    }
+                    const uint64_t index = row * n + col;
+                    c[index] = alpha * acc + beta * c[index];
+                }
             }
         });
         return HCS_SUCCESS;

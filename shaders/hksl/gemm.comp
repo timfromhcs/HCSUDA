@@ -1,0 +1,32 @@
+#version 450
+// HCSUDA built-in kernel: FP32 GEMM C = alpha*A*B + beta*C, row major.
+// Simple per-output dot product; no tensor-core or cooperative-matrix claim.
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(std430, binding = 0) buffer A { float a_data[]; };
+layout(std430, binding = 1) buffer B { float b_data[]; };
+layout(std430, binding = 2) buffer C { float c_data[]; };
+
+layout(push_constant) uniform Params {
+    uint m;
+    uint n;
+    uint k;
+    uint pad;
+    float alpha;
+    float beta;
+    float pad0;
+    float pad1;
+};
+
+void main()
+{
+    uint row = gl_GlobalInvocationID.y;
+    uint col = gl_GlobalInvocationID.x;
+    if (row >= m || col >= n) { return; }
+    float acc = 0.0;
+    for (uint t = 0u; t < k; ++t) {
+        acc += a_data[row * k + t] * b_data[t * n + col];
+    }
+    uint index = row * n + col;
+    c_data[index] = alpha * acc + beta * c_data[index];
+}

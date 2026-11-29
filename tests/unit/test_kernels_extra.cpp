@@ -434,6 +434,57 @@ HCS_TEST(matvec_matches_reference)
     }
 }
 
+HCS_TEST(gemm_matches_reference)
+{
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) continue;
+        const uint32_t m = 17, n = 13, k = 11;
+        const size_t aCount = static_cast<size_t>(m) * k;
+        const size_t bCount = static_cast<size_t>(k) * n;
+        const size_t cCount = static_cast<size_t>(m) * n;
+        std::vector<float> a(aCount), b(bCount), c(cCount), initial(cCount);
+        for (size_t i = 0; i < aCount; ++i) a[i] = static_cast<float>(i % 7) * 0.25f;
+        for (size_t i = 0; i < bCount; ++i) b[i] = static_cast<float>(i % 5) * 0.5f;
+        for (size_t i = 0; i < cCount; ++i) initial[i] = static_cast<float>(i % 3) * 0.125f;
+        c = initial;
+        hcsBuffer bufA = nullptr, bufB = nullptr, bufC = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, aCount * sizeof(float), a.data(), &bufA));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, bCount * sizeof(float), b.data(), &bufB));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, cCount * sizeof(float), c.data(), &bufC));
+        hcsKernel kernel = nullptr;
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemm_f32", &kernel));
+        struct Push {
+            uint32_t m, n, k, pad;
+            float alpha, beta, p0, p1;
+        } push{m, n, k, 0, 2.0f, 0.5f, 0.0f, 0.0f};
+        auto desc = testutil::makeDispatch({bufA, bufB, bufC}, (n + 15) / 16, &push, sizeof(push));
+        desc.group_count_y = (m + 15) / 16;
+        HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufC, 0, c.data(), cCount * sizeof(float)));
+        float worst = 0.0f;
+        for (uint32_t row = 0; row < m; ++row) {
+            for (uint32_t col = 0; col < n; ++col) {
+                double acc = 0.0;
+                for (uint32_t t = 0; t < k; ++t) {
+                    acc += static_cast<double>(a[static_cast<size_t>(row) * k + t]) *
+                           static_cast<double>(b[static_cast<size_t>(t) * n + col]);
+                }
+                const size_t index = static_cast<size_t>(row) * n + col;
+                const float expected = static_cast<float>(2.0 * acc + 0.5 * initial[index]);
+                worst = std::max(worst, std::fabs(c[index] - expected));
+            }
+        }
+        CHECK_MSG(worst < 2e-3f,
+                  std::string("gemm worst=") + std::to_string(worst) + " backend=" +
+                      std::to_string(backend));
+        hcsKernelDestroy(kernel);
+        hcsBufferDestroy(bufA);
+        hcsBufferDestroy(bufB);
+        hcsBufferDestroy(bufC);
+    }
+}
+
 HCS_TEST(histogram_rejects_multiple_workgroups)
 {
     for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {

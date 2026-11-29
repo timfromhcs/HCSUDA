@@ -1825,3 +1825,11 @@ Bundled four scalar-broadcast CUDA source shapes and the verified rc.5 CI eviden
 106/106 native, 100/100 CPU-only, 100/100 validation, 152-file secret scan, OpenAPI, 11-kernel WASM
 gate. EXE SHA-256 802444B4CFD463346E139F3D1F60F4CB36A9EE9582C55FD159E1A5DD9384E09A, artifact scan
 PASS. Stable v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — Native GEMM kernel
+
+Added `gemm_f32` (`C = alpha*A*B + beta*C`) with a glslc-validated Vulkan shader and a CPU backend.
+Build-Test-Fix: the first run failed because the CPU dispatch read alpha/beta from push-constant
+offsets 12/16 while the shader declares them at 16/20 after four uint fields; corrected both CPU
+offsets and the conformance test passed (KC-19, tolerance 2e-3). 107/107 tests PASS. GEMM is
+native-only; the browser demo remains at eleven kernels.

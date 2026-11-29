@@ -50,6 +50,8 @@ const hcs::KernelDef kKernels[] = {
      "c[row*n+col] = alpha * a[row*n+col], row major"},
     {"matvec_f32", hcs::KernelId::MatVecF32, 64,
      "y[row] = sum_k a[row*cols+k] * x[k], row major"},
+    {"gemm_f32", hcs::KernelId::GemmF32, 16,
+     "c = alpha * a*b + beta * c, row major, m*n*k"},
 };
 
 constexpr uint32_t kKernelCount = sizeof(kKernels) / sizeof(kKernels[0]);
