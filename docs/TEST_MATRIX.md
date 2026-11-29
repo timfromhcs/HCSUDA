@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 114/114 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 115/115 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s and has
 produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
@@ -103,12 +103,13 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | MV-04 | model_vault_scan_detects_changes | model store | PASS | checksum and note updated after the file changes |
 | MCP-01 | mcp_initialize_negotiates_protocol | MCP | PASS | protocol 2025-11-25, tools capability, server info |
 | MCP-02 | mcp_notification_has_no_reply | MCP | PASS | notifications/initialized produces no stdout message |
-| MCP-03 | mcp_tools_list_exposes_only_safe_read_only_tools | MCP | PASS | six read-only tools; no shell/file/download tool |
+| MCP-03 | mcp_tools_list_exposes_only_safe_read_only_tools | MCP | PASS | seven read-only tools; no shell/file/download tool |
 | MCP-04 | mcp_tools_call_returns_real_runtime_data | MCP | PASS | status, device list and memory budgets from the live runtime |
 | MCP-05 | mcp_rejects_unknown_methods_and_tools | MCP | PASS | -32601 for unknown method and unknown tool |
 | MCP-06 | mcp_rejects_malformed_and_oversized_messages | MCP | PASS | -32600 for empty, missing method, deep nesting and >1 MiB |
 | MCP-07 | mcp_list_models_returns_safe_metadata_only | MCP | PASS | registered tool returns \configured\/\models\ and never exposes filesystem paths; no model files are opened |
-| MCP-08 | mcp_compatibility_report_is_static_and_safe | MCP | PASS | new read-only tool returns the CUDA migration subset and explicit unsupported list; no file access or code execution |
+| MCP-08 | mcp_compatibility_report_is_static_and_safe | MCP | PASS | read-only tool returns the CUDA migration subset and explicit unsupported list; no file access or code execution |
+| MCP-09 | mcp_inspect_model_never_exposes_paths | MCP | PASS | safe model_id lookup returns metadata only and no filesystem paths; unconfigured catalog fails closed |
 | REST-01 | rest_health_is_public_and_local_only | REST handler | PASS | public health, nosniff header |
 | REST-02 | rest_requires_random_bearer_token | REST handler | PASS | 64-hex unique token, deterministic mutation check, 401 on bad/missing token |
 | REST-03 | rest_rejects_cross_origin_oversized_and_traversal | REST handler | PASS | 403 cross-origin, 413 >64 KiB, 400 traversal, 404 unknown routes |
@@ -158,7 +159,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | CUDA source scan + six-shape elementwise translation incl. 2-D indexing and binary inspection | **tested** (PORT-01..03, TR-01..06, BIN-01..02) | 7 |
 | PTX textual importer | out of V1 scope (not implemented) | — |
 | Model catalog / checksum / path safety | **tested** (MV-01..04); no inference adapter | 8 |
-| MCP stdio protocol conformance | **tested** (MCP-01..08) | 9 |
+| MCP stdio protocol conformance | **tested** (MCP-01..09) | 9 |
 | Browser UI served locally | **tested** (UI-01..02); no automated screenshot capture yet | 10 |
 | Installer staged + reference-machine install/uninstall + in-place and cross-version upgrade | **tested** (INS-01..04); clean VM still not tested | 11 |
 | Stress/fuzz (2000 CPU, 500 GPU submissions, 200 fuzz inputs) + 60-min soak | **tested** (STR-01..03, SOAK-01) | 12 |

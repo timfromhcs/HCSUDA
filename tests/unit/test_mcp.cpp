@@ -52,6 +52,7 @@ HCS_TEST(mcp_tools_list_exposes_only_safe_read_only_tools)
     CHECK_MSG(answer.find("hcsuda_get_diagnostics") != std::string::npos, answer);
     CHECK_MSG(answer.find("hcsuda_list_models") != std::string::npos, answer);
     CHECK_MSG(answer.find("hcsuda_get_compatibility_report") != std::string::npos, answer);
+    CHECK_MSG(answer.find("hcsuda_inspect_model") != std::string::npos, answer);
     CHECK_MSG(answer.find("run_command") == std::string::npos, "no shell tool allowed");
     CHECK_MSG(answer.find("read_file") == std::string::npos, "no arbitrary file read");
     CHECK_MSG(answer.find("download") == std::string::npos, "no download tool");
@@ -90,6 +91,18 @@ HCS_TEST(mcp_compatibility_report_is_static_and_safe)
     CHECK_MSG(answer.find("not NVIDIA CUDA") != std::string::npos, answer);
     CHECK_MSG(answer.find("\"code\":-32601") == std::string::npos,
               "tool must be registered, not rejected");
+}
+
+HCS_TEST(mcp_inspect_model_never_exposes_paths)
+{
+    const std::string answer = hcs::mcp::handle(
+        "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":"
+        "{\"name\":\"hcsuda_inspect_model\",\"arguments\":{\"model_id\":\"missing\"}}}");
+    CHECK_MSG(answer.find("\"isError\":false") != std::string::npos, answer);
+    CHECK_MSG(answer.find("\\\"found\\\":false") != std::string::npos, answer);
+    CHECK_MSG(answer.find("\"code\":-32601") == std::string::npos,
+              "tool must be registered, not rejected");
+    CHECK_MSG(answer.find(":\\\\") == std::string::npos, "no filesystem paths must be exposed");
 }
 
 HCS_TEST(mcp_list_models_returns_safe_metadata_only)

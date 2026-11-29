@@ -2162,3 +2162,9 @@ MCP registry, 114-test native suite and 21-kernel WASM gate remain green.
 
 Hosted CI run 46251115799 passed all eight jobs after the rc.17 evidence update. Repository is
 clean and fully pushed.
+
+## 2026-11-29 — Safe MCP model inspection tool
+
+Added `hcsuda_inspect_model` with a `model_id` argument returning catalog metadata only, no paths
+or file contents. Build-Test-Fix: the first MCP-09 run failed because the nested JSON-RPC text
+contains escaped quotes; the assertion was changed to look for `\"found\":false`. 115/115 tests PASS.

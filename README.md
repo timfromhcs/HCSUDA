@@ -15,7 +15,7 @@ portable C ABI, a CPU reference backend, and an expanding CUDA-source migration 
 > **Status: 1.0.0 release candidate.** Local: single-file EXE, checksum and SBOM on the
 > [`v1.0.0-rc.17`](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.17) GitHub release.
 > Cloud: a clearly scoped [WebGPU/WASM browser demo](https://hcsuda-webgpu-demo.vercel.app)
-> is deployed on Vercel. Waves 0–13 are implemented; 114/114 tests, 8/8 hosted CI jobs, a 60-minute
+> is deployed on Vercel. Waves 0–13 are implemented; 115/115 tests, 8/8 hosted CI jobs, a 60-minute
 > soak (1418 iterations, 0 failures) and all release gates are green. Runtime, kernels,
 > HCSIR/HCSCC, CUDA-source migration subset, model catalog, local REST/MCP with browser UI and a
 > single-file installer are tested on Radeon 680M (Vulkan 1.4.315) and CPU. GGUF inference, PTX
@@ -53,7 +53,7 @@ unavailable GPU metrics are explicitly marked rather than invented.*
 | CUDA source scan + eleven-shape elementwise/scalar translation (`hcsport`), binary/PTX inspection only | **Experimental** | PORT-01..03, TR-01..08, BIN-01..02, `docs/api/hcsport.md` |
 | CUBIN/SASS execution on AMD | **Unsupported** | Inspector reports the exact reason; no binary execution or driver modification |
 | Model vault catalog (SHA-256, path allowlist, storage only); GGUF inference out of V1 scope | **Experimental** | MV-01..04, `docs/api/model-vault.md` |
-| Local-only REST with token auth, rate limit and safe model listing + MCP stdio (6 read-only tools) | **Experimental** | REST-01..07, MCP-01..07, `docs/api/openapi.json` |
+| Local-only REST with token auth, rate limit and safe model listing + MCP stdio (7 read-only tools) | **Experimental** | REST-01..07, MCP-01..07, `docs/api/openapi.json` |
 | Local browser UI (Dashboard, Devices, Memory, Models, Settings, About, Compatibility) | **Experimental** | UI-01..05, SET-01..05, served at `http://127.0.0.1:<port>/ui/` |
 | One-file native EXE installer (unsigned, SHA-256 published) | **Experimental** | INS-01..04, `docs/release/installer.md` |
 

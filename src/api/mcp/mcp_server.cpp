@@ -120,7 +120,10 @@ std::string toolsList()
             "\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},"
             "{\"name\":\"hcsuda_get_compatibility_report\",\"description\":\"Static, read-only "
             "CUDA migration scope report; no file access and no code execution\","
-            "\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}"
+            "\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},"
+            "{\"name\":\"hcsuda_inspect_model\",\"description\":\"Safe catalog metadata for a "
+            "model_id; never opens files or exposes paths\",\"inputSchema\":{\"type\":\"object\","
+            "\"properties\":{\"model_id\":{\"type\":\"string\"}}}}"
             "]}";
 }
 
@@ -159,6 +162,35 @@ std::string modelsPayload()
         }
     }
     return json + "]}";
+}
+
+std::string inspectModelPayload(const std::string& modelId)
+{
+    if (modelId.empty()) {
+        return "{\"found\":false,\"note\":\"model_id is required\"}";
+    }
+    hcs::service::SettingsStore settings(std::filesystem::path{});
+    (void)settings.load();
+    const std::string& root = settings.get().modelDir;
+    if (root.empty()) {
+        return "{\"found\":false,\"model_id\":\"" + escape(modelId) +
+               "\",\"note\":\"no model directory configured\"}";
+    }
+    hcs::models::ModelVault vault(root);
+    std::vector<hcs::models::ModelEntry> entries;
+    if (vault.list(&entries) != HCS_SUCCESS) {
+        return "{\"found\":false,\"model_id\":\"" + escape(modelId) + "\"}";
+    }
+    for (const auto& entry : entries) {
+        if (entry.id == modelId) {
+            return "{\"found\":true,\"id\":\"" + escape(entry.id) + "\",\"name\":\"" +
+                   escape(entry.name) + "\",\"format\":\"" + escape(entry.format) +
+                   "\",\"size_bytes\":" + std::to_string(entry.size_bytes) +
+                   ",\"hash_verified\":" + (entry.hash_verified ? "true" : "false") +
+                   ",\"runnable\":false,\"note\":\"metadata only; no paths or file contents\"}";
+        }
+    }
+    return "{\"found\":false,\"model_id\":\"" + escape(modelId) + "\"}";
 }
 
 std::string statusPayload()
@@ -298,6 +330,8 @@ std::string handle(const std::string& line)
             payload = modelsPayload();
         } else if (name == "hcsuda_get_compatibility_report") {
             payload = compatibilityPayload();
+        } else if (name == "hcsuda_inspect_model") {
+            payload = inspectModelPayload(stringField(line, "model_id"));
         } else {
             return errorReply(id, -32601, "unknown tool: " + name);
         }
