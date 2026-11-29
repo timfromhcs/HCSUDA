@@ -18,7 +18,7 @@ Performed 2026-11-26 after explicit owner confirmation of the target repository.
 * Latest GitHub Release: <https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.3>
   (previous: rc.2 and rc.1 under the same URL pattern).
 * Assets verified: `HCSUDA-Setup-x64.exe`, `HCSUDA-Setup-x64.exe.sha256`, `sbom.json`.
-  rc.2 EXE SHA-256: `1893992BC683CAF633E7E706D3514BCFFF8150EDCEF70B79D5F0CE26399047D2`.
+  rc.2 EXE SHA-256: `B25DDE7ABB72376F478C72D9EF28A4B5F6A4396FAD0B6DF5A25BD476F9F286AD`.
 * Cloud release: `https://hcsuda-webgpu-demo.vercel.app` (production alias, public, READY).
 * Notes: `docs/release/RELEASE_NOTES.md`.
 

@@ -1646,3 +1646,10 @@ Vercel demo live.
 600 two-minute pulses processed. Hosted CI 8/8 green, all local gates green, repo clean and fully
 pushed. Release v0.1.0-rc.3 with local EXE + checksum + SBOM and the expanded public Vercel
 WebGPU/WASM demo remain live. Internal scope complete; external owner actions documented.
+
+## 2026-11-29 — Fresh deploy/release cycle
+
+Redeployed the expanded WebGPU/WASM demo to Vercel production (stable alias returned 200 for
+index/app.js/kernel.wasm) and rebuilt the single-file EXE from current main. New SHA-256
+B25DDE7ABB72376F478C72D9EF28A4B5F6A4396FAD0B6DF5A25BD476F9F286AD; artifact scan PASS. README,
+release notes, publication record and TEST_MATRIX checksums aligned, then merged to main.
