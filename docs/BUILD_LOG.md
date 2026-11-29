@@ -2320,3 +2320,10 @@ kernel inventory and additive enumeration API are covered by the green build.
 
 Added `hcsbench --list-kernels`, which uses the additive `hcsEnumerateKernels` API to print all
 built-in kernel names and local sizes. Verified: 25 kernels listed, total=25.
+
+## 2026-11-29 — v1.0.0-rc.24 bundled release
+
+Bundled `hcsbench --list-kernels` using the additive enumeration API. Local gates: 119/119 native,
+100/100 CPU-only and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel
+WASM gate. EXE SHA-256 5694686631A298DCCA15FCD48960C268FC997C2E8B4AA4A5A2B08249FC05692C, artifact
+scan PASS. Stable v1.0.0 remains blocked by A1-A3.
