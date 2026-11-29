@@ -137,6 +137,34 @@
       (local.set $row (i32.add (local.get $row) (i32.const 1)))
       (br $rowLoop))))
 
+  ;; out[g] = sum(a[i]*b[i]) over chunk g of n elements
+  (func (export "hcs_dot_ref")
+    (param $n i32) (param $a i32) (param $b i32) (param $out i32) (param $groups i32)
+    (local $g i32) (local $i i32) (local $first i32) (local $last i32) (local $chunk i32)
+    (local $sum f32) (local $addr i32)
+    (local.set $chunk (i32.div_u (i32.add (local.get $n) (i32.sub (local.get $groups) (i32.const 1)))
+                                 (local.get $groups)))
+    (block $gExit (loop $gLoop
+      (br_if $gExit (i32.ge_u (local.get $g) (local.get $groups)))
+      (local.set $first (i32.mul (local.get $g) (local.get $chunk)))
+      (local.set $last (select (local.get $n)
+                               (i32.add (local.get $first) (local.get $chunk))
+                               (i32.lt_u (local.get $n)
+                                         (i32.add (local.get $first) (local.get $chunk)))))
+      (local.set $sum (f32.const 0))
+      (local.set $i (local.get $first))
+      (block $iExit (loop $iLoop
+        (br_if $iExit (i32.ge_u (local.get $i) (local.get $last)))
+        (local.set $addr (i32.mul (local.get $i) (i32.const 4)))
+        (local.set $sum (f32.add (local.get $sum)
+          (f32.mul (f32.load (i32.add (local.get $a) (local.get $addr)))
+                   (f32.load (i32.add (local.get $b) (local.get $addr))))))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $iLoop)))
+      (f32.store (i32.add (local.get $out) (i32.mul (local.get $g) (i32.const 4))) (local.get $sum))
+      (local.set $g (i32.add (local.get $g) (i32.const 1)))
+      (br $gLoop))))
+
   ;; c[row*n+col] = alpha*sum_k a[row*k+k]*b[k*n+col] + beta*c[row*n+col]
   (func (export "hcs_gemm_ref")
     (param $m i32) (param $n i32) (param $k i32)

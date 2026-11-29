@@ -73,6 +73,21 @@ function check(label, got, want, tol = 1e-4) {
     check(`matmul[${r},${c}]`, mem[cOff / 4 + r * n + c], want, 1e-3);
   }
 }
+// dot
+{
+  const { exports: e, mem } = await load();
+  const n = 13, groups = 4, aOff = 0, bOff = n * 4, outOff = bOff + n * 4;
+  for (let i = 0; i < n; i++) { mem[aOff / 4 + i] = (i % 5) * 0.25; mem[bOff / 4 + i] = (i % 3) * 0.5; }
+  e.hcs_dot_ref(n, aOff, bOff, outOff, groups);
+  const chunk = Math.ceil(n / groups);
+  for (let g = 0; g < groups; g++) {
+    let want = 0;
+    for (let i = g * chunk; i < Math.min(n, (g + 1) * chunk); i++) {
+      want += (i % 5) * 0.25 * (i % 3) * 0.5;
+    }
+    check(`dot[${g}]`, mem[outOff / 4 + g], want);
+  }
+}
 // gemm
 {
   const { exports: e, mem } = await load();
@@ -138,4 +153,4 @@ function check(label, got, want, tol = 1e-4) {
 }
 
 function instanceMemoryBuffer(exports) { return exports.memory.buffer; }
-console.log('WASM_TEST_PASS kernels=12');
+console.log('WASM_TEST_PASS kernels=13');

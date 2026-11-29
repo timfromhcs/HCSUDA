@@ -1907,3 +1907,10 @@ v1.0.0 remains blocked by A1-A3.
 Hosted CI run 46243514979 passed all eight jobs on the tagged `v1.0.0-rc.9` commit, including
 artifact scan, validation layers and the twelve-kernel WebGPU/WASM gate. No Vercel redeploy was
 needed because the browser demo was unchanged after the GEMM parity update.
+
+## 2026-11-29 — Dot product in the browser demo
+
+Added `hcs_dot_ref` to WASM and a WebGPU WGSL dot kernel with workgroup reduction, bringing the
+demo to thirteen kernel references. Build-Test-Fix: the first WAT build failed because `i32.min_u`
+was not accepted by the pinned wat2wasm; replaced it with the existing `select` clamp pattern used
+by the reduce reference. The 13-kernel gate now passes.
