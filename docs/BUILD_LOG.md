@@ -2168,3 +2168,10 @@ clean and fully pushed.
 Added `hcsuda_inspect_model` with a `model_id` argument returning catalog metadata only, no paths
 or file contents. Build-Test-Fix: the first MCP-09 run failed because the nested JSON-RPC text
 contains escaped quotes; the assertion was changed to look for `\"found\":false`. 115/115 tests PASS.
+
+## 2026-11-29 — v1.0.0-rc.18 bundled release
+
+Bundled the safe MCP model inspection tool. Local gates: 115/115 native, 100/100 CPU-only, 100/100
+validation, 167-file secret scan, OpenAPI, 21-kernel WASM gate. EXE SHA-256
+3EA9C546DA56A2904568E57731970D4D4DC2AC96B10E21D9755F00829BC8F710, artifact scan PASS. No Vercel
+redeploy needed. Stable v1.0.0 remains blocked by A1-A3.
