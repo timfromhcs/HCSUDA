@@ -27,7 +27,7 @@ verified. These decisions are explicit so that no README or UI claim exceeds the
   token-generation benchmark exists. The ModelVault stores and hashes files but reports every
   model as `runnable: false`. Any AI feature claim is removed from V1 copy.
 * **Textual PTX importer.** An **experimental** scalar FP32 subset importer exists (PTX-01..04); generic PTX, CUBIN
-  and SASS are unsupported; there is no whitelist to publish because no importer exists.
+  and SASS are unsupported; the exact version/target/opcode whitelist is published in the importer and PTX-01..04 tests.
 * **Qt/WebView2 native desktop shell.** The V1 UI is a local browser page served by REST. No Qt
   license review or WebView2 COM host is required for V1.
 * **Streamable HTTP MCP and remote API binding.** stdio MCP and 127.0.0.1 REST only.
