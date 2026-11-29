@@ -42,7 +42,8 @@ kernel references — not the native runtime).
   and a twenty-one-kernel WASM reference gate all pass. A verified `dot_f32` benchmark row
   (1 Mi elements, 256 groups, Vulkan median 0.482 ms / CPU 0.981 ms, both `verified:true`) is
   recorded in `benchmarks/baselines/radeon680m-2026-11-29-dot.json`.
-* `hcsbench` includes verified `matvec_f32` and `gemm_f32` rows at 256 elements/dimension with
+* `hcsbench` provides `--list-kernels` (25 built-in kernels from the runtime) and verified
+  `matvec_f32` and `gemm_f32` rows at 256 elements/dimension with
   2 warm-ups and 5 repetitions. GEMM uses `beta=0` for idempotent repetition (non-zero beta is
   covered by KC-19). Full methodology in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`
   and `radeon680m-2026-11-29-gemm.json`. No speedup or SOTA claim is made.
