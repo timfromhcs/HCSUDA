@@ -6,6 +6,7 @@
 #include "service/settings.h"
 #include "model_store/model_vault.h"
 #include "model_store/sha256.h"
+#include "inference/gguf_adapter/gguf_adapter.h"
 #include "translation/cuda_source/scanner.h"
 
 #include <cctype>
@@ -260,6 +261,22 @@ std::string handleRequest(const std::string& method, const std::string& target,
             return response(400, errorBody(400, "invalid_settings", hcsResultString(result)));
         }
         return response(200, store.toJson());
+    }
+    if (method == "GET" && path == "/api/v1/models/inspect") {
+        hcs::service::SettingsStore settings(config.settingsDir.empty()
+                                                 ? std::filesystem::path()
+                                                 : std::filesystem::path(config.settingsDir));
+        (void)settings.load();
+        const std::string& root = settings.get().modelDir;
+        if (root.empty()) {
+            return response(409, errorBody(409, "not_configured", "no model directory is configured"));
+        }
+        std::string inventory;
+        const hcsResult result = hcs::inference::scanDirectory(root, &inventory);
+        if (result != HCS_SUCCESS) {
+            return response(400, errorBody(400, "inventory_failed", hcsResultString(result)));
+        }
+        return response(200, inventory);
     }
     if (method == "GET" && path == "/api/v1/models") {
         hcs::service::SettingsStore settings(config.settingsDir.empty()

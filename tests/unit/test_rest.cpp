@@ -4,6 +4,7 @@
 #include "api/rest/rest_server.h"
 
 #include <chrono>
+#include <fstream>
 #include <filesystem>
 #include <string>
 
@@ -182,6 +183,39 @@ HCS_TEST(rest_serves_self_contained_local_ui)
     CHECK_MSG(page.find("not affiliated with") != std::string::npos, page);
 }
 
+HCS_TEST(rest_model_inspect_is_authenticated_and_path_scoped)
+{
+    hcs::rest::RestConfig config;
+    config.token = "token";
+    const auto settingsDir = std::filesystem::temp_directory_path() / "hcsuda-rest-inspect-settings";
+    const auto modelDir = std::filesystem::temp_directory_path() / "hcsuda-rest-inspect-models";
+    std::filesystem::remove_all(settingsDir);
+    std::filesystem::remove_all(modelDir);
+    std::filesystem::create_directories(modelDir);
+    config.settingsDir = settingsDir.string();
+    const std::string headers = authHeader("token") + "Content-Type: application/json\r\n";
+
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/models/inspect", "", "", config), 401));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/models/inspect", authHeader("token"), "",
+                                            config), 409));
+    const std::string set = hcs::rest::handleRequest(
+        "POST", "/api/v1/settings", headers,
+        "{\"model_dir\":\"" + modelDir.generic_string() + "\"}", config);
+    CHECK(statusIs(set, 200));
+
+    const char ggufHeader[24] = {'G','G','U','F', 3,0,0,0, 1,0,0,0,0,0,0,0,
+                                 0,0,0,0,0,0,0,0};
+    { std::ofstream file(modelDir / "test.gguf", std::ios::binary);
+      file.write(ggufHeader, sizeof(ggufHeader)); }
+    const std::string answer =
+        hcs::rest::handleRequest("GET", "/api/v1/models/inspect", authHeader("token"), "", config);
+    CHECK(statusIs(answer, 200));
+    CHECK_MSG(answer.find("\"count\":1") != std::string::npos, answer);
+    CHECK_MSG(answer.find("\"status\":\"ok\"") != std::string::npos, answer);
+    CHECK_MSG(answer.find("\"runnable\":false") != std::string::npos, answer);
+    std::filesystem::remove_all(settingsDir);
+    std::filesystem::remove_all(modelDir);
+}
 HCS_TEST(rest_settings_roundtrip_and_validation)
 {
     hcs::rest::RestConfig config;

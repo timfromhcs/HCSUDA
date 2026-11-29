@@ -16,6 +16,7 @@ prints it to stderr. No token is hardcoded or stored in the repository.
 | GET | `/api/v1/models` | bearer | safe catalog metadata (no paths/file contents) |
 | GET | `/api/v1/compatibility` | bearer | static CUDA migration scope report; no file access |
 | POST | `/api/v1/translation/scan` | bearer | classify raw CUDA source in memory; no paths or files |
+| GET | `/api/v1/models/inspect` | bearer | bounded GGUF header + SHA-256 inventory of the configured model directory |
 | GET | `/api/v1/settings` | bearer | validated settings with safe defaults |
 | POST | `/api/v1/settings` | bearer | validate, persist and return settings (64 KiB body limit) |
 | POST | `/api/v1/settings/reset` | bearer | restore defaults and persist |

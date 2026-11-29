@@ -72,7 +72,7 @@ Limitless Work loop active: `docs/LIMITLESS_WORK_PLAN.md`, continuous build/test
 * Services: local-only REST with random bearer token, rate limit and settings persistence, MCP
   stdio with seven read-only tools (including safe model-catalog metadata), self-contained browser
   UI with live data.
-* Tests: 124 HCS unit/integration tests plus an automated live-UI capture test (`hcs_ui_capture`),
+* Tests: 130 HCS unit/integration tests plus an automated live-UI capture test (`hcs_ui_capture`),
   covering API contract, CPU/Vulkan correctness, memory caps, HCSIR accept/reject/serialize,
   generated GLSL + GPU execution, flows/events/graphs, scan/transpose, CUDA scan/translation,
   catalog/checksums, REST/MCP/UI, settings, stress/fuzz and installer gates.

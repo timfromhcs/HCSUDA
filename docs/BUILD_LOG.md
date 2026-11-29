@@ -2943,3 +2943,10 @@ Added `scanDirectory()` with a 512-file cap, non-recursive traversal, SHA-256 pe
 `runnable:false`/`backend:not_configured` in every entry. GGUF-03 covers valid/invalid files and
 missing directories. Real verification: `hcsgguf --dir D:\HCSUDA\models` reported count=6, all
 status=ok, with checksums matching the inventory. 129/129 tests PASS.
+
+## 2026-11-29 — Authenticated model inventory endpoint and roadmap
+
+Added `GET /api/v1/models/inspect` (REST-11): bearer-protected, path-scoped to the configured
+`model_dir`, delegates to `scanDirectory()` and never accepts a caller path. Fixed a test-only JSON
+bug (unescaped Windows backslashes, now `generic_string()`). 130/130 tests PASS. Wrote
+`docs/design/TRAIN_TO_SERVER_ROADMAP.md` recording what is real vs designed vs out of scope.

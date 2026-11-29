@@ -95,6 +95,16 @@
         }
       }
     },
+    "/api/v1/models/inspect": {
+      "get": {
+        "summary": "Bounded GGUF inventory of the configured model directory (read-only)",
+        "responses": {
+          "200": { "description": "JSON inventory with SHA-256 and header fields" },
+          "401": { "description": "Missing or invalid token" },
+          "409": { "description": "No model directory configured" }
+        }
+      }
+    },
     "/api/v1/compatibility": {
       "get": {
         "summary": "Static CUDA migration scope report (read-only, no file access)",
