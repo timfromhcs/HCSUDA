@@ -1,7 +1,10 @@
 # HCSUDA WebGPU / WebAssembly browser demo
 
-A **standalone browser demo** of the documented `vecadd_f32` kernel shape: WebGPU executes the
-compute shader, a small WebAssembly module computes the CPU reference, and the page compares both.
+A **standalone browser demo** of twenty-one built-in kernel shapes (vecadd, scale,
+sum/min/max reductions, scan, histogram, matmul, transpose, matadd/matsub/matscale, matvec,
+GEMM, dot product, clamp, vecsub/vecmul/vecdiv, fill/copy): WebGPU executes the compute
+shader, a small WebAssembly module computes the CPU reference, and the page compares both.
+The four `*_final`/`scan_add_offsets` second-stage kernels are not mirrored.
 
 This is **not** the native HCSUDA runtime. It does not use the Vulkan backend, the C ABI, the model
 vault or any HCSUDA service. It makes no performance claim and invents no metrics. If WebGPU is
