@@ -2216,3 +2216,8 @@ v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46252849897 passed all eight jobs on the tagged `v1.0.0-rc.20` commit, including
 MSVC static analysis, the 10-path OpenAPI gate and the 21-kernel WASM gate.
+
+## 2026-11-29 — CI after REST endpoint documentation green
+
+Hosted CI run 46253169862 passed all eight jobs. REST and MCP now expose the same static CUDA
+compatibility report; docs/api/rest.md lists the authenticated endpoint.
