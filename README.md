@@ -290,9 +290,9 @@ benchmark uses 256 groups for 1 Mi elements and the result stays fully verified.
 | transpose_f32 | 256² | 0.134 ms | 3.9 | 1.061 ms | 0.5 |
 | matvec_f32 | 256² | 0.125 ms (1.05 GFLOP/s) | 2.1 | 1.087 ms (0.12 GFLOP/s) | 0.2 |
 | gemm_f32 | 256³ (alpha=2, beta=0) | 0.312 ms (107 GFLOP/s) | 2.5 | 2.704 ms (12.4 GFLOP/s) | 0.3 |
-| dot_f32 | 1,048,576 (256 groups) | 0.482 ms (4.4 GFLOP/s) | 17.4 | 0.981 ms (2.1 GFLOP/s) | 8.6 |
-| fill_f32 | 1,048,576 | 0.192 ms | 21.8 | 1.082 ms | 3.9 |
-| copy_f32 | 1,048,576 | 0.372 ms | 22.5 | 1.136 ms | 7.4 |
+| dot_f32 | 1,048,576 (256 groups) | 0.336 ms (6.2 GFLOP/s) | 24.9 | 1.093 ms (1.9 GFLOP/s) | 7.7 |
+| fill_f32 | 1,048,576 | 0.266 ms | 15.8 | 1.024 ms | 4.1 |
+| copy_f32 | 1,048,576 | 0.274 ms | 30.7 | 1.064 ms | 7.9 |
 | clamp_f32 | 1,048,576 | 0.289 ms | 29.0 | 1.016 ms | 8.3 |
 | vecsub_f32 | 1,048,576 | 0.643 ms | 19.6 | 1.099 ms | 11.5 |
 | vecmul_f32 | 1,048,576 | 0.391 ms | 32.2 | 1.118 ms | 11.3 |
