@@ -2101,3 +2101,8 @@ Fresh `build/clean-verify` configure/build passed with 25 SPIR-V shaders generat
 `ctest -C Debug` passed 2/2 targets and 113/113 tests. Build-Test-Fix: the first clean build emitted
 MSVC C4456 in hcsbench (a shadowed `i` in the dot reference loop); renamed it to `idx`, after which
 the clean build produced no warnings. Note: CTest on MSVC multi-config requires `-C Debug`.
+
+## 2026-11-29 — CI after warning fix green
+
+Hosted CI run 46249500184 passed all eight jobs after the shadowed-variable fix and clean build
+evidence. The repository remains clean and fully pushed.
