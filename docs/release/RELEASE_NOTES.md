@@ -36,7 +36,7 @@ kernel references — not the native runtime).
 
 * 113/113 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
-* Secret scan over 166 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
+* Secret scan over 167 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
   and a twenty-one-kernel WASM reference gate all pass. A verified `dot_f32` benchmark row
   (1 Mi elements, 256 groups, Vulkan median 0.482 ms / CPU 0.981 ms, both `verified:true`) is
   recorded in `benchmarks/baselines/radeon680m-2026-11-29-dot.json`.

@@ -48,7 +48,7 @@ Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_
 - [x] Clean-ish staged install, uninstall, in-place and cross-version upgrade — INS-01..04.
 - [x] No driver/loader/registry modification — INS-01, uninstall tests.
 - [x] Third-party notices, SBOM, license files — `THIRD_PARTY_NOTICES.md`, `NOTICE`, SBOM artifact.
-- [x] EXE scanned, checksum published — SEC-01 (166 tracked files), installer docs. Rebuilt for
+- [x] EXE scanned, checksum published — SEC-01 (167 tracked files), installer docs. Rebuilt for
       `1.0.0-rc.15`; SHA-256 `F9CAE0A536927831B127DCD75F00279982EF9A45AD40FEB502080A93DEE0DDA6`.
 - [x] Hosted CI green — GitHub Actions run 46248442480, all eight jobs success incl. artifact scan and WASM gate (CI-01).
 - [x] WebGPU/WASM browser demo deployed to Vercel production and public — WEB-01, `webgpu-demo/`.
