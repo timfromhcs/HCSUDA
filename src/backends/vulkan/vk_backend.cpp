@@ -620,6 +620,8 @@ SpvBlob blobFor(KernelId id)
         return {hcs_spv_scan_add_offsets, hcs_spv_scan_add_offsets_len};
     case KernelId::HistogramU32: return {hcs_spv_histogram, hcs_spv_histogram_len};
     case KernelId::MatAddF32: return {hcs_spv_matadd, hcs_spv_matadd_len};
+    case KernelId::MatSubF32: return {hcs_spv_matsub, hcs_spv_matsub_len};
+    case KernelId::MatScaleF32: return {hcs_spv_matscale, hcs_spv_matscale_len};
     default: return {nullptr, 0};
     }
 }

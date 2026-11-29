@@ -73,6 +73,19 @@ function check(label, got, want, tol = 1e-4) {
     check(`matmul[${r},${c}]`, mem[cOff / 4 + r * n + c], want, 1e-3);
   }
 }
+// matsub and matscale
+{
+  const { exports: e, mem } = await load();
+  const rows = 7, cols = 5, aOff = 0, bOff = rows * cols * 4;
+  const subOff = bOff * 2, scaleOff = subOff + bOff;
+  for (let i = 0; i < rows * cols; i++) { mem[aOff / 4 + i] = i * 0.5; mem[bOff / 4 + i] = 1.25; }
+  e.hcs_matsub_ref(rows, cols, aOff, bOff, subOff);
+  e.hcs_matscale_ref(rows, cols, aOff, scaleOff, 2.0);
+  for (let i = 0; i < rows * cols; i++) {
+    check(`matsub[${i}]`, mem[subOff / 4 + i], i * 0.5 - 1.25);
+    check(`matscale[${i}]`, mem[scaleOff / 4 + i], i);
+  }
+}
 // matadd
 {
   const { exports: e, mem } = await load();
@@ -92,4 +105,4 @@ function check(label, got, want, tol = 1e-4) {
 }
 
 function instanceMemoryBuffer(exports) { return exports.memory.buffer; }
-console.log('WASM_TEST_PASS kernels=8');
+console.log('WASM_TEST_PASS kernels=10');

@@ -44,6 +44,10 @@ const hcs::KernelDef kKernels[] = {
      "out[value & 255]++ for each u32 input element"},
     {"matadd_f32", hcs::KernelId::MatAddF32, 16,
      "c[row*n+col] = a[row*n+col] + b[row*n+col], row major"},
+    {"matsub_f32", hcs::KernelId::MatSubF32, 16,
+     "c[row*n+col] = a[row*n+col] - b[row*n+col], row major"},
+    {"matscale_f32", hcs::KernelId::MatScaleF32, 16,
+     "c[row*n+col] = alpha * a[row*n+col], row major"},
 };
 
 constexpr uint32_t kKernelCount = sizeof(kKernels) / sizeof(kKernels[0]);

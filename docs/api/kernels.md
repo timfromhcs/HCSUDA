@@ -151,6 +151,13 @@ Elementwise FP32 matrix addition, row major: `C[row*n+col] = A[row*n+col] + B[ro
 
 Push constants: offset 0 `u32 rows`, 4 `u32 cols`, 8/12 padding.
 
+## matsub_f32 / matscale_f32
+
+Elementwise FP32 matrix subtraction (`C=A-B`, three buffers) and scaling (`C=alpha*A`, two
+buffers), both row major with a 16x16 tile. `matscale_f32` reads `alpha` from push-constant offset
+12; `matsub_f32` uses the same rows/cols layout as `matadd_f32`. Both are verified on CPU and
+Vulkan with 17x13 odd dimensions (KC-17).
+
 ## Numerical expectations
 
 * FP32 accumulation; comparisons against the CPU backend use relative tolerance 1e-4 to

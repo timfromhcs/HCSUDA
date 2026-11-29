@@ -1688,3 +1688,10 @@ artifact scan PASS; release docs and TEST_MATRIX checksums aligned.
 Hosted CI run 46236742262 passed all eight jobs on the merged main commit after the matadd kernel
 and binary inspector. All Phase 1–3 boxes of `docs/PLAN_BINARY_MIGRATION.md` are closed with real
 evidence; CUBIN execution remains Unsupported with an actionable inspector report.
+ 
+## 2026-11-29 — Larger feature step: matrix sub/scale
+
+Added `matsub_f32` and `matscale_f32` natively (CPU + Vulkan shaders) and in the browser demo
+(WASM references + WebGPU WGSL). Build-Test-Fix: the first Vulkan run showed matscale writing into
+the matsub output because its shader declared the output at binding 2 while the API provides two
+buffers; corrected to binding 1. Result: 101/101 native tests and ten WASM kernel references PASS.

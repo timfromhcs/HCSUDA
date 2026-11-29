@@ -92,6 +92,36 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
     },
     count: o => o.m * o.n2
   },
+  matsub_f32: {
+    wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
+@group(0) @binding(1) var<storage, read> b: array<f32>;
+@group(0) @binding(2) var<storage, read_write> c: array<f32>;
+struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
+@group(0) @binding(3) var<uniform> p: P;
+@compute @workgroup_size(16,16) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+  let row = g.y; let col = g.x; if (row >= p.m || col >= p.n2) { return; }
+  let i = row * p.n2 + col; c[i] = a[i] - b[i];
+}`,
+    groups: o => [Math.ceil(o.n2 / 16), Math.ceil(o.m / 16), 1],
+    wasm: (e, mem, o, aOff, cOff) => {
+      const bOff = o.m * o.n2 * 4;
+      e.hcs_matsub_ref(o.m, o.n2, aOff, bOff, cOff); return cOff;
+    },
+    count: o => o.m * o.n2
+  },
+  matscale_f32: {
+    wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
+@group(0) @binding(1) var<storage, read_write> c: array<f32>;
+struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
+@group(0) @binding(3) var<uniform> p: P;
+@compute @workgroup_size(16,16) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+  let row = g.y; let col = g.x; if (row >= p.m || col >= p.n2) { return; }
+  let i = row * p.n2 + col; c[i] = p.alpha * a[i];
+}`,
+    groups: o => [Math.ceil(o.n2 / 16), Math.ceil(o.m / 16), 1],
+    wasm: (e, mem, o, aOff, cOff) => { e.hcs_matscale_ref(o.m, o.n2, aOff, cOff, o.alpha); return cOff; },
+    count: o => o.m * o.n2
+  },
   matadd_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
 @group(0) @binding(1) var<storage, read> b: array<f32>;

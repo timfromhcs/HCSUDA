@@ -1,0 +1,22 @@
+#version 450
+// HCSUDA built-in kernel: FP32 matrix scale, row major.
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(std430, binding = 0) buffer A { float a_data[]; };
+layout(std430, binding = 1) buffer C { float c_data[]; };
+
+layout(push_constant) uniform Params {
+    uint rows;
+    uint cols;
+    uint pad0;
+    float alpha;
+};
+
+void main()
+{
+    uint row = gl_GlobalInvocationID.y;
+    uint col = gl_GlobalInvocationID.x;
+    if (row >= rows || col >= cols) { return; }
+    uint index = row * cols + col;
+    c_data[index] = alpha * a_data[index];
+}

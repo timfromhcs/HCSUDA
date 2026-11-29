@@ -350,6 +350,49 @@ HCS_TEST(matadd_vulkan_matches_reference)
     checkMatAdd(HCS_BACKEND_VULKAN, 37, 29, "matadd_vulkan");
 }
 
+HCS_TEST(matrix_sub_and_scale_match_reference)
+{
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) continue;
+        const uint32_t rows = 17, cols = 13;
+        const size_t count = rows * cols;
+        std::vector<float> a(count), b(count), sub(count, 0.0f), scaled(count, 0.0f);
+        for (size_t i = 0; i < count; ++i) { a[i] = static_cast<float>(i % 11) * 0.5f; b[i] = 1.25f; }
+        hcsBuffer bufA = nullptr, bufB = nullptr, bufSub = nullptr, bufScaled = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, count * sizeof(float), a.data(), &bufA));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, count * sizeof(float), b.data(), &bufB));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, count * sizeof(float), nullptr, &bufSub));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, count * sizeof(float), nullptr, &bufScaled));
+        struct Push { uint32_t rows, cols, pad0; float alpha; } push{rows, cols, 0, 2.0f};
+        auto subDesc = testutil::makeDispatch({bufA, bufB, bufSub}, (cols + 15) / 16, &push, sizeof(push));
+        subDesc.group_count_y = (rows + 15) / 16;
+        hcsKernel kernelSub = nullptr, kernelScale = nullptr;
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "matsub_f32", &kernelSub));
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "matscale_f32", &kernelScale));
+        HCS_REQUIRE_OK(hcsDispatch(kernelSub, &subDesc, nullptr));
+        auto scaleDesc = testutil::makeDispatch({bufA, bufScaled}, (cols + 15) / 16, &push, sizeof(push));
+        scaleDesc.group_count_y = (rows + 15) / 16;
+        HCS_REQUIRE_OK(hcsDispatch(kernelScale, &scaleDesc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufSub, 0, sub.data(), count * sizeof(float)));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufScaled, 0, scaled.data(), count * sizeof(float)));
+        float worstSub = 0.0f, worstScale = 0.0f;
+        for (size_t i = 0; i < count; ++i) {
+            worstSub = std::max(worstSub, std::fabs(sub[i] - (a[i] - b[i])));
+            worstScale = std::max(worstScale, std::fabs(scaled[i] - (2.0f * a[i])));
+        }
+        CHECK_MSG(worstSub < 1e-5f, std::string("matsub worst=") + std::to_string(worstSub) +
+                  " backend=" + std::to_string(backend) +
+                  " got0=" + std::to_string(sub[0]) + " want0=" + std::to_string(a[0] - b[0]) +
+                  " got1=" + std::to_string(sub[1]) + " want1=" + std::to_string(a[1] - b[1]));
+        CHECK_MSG(worstScale < 1e-5f, std::string("matscale worst=") + std::to_string(worstScale) +
+                  " backend=" + std::to_string(backend));
+        hcsKernelDestroy(kernelSub); hcsKernelDestroy(kernelScale);
+        hcsBufferDestroy(bufA); hcsBufferDestroy(bufB);
+        hcsBufferDestroy(bufSub); hcsBufferDestroy(bufScaled);
+    }
+}
+
 HCS_TEST(histogram_rejects_multiple_workgroups)
 {
     for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {

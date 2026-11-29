@@ -51,7 +51,7 @@ Limitless Work loop active: `docs/LIMITLESS_WORK_PLAN.md`, continuous build/test
   and a bounded, device-fingerprinted on-disk `VkPipelineCache` configured via settings.
 * Built-in kernels: `vecadd_f32`, `scale_f32`, `reduce_sum_f32`, `reduce_final_f32`,
   `matmul_f32`, `scan_f32`, `scan_add_offsets_f32` (global scan pipeline), `transpose_f32`,
-  `histogram_u32` (256 bins, single workgroup), `matadd_f32` (row-major elementwise add).
+  `histogram_u32` (256 bins, single workgroup), `matadd_f32`/`matsub_f32`/`matscale_f32` (row-major elementwise ops).
 * Tools: `hcsdoctor`, `hcsbench`, `hcscc`, `hcsport`, `hcsbridge-mcp`, `hcsbridge-rest`, native single-file setup; SPIR-V compiled at build time by `glslc` and embedded.
 * HCSIR v1: bounded parser, verifier, CPU interpreter and versioned binary serialization
   with canonical round-trip and fuzz-tested deserialization for the elementwise subset
@@ -72,7 +72,7 @@ Limitless Work loop active: `docs/LIMITLESS_WORK_PLAN.md`, continuous build/test
 * Services: local-only REST with random bearer token, rate limit and settings persistence, MCP
   stdio with five read-only tools (including safe model-catalog metadata), self-contained browser
   UI with live data.
-* Tests: 100 HCS unit/integration tests plus an automated live-UI capture test (`hcs_ui_capture`),
+* Tests: 101 HCS unit/integration tests plus an automated live-UI capture test (`hcs_ui_capture`),
   covering API contract, CPU/Vulkan correctness, memory caps, HCSIR accept/reject/serialize,
   generated GLSL + GPU execution, flows/events/graphs, scan/transpose, CUDA scan/translation,
   catalog/checksums, REST/MCP/UI, settings, stress/fuzz and installer gates.

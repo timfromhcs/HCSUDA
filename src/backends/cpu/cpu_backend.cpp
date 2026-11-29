@@ -284,6 +284,10 @@ public:
             return dispatchMatMul(desc);
         case KernelId::MatAddF32:
             return dispatchMatAdd(desc);
+        case KernelId::MatSubF32:
+            return dispatchMatSub(desc);
+        case KernelId::MatScaleF32:
+            return dispatchMatScale(desc);
         case KernelId::ScanF32:
             return dispatchScan(desc);
         case KernelId::TransposeF32:
@@ -505,6 +509,52 @@ private:
                     }
                 }
             }
+        });
+        return HCS_SUCCESS;
+    }
+
+    hcsResult dispatchMatSub(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 3)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t rows = pcU32(desc, 0);
+        const uint32_t cols = pcU32(desc, 1);
+        const uint64_t elements = static_cast<uint64_t>(rows) * cols;
+        if (desc->buffers[0]->size < elements * sizeof(float) ||
+            desc->buffers[1]->size < elements * sizeof(float) ||
+            desc->buffers[2]->size < elements * sizeof(float)) {
+            return fail(HCS_E_INVALID_ARGUMENT, "cpu.dispatch.matsub",
+                        "buffer is too small for the matrix dimensions");
+        }
+        const auto* a = static_cast<const float*>(desc->buffers[0]->host);
+        const auto* b = static_cast<const float*>(desc->buffers[1]->host);
+        auto* c = static_cast<float*>(desc->buffers[2]->host);
+        parallelFor(elements, 1, [&](uint64_t begin, uint64_t end) {
+            for (uint64_t i = begin; i < end; ++i) c[i] = a[i] - b[i];
+        });
+        return HCS_SUCCESS;
+    }
+
+    hcsResult dispatchMatScale(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 2)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t rows = pcU32(desc, 0);
+        const uint32_t cols = pcU32(desc, 1);
+        const uint64_t elements = static_cast<uint64_t>(rows) * cols;
+        float alpha = 1.0f;
+        std::memcpy(&alpha, &desc->push_constants[12], sizeof(alpha));
+        if (desc->buffers[0]->size < elements * sizeof(float) ||
+            desc->buffers[1]->size < elements * sizeof(float)) {
+            return fail(HCS_E_INVALID_ARGUMENT, "cpu.dispatch.matscale",
+                        "buffer is too small for the matrix dimensions");
+        }
+        const auto* a = static_cast<const float*>(desc->buffers[0]->host);
+        auto* c = static_cast<float*>(desc->buffers[1]->host);
+        parallelFor(elements, 1, [&](uint64_t begin, uint64_t end) {
+            for (uint64_t i = begin; i < end; ++i) c[i] = alpha * a[i];
         });
         return HCS_SUCCESS;
     }
