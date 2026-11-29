@@ -59,8 +59,37 @@ build-time compile path green; there is no runtime shader compilation.
 3. Device-local + staging allocation is the single largest real performance gap for discrete GPUs.
 4. **Addressed**: `tests/fixtures/ir/vecminmax.hcsir` (min/max/add) is now lowered and compiled by the build-time glslc gate (IR-25).
 
+## Shader verification performed with real Vulkan tools
+
+This environment has no GPU, but `glslc` and `spirv-val` are real Vulkan toolchain binaries, so the
+compile+validate half of the pipeline was executed for every shader and the generated fixture:
+
+| Check | Result |
+|---|---|
+| `glslc --target-env=vulkan1.1 -O` on all 25 `shaders/hksl/*.comp` | **25 OK, 0 failures** |
+| `spirv-val` on every resulting SPIR-V module | **25 OK, 0 failures** |
+| `hcscc` lowering of `tests/fixtures/ir/vecminmax.hcsir` | 1027 bytes GLSL, 8 instructions, 3 buffers |
+| `glslc` + `spirv-val` on that generated GLSL | **valid** (1660-byte module) |
+
+This means the build-time shader path is sound independent of any GPU, and the second IR fixture
+reduces the risk of a lowering regression reaching users.
+
+### Measured binding and push-constant usage
+
+Across all 25 shaders the **highest binding index is 2** (three storage buffers); the descriptor set
+layout nonetheless declares **8** bindings. The largest push-constant block is `gemm` with 96 bytes
+against a 128-byte limit.
+
+Consequence: `kStorageBindingCount = 8` is a request, not a requirement. Reducing it to the actual
+maximum (3) would widen hardware compatibility from "8-per-stage" to the Vulkan-guaranteed 4 while
+staying device-limit gated. It is **not** done here because every pipeline and every future kernel
+depends on it and it must be validated on Windows with validation layers; it is recorded as the
+cheapest real portability win.
+
 ## Verification status
 
 * Source review and header limits: verified here.
 * Runtime behaviour on a low-limit driver: **not verified** (no such driver available).
+* Shader compile and SPIR-V validation: **verified** with real `glslc`/`spirv-val` binaries
+  (25/25 shaders and the generated fixture).
 * The reference Radeon 680M run remains the only real-hardware evidence in the repo.
