@@ -315,3 +315,37 @@ HCS_TEST(translate_min_max_shapes_match_cpu_reference)
         }
     }
 }
+/* The lowering does not translate conditions (docs/api/hcsport.md), so a guard that changes
+ * behaviour must fail closed. Previously `if (i <= n)` and even `if (0) { ... }` were silently
+ * dropped and produced an unconditional kernel that computed what the source never runs. */
+HCS_TEST(translate_rejects_semantic_changing_guards)
+{
+    const char* index = "int i = blockIdx.x * blockDim.x + threadIdx.x;";
+    const std::string rejected[] = {
+        std::string("__global__ void k(float* a, float* b, float* c, int n) { ") + index +
+            " if (i <= n) { c[i] = a[i] + b[i]; } }",
+        std::string("__global__ void k(float* a, float* b, float* c, int n) { ") + index +
+            " if (0) { c[i] = a[i] + b[i]; } }",
+        std::string("__global__ void k(float* a, float* b, float* c, int flag, int n) { ") + index +
+            " if (flag) { c[i] = a[i] + b[i]; } }",
+    };
+    for (const auto& source : rejected) {
+        std::string hcsir;
+        CHECK_EQ(hcs::cudatranslate::translate(source.data(), source.size(), &hcsir, nullptr),
+                 HCS_E_TRANSLATION_UNSUPPORTED);
+        CHECK(hcsir.empty());
+    }
+
+    /* The documented `i < n` guard and the guard-free form keep working. */
+    const std::string accepted[] = {
+        std::string("__global__ void k(float* a, float* b, float* c, int n) { ") + index +
+            " if (i < n) { c[i] = a[i] + b[i]; } }",
+        std::string("__global__ void k(float* a, float* b, float* c, int n) { ") + index +
+            " c[i] = a[i] + b[i]; }",
+    };
+    for (const auto& source : accepted) {
+        std::string hcsir;
+        HCS_REQUIRE_OK(hcs::cudatranslate::translate(source.data(), source.size(), &hcsir, nullptr));
+        CHECK_MSG(hcsir.find(" = add ") != std::string::npos, hcsir);
+    }
+}

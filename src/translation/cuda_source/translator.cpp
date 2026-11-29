@@ -230,6 +230,29 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
             return unsupported(std::string("unsupported construct in kernel body: ") + token);
         }
     }
+    /* Any controlling condition other than the documented bounds guard is rejected. The
+     * lowering does not translate conditions, so `if (0) { ... }` or `if (flag) { ... }`
+     * would otherwise become an unconditional kernel that computes something the source
+     * never runs. Guards are documented as untranslated (docs/api/hcsport.md), which is
+     * only honest if a guard that changes semantics fails closed instead of being dropped. */
+    {
+        size_t scan = 0;
+        while ((scan = flat.find("if(", scan)) != std::string::npos) {
+            const size_t close = flat.find(')', scan);
+            if (close == std::string::npos) {
+                return unsupported("malformed condition in kernel body");
+            }
+            const std::string condition = flat.substr(scan + 3, close - scan - 3);
+            const bool boundsGuard = condition == "i<" + countName ||
+                                     condition.find("<" + countName) != std::string::npos ||
+                                     condition.find("<cols") != std::string::npos ||
+                                     condition.find("<rows") != std::string::npos;
+            if (!boundsGuard) {
+                return unsupported("unsupported kernel condition: if(" + condition + ")");
+            }
+            scan = close + 1;
+        }
+    }
     const bool twoD = flat.find("row=blockIdx.y*blockDim.y+threadIdx.y") != std::string::npos &&
                       flat.find("col=blockIdx.x*blockDim.x+threadIdx.x") != std::string::npos;
     if (twoD) {

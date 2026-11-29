@@ -43,11 +43,15 @@ Rules:
   `c[i] = a[i] * b[i];`, `c[i] = a[i] / b[i];`, `c[i] = alpha * b[i] + a[i];` or `c[i] = alpha * a[i];`. Division by zero is not portably defined on Vulkan; the caller must keep the denominator non-zero.
 * Scalar-broadcast forms require two `float*` buffers and one `float` scalar; reversed
   `alpha + a[i]` is accepted for addition. Division by zero is not portable.
-* Row-major 2-D kernels using \lockIdx.y\/\lockIdx.x\ and \ow*cols+col\ are flattened to the
+* Row-major 2-D kernels using \lockIdx.y\/\lockIdx.x\ and \
+ow*cols+col\ are flattened to the
   same 1-D HCSIR; the \if (row < rows && col < cols)\ guard is documented but not translated, so
   the caller must dispatch exactly \ceil(rows*cols/64)\ workgroups.
 * The machine-readable report includes `"operation"` with one of `vecadd`, `vecsub`, `vecmul`,
   `vecscale`, `fma`, `axpby`, `vecdiv`, `vecadd_scalar`, `vecsub_scalar`, `vecmul_scalar`, `vecdiv_scalar`. The `index_model` field reports `1d_flat` or `2d_row_major`.
+* Any condition that is not a bounds guard (`i < n`, `row < rows`, `col < cols`) is
+  rejected with `HCS_E_TRANSLATION_UNSUPPORTED`, so a guard like `if (i <= n)` or
+  `if (0)` can never be dropped into a kernel that computes something the source does not.
 * `if (i < n)` is documented but **not translated**: the caller must dispatch exactly
   `ceil(n/64)` workgroups so buffer bounds checks provide the effect.
 * Atomics, `cuda*` API calls, `__shared__`, `__syncthreads`, loops, `malloc`/`new`, cuBLAS and
