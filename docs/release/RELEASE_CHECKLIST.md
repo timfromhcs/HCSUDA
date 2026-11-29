@@ -48,17 +48,15 @@ Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_
 - [x] Clean-ish staged install, uninstall, in-place and cross-version upgrade — INS-01..04.
 - [x] No driver/loader/registry modification — INS-01, uninstall tests.
 - [x] Third-party notices, SBOM, license files — `THIRD_PARTY_NOTICES.md`, `NOTICE`, SBOM artifact.
-- [x] EXE scanned, checksum published — SEC-01 (142 tracked files), installer docs. Rebuilt after
+- [x] EXE scanned, checksum published — SEC-01 (143 tracked files), installer docs. Rebuilt after
       the latest changes; SHA-256 `B25DDE7ABB72376F478C72D9EF28A4B5F6A4396FAD0B6DF5A25BD476F9F286AD`.
 - [x] Hosted CI green — GitHub Actions run 46185819504, all eight jobs success incl. artifact scan and WASM gate (CI-01).
 - [x] WebGPU/WASM browser demo deployed to Vercel production and public — WEB-01, `webgpu-demo/`.
 - [x] README and compatibility matrix match the build — README compatibility matrix, this file.
 - [ ] Code signing with a publisher certificate — **no certificate configured**; installer is
       honestly unsigned and published with SHA-256.
-- [x] GitHub Release/tag `v0.1.0-rc.1` — published with EXE, checksum and SBOM:
-      <https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.1> and refreshed as
-      `v0.1.0-rc.2` with the current local EXE and cloud demo:
-      <https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.2>.
+- [x] GitHub Release/tag `v0.1.0-rc.4` — published with the refreshed EXE, checksum and SBOM:
+      <https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.4>. Earlier rc.1–rc.3 tags remain.
 
 ## Hardware QA
 
@@ -71,7 +69,7 @@ Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_
 - [x] `cmake --build --preset windows-tests --parallel` + `ctest --preset windows-tests` — green.
 - [x] `ctest --preset windows-cpu-only` — 93/93; `ctest --preset windows-validation` — 96/96.
 - [x] `cmake --build --preset windows-analyze` — zero warnings.
-- [x] `scripts/check-secrets.ps1` — PASS (142 files); `scripts/check-openapi.ps1` — PASS.
+- [x] `scripts/check-secrets.ps1` — PASS (143 files); `scripts/check-openapi.ps1` — PASS.
 - [x] Clean out-of-tree build from an empty directory — CV-01, 9 shaders compiled fresh, 96/96.
 - [x] `scripts/check-artifact.ps1` — ART-01, checksum match, no secret patterns or forbidden imports.
 - [x] `scripts/soak.ps1 -Minutes 60` — PASS, 1418 iterations, 0 failed runs, 0 unverified rows
