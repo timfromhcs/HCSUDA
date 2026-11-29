@@ -1933,3 +1933,9 @@ Bundled the two-stage max reduction. Local gates: 109/109 native, 100/100 CPU-on
 validation, 157-file secret scan, OpenAPI, 13-kernel WASM gate. EXE SHA-256
 4F4B579E567EE898310135AAA02E28A16C4305C5F08AA8EA8340F3160A96D4FE, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.10 CI verified
+
+Hosted CI run 46244341902 passed all eight jobs on the tagged `v1.0.0-rc.10` commit, including
+artifact scan, validation layers and the thirteen-kernel WebGPU/WASM gate. No Vercel redeploy was
+needed because the browser demo was unchanged after the dot parity update.
