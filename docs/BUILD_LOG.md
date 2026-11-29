@@ -2539,3 +2539,9 @@ merge. See `docs/HANDOFF_PLAN.md`.
 
 Re-verification after the rebase: `ctest --preset linux-cpu` still 117/117, and the
 WASM reference gate still `WASM_TEST_PASS kernels=21`; SBOM parses as CycloneDX 1.5.
+
+## 2026-11-29 — Session branch merged into main
+
+Rebased over the CI loop's commits (`fa4c3c3`) and fast-forwarded `main` from `fa4c3c3` to
+`acda97a`; `git ls-remote origin refs/heads/main` confirms the merge. The Windows and
+`linux-cpu` CI jobs on this merge commit are pending; no new release tag was created.

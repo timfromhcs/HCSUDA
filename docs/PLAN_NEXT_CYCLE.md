@@ -12,7 +12,7 @@ Build-Test-Fix loops). Refreshed 2026-11-29 after the portability/gap-closure cy
 | Windows tests | `windows-tests` 119/119, CPU-only 100/100, validation 100/100 with zero errors |
 | Portable tests | `linux-cpu` 117/117 on GCC 14 (non-MSVC core + CPU backend + REST/MCP/IR) |
 | CI | hosted Windows jobs green (run IDs in `docs/TEST_MATRIX.md`); new `linux-cpu` job pending first hosted run |
-| Git | session branch pushed via Git credential helper; `main` merge pending because the CI loop keeps advancing it (see handoff) |
+| Git | session branch pushed and fast-forward merged into `main` at `acda97a`; `origin/main` confirmed via `git ls-remote` |
 
 ## Phase 1 — published artifacts (done)
 

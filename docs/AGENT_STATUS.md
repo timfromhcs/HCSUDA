@@ -112,6 +112,6 @@ preset and hosted CI job were added. Real local evidence: configure + build + `c
 linux-cpu` = **117/117** HCS tests, zero failures (PORT-LX-01), with a new regression test for CPU
 identity detection. Windows/Vulkan claims are unchanged and still rely on the reference-machine
 evidence. The published release remains `v1.0.0-rc.30`: `gh` authentication is invalid, so no new
-tag or GitHub Release was fabricated; Git's credential helper did push the session branch. The
-2-minute CI loop advanced `main` during this cycle, so the branch was rebased onto `origin/main`
-before merging. Next-agent steps are in `docs/HANDOFF_PLAN.md`.
+tag or GitHub Release was fabricated; Git's credential helper pushed the session branch and the
+branch was fast-forward merged into `main` at `acda97a` after rebasing over the CI loop's commits.
+Hosted CI on that merge commit is still pending. Next-agent steps are in `docs/HANDOFF_PLAN.md`.

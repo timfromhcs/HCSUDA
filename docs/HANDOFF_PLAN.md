@@ -35,9 +35,12 @@ Read `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/PLAN_NEXT_STABLE.md` a
 
 ### 3.1 On a machine with valid GitHub credentials (owner or next agent)
 
-The commit `fix: portable CPU backend, Linux CI gate and release-doc consistency` is already on
-`origin/kilo/cosmic-forge-vzp`. Because another automation keeps pushing to `main`, always re-check
-the remote tip and rebase before merging:
+**Merge status:** `main` was fast-forwarded from `fa4c3c3` to `acda97a` and the push was confirmed
+with `git ls-remote origin refs/heads/main`. Both migrated commits are now on `main`; the hosted
+Windows and `linux-cpu` CI jobs still need to report green on that merge commit.
+
+Because another automation keeps pushing to `main`, future agents must always re-check the remote
+tip and rebase before merging:
 
 ```powershell
 git fetch origin
