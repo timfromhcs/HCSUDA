@@ -77,34 +77,42 @@ endif()
 if(HCS_ENABLE_VULKAN AND HCS_BUILD_TOOLS)
     set(HCS_IR_DIR "${CMAKE_CURRENT_BINARY_DIR}/ir")
     file(MAKE_DIRECTORY "${HCS_IR_DIR}")
-    set(HCS_IR_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ir/vecadd.hcsir")
-    set(HCS_IR_GLSL "${HCS_IR_DIR}/vecadd.comp")
-    set(HCS_IR_SPV "${HCS_IR_DIR}/vecadd.spv")
-    add_custom_command(
-        OUTPUT "${HCS_IR_GLSL}"
-        COMMAND $<TARGET_FILE:hcscc> --input "${HCS_IR_SOURCE}" --output "${HCS_IR_GLSL}"
-                --stats
-        DEPENDS hcscc "${HCS_IR_SOURCE}"
-        COMMENT "hcscc: lower HCSIR fixture to GLSL"
-        VERBATIM)
-    add_custom_command(
-        OUTPUT "${HCS_IR_SPV}"
-        COMMAND "${GLSLC_EXECUTABLE}" --target-env=vulkan1.1 -O "${HCS_IR_GLSL}"
-                -o "${HCS_IR_SPV}"
-        DEPENDS "${HCS_IR_GLSL}"
-        COMMENT "glslc: validate generated GLSL from hcscc"
-        VERBATIM)
-    set(HCS_IR_EMBED "${HCS_IR_DIR}/spv_ir_vecadd.cpp")
-    add_custom_command(
-        OUTPUT "${HCS_IR_EMBED}"
-        COMMAND "${CMAKE_COMMAND}" "-DINPUT=${HCS_IR_SPV}" "-DOUTPUT=${HCS_IR_EMBED}"
-                "-DNAME=ir_vecadd"
-                -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake"
-        DEPENDS "${HCS_IR_SPV}"
-        COMMENT "Embedding generated HCSIR SPIR-V"
-        VERBATIM)
-    add_library(hcsuda_ir_spv STATIC "${HCS_IR_EMBED}")
-    add_custom_target(hcs_ir_shader_check ALL DEPENDS "${HCS_IR_SPV}")
+    # Every fixture is lowered by hcscc and compiled by glslc during the build.
+    set(HCS_IR_FIXTURES vecadd vecminmax)
+    set(HCS_IR_SPV_FILES)
+    set(HCS_IR_EMBED_FILES)
+    foreach(fixture IN LISTS HCS_IR_FIXTURES)
+        set(HCS_IR_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ir/${fixture}.hcsir")
+        set(HCS_IR_GLSL "${HCS_IR_DIR}/${fixture}.comp")
+        set(HCS_IR_SPV "${HCS_IR_DIR}/${fixture}.spv")
+        add_custom_command(
+            OUTPUT "${HCS_IR_GLSL}"
+            COMMAND $<TARGET_FILE:hcscc> --input "${HCS_IR_SOURCE}" --output "${HCS_IR_GLSL}"
+                    --stats
+            DEPENDS hcscc "${HCS_IR_SOURCE}"
+            COMMENT "hcscc: lower HCSIR fixture ${fixture} to GLSL"
+            VERBATIM)
+        add_custom_command(
+            OUTPUT "${HCS_IR_SPV}"
+            COMMAND "${GLSLC_EXECUTABLE}" --target-env=vulkan1.1 -O "${HCS_IR_GLSL}"
+                    -o "${HCS_IR_SPV}"
+            DEPENDS "${HCS_IR_GLSL}"
+            COMMENT "glslc: validate generated GLSL from hcscc (${fixture})"
+            VERBATIM)
+        set(HCS_IR_EMBED "${HCS_IR_DIR}/spv_ir_${fixture}.cpp")
+        add_custom_command(
+            OUTPUT "${HCS_IR_EMBED}"
+            COMMAND "${CMAKE_COMMAND}" "-DINPUT=${HCS_IR_SPV}" "-DOUTPUT=${HCS_IR_EMBED}"
+                    "-DNAME=ir_${fixture}"
+                    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake"
+            DEPENDS "${HCS_IR_SPV}"
+            COMMENT "Embedding generated HCSIR SPIR-V (${fixture})"
+            VERBATIM)
+        list(APPEND HCS_IR_SPV_FILES "${HCS_IR_SPV}")
+        list(APPEND HCS_IR_EMBED_FILES "${HCS_IR_EMBED}")
+    endforeach()
+    add_library(hcsuda_ir_spv STATIC ${HCS_IR_EMBED_FILES})
+    add_custom_target(hcs_ir_shader_check ALL DEPENDS ${HCS_IR_SPV_FILES})
 endif()
 
 # ---------------------------------------------------------------------------

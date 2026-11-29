@@ -2977,3 +2977,9 @@ counts and PTX/GGUF status were corrected earlier in this cycle; 132/132 gates r
 Extended `hcsport --convert` with `min(a[i],b[i])` and `max(a[i],b[i])` lowered to HCSIR `min`/`max`.
 TR-08 executes both through the IR interpreter over 257 elements against std::min/std::max; 133/133
 tests PASS. Coverage table and README updated from eleven to thirteen shapes.
+
+## 2026-11-29 — Second build-time HCSIR fixture (shader blocker closed)
+
+Refactored the HCSIR build validation into a fixture loop over `vecadd` and `vecminmax`, added
+`tests/fixtures/ir/vecminmax.hcsir` (min/max/add), and verified hcscc lowering plus glslc SPIR-V
+compilation during `cmake --build`. 133/133 tests PASS; IR-20 recorded.

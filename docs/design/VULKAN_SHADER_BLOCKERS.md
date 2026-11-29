@@ -57,7 +57,7 @@ build-time compile path green; there is no runtime shader compilation.
    device-enumeration seam exists.
 2. Before adding kernels, check the 8-binding budget; reuse buffers instead of widening the layout.
 3. Device-local + staging allocation is the single largest real performance gap for discrete GPUs.
-4. Add a second IR fixture (e.g. a `sub`/`select` module) to the build-time glslc gate.
+4. **Addressed**: `tests/fixtures/ir/vecminmax.hcsir` (min/max/add) is now lowered and compiled by the build-time glslc gate (IR-20).
 
 ## Verification status
 

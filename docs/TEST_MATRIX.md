@@ -59,6 +59,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | IR-16 | ir_glsl_lowering_rejects_uncompiled_module | lowering | PASS | uncompiled module / null output rejected |
 | IR-17 | build-time generated shader compiles | `glslc` | PASS | `hcscc` lowers `tests/fixtures/ir/vecadd.hcsir`; `glslc --target-env=vulkan1.1 -O` produces SPIR-V during `cmake --build` |
 | IR-18 | hcsir_generated_spirv_runs_on_vulkan | Vulkan | PASS | HCSCC-generated SPIR-V loaded via the experimental program API; 4096 invocations match the HCSIR reference within 2e-5 |
+| IR-20 | build-time second HCSIR fixture (vecminmax) | \hcscc\ + \glslc\ | PASS | min/max/lowering module emits 1027-byte GLSL and compiles to SPIR-V during cmake --build; build fails on lowering regression |
 | IR-19 | hcsir_program_rejects_invalid_spirv | Vulkan | PASS | bad magic → `HCS_E_SPIRV_INVALID`; unaligned/null input → `HCS_E_INVALID_ARGUMENT` |
 | IR-20 | hcsir_program_is_unsupported_on_cpu_backend | CPU | PASS | CPU returns `HCS_E_UNSUPPORTED_FEATURE` instead of pretending to decode SPIR-V |
 | IR-21 | ir_serialization_roundtrip_preserves_semantics | IR | PASS | binary serialize → deserialize → serialize is byte-identical; both modules execute identically |

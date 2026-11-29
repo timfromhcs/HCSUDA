@@ -1,0 +1,17 @@
+# Second build-time HCSIR fixture: min/max lowering and a plain add store.
+hcsir 1
+kernel ir_vecminmax
+buffer 0 a : f32
+buffer 1 b : f32
+buffer 2 c : f32
+local_size 64
+
+entry:
+  idx = invocation
+  va = load a, idx
+  vb = load b, idx
+  lo = min va, vb
+  hi = max va, vb
+  sum = add lo, hi
+  store c, idx, sum
+  ret
