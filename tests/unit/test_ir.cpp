@@ -3,6 +3,8 @@
 #include "ir/hcsir.h"
 
 #include <cstring>
+#include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -240,4 +242,26 @@ HCS_TEST(ir_rejects_zero_and_huge_invocation_counts)
     CHECK_EQ(hcs::ir::run(module, args, 0), HCS_SUCCESS);
     /* Above the documented 4M bound the call is refused up front. */
     CHECK_EQ(hcs::ir::run(module, args, (1u << 22) + 1), HCS_E_SECURITY_POLICY);
+}
+
+/* Documented semantics: HCSIR min/max follow IEEE 754 fmin/fmax, which propagate the
+ * non-NaN operand, while C++ std::min/std::max prefer their first argument. The CUDA
+ * translator maps `min(a,b)` to this opcode, so the difference must be pinned by a test. */
+HCS_TEST(ir_min_max_use_ieee_fmin_semantics)
+{
+    const char* source = "hcsir 1\nkernel t\n"
+                         "buffer 0 a : f32\nbuffer 1 b : f32\nbuffer 2 c : f32\n"
+                         "local_size 1\nentry:\n  idx = invocation\n"
+                         "  va = load a, idx\n  vb = load b, idx\n"
+                         "  r = min va, vb\n  store c, idx, r\n  ret\n";
+    Module module;
+    HCS_REQUIRE_OK(compileText(source, &module));
+
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    std::vector<float> a{nan, 1.0f}, b{1.0f, nan}, c(2, 0.0f);
+    std::vector<std::vector<float>*> buffers{&a, &b, &c};
+    RunArgs args = makeArgs(buffers);
+    HCS_REQUIRE_OK(hcs::ir::run(module, args, 2));
+    CHECK_MSG(std::isfinite(c[0]) && c[0] == 1.0f, "min(NaN, 1) must be 1.0 (fmin)");
+    CHECK_MSG(std::isfinite(c[1]) && c[1] == 1.0f, "min(1, NaN) must be 1.0 (fmin)");
 }

@@ -40,6 +40,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | VK-05 | vulkan_memory_cap_is_enforced | Vulkan | PASS | 4 MiB cap rejects 16 MiB allocation with `HCS_E_OUT_OF_MEMORY` |
 | VK-06 | vulkan_pipeline_cache_persists_across_contexts | Vulkan | PASS | a context with a configured cache directory writes a bounded, device-keyed `hcs-pipeline-*.bin` blob; corrupt/stale files are rejected by magic/key/size checks. `hcsbench --cache-dir <temp>` wrote a real 16,260-byte blob |
 | IR-01 | ir_vecadd_matches_reference | interpreter | PASS | 1000 invocations (not a multiple of `local_size`) match a double reference, rel 1e-5 |
+| IR-24 | ir_min_max_use_ieee_fmin_semantics | interpreter | PASS | `min`/`max` follow IEEE 754 fmin/fmax and return the non-NaN operand; C++ std::min(NaN,1) would return NaN, so the CUDA `min(a,b)` translation is pinned to the documented semantics |
 | IR-02 | ir_branch_and_select_execute | interpreter | PASS | `gt` + `branch` + constants; 3 blocks execute in source order, 257 invocations |
 | IR-03 | ir_rejects_unknown_version | interpreter | PASS | `hcsir 2` → `HCS_E_UNSUPPORTED_API_VERSION`, diagnostic carries line 1 |
 | IR-04 | ir_rejects_unknown_opcode | interpreter | PASS | unknown opcode → `HCS_E_UNSUPPORTED_FEATURE` |
