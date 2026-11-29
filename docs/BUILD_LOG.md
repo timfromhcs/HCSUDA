@@ -2417,3 +2417,7 @@ Bundled structured JSON kernel inventory from hcsbench. Local gates: 119/119 nat
 CPU-only and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate.
 EXE SHA-256 222068D74E265D09EC2033D2DB12C87A252F26CD1DD53ACA0B281CC338E8C595, artifact scan PASS.
 Stable v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.26 CI verified
+
+Hosted CI run 46262993370 passed all eight jobs on the tagged `v1.0.0-rc.26` commit.
