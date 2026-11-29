@@ -12,25 +12,27 @@ Performed 2026-11-26 after explicit owner confirmation of the target repository.
 * Pushed commit at publication time: `02f6cfd`.
 * CI workflow `CI` was triggered automatically by the push.
 
-## Release created (explicit owner approval, 2026-11-28)
+## Releases
 
-* Annotated tags `v0.1.0-rc.1` through `v0.1.0-rc.5` pushed to `origin`.
-* Latest GitHub Release: <https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.5>
-  (previous: rc.2 and rc.1 under the same URL pattern).
+* Earlier annotated tags: `v0.1.0-rc.1` through `v0.1.0-rc.5` (all still available).
+* Latest GitHub Release: <https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.1>
+  — five CUDA source shapes, native matsub/matscale, binary inspector, product version `1.0.0`.
 * Assets verified: `HCSUDA-Setup-x64.exe`, `HCSUDA-Setup-x64.exe.sha256`, `sbom.json`.
-  rc.2 EXE SHA-256: `8A7C7857DD22380B06F237DB060071AB7DB35971F275C3D01750EFD7EB337A9E`.
+  Latest EXE SHA-256:
+  `43A875BA487A3F840B290358DE61FC23FBACB4C8A81AB123360EFC06A6DED32E`.
 * Cloud release: `https://hcsuda-webgpu-demo.vercel.app` (production alias, public, READY).
 * Notes: `docs/release/RELEASE_NOTES.md`.
 
-Commands used:
+Commands used for the current release:
 
 ```powershell
-git tag -a v0.1.0-rc.1 -m "HCSUDA 0.1.0 release candidate"
-git push origin v0.1.0-rc.1
-gh release create v0.1.0-rc.1 artifacts\HCSUDA-Setup-x64.exe artifacts\HCSUDA-Setup-x64.exe.sha256 docs\release\sbom.json --title "HCSUDA v0.1.0-rc.1" --notes-file docs\release\RELEASE_NOTES.md
+git tag -a v1.0.0-rc.1 -m "HCSUDA 1.0.0 release candidate"
+git push origin v1.0.0-rc.1
+gh release create v1.0.0-rc.1 artifacts\HCSUDA-Setup-x64.exe artifacts\HCSUDA-Setup-x64.exe.sha256 docs\release\sbom.json --title "HCSUDA v1.0.0-rc.1" --notes-file docs\release\RELEASE_NOTES.md
 ```
 
 ## Still not performed
 
 * No signed tag and no code signing certificate; the EXE is honestly unsigned with a published SHA-256.
 * No clean-VM or cross-vendor hardware verification; see `docs/release/EXTERNAL_BLOCKERS.md`.
+* No stable `v1.0.0` tag: the release-candidate label is deliberate while A1–A3 remain open.
