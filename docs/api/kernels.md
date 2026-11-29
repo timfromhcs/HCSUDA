@@ -220,6 +220,19 @@ Verified on CPU and Vulkan over 1001 elements (KC-21).
 Two-stage minimum reduction, structurally identical to `reduce_max_f32` with `+FLT_MAX` as the
 identity. Verified on CPU and Vulkan over 1001 elements (KC-22).
 
+## clamp_f32
+
+Elementwise clamp: `out[i] = max(lo, min(hi, x[i]))` with FP32 bounds.
+
+| Item | Value |
+|---|---|
+| Buffers | 0: `x`, 1: `out` |
+| Local size | 64 |
+| Groups | `ceil(n/64)` |
+
+Push constants: offset 0 `u32 n`, 4 `f32 lo`, 8 `f32 hi`, 12 padding. Verified on CPU and Vulkan
+over 1001 elements with bounds `[-2.5, 3.5]` (KC-23).
+
 ## Numerical expectations
 
 * FP32 accumulation; comparisons against the CPU backend use relative tolerance 1e-4 to

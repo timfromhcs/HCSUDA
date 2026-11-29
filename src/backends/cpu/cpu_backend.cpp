@@ -303,6 +303,8 @@ public:
             return dispatchReduceMin(desc);
         case KernelId::ReduceMinFinalF32:
             return dispatchReduceMinFinal(desc);
+        case KernelId::ClampF32:
+            return dispatchClamp(desc);
         case KernelId::ScanF32:
             return dispatchScan(desc);
         case KernelId::TransposeF32:
@@ -726,6 +728,28 @@ private:
             best = std::min(best, partials[i]);
         }
         out[0] = best;
+        return HCS_SUCCESS;
+    }
+
+    hcsResult dispatchClamp(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 2)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t n = pcU32(desc, 0);
+        float lo = 0.0f;
+        float hi = 0.0f;
+        std::memcpy(&lo, &desc->push_constants[4], sizeof(lo));
+        std::memcpy(&hi, &desc->push_constants[8], sizeof(hi));
+        const auto* x = static_cast<const float*>(desc->buffers[0]->host);
+        auto* out = static_cast<float*>(desc->buffers[1]->host);
+        const uint64_t elements = std::min<uint64_t>(
+            n, std::min(desc->buffers[0]->size, desc->buffers[1]->size) / sizeof(float));
+        parallelFor(elements, 64, [&](uint64_t begin, uint64_t end) {
+            for (uint64_t i = begin; i < end; ++i) {
+                out[i] = std::max(lo, std::min(hi, x[i]));
+            }
+        });
         return HCS_SUCCESS;
     }
 

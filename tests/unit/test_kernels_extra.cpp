@@ -591,6 +591,33 @@ HCS_TEST(reduce_min_matches_reference)
     }
 }
 
+HCS_TEST(clamp_matches_reference)
+{
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) continue;
+        const uint32_t n = 1001;
+        std::vector<float> x(n), out(n, 0.0f);
+        for (uint32_t i = 0; i < n; ++i) x[i] = static_cast<float>(i % 21) - 10.0f;
+        hcsBuffer bufX = nullptr, bufOut = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), x.data(), &bufX));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), nullptr, &bufOut));
+        hcsKernel kernel = nullptr;
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "clamp_f32", &kernel));
+        struct Push { uint32_t n; float lo, hi; uint32_t pad; } push{n, -2.5f, 3.5f, 0};
+        auto desc = testutil::makeDispatch({bufX, bufOut}, (n + 63) / 64, &push, sizeof(push));
+        HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufOut, 0, out.data(), n * sizeof(float)));
+        for (uint32_t i = 0; i < n; ++i) {
+            const float expected = std::max(-2.5f, std::min(3.5f, x[i]));
+            CHECK_EQ(out[i], expected);
+        }
+        hcsKernelDestroy(kernel);
+        hcsBufferDestroy(bufX);
+        hcsBufferDestroy(bufOut);
+    }
+}
+
 HCS_TEST(histogram_rejects_multiple_workgroups)
 {
     for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {

@@ -55,3 +55,6 @@ extern const unsigned int hcs_spv_reduce_min_len;
 
 extern const unsigned char hcs_spv_reduce_min_final[];
 extern const unsigned int hcs_spv_reduce_min_final_len;
+
+extern const unsigned char hcs_spv_clamp[];
+extern const unsigned int hcs_spv_clamp_len;

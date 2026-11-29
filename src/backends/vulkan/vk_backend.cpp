@@ -631,6 +631,7 @@ SpvBlob blobFor(KernelId id)
     case KernelId::ReduceMinF32: return {hcs_spv_reduce_min, hcs_spv_reduce_min_len};
     case KernelId::ReduceMinFinalF32:
         return {hcs_spv_reduce_min_final, hcs_spv_reduce_min_final_len};
+    case KernelId::ClampF32: return {hcs_spv_clamp, hcs_spv_clamp_len};
     default: return {nullptr, 0};
     }
 }

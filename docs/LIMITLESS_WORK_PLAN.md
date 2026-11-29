@@ -11,7 +11,7 @@ Created: 2026-11-28. Owner: autonomous agent loop. Language: German request / En
 | Other branches | **None** (`git branch -a` shows only `main` + `origin/main`) |
 | Diff to main / branches | **Empty** — nothing to port or merge |
 | Remote | `https://github.com/timfromhcs/HCSUDA.git` (fetch+push) |
-| Project phase | 1.0.0 release candidate; Waves 0–13 implemented, 110/110 tests green |
+| Project phase | 1.0.0 release candidate; Waves 0–13 implemented, 111/111 tests green |
 | Test evidence | `docs/TEST_MATRIX.md` (API/CPU/VK/IR/FL/GR/KC/PORT/MV/MCP/REST/TR/UI/INS/SEC/SOAK/CI/SA/SET/STR) |
 | Hardware | Ryzen 7 7735HS + Radeon 680M (Vulkan 1.4.315), Windows 11 Pro 26200 |
 
@@ -113,7 +113,7 @@ V1 scope decisions with a written reason. No branch diff existed to merge. Verif
   PORT-04; real UI screenshots UI-04/UI-05; reproducible soak harness SOAK-02.
 * Hosted CI run 46145049072 green with all seven jobs.
 * 60-minute soak PASS: 1418 iterations, 0 failures (SOAK-02).
-* All iterations were committed and pushed to `main` incrementally (latest `8255025`).
+* All iterations were committed and pushed to `main` incrementally (latest `78bc316`).
 
 **Not closable by this agent (owner/external actions, kept honest, never marked green):**
 clean-VM install test, code signing (no certificate), manually approved GitHub Release/tag,

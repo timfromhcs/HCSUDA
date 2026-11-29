@@ -1981,3 +1981,8 @@ an owner-side external blocker.
 
 Hosted CI run 46245740582 passed all eight jobs after the re-run installer/upgrade evidence.
 The repository is clean and fully pushed at this point.
+
+## 2026-11-29 — Elementwise clamp kernel
+
+Added `clamp_f32` with CPU dispatch, glslc-validated Vulkan shader and a 1001-element conformance
+test against a host reference (KC-23, bounds -2.5..3.5). 111/111 tests PASS.
