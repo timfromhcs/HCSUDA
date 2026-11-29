@@ -113,6 +113,11 @@ including the agent's `ptx_import.cpp`, `rest_server.cpp` scan route and their t
   register. Regression PTX-04 fails on the old code and passes now.
 * **Verified — REST scan:** auth, Origin check, rate limit and the 64 KiB body cap are all applied
   before the scanner. Added REST-10 so those shared guards cannot regress silently.
+* **Reviewed — GGUF adapter (`hcsgguf`):** header-only inspection, `runnable:false`,
+  `backend:not_configured`, `load()` fails closed with `HCS_E_UNSUPPORTED_FEATURE`. Correct and
+  honestly scoped. I tried an extra "non-regular file" guard and removed it again: the test was not
+  discriminating because `file_size()` already rejects the only real cases, so it would have been
+  an unproven change.
 * **Verified — documentation:** PTX is described as Experimental with an explicit opcode whitelist
   and no CUBIN/SASS claim; `docs/PLAN_NEXT_FRONT_2026.md` marks CUDA training/finetuning as out of
   scope with a reason. No overstated claim found.
