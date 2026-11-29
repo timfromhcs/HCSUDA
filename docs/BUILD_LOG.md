@@ -1707,3 +1707,13 @@ v1.0.0-rc.1. Honest boundary: stable v1.0.0 remains blocked by signing, clean VM
 hardware (docs/PLAN_NEXT_STABLE.md A1-A3); no full-CUDA claim is made. Gates: 102/102 native tests,
 100/100 CPU-only, 100/100 validation, secret scan 150 files, OpenAPI 9 paths, artifact scan PASS,
 WASM ten-kernel gate PASS.
+
+## 2026-11-29 — v1.0.0-rc.1 published
+
+New EXE rebuilt (SHA-256 43A875BA487A3F840B290358DE61FC23FBACB4C8A81AB123360EFC06A6DED32E,
+artifact scan PASS), `hcsdoctor --json` reports version 1.0.0 on the reference machine, and
+installer/upgrade tests re-run PASS. Annotated tag `v1.0.0-rc.1` pushed and GitHub Release created
+with EXE, checksum and SBOM at https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.1.
+The ten-kernel WebGPU/WASM demo was redeployed to Vercel production; `/`, `/app.js` and
+`/kernel.wasm` all return 200. Stable `v1.0.0` is deliberately not claimed while signing,
+clean-VM and cross-vendor gates remain open.
