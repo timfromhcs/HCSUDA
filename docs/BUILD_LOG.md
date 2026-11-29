@@ -2000,3 +2000,9 @@ CPU-only, 100/100 validation, 160-file secret scan, OpenAPI, 16-kernel WASM gate
 4844BDF02A80BC91A18AEAD4C57E61CD075536DDA70A3EB18452B0383D17BFEE, artifact scan PASS. Vercel
 production redeployed with 200 on /, /app.js and /kernel.wasm. Stable v1.0.0 remains blocked by
 A1-A3.
+
+## 2026-11-29 — rc.12 CI verified
+
+Hosted CI run 46246428618 passed all eight jobs on the tagged `v1.0.0-rc.12` commit, including
+artifact scan, validation layers and the sixteen-kernel WebGPU/WASM gate. Documentation counts were
+audited and found consistent with the tagged build.
