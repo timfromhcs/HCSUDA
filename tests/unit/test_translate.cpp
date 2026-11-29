@@ -96,19 +96,21 @@ HCS_TEST(translate_elementwise_shapes_match_cpu_reference)
         std::string("__global__ void vec_axpby(float* a, float* b, float* c, float alpha, "
                     "float beta, int n) { ") +
             index + " if (i < n) { c[i] = alpha * a[i] + beta * b[i]; } }",
+        std::string("__global__ void vec_div(float* a, float* b, float* c, int n) { ") +
+            index + " if (i < n) { c[i] = a[i] / b[i]; } }",
     };
-    const char* operations[] = {"vecsub", "vecmul", "vecscale", "fma", "axpby"};
+    const char* operations[] = {"vecsub", "vecmul", "vecscale", "fma", "axpby", "vecdiv"};
     const char* opcodes[] = {"sum = sub va, vb", "sum = mul va, vb", "sum = mul alpha, va",
-                             "sum = fma alpha, vb, va", "sum = add ta, tb"};
-    const uint32_t bufferCounts[] = {3, 3, 2, 3, 3};
+                             "sum = fma alpha, vb, va", "sum = add ta, tb", "sum = div va, vb"};
+    const uint32_t bufferCounts[] = {3, 3, 2, 3, 3, 3};
 
     const uint32_t n = 257;
     std::vector<float> a(n), b(n), out(n, 0.0f);
     for (uint32_t i = 0; i < n; ++i) {
         a[i] = static_cast<float>(i % 11) * 0.25f;
-        b[i] = static_cast<float>(i % 7) * 0.5f;
+        b[i] = 1.0f + static_cast<float>(i % 7) * 0.5f; /* keep vecdiv denominators nonzero */
     }
-    for (uint32_t shape = 0; shape < 5; ++shape) {
+    for (uint32_t shape = 0; shape < 6; ++shape) {
         const std::string& source = sources[shape];
         std::string hcsir;
         std::string report;
@@ -144,7 +146,8 @@ HCS_TEST(translate_elementwise_shapes_match_cpu_reference)
                                    : shape == 1 ? a[i] * b[i]
                                    : shape == 2 ? 2.0f * a[i]
                                    : shape == 3 ? 2.0f * b[i] + a[i]
-                                                : 2.0f * a[i] + 3.0f * b[i];
+                                   : shape == 4 ? 2.0f * a[i] + 3.0f * b[i]
+                                                : a[i] / b[i];
             CHECK_NEAR(out[i], static_cast<double>(expected), 1e-5);
         }
     }

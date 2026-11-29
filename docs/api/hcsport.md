@@ -1,16 +1,16 @@
 # HCSPORT — supported translation subset (Wave 7)
 
-`hcsport --convert` translates **exactly six** documented CUDA C++ kernel shapes. Everything else
+`hcsport --convert` translates **exactly seven** documented CUDA C++ kernel shapes. Everything else
 fails closed with `HCS_E_TRANSLATION_UNSUPPORTED` and no output file is written. This is a migration
 aid for source the user has rights to, not a CUDA compiler and not "full CUDA translation".
 
 ## Accepted source shapes
 
 ```cpp
-/* vecadd, vecsub, vecmul — three float* buffers */
+/* vecadd, vecsub, vecmul, vecdiv — three float* buffers */
 __global__ void name(float* a, float* b, float* c, int n) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < n) { c[i] = a[i] + b[i]; }  /* or '-' or '*' */
+    ''-' or '*' */
 }
 
 /* fma — three float* buffers and a float scalar */
@@ -34,12 +34,12 @@ Rules:
   constant `1.0` is used.
 * The canonical 1-D index expression must appear verbatim after whitespace removal.
 * The assignment must be exactly one of `c[i] = a[i] + b[i];`, `c[i] = a[i] - b[i];`,
-  `c[i] = a[i] * b[i];`, `c[i] = alpha * b[i] + a[i];` or `c[i] = alpha * a[i];`.
+  `c[i] = a[i] * b[i];`, `c[i] = a[i] / b[i];`, `c[i] = alpha * b[i] + a[i];` or `c[i] = alpha * a[i];`. Division by zero is not portably defined on Vulkan; the caller must keep the denominator non-zero.
 * Row-major 2-D kernels using \lockIdx.y\/\lockIdx.x\ and \ow*cols+col\ are flattened to the
   same 1-D HCSIR; the \if (row < rows && col < cols)\ guard is documented but not translated, so
   the caller must dispatch exactly \ceil(rows*cols/64)\ workgroups.
 * The machine-readable report includes `"operation"` with one of `vecadd`, `vecsub`, `vecmul`,
-  `vecscale`, `fma`, `axpby`. The `index_model` field reports `1d_flat` or `2d_row_major`.
+  `vecscale`, `fma`, `axpby`, `vecdiv`. The `index_model` field reports `1d_flat` or `2d_row_major`.
 * `if (i < n)` is documented but **not translated**: the caller must dispatch exactly
   `ceil(n/64)` workgroups so buffer bounds checks provide the effect.
 * Atomics, `cuda*` API calls, `__shared__`, `__syncthreads`, loops, `malloc`/`new`, cuBLAS and

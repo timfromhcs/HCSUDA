@@ -37,6 +37,7 @@ enum class Op {
     Add,
     Sub,
     Mul,
+    Div,
     Fma,
     Min,
     Max,

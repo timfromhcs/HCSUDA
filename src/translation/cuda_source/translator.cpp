@@ -260,7 +260,7 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     const std::string rhs = inputs.size() >= 2 ? inputs[1] : std::string();
     const std::string assign = outName + "[i]=";
 
-    enum class Op { Unknown, Add, Sub, Mul, Fma, Scale, Axpby };
+    enum class Op { Unknown, Add, Sub, Mul, Div, Fma, Scale, Axpby };
     Op op = Op::Unknown;
     const char* opName = "unknown";
     if (!alphaName.empty() && !betaName.empty() && !lhs.empty() && !rhs.empty() &&
@@ -289,6 +289,10 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
                flat.find(assign + lhs + "[i]*" + rhs + "[i];") != std::string::npos) {
         op = Op::Mul;
         opName = "vecmul";
+    } else if (!lhs.empty() && !rhs.empty() &&
+               flat.find(assign + lhs + "[i]/" + rhs + "[i];") != std::string::npos) {
+        op = Op::Div;
+        opName = "vecdiv";
     }
     if (op == Op::Unknown) {
         return unsupported("kernel body is not a supported vecadd/vecsub/vecmul/vecscale/fma "
@@ -321,6 +325,7 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     case Op::Add: hcsir += "  sum = add va, vb\n"; break;
     case Op::Sub: hcsir += "  sum = sub va, vb\n"; break;
     case Op::Mul: hcsir += "  sum = mul va, vb\n"; break;
+    case Op::Div: hcsir += "  sum = div va, vb\n"; break;
     case Op::Fma: hcsir += "  sum = fma " + alphaName + ", vb, va\n"; break;
     case Op::Scale: hcsir += "  sum = mul " + alphaName + ", va\n"; break;
     case Op::Axpby:

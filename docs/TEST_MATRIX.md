@@ -42,6 +42,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | IR-05 | ir_rejects_undefined_value | interpreter | PASS | undefined operand → `HCS_E_INVALID_ARGUMENT` |
 | IR-06 | ir_rejects_type_mismatch | interpreter | PASS | `add f32, u32` rejected; no implicit conversion |
 | IR-07 | ir_rejects_missing_terminator | interpreter | PASS | block without terminator rejected |
+| IR-21 | ir_glsl_lowering_emits_division | IR/GLSL | PASS | HCSIR \div\ verified and lowered to a real GLSL \/\ operator |
 | IR-08 | ir_rejects_unknown_branch_target | interpreter | PASS | branch to non-existent label rejected |
 | IR-09 | ir_rejects_oversized_source | interpreter | PASS | >1 MiB source → `HCS_E_SECURITY_POLICY` |
 | IR-10 | ir_rejects_out_of_bounds_access | interpreter | PASS | 1024 invocations over 8 elements → `HCS_E_INVALID_ARGUMENT`, no OOB access |
@@ -110,7 +111,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | TR-01 | translate_vecadd_subset_produces_runnable_hcsir | translator | PASS | fixture → HCSIR → compile → interpreter over 1001 elements matches CPU reference |
 | TR-02 | translate_fma_variant_uses_fma_opcode | translator | PASS | scalar-factor variant emits `fma` |
 | TR-03 | translate_fails_closed_on_unsupported_constructs | translator | PASS | atomics/no-kernel/null input rejected with no partial output |
-| TR-04 | translate_elementwise_shapes_match_cpu_reference | translator | PASS | vecsub/vecmul/vecscale/fma/axpby translated, compiled and executed vs CPU reference over 257 elements; operation field verified |
+| TR-04 | translate_elementwise_shapes_match_cpu_reference | translator | PASS | vecsub/vecmul/vecdiv/vecscale/fma/axpby translated, compiled and executed vs CPU reference over 257 elements; operation field verified |
 | TR-06 | translate_row_major_2d_kernel_flattens_index | translator | PASS | 2-D blockIdx.y/blockIdx.x kernel flattened to row-major HCSIR and executed vs CPU reference over 7x5 elements; index_model reported |
 | BIN-01 | binary_inspect_rejects_invalid_and_oversized | binary inspector | PASS | null/empty/unknown inputs fail closed; >64 MiB rejected with `HCS_E_SECURITY_POLICY` |
 | BIN-02 | binary_inspect_classifies_known_headers | binary inspector | PASS | ELF/CUBIN, fatbin and textual PTX classified with version/target and `executable:false`; bounded embedded ELF/PTX counts verified on a synthetic fatbin; CLI JSON verified on synthetic `.ptx`/`.cubin` |

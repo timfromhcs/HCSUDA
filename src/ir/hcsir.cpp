@@ -438,7 +438,8 @@ struct Parser {
                 return HCS_E_INVALID_ARGUMENT;
             }
         } else if (opToken == "add" || opToken == "sub" || opToken == "mul" ||
-                   opToken == "min" || opToken == "max" || opToken == "fma") {
+                   opToken == "div" || opToken == "min" || opToken == "max" ||
+                   opToken == "fma") {
             const bool isFma = opToken == "fma";
             if (offset + (isFma ? 3 : 2) != tokens.size()) {
                 return error(HCS_E_INVALID_ARGUMENT, "invalid arithmetic operand count");
@@ -451,6 +452,8 @@ struct Parser {
                 instruction.op = Op::Sub;
             } else if (opToken == "mul") {
                 instruction.op = Op::Mul;
+            } else if (opToken == "div") {
+                instruction.op = Op::Div;
             } else if (opToken == "min") {
                 instruction.op = Op::Min;
             } else {
@@ -814,6 +817,7 @@ const char* opName(Op op)
     case Op::Add: return "add";
     case Op::Sub: return "sub";
     case Op::Mul: return "mul";
+    case Op::Div: return "div";
     case Op::Fma: return "fma";
     case Op::Min: return "min";
     case Op::Max: return "max";
@@ -953,6 +957,7 @@ hcsResult run(const Module& module, const RunArgs& args, uint32_t invocationCoun
                 case Op::Add:
                 case Op::Sub:
                 case Op::Mul:
+                case Op::Div:
                 case Op::Fma:
                 case Op::Min:
                 case Op::Max: {
@@ -967,6 +972,7 @@ hcsResult run(const Module& module, const RunArgs& args, uint32_t invocationCoun
                     case Op::Add: result = a + b; break;
                     case Op::Sub: result = a - b; break;
                     case Op::Mul: result = a * b; break;
+                    case Op::Div: result = a / b; break;
                     case Op::Fma: result = a * b + c; break;
                     case Op::Min: result = std::fmin(a, b); break;
                     case Op::Max: result = std::fmax(a, b); break;

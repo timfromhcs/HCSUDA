@@ -29,6 +29,22 @@ entry:
   ret
 )";
 
+const char* kVecDiv = R"(hcsir 1
+kernel ir_vecdiv
+buffer 0 a : f32
+buffer 1 b : f32
+buffer 2 c : f32
+local_size 64
+
+entry:
+  i = invocation
+  va = load a, i
+  vb = load b, i
+  q = div va, vb
+  store c, i, q
+  ret
+)";
+
 Module compileOrDie(const char* text)
 {
     Module module;
@@ -78,6 +94,14 @@ HCS_TEST(ir_glsl_lowering_emits_compute_shader)
     CHECK_MSG(contains(glsl, "uint(") && contains(glsl, ".length()"),
               "loads and stores must carry bounds checks against the runtime array length");
     CHECK_MSG(glsl.size() > 200, "generated shader must not be a stub");
+}
+
+HCS_TEST(ir_glsl_lowering_emits_division)
+{
+    const Module module = compileOrDie(kVecDiv);
+    std::string glsl;
+    HCS_REQUIRE_OK(hcs::ir::lowerGlsl(module, &glsl));
+    CHECK_MSG(contains(glsl, " / "), glsl);
 }
 
 HCS_TEST(ir_glsl_lowering_is_deterministic)

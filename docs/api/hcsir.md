@@ -65,6 +65,7 @@ destination.
 | `d = add a, b` | `f32` | `a + b` |
 | `d = sub a, b` | `f32` | `a - b` |
 | `d = mul a, b` | `f32` | `a * b` |
+| `d = div a, b` | `f32` | `a / b`; the caller must keep `b` non-zero (Vulkan division by zero is not portable) |
 | `d = fma a, b, c` | `f32` | `a * b + c` |
 | `d = min a, b` / `d = max a, b` | `f32` | IEEE `fmin`/`fmax` semantics |
 | `d = lt\|le\|gt\|ge\|eq\|ne a, b` | same numeric type | Result `bool`. |

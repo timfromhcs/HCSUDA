@@ -1797,3 +1797,10 @@ artifact scan PASS. Stable v1.0.0 remains blocked by A1-A3.
 Hosted CI run 46240527117 passed all eight jobs on the tagged `v1.0.0-rc.4` commit, including
 artifact scan, validation layers and the eleven-kernel WebGPU/WASM gate. No Vercel redeploy was
 needed because the browser demo was unchanged after rc.3.
+
+## 2026-11-29 — HCSIR division and vecdiv source shape
+
+Added a verified `div` opcode to HCSIR v1 (parser, serializer/interpreter, GLSL lowering) and a
+seventh CUDA source shape `vecdiv_f32`. TR-04 now covers six additional shapes over 257 elements
+with non-zero denominators; IR-21 verifies GLSL lowering emits a real `/` operator. Division by
+zero is explicitly documented as non-portable on Vulkan. 105/105 tests PASS.

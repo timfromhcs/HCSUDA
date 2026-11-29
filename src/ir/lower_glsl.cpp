@@ -173,11 +173,13 @@ hcsResult lowerGlsl(const Module& module, std::string* out)
             case Op::Add:
             case Op::Sub:
             case Op::Mul:
+            case Op::Div:
             case Op::Min:
             case Op::Max: {
                 const char* symbol = instruction.op == Op::Add   ? "+"
                                      : instruction.op == Op::Sub ? "-"
                                      : instruction.op == Op::Mul ? "*"
+                                     : instruction.op == Op::Div ? "/"
                                      : instruction.op == Op::Min ? "min"
                                                                  : "max";
                 const std::string a = literalText(instruction.a, Type::F32);
