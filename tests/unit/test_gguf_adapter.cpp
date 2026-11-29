@@ -122,3 +122,36 @@ HCS_TEST(gguf_adapter_scan_keeps_distinct_names_for_control_characters)
     CHECK_MSG(json.find("a b.gguf") != std::string::npos, json);
     std::filesystem::remove_all(dir);
 }
+
+/* Path-escaping control: a symlink inside the model directory must not be followed,
+ * otherwise the inventory can read and hash files outside the configured folder. */
+HCS_TEST(gguf_adapter_scan_does_not_follow_symlinks)
+{
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto dir = std::filesystem::temp_directory_path() /
+                     ("hcsuda-gguf-links-" + std::to_string(stamp));
+    const auto outside = std::filesystem::temp_directory_path() /
+                         ("hcsuda-gguf-outside-" + std::to_string(stamp));
+    std::filesystem::create_directories(dir);
+    std::filesystem::create_directories(outside);
+    writeHeader(dir / "local.gguf", 3);
+    writeHeader(outside / "secret.gguf", 3);
+
+    std::error_code ec;
+    std::filesystem::create_symlink(outside / "secret.gguf", dir / "link.gguf", ec);
+    if (ec) {
+        hcstest::reportSkip("symlinks are not available on this filesystem");
+        std::filesystem::remove_all(dir);
+        std::filesystem::remove_all(outside);
+        return;
+    }
+
+    std::string json;
+    HCS_REQUIRE_OK(hcs::inference::scanDirectory(dir, &json));
+    CHECK_MSG(json.find("\"count\":1") != std::string::npos, json);
+    CHECK_MSG(json.find("local.gguf") != std::string::npos, json);
+    CHECK_MSG(json.find("link.gguf") == std::string::npos, json);
+    CHECK_MSG(json.find("secret.gguf") == std::string::npos, json);
+    std::filesystem::remove_all(dir);
+    std::filesystem::remove_all(outside);
+}

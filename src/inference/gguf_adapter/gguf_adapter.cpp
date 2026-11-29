@@ -119,6 +119,9 @@ hcsResult scanDirectory(const std::filesystem::path& dir, std::string* outJson)
     }
     std::vector<std::filesystem::path> files;
     for (std::filesystem::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        /* Never follow symlinks: a link inside the model folder must not be able to
+         * read a file outside it (path-escaping control, AGENTS.md 11.1). */
+        if (it->is_symlink(ec)) continue;
         if (!it->is_regular_file(ec)) continue;
         const auto path = it->path();
         std::string ext = path.extension().string();
