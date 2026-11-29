@@ -2666,3 +2666,7 @@ Local gates: 119/119 native, 100/100 CPU-only and validation, secret scan, OpenA
 document consistency, 21-kernel WASM gate. EXE SHA-256
 04C3C9672A8AFDA2F9CC3DDA4B4932C27248D771D7E2396A6AACFCEF4E0AFEFC, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — Latest CI green
+
+Hosted CI run $id passed all eight jobs; local gates re-run green after the CUBIN metadata release.
