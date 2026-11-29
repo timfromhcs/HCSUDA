@@ -2260,3 +2260,8 @@ Bundled the kernel registry truth test (KREG-01). Local gates: 118/118 native, 1
 validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate. EXE SHA-256
 AC9352E54506653B7923670E7789EA13F00283EEC9FBF8CEB71D512D6EDCB81F, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.21 CI verified
+
+Hosted CI run 46254904279 passed all eight jobs on the tagged `v1.0.0-rc.21` commit, including
+the document-consistency gate and the kernel-registry truth test.
