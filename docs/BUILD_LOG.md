@@ -2243,3 +2243,7 @@ published rc.20 artifact remains consistent with the repository.
 
 Hosted CI run 46254236598 passed all eight jobs; CI evidence IDs in TEST_MATRIX,
 RELEASE_CHECKLIST and STABLE_GATE_STATUS were aligned. Local gates re-run green.
+
+## 2026-11-29 — CI after evidence alignment green
+
+Hosted CI run 46254552118 passed all eight jobs with the consolidated evidence documents.
