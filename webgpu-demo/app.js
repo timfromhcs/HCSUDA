@@ -92,6 +92,28 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
     },
     count: o => o.m * o.n2
   },
+  gemm_f32: {
+    wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
+@group(0) @binding(1) var<storage, read> b: array<f32>;
+@group(0) @binding(2) var<storage, read_write> c: array<f32>;
+struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
+@group(0) @binding(3) var<uniform> p: P;
+@compute @workgroup_size(16,16) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+  let row = g.y; let col = g.x; if (row >= p.m || col >= p.n2) { return; }
+  var acc = 0.0;
+  for (var t = 0u; t < p.k; t = t + 1u) { acc = acc + a[row*p.k+t] * b[t*p.n2+col]; }
+  let i = row * p.n2 + col; c[i] = p.alpha * acc;
+}`,
+    groups: o => [Math.ceil(o.n2 / 16), Math.ceil(o.m / 16), 1],
+    size: o => o.m * o.k + o.k * o.n2 + o.m * o.n2,
+    wasm: (e, mem, o, aOff) => {
+      const bOff = o.m * o.k * 4;
+      const cOff = bOff + o.k * o.n2 * 4;
+      e.hcs_gemm_ref(o.m, o.n2, o.k, aOff, bOff, cOff, o.alpha, 0.0);
+      return cOff;
+    },
+    count: o => o.m * o.n2
+  },
   matvec_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
 @group(0) @binding(1) var<storage, read> x: array<f32>;
@@ -263,7 +285,7 @@ async function gpuRun(device, kernel, o, data, count, reps) {
 async function wasmRun(o, data, count) {
   const { instance } = await WebAssembly.instantiate(wasmBytes, {});
   const e = instance.exports;
-  const needBytes = 4096 + (Math.max(data.a.length, data.b.length) + count) * 4 + 4096;
+  const needBytes = 4096 + (data.a.length + data.b.length + count) * 4 + 4096;
   const pages = Math.ceil(needBytes / 65536);
   const currentPages = e.memory.buffer.byteLength / 65536;
   if (pages > currentPages) e.memory.grow(pages - currentPages);
@@ -272,6 +294,8 @@ async function wasmRun(o, data, count) {
   const aOff = 0, cOff = 4096;
   if (KERNELS[o.kernel].u32) u32.set(new Uint32Array(data.a.buffer, 0, o.n), aOff / 4);
   else mem.set(data.a, aOff / 4);
+  /* Second input starts directly after A; the WASM callbacks use that same offset. */
+  mem.set(data.b, data.a.length);
   const start = performance.now();
   const retOffset = KERNELS[o.kernel].wasm(e, mem, o, aOff, cOff);
   const ms = performance.now() - start;

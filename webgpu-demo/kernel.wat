@@ -137,6 +137,42 @@
       (local.set $row (i32.add (local.get $row) (i32.const 1)))
       (br $rowLoop))))
 
+  ;; c[row*n+col] = alpha*sum_k a[row*k+k]*b[k*n+col] + beta*c[row*n+col]
+  (func (export "hcs_gemm_ref")
+    (param $m i32) (param $n i32) (param $k i32)
+    (param $a i32) (param $b i32) (param $c i32)
+    (param $alpha f32) (param $beta f32)
+    (local $row i32) (local $col i32) (local $t i32) (local $acc f32) (local $idx i32)
+    (block $rowExit (loop $rowLoop
+      (br_if $rowExit (i32.ge_u (local.get $row) (local.get $m)))
+      (local.set $col (i32.const 0))
+      (block $colExit (loop $colLoop
+        (br_if $colExit (i32.ge_u (local.get $col) (local.get $n)))
+        (local.set $acc (f32.const 0))
+        (local.set $t (i32.const 0))
+        (block $tExit (loop $tLoop
+          (br_if $tExit (i32.ge_u (local.get $t) (local.get $k)))
+          (local.set $acc (f32.add (local.get $acc)
+            (f32.mul
+              (f32.load (i32.add (local.get $a)
+                (i32.mul (i32.add (i32.mul (local.get $row) (local.get $k))
+                                  (local.get $t)) (i32.const 4))))
+              (f32.load (i32.add (local.get $b)
+                (i32.mul (i32.add (i32.mul (local.get $t) (local.get $n))
+                                  (local.get $col)) (i32.const 4)))))))
+          (local.set $t (i32.add (local.get $t) (i32.const 1)))
+          (br $tLoop)))
+        (local.set $idx (i32.mul (i32.add (i32.mul (local.get $row) (local.get $n))
+                                          (local.get $col)) (i32.const 4)))
+        (f32.store (i32.add (local.get $c) (local.get $idx))
+          (f32.add (f32.mul (local.get $alpha) (local.get $acc))
+                   (f32.mul (local.get $beta)
+                            (f32.load (i32.add (local.get $c) (local.get $idx))))))
+        (local.set $col (i32.add (local.get $col) (i32.const 1)))
+        (br $colLoop)))
+      (local.set $row (i32.add (local.get $row) (i32.const 1)))
+      (br $rowLoop))))
+
   ;; y[row] = sum(col<cols) a[row*cols+col] * x[col]
   (func (export "hcs_matvec_ref")
     (param $rows i32) (param $cols i32) (param $a i32) (param $x i32) (param $y i32)

@@ -73,6 +73,25 @@ function check(label, got, want, tol = 1e-4) {
     check(`matmul[${r},${c}]`, mem[cOff / 4 + r * n + c], want, 1e-3);
   }
 }
+// gemm
+{
+  const { exports: e, mem } = await load();
+  const m = 2, n = 3, k = 4, aOff = 0, bOff = m * k * 4;
+  const cOff = bOff + k * n * 4;
+  for (let i = 0; i < m * k; i++) mem[aOff / 4 + i] = (i % 5) * 0.25;
+  for (let i = 0; i < k * n; i++) mem[bOff / 4 + i] = (i % 3) * 0.5;
+  for (let i = 0; i < m * n; i++) mem[cOff / 4 + i] = 100;
+  e.hcs_gemm_ref(m, n, k, aOff, bOff, cOff, 2.0, 0.0);
+  for (let r = 0; r < m; r++) {
+    for (let c = 0; c < n; c++) {
+      let sum = 0;
+      for (let t = 0; t < k; t++) {
+        sum += ((r * k + t) % 5) * 0.25 * ((t * n + c) % 3) * 0.5;
+      }
+      check(`gemm[${r},${c}]`, mem[cOff / 4 + r * n + c], 2.0 * sum);
+    }
+  }
+}
 // matvec
 {
   const { exports: e, mem } = await load();
@@ -119,4 +138,4 @@ function check(label, got, want, tol = 1e-4) {
 }
 
 function instanceMemoryBuffer(exports) { return exports.memory.buffer; }
-console.log('WASM_TEST_PASS kernels=11');
+console.log('WASM_TEST_PASS kernels=12');

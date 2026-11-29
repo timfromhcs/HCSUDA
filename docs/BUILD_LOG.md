@@ -1873,3 +1873,11 @@ and were not rewritten.
 Hosted CI run 46242355958 passed all eight jobs on the tagged `v1.0.0-rc.8` commit, including
 artifact scan, validation layers and the eleven-kernel WebGPU/WASM gate. Current-state test counts
 were aligned in the durable docs; older dated rows remain historical evidence.
+
+## 2026-11-29 — GEMM in the browser demo
+
+Added `hcs_gemm_ref` to WASM and a WebGPU GEMM WGSL kernel, bringing the demo to twelve kernel
+references. Build-Test-Fix: the first WAT build had one extra closing paren in the GEMM function;
+after correcting it the 12-kernel gate passed. Also fixed `wasmRun` to copy the second input buffer
+into WASM memory (offset immediately after A) and to size the memory growth for A+B+output, which
+matvec/GEMM need. GEMM is no longer native-only.
