@@ -1733,3 +1733,10 @@ Extended `hcs::cudabinary::inspect` with a bounded, metadata-only scan of fatbin
 JSON. No payload is extracted, decoded or executed, and `executable` remains false. Hardened
 `takeToken` against negative `char` values passed to `tolower`. Test BIN-02 extended with a
 synthetic fatbin; 102/102 tests PASS.
+
+## 2026-11-29 — v1.0.0-rc.2 bundled release
+
+Bundled the axpby source shape and bounded fatbin payload metadata after rc.1. Full local gates
+green (102/102 native, 100/100 CPU-only, 100/100 validation, 150-file secret scan, OpenAPI, 10-kernel
+WASM gate). EXE rebuilt, SHA-256 2BF33465101EFD899E776726F0F237D187772B7BB2B18ECD9CED22B3A6566089,
+artifact scan PASS. Stable v1.0.0 still not claimed (A1-A3 open).
