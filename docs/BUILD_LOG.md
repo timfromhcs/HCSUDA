@@ -2238,3 +2238,8 @@ the tracked-file wording was made drift-free. Repository is clean and fully push
 
 Hosted CI run 46254086810 passed all eight jobs. Cloud demo endpoints returned 200 and the
 published rc.20 artifact remains consistent with the repository.
+
+## 2026-11-29 — Latest CI evidence aligned
+
+Hosted CI run 46254236598 passed all eight jobs; CI evidence IDs in TEST_MATRIX,
+RELEASE_CHECKLIST and STABLE_GATE_STATUS were aligned. Local gates re-run green.
