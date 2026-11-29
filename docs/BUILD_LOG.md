@@ -2388,3 +2388,7 @@ full-CUDA claim.
 ## 2026-11-29 — CUDA coverage doc CI green
 
 Hosted CI run 46260869967 passed all eight jobs with the exact CUDA shape coverage documentation.
+
+## 2026-11-29 — Latest CI green
+
+Hosted CI run 46261206414 passed all eight jobs; local gates re-run green.
