@@ -14,8 +14,8 @@ Performed 2026-11-26 after explicit owner confirmation of the target repository.
 
 ## Release created (explicit owner approval, 2026-11-28)
 
-* Annotated tags `v0.1.0-rc.1`, `v0.1.0-rc.2`, `v0.1.0-rc.3` and `v0.1.0-rc.4` pushed to `origin`.
-* Latest GitHub Release: <https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.4>
+* Annotated tags `v0.1.0-rc.1` through `v0.1.0-rc.5` pushed to `origin`.
+* Latest GitHub Release: <https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.5>
   (previous: rc.2 and rc.1 under the same URL pattern).
 * Assets verified: `HCSUDA-Setup-x64.exe`, `HCSUDA-Setup-x64.exe.sha256`, `sbom.json`.
   rc.2 EXE SHA-256: `8A7C7857DD22380B06F237DB060071AB7DB35971F275C3D01750EFD7EB337A9E`.

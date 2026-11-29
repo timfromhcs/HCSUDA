@@ -55,8 +55,8 @@ Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_
 - [x] README and compatibility matrix match the build — README compatibility matrix, this file.
 - [ ] Code signing with a publisher certificate — **no certificate configured**; installer is
       honestly unsigned and published with SHA-256.
-- [x] GitHub Release/tag `v0.1.0-rc.4` — published with the refreshed EXE, checksum and SBOM:
-      <https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.4>. Earlier rc.1–rc.3 tags remain.
+- [x] GitHub Release/tag `v0.1.0-rc.5` — published with the matadd EXE, checksum and SBOM:
+      <https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.5>. Earlier rc.1–rc.4 tags remain.
 
 ## Hardware QA
 
