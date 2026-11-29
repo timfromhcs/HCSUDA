@@ -2988,3 +2988,11 @@ compilation during `cmake --build`. 133/133 tests PASS; IR-20 recorded.
 
 Cloud agent added an IEEE fmin/fmax NaN-semantics regression for the new min/max translator path.
 Updated durable docs to 134/134; all local gates remain green (Shader/Secret/OpenAPI/Artifact/WASM).
+
+## 2026-11-29 — Clean Vulkan build verification (CV-02)
+
+Fresh out-of-tree `build/clean-verify-vk` with VS 2022 x64/RelWithDebInfo configured and built from
+scratch after the HCSIR fixture-loop refactor: 25 shaders and both IR fixtures compiled by glslc,
+installer target produced, 2/2 CTest targets and 134/134 native tests PASS. An initial Ninja attempt
+failed because the ambient clang++ is not usable without MSVC env; the VS generator is the supported
+path. No release artifact was published from this verification build.
