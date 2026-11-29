@@ -2401,3 +2401,7 @@ to 119/119, KREG-01 and MCP-01..09.
 ## 2026-11-29 — CI after gate matrix correction green
 
 Hosted CI run 46261774614 passed all eight jobs with the corrected stable gate matrix.
+
+## 2026-11-29 — Latest CI green
+
+Hosted CI run 46262441157 passed all eight jobs; local gates re-run green.
