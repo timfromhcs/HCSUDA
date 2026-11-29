@@ -2365,3 +2365,7 @@ Stable v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46259384481 passed all eight jobs on the tagged `v1.0.0-rc.25` commit, including the
 fill/copy benchmark additions and the document-consistency gate.
+
+## 2026-11-29 — CI after benchmark evidence green
+
+Hosted CI run 46259829263 passed all eight jobs with the extended benchmark evidence.
