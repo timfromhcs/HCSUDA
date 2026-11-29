@@ -2275,3 +2275,7 @@ green; the repository is clean.
 
 Hosted CI run 46255375333 passed all eight jobs. All durable documents remain consistent and the
 repository is clean.
+
+## 2026-11-29 — CI after latest evidence green
+
+Hosted CI run 46255556695 passed all eight jobs. Repository and release evidence remain aligned.
