@@ -2119,3 +2119,11 @@ blocked by A1-A3.
 Hosted CI run 46249704421 passed all eight jobs on the tagged `v1.0.0-rc.16` commit. Local EXE
 SHA-256 matches the published `.sha256` file and the GitHub release contains EXE, checksum and
 SBOM. Documentation evidence IDs updated.
+
+## 2026-11-29 — Pulse 699 milestone
+
+Endless loop reached pulse 699 with repository `main` clean and fully pushed (`e4616b2`). Current
+release candidate `v1.0.0-rc.16` has 8/8 hosted CI jobs green, 113/113 native tests, 100/100
+CPU-only and validation profiles, 21 WASM kernel references, a 25-shader clean build and a verified
+release artifact/checksum pair. V1 stable remains blocked only by owner actions A1-A3; no false
+CUDA compatibility or hardware claim is present in user-facing copy.
