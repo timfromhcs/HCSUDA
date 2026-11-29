@@ -2228,3 +2228,8 @@ Added `scripts/check-doc-consistency.ps1` and wired it into the CI "Repository c
 job. It fails closed if product version, release tag, current test count or published artifact
 checksum drift between README, status documents, release notes and checklist. Local run:
 DOC_CONSISTENCY_PASS version=1.0.0 tag=v1.0.0-rc.20 tests=117/117.
+
+## 2026-11-29 — CI after consistency gate green
+
+Hosted CI run 46253815898 passed all eight jobs, including the new document-consistency gate, after
+the tracked-file wording was made drift-free. Repository is clean and fully pushed.
