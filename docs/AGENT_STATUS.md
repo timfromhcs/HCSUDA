@@ -114,4 +114,4 @@ identity detection. Windows/Vulkan claims are unchanged and still rely on the re
 evidence. The published release remains `v1.0.0-rc.30`: `gh` authentication is invalid, so no new
 tag or GitHub Release was fabricated; Git's credential helper pushed the session branch and the
 branch was fast-forward merged into `main` at `acda97a` after rebasing over the CI loop's commits.
-Hosted CI on that merge commit is still pending. Next-agent steps are in `docs/HANDOFF_PLAN.md`.
+Hosted CI on the merged tip later completed successfully: run `46292923235` (commit `4af9462`) passed all 9 jobs including the Linux portable CPU-only gate. Next-agent steps are in `docs/HANDOFF_PLAN.md`.
