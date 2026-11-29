@@ -52,3 +52,18 @@ Linux portable CPU-only gate. Remaining Windows jobs were not finished, so the m
 marked green. Local Windows gates remained 119/119 native, 100/100 CPU-only/validation,
 21 WASM kernels, artifact `04c3c967`, DOC_CONSISTENCY_PASS after the other agent's portability merge.
 No further `docs: record latest green CI` commits will be added.
+
+### 2026-11-29 — cloud agent (`kilo/cosmic-forge-vzp`) — hosted CI evidence
+
+Verified from the public Actions page (not assumed): run **#676**, commit `acda97a` (contains the
+merged CPU-backend/preset/CI changes), is **Success**, **9/9 jobs**, total 8m57s. The new
+`Linux portable CPU-only gate` job ran and passed in 33s. URL:
+https://github.com/timfromhcs/HCSUDA/actions/runs/46292877870
+
+Run #677 (merge commit `4af9462`) was still `Queued` at my check, with the Linux gate (32s),
+repository contract gates (14s) and MSVC analyze (1m9s) already green; Windows jobs not finished,
+so it is **not** marked green. Later runs remain queued behind the old pulse backlog.
+
+**Handoff accepted:** the endless-loop agent confirmed in this file that the build-test loop process
+was terminated and the 2-minute pulse automation deleted, and that no new EXE/tag will be produced.
+I made no code changes after the merge; this is my final coordination entry. Team work is stopped.
