@@ -50,7 +50,7 @@ unavailable GPU metrics are explicitly marked rather than invented.*
 | Diagnostics CLI (`hcsdoctor`) | **Native / Stable** | this repo |
 | Benchmarks (`hcsbench`) | **Native / Stable** | `benchmarks/baselines/` |
 | HCSIR v1 parser/verifier + CPU interpreter + HCSCC GLSL lowering → Vulkan execution | **Experimental** | `ir_*` tests, IR-18 GPU run, `docs/api/hcsir.md` |
-| CUDA source scan + five-shape elementwise translation (`hcsport`), binary/PTX inspection only | **Experimental** | PORT-01..03, TR-01..04, BIN-01..02, `docs/api/hcsport.md` |
+| CUDA source scan + six-shape elementwise translation (`hcsport`), binary/PTX inspection only | **Experimental** | PORT-01..03, TR-01..05, BIN-01..02, `docs/api/hcsport.md` |
 | CUBIN/SASS execution on AMD | **Unsupported** | Inspector reports the exact reason; no binary execution or driver modification |
 | Model vault catalog (SHA-256, path allowlist, storage only); GGUF inference out of V1 scope | **Experimental** | MV-01..04, `docs/api/model-vault.md` |
 | Local-only REST with token auth, rate limit and safe model listing + MCP stdio (5 read-only tools) | **Experimental** | REST-01..07, MCP-01..07, `docs/api/openapi.json` |
@@ -79,7 +79,7 @@ These items are **not** shipped in this release candidate. See `docs/release/v1-
 | Other Vulkan GPUs | **Capability-dependent, not verified here** | Intel/NVIDIA devices were not available on the test machine; cross-vendor claims are not made |
 | CPU fallback | **Native / Stable** | Scalar + runtime-gated AVX2/FMA; works without any Vulkan driver |
 | FP16 / BF16 / INT8 / matrix | **Not claimed** | No tested feature gate or kernel in V1 |
-| CUDA source | **Translated subset** | Five documented elementwise shapes; unsupported constructs fail closed |
+| CUDA source | **Translated subset** | Six documented elementwise shapes; unsupported constructs fail closed |
 | PTX text / CUBIN / SASS | **Unsupported** | No importer and no NVIDIA binary execution on AMD hardware |
 | GGUF inference | **Out of V1 scope** | Model catalog stores and hashes; every model reports `runnable: false` |
 
@@ -282,7 +282,7 @@ a fabricated "VRAM" size.
 ## CUDA migration status
 
 `hcsport --scan` classifies CUDA constructs as manual port required or unsupported with line
-and column information. `hcsport --convert` translates exactly five documented elementwise kernels
+and column information. `hcsport --convert` translates exactly six documented elementwise kernels
 shapes and fails closed on everything else (TR-01..04). CUBIN/SASS and PTX text are out of scope
 on AMD hardware. See `docs/api/hcsport.md` and `docs/compatibility/cuda-api-matrix.md`.
 

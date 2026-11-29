@@ -1717,3 +1717,11 @@ with EXE, checksum and SBOM at https://github.com/timfromhcs/HCSUDA/releases/tag
 The ten-kernel WebGPU/WASM demo was redeployed to Vercel production; `/`, `/app.js` and
 `/kernel.wasm` all return 200. Stable `v1.0.0` is deliberately not claimed while signing,
 clean-VM and cross-vendor gates remain open.
+
+## 2026-11-29 — Sixth CUDA source shape (axpby) and CI evidence
+
+Added `alpha*A + beta*B` as a sixth conformance-tested translation shape, lowering to verified
+HCSIR `mul`/`add` operations with two float parameters. The interpreter test now covers six shapes
+over 257 elements. Build-Test-Fix passed first try (102/102). Hosted CI run 46239183734 verified
+the published `v1.0.0-rc.1` commit with all eight jobs green. This feature landed after the rc.1 tag
+and will be bundled into the next release candidate.

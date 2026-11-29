@@ -171,6 +171,7 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     params.erase(std::remove(params.begin(), params.end(), ')'), params.end());
     std::vector<std::string> pointerNames;
     std::string alphaName;
+    std::string betaName;
     std::string countName;
     size_t start = 0;
     while (start <= params.size()) {
@@ -188,7 +189,11 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
                 }
                 pointerNames.push_back(identifier);
             } else if (compact.find("float") == 0 && compact.size() > 5) {
-                alphaName = compact.substr(5); /* "floatalpha" -> "alpha" */
+                if (alphaName.empty()) {
+                    alphaName = compact.substr(5); /* "floatalpha" -> "alpha" */
+                } else {
+                    betaName = compact.substr(5); /* "floatbeta" -> "beta" */
+                }
             } else if (!identifier.empty()) {
                 countName = compact.find("int") == 0      ? compact.substr(3)
                             : compact.find("size_t") == 0 ? compact.substr(6)
@@ -235,10 +240,15 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     const std::string rhs = inputs.size() >= 2 ? inputs[1] : std::string();
     const std::string assign = outName + "[i]=";
 
-    enum class Op { Unknown, Add, Sub, Mul, Fma, Scale };
+    enum class Op { Unknown, Add, Sub, Mul, Fma, Scale, Axpby };
     Op op = Op::Unknown;
     const char* opName = "unknown";
-    if (!alphaName.empty() && !lhs.empty() && rhs.empty() &&
+    if (!alphaName.empty() && !betaName.empty() && !lhs.empty() && !rhs.empty() &&
+        flat.find(assign + alphaName + "*" + lhs + "[i]+" + betaName + "*" + rhs + "[i];") !=
+            std::string::npos) {
+        op = Op::Axpby;
+        opName = "axpby";
+    } else if (!alphaName.empty() && !lhs.empty() && rhs.empty() &&
         flat.find(assign + alphaName + "*" + lhs + "[i];") != std::string::npos) {
         op = Op::Scale;
         opName = "vecscale";
@@ -278,6 +288,9 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     }
     hcsir += alphaName.empty() ? "const alpha : f32 = 1.0\n"
                                : "param " + alphaName + " : f32\n";
+    if (!betaName.empty()) {
+        hcsir += "param " + betaName + " : f32\n";
+    }
     hcsir += "local_size 64\n\nentry:\n";
     hcsir += "  i = invocation\n";
     hcsir += "  va = load " + pointerNames[0] + ", i\n";
@@ -290,6 +303,11 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     case Op::Mul: hcsir += "  sum = mul va, vb\n"; break;
     case Op::Fma: hcsir += "  sum = fma " + alphaName + ", vb, va\n"; break;
     case Op::Scale: hcsir += "  sum = mul " + alphaName + ", va\n"; break;
+    case Op::Axpby:
+        hcsir += "  ta = mul " + alphaName + ", va\n";
+        hcsir += "  tb = mul " + betaName + ", vb\n";
+        hcsir += "  sum = add ta, tb\n";
+        break;
     case Op::Unknown: break;
     }
     hcsir += "  store " + outName + ", i, sum\n";

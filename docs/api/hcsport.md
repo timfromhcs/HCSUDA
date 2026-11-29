@@ -1,6 +1,6 @@
 # HCSPORT — supported translation subset (Wave 7)
 
-`hcsport --convert` translates **exactly five** documented CUDA C++ kernel shapes. Everything else
+`hcsport --convert` translates **exactly six** documented CUDA C++ kernel shapes. Everything else
 fails closed with `HCS_E_TRANSLATION_UNSUPPORTED` and no output file is written. This is a migration
 aid for source the user has rights to, not a CUDA compiler and not "full CUDA translation".
 
@@ -36,7 +36,7 @@ Rules:
 * The assignment must be exactly one of `c[i] = a[i] + b[i];`, `c[i] = a[i] - b[i];`,
   `c[i] = a[i] * b[i];`, `c[i] = alpha * b[i] + a[i];` or `c[i] = alpha * a[i];`.
 * The machine-readable report includes `"operation"` with one of `vecadd`, `vecsub`, `vecmul`,
-  `vecscale`, `fma`.
+  `vecscale`, `fma`, `axpby`.
 * `if (i < n)` is documented but **not translated**: the caller must dispatch exactly
   `ceil(n/64)` workgroups so buffer bounds checks provide the effect.
 * Atomics, `cuda*` API calls, `__shared__`, `__syncthreads`, loops, `malloc`/`new`, cuBLAS and
@@ -53,8 +53,8 @@ Rules:
 ## Evidence
 
 `tests/unit/test_translate.cpp`: the checked-in MIT fixture is translated, the emitted HCSIR is
-compiled and executed against a CPU reference over 1001 elements; all four additional shapes
-(vecsub/vecmul/vecscale/fma) are translated, compiled and checked over 257 elements; the FMA
+compiled and executed against a CPU reference over 1001 elements; all five additional shapes
+(vecsub/vecmul/vecscale/fma/axpby) are translated, compiled and checked over 257 elements; the FMA
 variant emits `fma`;
 an `atomicAdd` kernel fails closed with `HCS_E_TRANSLATION_UNSUPPORTED`. CLI check:
 

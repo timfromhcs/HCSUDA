@@ -93,11 +93,14 @@ HCS_TEST(translate_elementwise_shapes_match_cpu_reference)
             index + " if (i < n) { c[i] = alpha * a[i]; } }",
         std::string("__global__ void vec_fma(float* a, float* b, float* c, float alpha, int n) { ") +
             index + " if (i < n) { c[i] = alpha * b[i] + a[i]; } }",
+        std::string("__global__ void vec_axpby(float* a, float* b, float* c, float alpha, "
+                    "float beta, int n) { ") +
+            index + " if (i < n) { c[i] = alpha * a[i] + beta * b[i]; } }",
     };
-    const char* operations[] = {"vecsub", "vecmul", "vecscale", "fma"};
+    const char* operations[] = {"vecsub", "vecmul", "vecscale", "fma", "axpby"};
     const char* opcodes[] = {"sum = sub va, vb", "sum = mul va, vb", "sum = mul alpha, va",
-                             "sum = fma alpha, vb, va"};
-    const uint32_t bufferCounts[] = {3, 3, 2, 3};
+                             "sum = fma alpha, vb, va", "sum = add ta, tb"};
+    const uint32_t bufferCounts[] = {3, 3, 2, 3, 3};
 
     const uint32_t n = 257;
     std::vector<float> a(n), b(n), out(n, 0.0f);
@@ -105,7 +108,7 @@ HCS_TEST(translate_elementwise_shapes_match_cpu_reference)
         a[i] = static_cast<float>(i % 11) * 0.25f;
         b[i] = static_cast<float>(i % 7) * 0.5f;
     }
-    for (uint32_t shape = 0; shape < 4; ++shape) {
+    for (uint32_t shape = 0; shape < 5; ++shape) {
         const std::string& source = sources[shape];
         std::string hcsir;
         std::string report;
@@ -127,19 +130,21 @@ HCS_TEST(translate_elementwise_shapes_match_cpu_reference)
             args.sizes[1] = n * sizeof(float);
             args.buffers[2] = out.data();
             args.sizes[2] = n * sizeof(float);
-            args.paramCount = shape == 3 ? 1 : 0;
+            args.paramCount = shape == 4 ? 2 : (shape == 3 ? 1 : 0);
         } else {
             args.buffers[1] = out.data();
             args.sizes[1] = n * sizeof(float);
             args.paramCount = 1;
         }
         args.params[0] = 2.0;
+        if (shape == 4) args.params[1] = 3.0;
         HCS_REQUIRE_OK(hcs::ir::run(module, args, n));
         for (uint32_t i = 0; i < n; ++i) {
             const float expected = shape == 0   ? a[i] - b[i]
                                    : shape == 1 ? a[i] * b[i]
                                    : shape == 2 ? 2.0f * a[i]
-                                                : 2.0f * b[i] + a[i];
+                                   : shape == 3 ? 2.0f * b[i] + a[i]
+                                                : 2.0f * a[i] + 3.0f * b[i];
             CHECK_NEAR(out[i], static_cast<double>(expected), 1e-5);
         }
     }
