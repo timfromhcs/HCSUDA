@@ -73,6 +73,20 @@ function check(label, got, want, tol = 1e-4) {
     check(`matmul[${r},${c}]`, mem[cOff / 4 + r * n + c], want, 1e-3);
   }
 }
+// binary vec sub/mul/div
+{
+  const { exports: e, mem } = await load();
+  const n = 13, bOff = n * 4, cOff = bOff + n * 4;
+  for (let i = 0; i < n; i++) { mem[i] = (i % 5) * 0.25; mem[bOff / 4 + i] = 1 + (i % 3) * 0.5; }
+  for (let op = 1; op <= 3; op++) {
+    e.hcs_binary_vec_ref(n, 0, bOff, cOff, op);
+    for (let i = 0; i < n; i++) {
+      const a = (i % 5) * 0.25, b = 1 + (i % 3) * 0.5;
+      const want = op === 1 ? a - b : op === 2 ? a * b : a / b;
+      check(`binary[${op}][${i}]`, mem[cOff / 4 + i], want);
+    }
+  }
+}
 // clamp
 {
   const { exports: e, mem } = await load();
@@ -187,4 +201,4 @@ function check(label, got, want, tol = 1e-4) {
 }
 
 function instanceMemoryBuffer(exports) { return exports.memory.buffer; }
-console.log('WASM_TEST_PASS kernels=16');
+console.log('WASM_TEST_PASS kernels=19');

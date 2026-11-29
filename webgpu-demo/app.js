@@ -92,6 +92,54 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
     },
     count: o => o.m * o.n2
   },
+  vecsub_f32: {
+    wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
+@group(0) @binding(1) var<storage, read> b: array<f32>;
+@group(0) @binding(2) var<storage, read_write> c: array<f32>;
+struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
+@group(0) @binding(3) var<uniform> p: P;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+  let i = g.x; if (i >= p.n) { return; }
+  c[i] = a[i] - b[i];
+}`,
+    groups: o => [Math.ceil(o.n / 64), 1, 1],
+    wasm: (e, mem, o, aOff, cOff) => {
+      e.hcs_binary_vec_ref(o.n, aOff, o.n * 4, cOff, 1); return cOff;
+    },
+    count: o => o.n
+  },
+  vecmul_f32: {
+    wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
+@group(0) @binding(1) var<storage, read> b: array<f32>;
+@group(0) @binding(2) var<storage, read_write> c: array<f32>;
+struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
+@group(0) @binding(3) var<uniform> p: P;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+  let i = g.x; if (i >= p.n) { return; }
+  c[i] = a[i] * b[i];
+}`,
+    groups: o => [Math.ceil(o.n / 64), 1, 1],
+    wasm: (e, mem, o, aOff, cOff) => {
+      e.hcs_binary_vec_ref(o.n, aOff, o.n * 4, cOff, 2); return cOff;
+    },
+    count: o => o.n
+  },
+  vecdiv_f32: {
+    wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
+@group(0) @binding(1) var<storage, read> b: array<f32>;
+@group(0) @binding(2) var<storage, read_write> c: array<f32>;
+struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
+@group(0) @binding(3) var<uniform> p: P;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+  let i = g.x; if (i >= p.n) { return; }
+  c[i] = a[i] / b[i];
+}`,
+    groups: o => [Math.ceil(o.n / 64), 1, 1],
+    wasm: (e, mem, o, aOff, cOff) => {
+      e.hcs_binary_vec_ref(o.n, aOff, o.n * 4, cOff, 3); return cOff;
+    },
+    count: o => o.n
+  },
   clamp_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> x: array<f32>;
 @group(0) @binding(1) var<storage, read_write> outv: array<f32>;

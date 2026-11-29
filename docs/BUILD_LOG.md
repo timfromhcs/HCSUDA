@@ -2027,3 +2027,9 @@ v1.0.0 remains blocked by A1-A3.
 Added `vecsub_f32`, `vecmul_f32` and `vecdiv_f32` with CPU dispatch and glslc-validated Vulkan
 shaders. KC-24 checks all three over 1001 elements on both backends with tolerance 1e-4;
 112/112 tests PASS. Division by zero remains the caller's responsibility.
+
+## 2026-11-29 — Binary vector kernels in the browser demo
+
+Added one WASM `hcs_binary_vec_ref` (op codes 1/2/3) plus three WebGPU WGSL entries and bounds
+checks for `vecsub_f32`, `vecmul_f32` and `vecdiv_f32`, bringing the demo to nineteen kernel
+references. The 19-kernel gate passes.

@@ -137,6 +137,24 @@
       (local.set $row (i32.add (local.get $row) (i32.const 1)))
       (br $rowLoop))))
 
+  ;; c[i] = a[i] op b[i]; op 1=sub, 2=mul, 3=div
+  (func (export "hcs_binary_vec_ref")
+    (param $n i32) (param $a i32) (param $b i32) (param $c i32) (param $op i32)
+    (local $i i32) (local $addr i32) (local $va f32) (local $vb f32)
+    (block $exit (loop $loop
+      (br_if $exit (i32.ge_u (local.get $i) (local.get $n)))
+      (local.set $addr (i32.mul (local.get $i) (i32.const 4)))
+      (local.set $va (f32.load (i32.add (local.get $a) (local.get $addr))))
+      (local.set $vb (f32.load (i32.add (local.get $b) (local.get $addr))))
+      (f32.store (i32.add (local.get $c) (local.get $addr))
+        (if (result f32) (i32.eq (local.get $op) (i32.const 1))
+          (then (f32.sub (local.get $va) (local.get $vb)))
+          (else (if (result f32) (i32.eq (local.get $op) (i32.const 2))
+            (then (f32.mul (local.get $va) (local.get $vb)))
+            (else (f32.div (local.get $va) (local.get $vb)))))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br $loop))))
+
   ;; out[i] = max(lo, min(hi, x[i]))
   (func (export "hcs_clamp_ref")
     (param $n i32) (param $x i32) (param $out i32) (param $lo f32) (param $hi f32)
