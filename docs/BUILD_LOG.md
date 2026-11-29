@@ -1833,3 +1833,10 @@ Build-Test-Fix: the first run failed because the CPU dispatch read alpha/beta fr
 offsets 12/16 while the shader declares them at 16/20 after four uint fields; corrected both CPU
 offsets and the conformance test passed (KC-19, tolerance 2e-3). 107/107 tests PASS. GEMM is
 native-only; the browser demo remains at eleven kernels.
+
+## 2026-11-29 — v1.0.0-rc.7 bundled release
+
+Bundled the native GEMM kernel and verified rc.6 CI. Local gates: 107/107 native, 100/100 CPU-only,
+100/100 validation, 153-file secret scan, OpenAPI, 11-kernel WASM gate. EXE SHA-256
+FEEFAB0A2AE39C0300F20288F8A9A26100694679E6F91C69D087EA2752D8AD7D, artifact scan PASS. Stable
+v1.0.0 remains blocked by A1-A3.

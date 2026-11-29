@@ -1,12 +1,12 @@
-# HCSUDA 1.0.0-rc.6 — release notes
+# HCSUDA 1.0.0-rc.7 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). Earlier `v0.1.0-rc.1`–`rc.5` and `v1.0.0-rc.1`–`rc.5` tags remain
+`docs/PLAN_NEXT_STABLE.md`). Earlier `v0.1.0-rc.1`–`rc.5` and `v1.0.0-rc.1`–`rc.6` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`802444B4CFD463346E139F3D1F60F4CB36A9EE9582C55FD159E1A5DD9384E09A`.
+`FEEFAB0A2AE39C0300F20288F8A9A26100694679E6F91C69D087EA2752D8AD7D`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, eleven
 kernel references — not the native runtime).
 
@@ -18,7 +18,8 @@ kernel references — not the native runtime).
 * **Backends:** Vulkan (dynamic `vulkan-1.dll` load, no bundled loader or driver) and CPU
   (scalar + runtime AVX2/FMA), with explicit backend reporting and CPU-only mode.
 * **Kernels:** vecadd, scale, two-stage reduce, global scan pipeline, transpose, FP32 matmul,
-  256-bin histogram, matadd, matsub, matscale and matvec — each compared against a CPU reference.
+  256-bin histogram, matadd, matsub, matscale, matvec and GEMM (`C = alpha*A*B + beta*C`) — each
+  compared against a CPU reference. GEMM is native-only; the browser demo stays at eleven kernels.
 * **Compiler path:** HCSIR v1 verifier/interpreter with a verified `div` opcode and GLSL `/`
   lowering, HCSCC GLSL generation, build-time `glslc` validation, experimental SPIR-V program API.
 * **Migration:** `hcsport --scan` plus a conformance-tested translation subset of eleven CUDA
@@ -33,9 +34,9 @@ kernel references — not the native runtime).
 
 ## Evidence
 
-* 106/106 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
+* 107/107 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
-* Secret scan over 152 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
+* Secret scan over 153 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
   and an eleven-kernel WASM reference gate all pass.
 * `hcsbench` includes a verified `matvec_f32` row: 256x256, 2 warm-ups, 5 repetitions; Vulkan
   median 0.336 ms, CPU median 1.071 ms, both `verified:true`. Full methodology in
