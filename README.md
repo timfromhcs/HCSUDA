@@ -269,11 +269,12 @@ benchmark uses 256 groups for 1 Mi elements and the result stays fully verified.
 | matvec_f32 | 256² | 0.125 ms (1.05 GFLOP/s) | 2.1 | 1.087 ms (0.12 GFLOP/s) | 0.2 |
 | gemm_f32 | 256³ (alpha=2, beta=0) | 0.312 ms (107 GFLOP/s) | 2.5 | 2.704 ms (12.4 GFLOP/s) | 0.3 |
 
-`matvec_f32` was measured separately with 2 warm-ups and 5 repetitions on the same reference
-machine; its full JSON (hardware, driver, timing scope and verification) is in
-`benchmarks/baselines/radeon680m-2026-11-29-matvec.json`. The low bandwidth is expected: a 256x256
-matrix-vector product is dominated by dispatch and latency, not bulk throughput. This build exports
-summary statistics only, not per-repetition raw samples.
+`matvec_f32` and `gemm_f32` were measured separately with 2 warm-ups and 5 repetitions on the same
+reference machine; their full JSON (hardware, driver, command, timing scope and verification) is in
+`benchmarks/baselines/radeon680m-2026-11-29-matvec.json` and
+`benchmarks/baselines/radeon680m-2026-11-29-gemm.json`. GEMM uses `beta=0` so repeated dispatches
+stay idempotent; non-zero beta is covered by conformance test KC-19. This build exports summary
+statistics only, not per-repetition raw samples.
 
 These are single-run medians on one machine, not SOTA claims. On UMA hardware "GB/s" refers
 to shared system memory traffic. Buffers are host-visible in V1; a device-local + staging

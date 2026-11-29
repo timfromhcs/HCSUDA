@@ -167,10 +167,13 @@ build\windows-tests\RelWithDebInfo\hcsbench.exe --device 1 --reps 25 --warmup 5
 ```
 
 Results: see `README.md` and `benchmarks/baselines/radeon680m-2026-11-25.json`.
-`matvec_f32` (2026-11-29, `--mat-size 256 --reps 5 --warmup 2 --json`) is recorded with full
-methodology in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`; both Vulkan (0.336 ms
-median) and CPU (1.071 ms median) rows are `verified:true`. hcsbench exports summary statistics
-only, so no per-repetition raw samples exist for this build.
+`matvec_f32` and `gemm_f32` (2026-11-29, `--mat 256 --reps 5 --warmup 2 --json`) are recorded with
+full methodology in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json` and
+`radeon680m-2026-11-29-gemm.json`; all four rows are `verified:true`. Build-Test-Fix: the first GEMM
+benchmark run failed because `beta=0.5` accumulated C across warmup/repetition dispatches while
+the reference assumed one update; `beta=0` makes the benchmark idempotent and the ignored
+`--mat-size` flag was corrected to `--mat`. hcsbench exports summary statistics only, so no
+per-repetition raw samples exist for this build.
 Post-change smoke on 2026-11-28 (`--reps 5 --warmup 2 --json`): all six rows report
 `verified:true`. This required two fixes: a `std::max` float/double deduction error in the new
 verification helper, and an invalid benchmark configuration for `scan_f32` (groups=256 on
