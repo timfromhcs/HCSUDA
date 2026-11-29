@@ -123,7 +123,7 @@ Outputs land in `build/<preset>/RelWithDebInfo/`:
 * `hcsdoctor.exe` — device, capability, memory-budget and built-in kernel inventory report
   (`--json` includes `kernel_count` and `kernels` from `hcsEnumerateKernels`)
 * `hcsbench.exe` — reproducible micro-benchmarks (`--json`, `--device`, `--reps`, `--cache-dir`,
-  `--list-kernels` prints the runtime kernel inventory)
+  `--list-kernels` prints the runtime kernel inventory; combine with `--json` for structured output)
 * `hcscc.exe` — HCSIR v1 → GLSL 450 compute shader (`--input`, `--output`, `--stats`)
 * `hcsport.exe` — CUDA source compatibility scan (`--scan <file.cu> [--json]`) and narrow,
   conformance-tested elementwise translation (`--convert <file.cu> [--output out.hcsir]`)

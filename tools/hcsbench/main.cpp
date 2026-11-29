@@ -185,10 +185,19 @@ int main(int argc, char** argv)
             std::vector<hcsKernelInfo> kernels(count);
             for (auto& item : kernels) item.struct_size = sizeof(item);
             if (hcsEnumerateKernels(kernels.data(), &count) != HCS_SUCCESS) return 1;
-            for (const auto& item : kernels) {
-                std::printf("%-24s local_size_x=%u\n", item.name, item.local_size_x);
+            if (options.json) {
+                std::printf("{\"kernel_count\":%u,\"kernels\":[", count);
+                for (uint32_t i = 0; i < count; ++i) {
+                    std::printf("%s{\"name\":\"%s\",\"local_size_x\":%u}", i == 0 ? "" : ",",
+                                kernels[i].name, kernels[i].local_size_x);
+                }
+                std::printf("]}\n");
+            } else {
+                for (const auto& item : kernels) {
+                    std::printf("%-24s local_size_x=%u\n", item.name, item.local_size_x);
+                }
+                std::printf("total=%u\n", count);
             }
-            std::printf("total=%u\n", count);
             return 0;
         } else if (std::strcmp(arg, "--help") == 0) {
             std::printf("usage: hcsbench [--json] [--device N] [--reps N] [--warmup N]\n"
