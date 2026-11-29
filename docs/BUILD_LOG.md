@@ -2138,3 +2138,10 @@ scan, OpenAPI, artifact `dd2b9bdd` and the 21-kernel WASM gate.
 
 Hosted CI run 46250288690 passed all eight jobs. Local Markdown-link validation also passed for
 README, AGENT_STATUS, PLAN_NEXT_STABLE, STABLE_GATE_STATUS and RELEASE_NOTES.
+
+## 2026-11-29 — Safe MCP compatibility report tool
+
+Added `hcsuda_get_compatibility_report` to the MCP tool registry: a static read-only JSON report
+of the eleven CUDA source shapes, 1-D/2-D index models, bounded binary inspection and explicit
+unsupported list. No path access, shell or code execution. MCP-03/MCP-08 verify registration and
+payload; 114/114 tests PASS.

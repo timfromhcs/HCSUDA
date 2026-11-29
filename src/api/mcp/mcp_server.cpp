@@ -117,8 +117,23 @@ std::string toolsList()
             "capability report\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},"
             "{\"name\":\"hcsuda_list_models\",\"description\":\"Safe metadata of the locally "
             "indexed model catalog; no file contents or paths are exposed\","
+            "\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},"
+            "{\"name\":\"hcsuda_get_compatibility_report\",\"description\":\"Static, read-only "
+            "CUDA migration scope report; no file access and no code execution\","
             "\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}"
             "]}";
+}
+
+std::string compatibilityPayload()
+{
+    return "{\"product\":\"HCSUDA\",\"version\":\"" + std::string(hcsGetVersionString()) +
+           "\",\"translation\":{\"status\":\"supported_subset\",\"shapes\":11,"
+           "\"index_models\":[\"1d_flat\",\"2d_row_major\"],"
+           "\"binary_inspection\":[\"elf_cubin\",\"fatbin\",\"ptx_text\"],"
+           "\"unsupported\":[\"cubin_sass_execution\",\"ptx_import\",\"general_cuda_compilation\","
+           "\"cuda_library_abi\"],"
+           "\"note\":\"Cross-vendor Vulkan runtime with a CUDA-source migration subset; not "
+           "NVIDIA CUDA\"}}";
 }
 
 std::string modelsPayload()
@@ -281,6 +296,8 @@ std::string handle(const std::string& line)
             payload = statusPayload();
         } else if (name == "hcsuda_list_models") {
             payload = modelsPayload();
+        } else if (name == "hcsuda_get_compatibility_report") {
+            payload = compatibilityPayload();
         } else {
             return errorReply(id, -32601, "unknown tool: " + name);
         }

@@ -9,7 +9,7 @@ messages to stdout; diagnostics go to stderr. No HTTP listener is started.
 |---|---|
 | `initialize` | negotiates protocol version `2025-11-25`; advertises `tools` capability only |
 | `notifications/initialized` | accepted, no reply (correct notification semantics) |
-| `tools/list` | five read-only tools |
+| `tools/list` | six read-only tools (including `hcsuda_get_compatibility_report`) |
 | `tools/call` | dispatches a named tool or returns JSON-RPC `-32601` |
 | `resources/list`, `prompts/list` | empty lists |
 | anything else | `-32601 Method not found` |
