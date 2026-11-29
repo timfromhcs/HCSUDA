@@ -17,6 +17,8 @@ test that proves the semantics. Everything not listed is unsupported and fails c
 | 9 | `c[i] = a[i] - alpha;` | `sub va, alpha` | TR-07 |
 | 10 | `c[i] = a[i] * alpha;` | `mul va, alpha` | TR-07 |
 | 11 | `c[i] = a[i] / alpha;` | `div va, alpha` | TR-07 |
+| 12 | `c[i] = min(a[i], b[i]);` | `min va, vb` | TR-08 |
+| 13 | `c[i] = max(a[i], b[i]);` | `max va, vb` | TR-08 |
 
 Index forms: canonical 1-D (`blockIdx.x * blockDim.x + threadIdx.x`) and row-major 2-D
 (`blockIdx.y` for row, `blockIdx.x` for column, `row * cols + col`), flattened to the invocation

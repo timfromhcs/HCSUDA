@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 132/132 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 133/133 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): configure + build OK, **117/117 HCS tests
 passed** (PORT-LX-01) — this gate covers non-MSVC portability only, not Vulkan or Windows behaviour.
@@ -136,6 +136,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | PTX-04 | ptx_import_mov_is_a_bit_copy | PTX importer | PASS | `mov.f32` aliases the source instead of emitting `add x, zero`; regression proof: the test fails with the old lowering (`-0.0 + 0.0 == +0.0`) and passes with the fix |
 | REST-11 | rest_model_inspect_is_authenticated_and_path_scoped | REST | PASS | authenticated GET of configured model dir only; 401 without token, 409 unconfigured, 200 with SHA-256 inventory and runnable=false |
 | REST-10 | rest_translation_scan_keeps_shared_security_guards | REST | PASS | the new `/api/v1/translation/scan` route still rejects path traversal in the target (400), a cross-origin browser request (403) and a >64 KiB body (413) before the scanner runs |
+| TR-08 | translate_min_max_shapes_match_cpu_reference | translator | PASS | \min(a[i],b[i])\ and \max(...)\ lowered to HCSIR min/max, compiled and executed vs std::min/max over 257 elements |
 | TR-01 | translate_vecadd_subset_produces_runnable_hcsir | translator | PASS | fixture → HCSIR → compile → interpreter over 1001 elements matches CPU reference |
 | TR-02 | translate_fma_variant_uses_fma_opcode | translator | PASS | scalar-factor variant emits `fma` |
 | TR-03 | translate_fails_closed_on_unsupported_constructs | translator | PASS | atomics/no-kernel/null input rejected with no partial output |

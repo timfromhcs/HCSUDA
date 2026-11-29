@@ -2971,3 +2971,9 @@ shipping scanner.
 Added `scripts/check-shader-coverage.ps1`: compares every `shaders/hksl/*.comp` with the
 `HCS_SHADERS` list in CMakeLists.txt and fails on drift. All 25 shaders currently match. README
 counts and PTX/GGUF status were corrected earlier in this cycle; 132/132 gates remain green.
+
+## 2026-11-29 — Two more CUDA source shapes (min/max)
+
+Extended `hcsport --convert` with `min(a[i],b[i])` and `max(a[i],b[i])` lowered to HCSIR `min`/`max`.
+TR-08 executes both through the IR interpreter over 257 elements against std::min/std::max; 133/133
+tests PASS. Coverage table and README updated from eleven to thirteen shapes.

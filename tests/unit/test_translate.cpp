@@ -269,3 +269,49 @@ __global__ void bad(float* a, float* b, float* c, float alpha, int n) {
              HCS_E_TRANSLATION_UNSUPPORTED);
     CHECK_EQ(hcs::cudatranslate::translate(nullptr, 0, &hcsir, nullptr), HCS_E_INVALID_ARGUMENT);
 }
+
+HCS_TEST(translate_min_max_shapes_match_cpu_reference)
+{
+    const char* index = "int i = blockIdx.x * blockDim.x + threadIdx.x;";
+    const std::string sources[] = {
+        std::string("__global__ void vec_min(float* a, float* b, float* c, int n) { ") + index +
+            " if (i < n) { c[i] = min(a[i], b[i]); } }",
+        std::string("__global__ void vec_max(float* a, float* b, float* c, int n) { ") + index +
+            " if (i < n) { c[i] = max(a[i], b[i]); } }",
+    };
+    const char* opcodes[] = {"sum = min va, vb", "sum = max va, vb"};
+    const char* operations[] = {"vecmin", "vecmax"};
+    const uint32_t n = 257;
+    std::vector<float> a(n), b(n), out(n, 0.0f);
+    for (uint32_t i = 0; i < n; ++i) {
+        a[i] = static_cast<float>(i % 11) * 0.25f - 1.0f;
+        b[i] = static_cast<float>(i % 7) * 0.5f - 1.5f;
+    }
+    for (uint32_t shape = 0; shape < 2; ++shape) {
+        const std::string& source = sources[shape];
+        std::string hcsir;
+        std::string report;
+        HCS_REQUIRE_OK(hcs::cudatranslate::translate(source.data(), source.size(), &hcsir, &report));
+        CHECK_MSG(hcsir.find(opcodes[shape]) != std::string::npos, hcsir);
+        CHECK_MSG(report.find(std::string("\"operation\":\"") + operations[shape] + "\"") !=
+                      std::string::npos,
+                  report);
+
+        hcs::ir::Module module;
+        HCS_REQUIRE_OK(hcs::ir::compile(hcsir.data(), hcsir.size(), &module));
+        std::fill(out.begin(), out.end(), 0.0f);
+        hcs::ir::RunArgs args{};
+        args.bufferCount = 3;
+        args.buffers[0] = a.data();
+        args.sizes[0] = n * sizeof(float);
+        args.buffers[1] = b.data();
+        args.sizes[1] = n * sizeof(float);
+        args.buffers[2] = out.data();
+        args.sizes[2] = n * sizeof(float);
+        HCS_REQUIRE_OK(hcs::ir::run(module, args, n));
+        for (uint32_t i = 0; i < n; ++i) {
+            const float expected = shape == 0 ? std::min(a[i], b[i]) : std::max(a[i], b[i]);
+            CHECK_NEAR(out[i], static_cast<double>(expected), 1e-6);
+        }
+    }
+}
