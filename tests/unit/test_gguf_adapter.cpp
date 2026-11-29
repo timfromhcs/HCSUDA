@@ -1,0 +1,77 @@
+#include "test_framework.h"
+#include "test_helpers.h"
+
+#include "inference/gguf_adapter/gguf_adapter.h"
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <string>
+
+namespace {
+
+std::filesystem::path tempModel()
+{
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    return std::filesystem::temp_directory_path() /
+           ("hcsuda-gguf-" + std::to_string(stamp) + ".gguf");
+}
+
+void writeHeader(const std::filesystem::path& path, uint32_t version, const char* magic = "GGUF")
+{
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    file.write(magic, 4);
+    for (int i = 0; i < 4; ++i) {
+        const char byte = static_cast<char>((version >> (8 * i)) & 0xFF);
+        file.write(&byte, 1);
+    }
+    for (int i = 0; i < 8; ++i) {
+        const char byte = static_cast<char>(i == 0 ? 2 : 0);
+        file.write(&byte, 1);
+    }
+    for (int i = 0; i < 8; ++i) {
+        const char byte = static_cast<char>(i == 0 ? 1 : 0);
+        file.write(&byte, 1);
+    }
+    file.write("payload", 7);
+}
+
+std::string lastMessage()
+{
+    hcsErrorInfo info{};
+    info.struct_size = sizeof(info);
+    hcsGetLastError(&info);
+    return info.message;
+}
+
+} // namespace
+
+HCS_TEST(gguf_adapter_inspects_header_without_inference)
+{
+    const auto path = tempModel();
+    writeHeader(path, 3);
+    hcs::inference::GgufInfo info;
+    HCS_REQUIRE_OK(hcs::inference::inspectHeader(path, &info));
+    CHECK_EQ(info.version, 3u);
+    CHECK_EQ(info.tensor_count, 2u);
+    CHECK_EQ(info.metadata_count, 1u);
+    CHECK(info.file_bytes >= 24u);
+    const std::string json = hcs::inference::toJson(info);
+    CHECK_MSG(json.find("\"runnable\":false") != std::string::npos, json);
+    CHECK_MSG(json.find("\"backend\":\"not_configured\"") != std::string::npos, json);
+    CHECK_EQ(hcs::inference::load(path), HCS_E_UNSUPPORTED_FEATURE);
+    CHECK_MSG(lastMessage().find("not configured") != std::string::npos, lastMessage());
+    std::filesystem::remove(path);
+}
+
+HCS_TEST(gguf_adapter_rejects_bad_and_missing_files)
+{
+    const auto path = tempModel();
+    hcs::inference::GgufInfo info;
+    CHECK_EQ(hcs::inference::inspectHeader(path, &info), HCS_E_IO);
+    writeHeader(path, 3, "BAD!");
+    CHECK_EQ(hcs::inference::inspectHeader(path, &info), HCS_E_MODEL_CORRUPT);
+    writeHeader(path, 99);
+    CHECK_EQ(hcs::inference::inspectHeader(path, &info), HCS_E_MODEL_CORRUPT);
+    std::filesystem::remove(path);
+}

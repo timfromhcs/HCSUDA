@@ -118,6 +118,7 @@ add_library(hcsuda_core STATIC
     src/translation/cuda_source/translator.cpp
     src/translation/binary/inspect.cpp
     src/translation/ptx_experimental/ptx_import.cpp
+    src/inference/gguf_adapter/gguf_adapter.cpp
     src/model_store/sha256.cpp
     src/model_store/model_vault.cpp
     src/api/mcp/mcp_server.cpp
@@ -178,6 +179,10 @@ if(HCS_BUILD_TOOLS)
     add_executable(hcsbridge-mcp tools/hcsbridge-mcp/main.cpp)
     target_link_libraries(hcsbridge-mcp PRIVATE hcsuda_core)
     target_include_directories(hcsbridge-mcp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
+    add_executable(hcsgguf tools/hcsgguf/main.cpp)
+    target_link_libraries(hcsgguf PRIVATE hcsuda_core)
+    target_include_directories(hcsgguf PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
     add_executable(hcsport tools/hcsport/main.cpp)
     target_link_libraries(hcsport PRIVATE hcsuda_core)
@@ -273,6 +278,7 @@ if(HCS_BUILD_TESTS)
         tests/unit/test_hcsport.cpp
         tests/unit/test_binary_inspect.cpp
         tests/unit/test_ptx_import.cpp
+        tests/unit/test_gguf_adapter.cpp
         tests/unit/test_model_vault.cpp
         tests/unit/test_mcp.cpp
         tests/unit/test_rest.cpp

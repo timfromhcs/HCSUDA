@@ -147,3 +147,7 @@ upgrade are already verified on the reference machine (INS-03/INS-04). See `docs
   and cross-version upgrade with two real EXEs passed on the reference machine (INS-03/INS-04).
 * The UI, REST and MCP tools are installed as binaries but are not started automatically; there
   is no Windows service and no "start with Windows" default.
+
+* GGUF support in V1 is header inspection only (`hcsgguf`, GGUF-01/02). Locally stored LLM/VLM/image/
+  video weights are **not** runnable by HCSUDA; finetuning/training is roadmap-only and no autograd,
+  optimizer or training loop exists.

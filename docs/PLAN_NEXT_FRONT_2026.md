@@ -11,8 +11,8 @@ without a test and real evidence.
 |---|---|---|
 | P1 (closed) | Textual PTX importer, **small explicit opcode whitelist**, HCSIR lowering, malformed-input fuzzing; Experimental only | PTX-01..03 tests, unknown version/opcode rejects |
 | P2 | Matrix multiply coverage already present (`matmul_f32`, `gemm_f32`); add any further verified tile only if a CPU reference exists | KC conformance, benchmark row |
-| P3 | GGUF adapter **interface** with explicit `not configured` state, model metadata/capability checks; no bundled weights | MV tests, no runnable claim without real model |
-| P4 | Local LLM/VLM use through a user-provided, approved adapter; actual backend/offload reported | Real inference on user-provided model; otherwise scoped out |
+| P3 (closed) | GGUF adapter **interface** with explicit `not configured` state, model metadata/capability checks; no bundled weights | MV tests, no runnable claim without real model |
+| P4 (stored, adapter not configured) | Local LLM/VLM use through a user-provided, approved adapter; actual backend/offload reported | Real inference on user-provided model; otherwise scoped out |
 | P5 | Media assets (original HCSUDA image/short video) via agent tools, not a runtime feature | User-visible asset, no runtime claim |
 
 ## Not feasible / explicitly out of scope (with reason)
@@ -28,7 +28,7 @@ without a test and real evidence.
 ## Order of work
 
 1. P1 closed first (self-contained, testable, no external assets).
-2. P3/P4 only after a user provides an approved local GGUF/VLM model and backend; otherwise remain
+2. P3 closed. P4: user-requested Apache-2.0 weights are on D: (see docs/models/LOCAL_WEIGHTS_INVENTORY.md) but no inference adapter is integrated; remain
    documented as not configured.
 3. P5 on explicit request; generated media is a branding/demo asset, not proof of runtime capability.
 4. Every slice ends with build → test → fix → commit → push → hosted CI; never mark a gate green

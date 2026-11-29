@@ -2926,3 +2926,13 @@ bounds, explicit PTX version (3.x–8.x) and target whitelist, scalar FP32 opcod
 (add/sub/mul/div.approx/mov on %-registers) and HCSIR v1 lowering. Unknown opcodes/versions/targets
 fail closed. Build-Test-Fix: a double-terminator strip and unskipped PTX kernel framing were fixed;
 result 124/124 tests (PTX-01..03). No CUBIN/SASS or generic PTX claim.
+
+## 2026-11-29 — GGUF header adapter, hcsgguf CLI, local weight inventory
+
+Added `src/inference/gguf_adapter/{h,cpp}` (bounded header inspection, version 2/3 only,
+`load()` fails closed with HCS_E_UNSUPPORTED_FEATURE), `tools/hcsgguf/main.cpp`, and GGUF-01/02.
+CMake wiring initially failed because a literal `\n` was written into CMakeLists.txt; fixed and
+re-verified. 126/126 tests PASS. On explicit user request, Apache-2.0 weights were downloaded to
+`D:\HCSUDA\models\` (git-ignored): SmolLM2 Q4_K_M + BF16, SmolVLM Q8_0 + mmproj, and (in progress)
+ERNIE-Image-Turbo Q2_K and Wan2.1-T2V-1.3B Q3_K_S. `hcsgguf` validates all completed files.
+No inference, training or image/video generation is claimed: see docs/models/LOCAL_WEIGHTS_INVENTORY.md.
