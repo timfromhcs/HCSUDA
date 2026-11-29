@@ -393,6 +393,47 @@ HCS_TEST(matrix_sub_and_scale_match_reference)
     }
 }
 
+HCS_TEST(matvec_matches_reference)
+{
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) continue;
+        const uint32_t rows = 37, cols = 29;
+        std::vector<float> a(static_cast<size_t>(rows) * cols), x(cols), y(rows, 0.0f);
+        for (size_t i = 0; i < a.size(); ++i) {
+            a[i] = static_cast<float>(i % 13) * 0.125f;
+        }
+        for (uint32_t i = 0; i < cols; ++i) {
+            x[i] = static_cast<float>(i % 5) * 0.5f;
+        }
+        hcsBuffer bufA = nullptr, bufX = nullptr, bufY = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, a.size() * sizeof(float), a.data(), &bufA));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, x.size() * sizeof(float), x.data(), &bufX));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, y.size() * sizeof(float), nullptr, &bufY));
+        hcsKernel kernel = nullptr;
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "matvec_f32", &kernel));
+        struct Push { uint32_t rows, cols, p0, p1; } push{rows, cols, 0, 0};
+        auto desc = testutil::makeDispatch({bufA, bufX, bufY}, (rows + 63) / 64, &push, sizeof(push));
+        HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufY, 0, y.data(), y.size() * sizeof(float)));
+        float worst = 0.0f;
+        for (uint32_t row = 0; row < rows; ++row) {
+            float expected = 0.0f;
+            for (uint32_t col = 0; col < cols; ++col) {
+                expected += a[static_cast<size_t>(row) * cols + col] * x[col];
+            }
+            worst = std::max(worst, std::fabs(y[row] - expected));
+        }
+        CHECK_MSG(worst < 2e-4f,
+                  std::string("matvec worst=") + std::to_string(worst) + " backend=" +
+                      std::to_string(backend));
+        hcsKernelDestroy(kernel);
+        hcsBufferDestroy(bufA);
+        hcsBufferDestroy(bufX);
+        hcsBufferDestroy(bufY);
+    }
+}
+
 HCS_TEST(histogram_rejects_multiple_workgroups)
 {
     for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {

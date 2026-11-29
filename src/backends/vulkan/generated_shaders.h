@@ -34,3 +34,6 @@ extern const unsigned int hcs_spv_matsub_len;
 
 extern const unsigned char hcs_spv_matscale[];
 extern const unsigned int hcs_spv_matscale_len;
+
+extern const unsigned char hcs_spv_matvec[];
+extern const unsigned int hcs_spv_matvec_len;

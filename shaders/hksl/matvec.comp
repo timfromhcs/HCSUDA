@@ -1,0 +1,25 @@
+#version 450
+// HCSUDA built-in kernel: FP32 matrix-vector product, row major.
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(std430, binding = 0) buffer A { float a_data[]; };
+layout(std430, binding = 1) buffer X { float x_data[]; };
+layout(std430, binding = 2) buffer Y { float y_data[]; };
+
+layout(push_constant) uniform Params {
+    uint rows;
+    uint cols;
+    uint pad0;
+    uint pad1;
+};
+
+void main()
+{
+    uint row = gl_GlobalInvocationID.x;
+    if (row >= rows) { return; }
+    float acc = 0.0;
+    for (uint col = 0u; col < cols; ++col) {
+        acc += a_data[row * cols + col] * x_data[col];
+    }
+    y_data[row] = acc;
+}

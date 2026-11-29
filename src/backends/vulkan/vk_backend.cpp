@@ -622,6 +622,7 @@ SpvBlob blobFor(KernelId id)
     case KernelId::MatAddF32: return {hcs_spv_matadd, hcs_spv_matadd_len};
     case KernelId::MatSubF32: return {hcs_spv_matsub, hcs_spv_matsub_len};
     case KernelId::MatScaleF32: return {hcs_spv_matscale, hcs_spv_matscale_len};
+    case KernelId::MatVecF32: return {hcs_spv_matvec, hcs_spv_matvec_len};
     default: return {nullptr, 0};
     }
 }

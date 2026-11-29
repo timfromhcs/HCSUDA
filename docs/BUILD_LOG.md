@@ -1740,3 +1740,10 @@ Bundled the axpby source shape and bounded fatbin payload metadata after rc.1. F
 green (102/102 native, 100/100 CPU-only, 100/100 validation, 150-file secret scan, OpenAPI, 10-kernel
 WASM gate). EXE rebuilt, SHA-256 2BF33465101EFD899E776726F0F237D187772B7BB2B18ECD9CED22B3A6566089,
 artifact scan PASS. Stable v1.0.0 still not claimed (A1-A3 open).
+
+## 2026-11-29 — Matrix-vector product
+
+Added `matvec_f32` as a native kernel with a 64-thread row dispatch, CPU backend and a
+glslc-validated Vulkan shader. Conformance test KC-18 compares 37x29 results against a CPU reference
+on both backends with a 2e-4 tolerance; 103/103 tests PASS. The browser demo is unchanged and its
+ten-kernel gate remains green. This lands after rc.2 and will be bundled later.

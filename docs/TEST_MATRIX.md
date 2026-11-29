@@ -84,6 +84,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | KC-14 | histogram_rejects_multiple_workgroups | both | PASS | `group_count_x=2` returns `HCS_E_INVALID_ARGUMENT` on CPU and Vulkan, matching the documented single-workgroup contract |
 | KC-15 | matadd_cpu_matches_reference | CPU | PASS | 37x29 row-major elementwise add vs reference |
 | KC-16 | matadd_vulkan_matches_reference | Vulkan | PASS | same odd dimensions on Radeon 680M, glslc-validated matadd.comp |\n| KC-17 | matrix_sub_and_scale_match_reference | both | PASS | 17x13 matsub and matscale vs CPU reference; fixed a Vulkan binding bug where matscale wrote into the matsub output |
+| KC-18 | matvec_matches_reference | both | PASS | 37x29 row-major matrix-vector product vs CPU reference, tolerance 2e-4 |
 | PORT-01 | hcsport_scan_reports_constructs_without_claiming_translation | scanner | PASS | line/column findings, manual vs unsupported, JSON states `translated:0` |
 | PORT-02 | hcsport_rejects_binary_and_oversized_input | scanner | PASS | NUL bytes, >4 MiB, empty and null inputs rejected |
 | PORT-03 | hcsport_plain_host_code_has_no_findings | scanner | PASS | plain C++ produces an empty report |

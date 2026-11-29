@@ -158,6 +158,20 @@ buffers), both row major with a 16x16 tile. `matscale_f32` reads `alpha` from pu
 12; `matsub_f32` uses the same rows/cols layout as `matadd_f32`. Both are verified on CPU and
 Vulkan with 17x13 odd dimensions (KC-17).
 
+## matvec_f32
+
+FP32 matrix-vector product, row major: `y[row] = sum(col < cols) A[row*cols+col] * x[col]`.
+
+| Item | Value |
+|---|---|
+| Buffers | 0: `A` (rows x cols), 1: `x` (cols), 2: `y` (rows) |
+| Local size | 64 x 1 x 1 |
+| Groups | `x = ceil(rows/64)`, `y = z = 1` |
+
+Push constants: offset 0 `u32 rows`, offset 4 `u32 cols`, 8/12 padding. Verified against the CPU
+reference for 37x29 odd dimensions on both backends (KC-18); accumulation order is row-major and
+the test tolerance is 2e-4.
+
 ## Numerical expectations
 
 * FP32 accumulation; comparisons against the CPU backend use relative tolerance 1e-4 to
