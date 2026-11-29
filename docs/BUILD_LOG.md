@@ -2496,3 +2496,7 @@ Ran the bounded soak script for 2 minutes on device 0 with the current build: 37
 ## 2026-11-29 — CI after soak evidence green
 
 Hosted CI run 46266078491 passed all eight jobs after SOAK-04 was recorded.
+
+## 2026-11-29 — Latest CI green
+
+Hosted CI run 46266570028 passed all eight jobs; local gates re-run green.
