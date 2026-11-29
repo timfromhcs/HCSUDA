@@ -2465,3 +2465,7 @@ PASS. Stable v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46264693640 passed all eight jobs on the tagged `v1.0.0-rc.28` commit with the
 30-row benchmark set.
+
+## 2026-11-29 — Latest CI green
+
+Hosted CI run 46264888908 passed all eight jobs; local gates re-run green.
