@@ -2193,3 +2193,8 @@ Bundled the binary inspector cap/truncation test (BIN-03). Local gates: 116/116 
 CPU-only and validation, 167-file secret scan, OpenAPI, 21-kernel WASM gate. EXE SHA-256
 2FE7104BEBACF988E9D9C2DD3067EEF1440407A83C29E803D6C2762F58FB882C, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.19 CI verified
+
+Hosted CI run 46252311201 passed all eight jobs on the tagged `v1.0.0-rc.19` commit, including
+MSVC static analysis, artifact scan, validation layers and the 21-kernel WASM gate.
