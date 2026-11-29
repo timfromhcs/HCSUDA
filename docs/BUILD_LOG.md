@@ -1914,3 +1914,9 @@ Added `hcs_dot_ref` to WASM and a WebGPU WGSL dot kernel with workgroup reductio
 demo to thirteen kernel references. Build-Test-Fix: the first WAT build failed because `i32.min_u`
 was not accepted by the pinned wat2wasm; replaced it with the existing `select` clamp pattern used
 by the reduce reference. The 13-kernel gate now passes.
+
+## 2026-11-29 — Dot demo CI and cloud parity verified
+
+Hosted CI run 46243835044 passed all eight jobs on the dot-demo commit with the thirteen-kernel
+WASM gate. The demo was redeployed to Vercel production; `/`, `/app.js` and `/kernel.wasm` all
+return 200. The rc.9 release notes were edited (no new tag) to reflect the additional kernel.
