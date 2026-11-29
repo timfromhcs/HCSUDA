@@ -2211,3 +2211,8 @@ Bundled the authenticated REST compatibility endpoint. Local gates: 117/117 nati
 and validation, 167-file secret scan, OpenAPI 10 paths, 21-kernel WASM gate. EXE SHA-256
 6B82AEC776A063E2758FD3C852AB89C5DA013984F8907C5906086117DDDE99E6, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.20 CI verified
+
+Hosted CI run 46252849897 passed all eight jobs on the tagged `v1.0.0-rc.20` commit, including
+MSVC static analysis, the 10-path OpenAPI gate and the 21-kernel WASM gate.
