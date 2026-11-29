@@ -2492,3 +2492,7 @@ Hosted CI run 46265395455 passed all eight jobs on the tagged `v1.0.0-rc.29` com
 
 Ran the bounded soak script for 2 minutes on device 0 with the current build: 37 iterations,
 0 failed runs, 0 unverified rows (`logs/soak-20261129-140752.log`). SOAK-04 added to TEST_MATRIX.
+
+## 2026-11-29 — CI after soak evidence green
+
+Hosted CI run 46266078491 passed all eight jobs after SOAK-04 was recorded.
