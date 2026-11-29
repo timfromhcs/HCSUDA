@@ -1791,3 +1791,9 @@ Bundled row-major 2-D CUDA source indexing (TR-06) and the verified matvec micro
 gates: 104/104 native, 100/100 CPU-only, 100/100 validation, 152-file secret scan, OpenAPI,
 11-kernel WASM gate. EXE SHA-256 9FBE963A2EA3A5903D7AFC09AEA85DA72DB3F6FAD164DCFFF6FF80EDEACF314F,
 artifact scan PASS. Stable v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.4 CI verified
+
+Hosted CI run 46240527117 passed all eight jobs on the tagged `v1.0.0-rc.4` commit, including
+artifact scan, validation layers and the eleven-kernel WebGPU/WASM gate. No Vercel redeploy was
+needed because the browser demo was unchanged after rc.3.
