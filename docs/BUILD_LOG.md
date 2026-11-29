@@ -2186,3 +2186,10 @@ MCP registry, 115-test native suite and 21-kernel WASM gate remain green.
 Added BIN-03 verifying that fatbin embedded ELF/PTX counts are capped at 32 even with 40 synthetic
 payloads and that a truncated ELF header is classified as unknown without out-of-bounds reads.
 116/116 tests PASS.
+
+## 2026-11-29 — v1.0.0-rc.19 bundled release
+
+Bundled the binary inspector cap/truncation test (BIN-03). Local gates: 116/116 native, 100/100
+CPU-only and validation, 167-file secret scan, OpenAPI, 21-kernel WASM gate. EXE SHA-256
+2FE7104BEBACF988E9D9C2DD3067EEF1440407A83C29E803D6C2762F58FB882C, artifact scan PASS. Stable
+v1.0.0 remains blocked by A1-A3.

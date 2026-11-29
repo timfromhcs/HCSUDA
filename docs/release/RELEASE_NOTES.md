@@ -1,12 +1,12 @@
-# HCSUDA 1.0.0-rc.18 — release notes
+# HCSUDA 1.0.0-rc.19 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.17` tags remain
+`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.18` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`3EA9C546DA56A2904568E57731970D4D4DC2AC96B10E21D9755F00829BC8F710`.
+`2FE7104BEBACF988E9D9C2DD3067EEF1440407A83C29E803D6C2762F58FB882C`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, twenty-one
 kernel references — not the native runtime).
 
@@ -36,7 +36,7 @@ kernel references — not the native runtime).
 
 ## Evidence
 
-* 115/115 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
+* 116/116 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
 * Secret scan over 167 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
   and a twenty-one-kernel WASM reference gate all pass. A verified `dot_f32` benchmark row
