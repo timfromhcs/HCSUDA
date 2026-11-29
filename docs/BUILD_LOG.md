@@ -1939,3 +1939,9 @@ v1.0.0 remains blocked by A1-A3.
 Hosted CI run 46244341902 passed all eight jobs on the tagged `v1.0.0-rc.10` commit, including
 artifact scan, validation layers and the thirteen-kernel WebGPU/WASM gate. No Vercel redeploy was
 needed because the browser demo was unchanged after the dot parity update.
+
+## 2026-11-29 — Max reduction in the browser demo
+
+Added `hcs_reduce_max_ref` to WASM and a WebGPU WGSL max-reduction kernel with workgroup reduction,
+bringing the demo to fourteen kernel references. The pinned wat2wasm accepts `f32.max`, so no
+workaround was needed; the 14-kernel gate passes.

@@ -178,8 +178,8 @@ powershell -File scripts\soak.ps1 -Minutes 5       # bounded soak with verified 
 ## Browser WebGPU / WebAssembly demo
 
 A separate, static browser demo at <https://hcsuda-webgpu-demo.vercel.app> (source:
-`webgpu-demo/`) now covers all thirteen built-in kernel shapes: vecadd, scale, reduce, scan, histogram,
-matmul, transpose, matadd, matsub, matscale, matvec, GEMM and dot product. WebGPU executes each kernel; a WebAssembly module computes the CPU reference.
+`webgpu-demo/`) now covers all fourteen built-in kernel shapes: vecadd, scale, reduce, scan, histogram,
+matmul, transpose, matadd, matsub, matscale, matvec, GEMM, dot product and max reduction. WebGPU executes each kernel; a WebAssembly module computes the CPU reference.
 Inputs are user-configurable (kernel, sizes, alpha, groups, warmup/reps) and can be shared via URL
 parameters. Results are downloadable as JSON/CSV; a canvas visualises measured output, a benchmark
 table reports wall-clock median/p10/p90, and an interactive "kernel race" is explicitly labelled a
