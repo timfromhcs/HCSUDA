@@ -2310,3 +2310,8 @@ Bundled the hcsdoctor kernel inventory JSON output. Local gates: 119/119 native,
 and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate. EXE
 SHA-256 C9F8FD8EBCBB7EBB3104C24148E0CD6A411748DE5C1EFF71F206D44EB0C1AB8D, artifact scan PASS.
 Stable v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.23 CI verified
+
+Hosted CI run 46257038571 passed all eight jobs on the tagged `v1.0.0-rc.23` commit. The doctor
+kernel inventory and additive enumeration API are covered by the green build.
