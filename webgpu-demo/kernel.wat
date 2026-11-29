@@ -137,6 +137,29 @@
       (local.set $row (i32.add (local.get $row) (i32.const 1)))
       (br $rowLoop))))
 
+  ;; out[i] = value
+  (func (export "hcs_fill_ref")
+    (param $n i32) (param $out i32) (param $value f32)
+    (local $i i32)
+    (block $exit (loop $loop
+      (br_if $exit (i32.ge_u (local.get $i) (local.get $n)))
+      (f32.store (i32.add (local.get $out) (i32.mul (local.get $i) (i32.const 4)))
+                 (local.get $value))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br $loop))))
+
+  ;; out[i] = x[i]
+  (func (export "hcs_copy_ref")
+    (param $n i32) (param $x i32) (param $out i32)
+    (local $i i32) (local $addr i32)
+    (block $exit (loop $loop
+      (br_if $exit (i32.ge_u (local.get $i) (local.get $n)))
+      (local.set $addr (i32.mul (local.get $i) (i32.const 4)))
+      (f32.store (i32.add (local.get $out) (local.get $addr))
+                 (f32.load (i32.add (local.get $x) (local.get $addr))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br $loop))))
+
   ;; c[i] = a[i] op b[i]; op 1=sub, 2=mul, 3=div
   (func (export "hcs_binary_vec_ref")
     (param $n i32) (param $a i32) (param $b i32) (param $c i32) (param $op i32)

@@ -2051,3 +2051,9 @@ artifact scan, validation layers and the nineteen-kernel WebGPU/WASM gate.
 
 Added `fill_f32` and `copy_f32` native kernels; fill with `value=0` provides clear. KC-25 verifies
 fill (7.5), copy and clear over 1001 elements on CPU and Vulkan; 113/113 tests PASS.
+
+## 2026-11-29 — Fill/copy/clear in the browser demo
+
+Added `hcs_fill_ref` and `hcs_copy_ref` to WASM plus WebGPU WGSL entries, bringing the demo to
+twenty-one kernel references. The output offset was placed beyond the input region to avoid
+overlap at large n; the 21-kernel gate passes.

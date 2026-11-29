@@ -92,6 +92,31 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
     },
     count: o => o.m * o.n2
   },
+  fill_f32: {
+    wgsl: `@group(0) @binding(0) var<storage, read_write> outv: array<f32>;
+struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
+@group(0) @binding(3) var<uniform> p: P;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+  let i = g.x; if (i >= p.n) { return; }
+  outv[i] = p.alpha;
+}`,
+    groups: o => [Math.ceil(o.n / 64), 1, 1],
+    wasm: (e, mem, o, aOff) => { const outOff = o.n * 4 + 4096; e.hcs_fill_ref(o.n, outOff, o.alpha); return outOff; },
+    count: o => o.n
+  },
+  copy_f32: {
+    wgsl: `@group(0) @binding(0) var<storage, read> x: array<f32>;
+@group(0) @binding(1) var<storage, read_write> outv: array<f32>;
+struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
+@group(0) @binding(3) var<uniform> p: P;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+  let i = g.x; if (i >= p.n) { return; }
+  outv[i] = x[i];
+}`,
+    groups: o => [Math.ceil(o.n / 64), 1, 1],
+    wasm: (e, mem, o, aOff) => { const outOff = o.n * 4 + 4096; e.hcs_copy_ref(o.n, aOff, outOff); return outOff; },
+    count: o => o.n
+  },
   vecsub_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
 @group(0) @binding(1) var<storage, read> b: array<f32>;

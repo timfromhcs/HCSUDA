@@ -73,6 +73,16 @@ function check(label, got, want, tol = 1e-4) {
     check(`matmul[${r},${c}]`, mem[cOff / 4 + r * n + c], want, 1e-3);
   }
 }
+// fill and copy
+{
+  const { exports: e, mem } = await load();
+  const n = 13, outOff = n * 4;
+  for (let i = 0; i < n; i++) mem[i] = i * 0.5;
+  e.hcs_fill_ref(n, outOff, 7.5);
+  for (let i = 0; i < n; i++) check(`fill[${i}]`, mem[outOff / 4 + i], 7.5);
+  e.hcs_copy_ref(n, 0, outOff);
+  for (let i = 0; i < n; i++) check(`copy[${i}]`, mem[outOff / 4 + i], i * 0.5);
+}
 // binary vec sub/mul/div
 {
   const { exports: e, mem } = await load();
@@ -201,4 +211,4 @@ function check(label, got, want, tol = 1e-4) {
 }
 
 function instanceMemoryBuffer(exports) { return exports.memory.buffer; }
-console.log('WASM_TEST_PASS kernels=19');
+console.log('WASM_TEST_PASS kernels=21');
