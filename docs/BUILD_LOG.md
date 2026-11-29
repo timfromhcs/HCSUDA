@@ -1976,3 +1976,8 @@ needed because the demo was already published with the min-reduction parity upda
 15-kernel build; `hcsdoctor --json` reports product HCSUDA, version 1.0.0, API v1 and two real
 devices on the reference machine. INS-01/INS-03 evidence dates updated. Clean-VM install remains
 an owner-side external blocker.
+
+## 2026-11-29 — Installer evidence CI verified
+
+Hosted CI run 46245740582 passed all eight jobs after the re-run installer/upgrade evidence.
+The repository is clean and fully pushed at this point.
