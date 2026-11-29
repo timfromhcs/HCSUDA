@@ -2652,3 +2652,9 @@ Hosted CI run 46273575100 passed all eight jobs; local gates re-run green.
 ## 2026-11-29 — Latest CI green
 
 Hosted CI run 46274148600 passed all eight jobs; local gates re-run green.
+
+## 2026-11-29 — CUBIN header metadata in inspector
+
+`hcsport --inspect` now reports ELF class, e_machine and a bounded first `sm_XX` target token for
+ELF CUBIN and fatbin inputs. Pure metadata; `executable` remains false and no payload is decoded or
+run. BIN-04 covers the new fields; 119/119 tests PASS.

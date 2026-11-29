@@ -45,6 +45,26 @@ std::string escape(const std::string& text)
     return out;
 }
 
+/* Bounded scan for the first sm_<digits> token; purely descriptive, never used for dispatch. */
+std::string findSmTarget(const unsigned char* bytes, size_t size)
+{
+    for (size_t i = 0; i + 3 <= size; ++i) {
+        if (bytes[i] != 's' || bytes[i + 1] != 'm' || bytes[i + 2] != '_') continue;
+        size_t end = i + 3;
+        while (end < size && end - i < 10 && std::isdigit(bytes[end])) ++end;
+        if (end > i + 3) {
+            return std::string(reinterpret_cast<const char*>(bytes + i), end - i);
+        }
+    }
+    return {};
+}
+
+uint16_t readU16(const unsigned char* p)
+{
+    return static_cast<uint16_t>(static_cast<uint16_t>(p[0]) |
+                                 (static_cast<uint16_t>(p[1]) << 8));
+}
+
 /* Bounded metadata-only scan of a fatbin container. No payload is extracted, decoded or run. */
 void countEmbedded(const unsigned char* bytes, size_t size, Report* out)
 {
@@ -101,12 +121,16 @@ hcsResult inspect(const void* data, size_t size, Report* out)
 
     if (size >= 4 && bytes[0] == 0x7F && bytes[1] == 'E' && bytes[2] == 'L' && bytes[3] == 'F') {
         out->kind = Kind::ElfCubin;
+        if (size > 4) out->elfClass = bytes[4];
+        if (size >= 20) out->elfMachine = readU16(bytes + 18);
+        out->smTarget = findSmTarget(bytes, size);
         out->reason = "NVIDIA CUBIN/SASS ELF detected; execution on AMD hardware is unsupported";
         return HCS_SUCCESS;
     }
     if (size >= 8 && readU32(bytes) == kFatbinMagic) {
         out->kind = Kind::Fatbin;
         countEmbedded(bytes, size, out);
+        if (out->smTarget.empty()) out->smTarget = findSmTarget(bytes, size);
         out->reason = "CUDA fatbin container detected; embedded CUBIN is unsupported, textual PTX "
                       "can only be migrated by the experimental source path";
         return HCS_SUCCESS;
@@ -149,7 +173,10 @@ std::string toJson(const Report& report)
                        "\",\"executable\":" + (report.executable ? "true" : "false") +
                        ",\"embedded_elf\":" + std::to_string(report.embeddedElf) +
                        ",\"embedded_ptx\":" + std::to_string(report.embeddedPtx) +
-                       ",\"reason\":\"" + escape(report.reason) + "\"}";
+                       ",\"elf_class\":" + std::to_string(report.elfClass) +
+                       ",\"elf_machine\":" + std::to_string(report.elfMachine) +
+                       ",\"sm_target\":\"" + escape(report.smTarget) + "\","
+                       "\"reason\":\"" + escape(report.reason) + "\"}";
     return json;
 }
 

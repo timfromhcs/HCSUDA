@@ -77,7 +77,8 @@ hcsport --convert tests/fixtures/cuda/vecadd.cu --output out.hcsir --report repo
 
 `hcsport --inspect <file.cubin|file.fatbin|file.ptx>` performs bounded, read-only inspection of a
 user-provided binary or PTX text. It emits JSON with `kind` (`elf_cubin`, `fatbin`, `ptx_text`,
-`unknown`), PTX version/target when present, `executable: false` and a reason. For fatbin containers
+`unknown`), PTX version/target when present, `executable: false` and a reason. For ELF CUBIN it reports `elf_class`, `elf_machine` and a first `sm_XX` target token when readable.
+For fatbin containers
 it additionally reports bounded counts (`embedded_elf`, `embedded_ptx`, capped at 32) and the first
 readable PTX version/target. Inputs above 64 MiB are rejected with `HCS_E_SECURITY_POLICY`;
 malformed/unknown input fails closed.

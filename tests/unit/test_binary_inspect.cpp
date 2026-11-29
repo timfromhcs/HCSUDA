@@ -41,11 +41,25 @@ HCS_TEST(binary_inspect_rejects_invalid_and_oversized)
 HCS_TEST(binary_inspect_classifies_known_headers)
 {
     hcs::cudabinary::Report report;
-    const unsigned char elf[] = {0x7F, 'E', 'L', 'F', 0, 0, 0, 0};
-    CHECK_EQ(hcs::cudabinary::inspect(elf, sizeof(elf), &report), HCS_SUCCESS);
+    std::string elf("\x7F" "ELF", 4);
+    elf.push_back(2); /* ELFCLASS64 */
+    elf.push_back(1);
+    elf.push_back(1);
+    elf.push_back(0);
+    elf.append(10, 0); /* pad through e_type */
+    elf.push_back(0xB2);
+    elf.push_back(0x00); /* e_machine = 0x00B2 */
+    elf.append(".text\0sm_80\0", 12);
+    CHECK_EQ(hcs::cudabinary::inspect(elf.data(), elf.size(), &report), HCS_SUCCESS);
     CHECK(report.kind == hcs::cudabinary::Kind::ElfCubin);
+    CHECK_EQ(report.elfClass, 2u);
+    CHECK_EQ(report.elfMachine, 0xB2u);
+    CHECK(report.smTarget == "sm_80");
     CHECK(!report.executable);
     CHECK_MSG(report.reason.find("unsupported") != std::string::npos, report.reason);
+    const std::string elfJson = hcs::cudabinary::toJson(report);
+    CHECK_MSG(elfJson.find("\"elf_class\":2") != std::string::npos, elfJson);
+    CHECK_MSG(elfJson.find("\"sm_target\":\"sm_80\"") != std::string::npos, elfJson);
 
     unsigned char fatbin[8]{};
     fatbin[0] = 0x49; fatbin[1] = 0x48; fatbin[2] = 0x57; fatbin[3] = 0x45;

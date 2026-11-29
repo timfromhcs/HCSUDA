@@ -16,6 +16,9 @@ struct Report {
     std::string reason;            /* why migration is or is not possible */
     uint32_t embeddedElf = 0;      /* bounded count of embedded ELF/CUBIN headers */
     uint32_t embeddedPtx = 0;      /* bounded count of embedded textual PTX headers */
+    uint32_t elfClass = 0;         /* 1 = ELF32, 2 = ELF64, 0 = not read */
+    uint16_t elfMachine = 0;       /* ELF e_machine when readable */
+    std::string smTarget;          /* first sm_XX token found, if any */
     bool executable = false;       /* always false for CUBIN/SASS in V1 */
 };
 
