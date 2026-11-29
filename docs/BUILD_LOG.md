@@ -1955,3 +1955,11 @@ KC-22 compares 1001 elements against `std::min_element` on both backends; 110/11
 
 Added `hcs_reduce_min_ref` to WASM and a WebGPU WGSL min-reduction kernel, bringing the demo to
 fifteen kernel references. `f32.min` is accepted by the pinned wat2wasm; the 15-kernel gate passes.
+
+## 2026-11-29 — v1.0.0-rc.11 bundled release
+
+Bundled the two-stage min reduction and its browser mirror (15 kernels). Local gates: 110/110
+native, 100/100 CPU-only, 100/100 validation, 159-file secret scan, OpenAPI, 15-kernel WASM gate.
+EXE SHA-256 3433EF99CA70888AD2A8A389C557AA7D767E67B4510937219010349A0A12B1C3, artifact scan PASS.
+Vercel production redeployed with 200 on /, /app.js and /kernel.wasm. Stable v1.0.0 remains blocked
+by A1-A3.
