@@ -6,6 +6,26 @@
 #include <string>
 #include <vector>
 
+HCS_TEST(binary_inspect_caps_embedded_payloads)
+{
+    const unsigned char header[8]{0x49, 0x48, 0x57, 0x45, 0, 0, 0, 0};
+    std::string container(reinterpret_cast<const char*>(header), sizeof(header));
+    for (int i = 0; i < 40; ++i) {
+        container.append("\x7f" "ELF", 4);
+        container.append(".version 7.0\n.target sm_80\n");
+    }
+    hcs::cudabinary::Report report;
+    HCS_REQUIRE_OK(hcs::cudabinary::inspect(container.data(), container.size(), &report));
+    CHECK_EQ(report.kind, hcs::cudabinary::Kind::Fatbin);
+    CHECK_EQ(report.embeddedElf, 32u);
+    CHECK_EQ(report.embeddedPtx, 32u);
+    CHECK(!report.executable);
+
+    const unsigned char truncated[] = {0x7F, 'E'};
+    HCS_REQUIRE_OK(hcs::cudabinary::inspect(truncated, sizeof(truncated), &report));
+    CHECK(report.kind == hcs::cudabinary::Kind::Unknown);
+}
+
 HCS_TEST(binary_inspect_rejects_invalid_and_oversized)
 {
     hcs::cudabinary::Report report;

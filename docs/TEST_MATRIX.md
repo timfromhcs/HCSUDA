@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 115/115 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 116/116 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s and has
 produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
@@ -124,6 +124,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | TR-07 | translate_scalar_broadcast_shapes | translator | PASS | five broadcast forms (A+alpha, alpha+A, A-alpha, A*alpha, A/alpha) translated, compiled and executed vs CPU reference over 257 elements |
 | TR-06 | translate_row_major_2d_kernel_flattens_index | translator | PASS | 2-D blockIdx.y/blockIdx.x kernel flattened to row-major HCSIR and executed vs CPU reference over 7x5 elements; index_model reported |
 | BIN-01 | binary_inspect_rejects_invalid_and_oversized | binary inspector | PASS | null/empty/unknown inputs fail closed; >64 MiB rejected with `HCS_E_SECURITY_POLICY` |
+| BIN-03 | binary_inspect_caps_embedded_payloads | binary inspector | PASS | 40 synthetic ELF/PTX payloads capped at 32 each; truncated ELF header classified as unknown without out-of-bounds read |
 | BIN-02 | binary_inspect_classifies_known_headers | binary inspector | PASS | ELF/CUBIN, fatbin and textual PTX classified with version/target and `executable:false`; bounded embedded ELF/PTX counts verified on a synthetic fatbin; CLI JSON verified on synthetic `.ptx`/`.cubin` |
 | UI-01 | rest_serves_self_contained_local_ui | UI | PASS | self-contained HTML with live data calls (dashboard, devices, memory, models, settings), no remote resources, explicit unavailable state |
 | UI-02 | live browser UI fetch (manual) | UI + REST | PASS | GET /ui/ -> 200 text/html, 4381 bytes from the running service |

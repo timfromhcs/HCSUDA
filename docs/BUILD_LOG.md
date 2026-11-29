@@ -2180,3 +2180,9 @@ redeploy needed. Stable v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46251722427 passed all eight jobs on the tagged `v1.0.0-rc.18` commit. The seven-tool
 MCP registry, 115-test native suite and 21-kernel WASM gate remain green.
+
+## 2026-11-29 — Binary inspector cap test
+
+Added BIN-03 verifying that fatbin embedded ELF/PTX counts are capped at 32 even with 40 synthetic
+payloads and that a truncated ELF header is classified as unknown without out-of-bounds reads.
+116/116 tests PASS.
