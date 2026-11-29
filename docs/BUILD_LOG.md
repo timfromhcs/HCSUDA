@@ -2487,3 +2487,8 @@ PASS. Stable v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46265395455 passed all eight jobs on the tagged `v1.0.0-rc.29` commit with the
 36-row benchmark set and corrected release notes.
+
+## 2026-11-29 — rc.29 regression soak
+
+Ran the bounded soak script for 2 minutes on device 0 with the current build: 37 iterations,
+0 failed runs, 0 unverified rows (`logs/soak-20261129-140752.log`). SOAK-04 added to TEST_MATRIX.
