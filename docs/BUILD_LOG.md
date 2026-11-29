@@ -2342,3 +2342,8 @@ evidence IDs.
 
 Hosted CI run 46258277214 passed all eight jobs. All durable documents remain aligned with
 `v1.0.0-rc.24` and 119/119 tests.
+
+## 2026-11-29 — Latest CI green
+
+Hosted CI run 46258625915 passed all eight jobs with the rc.24 documentation state. Repository and
+release evidence remain aligned.
