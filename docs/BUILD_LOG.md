@@ -2460,3 +2460,8 @@ Bundled verified vecsub/vecmul/vecdiv benchmark rows (30 rows total). Local gate
 100/100 CPU-only and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM
 gate. EXE SHA-256 93C5CAF87435F73BE9F6135B7F73560745A0BF2BA8025EAB233E1ABE1516CBBE, artifact scan
 PASS. Stable v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.28 CI verified
+
+Hosted CI run 46264693640 passed all eight jobs on the tagged `v1.0.0-rc.28` commit with the
+30-row benchmark set.
