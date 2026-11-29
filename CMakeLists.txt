@@ -249,6 +249,7 @@ if(HCS_BUILD_TESTS)
         tests/unit/test_flows.cpp
         tests/unit/test_graph.cpp
         tests/unit/test_kernels_extra.cpp
+        tests/unit/test_kernel_registry.cpp
         tests/unit/test_hcsport.cpp
         tests/unit/test_binary_inspect.cpp
         tests/unit/test_model_vault.cpp

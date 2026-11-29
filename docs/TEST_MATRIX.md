@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 117/117 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 118/118 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s and has
 produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
@@ -70,6 +70,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | GR-02 | graph_runs_on_vulkan_backend | Vulkan | PASS | same DAG executes on the Radeon 680M and matches the CPU result |
 | GR-03 | graph_rejects_invalid_dependencies | CPU | PASS | empty graph, future dependency, zero group count, >8 dependencies all rejected |
 | GR-04 | graph_add_node_validates_context | CPU | PASS | null kernel/dispatch and null graph rejected |
+| KREG-01 | kernel_registry_matches_documented_names | CPU | PASS | all 25 advertised built-in kernel names resolve through hcsKernelCreate; guards against stale documentation claims |
 | KC-01 | scan_cpu_odd_size_matches_reference | CPU | PASS | n=10000, 64 chunks: exclusive prefix per chunk |
 | KC-02 | scan_vulkan_odd_size_matches_reference | Vulkan | PASS | same input/shape on Radeon 680M matches the reference after the lane-mask fix |
 | KC-03 | scan_single_element | both | PASS | n=1, groups=1 |
