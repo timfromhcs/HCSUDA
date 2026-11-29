@@ -92,6 +92,36 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
     },
     count: o => o.m * o.n2
   },
+  reduce_min_f32: {
+    wgsl: `@group(0) @binding(0) var<storage, read> x: array<f32>;
+@group(0) @binding(1) var<storage, read_write> outv: array<f32>;
+struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
+@group(0) @binding(3) var<uniform> p: P;
+var<workgroup> scratch: array<f32, 256>;
+@compute @workgroup_size(256) fn main(@builtin(local_invocation_id) lid: vec3<u32>,
+                                     @builtin(workgroup_id) wid: vec3<u32>) {
+  let chunk = (p.n + p.groups - 1u) / p.groups;
+  let first = wid.x * chunk;
+  let last = min(p.n, first + chunk);
+  var best = 3.4028235e38;
+  for (var i = first + lid.x; i < last; i = i + 256u) { best = min(best, x[i]); }
+  scratch[lid.x] = best;
+  workgroupBarrier();
+  for (var stride = 128u; stride > 0u; stride = stride >> 1u) {
+    if (lid.x < stride) { scratch[lid.x] = min(scratch[lid.x], scratch[lid.x + stride]); }
+    workgroupBarrier();
+  }
+  if (lid.x == 0u) { outv[wid.x] = scratch[0]; }
+}`,
+    groups: o => [o.groups, 1, 1],
+    size: o => o.n + o.groups,
+    wasm: (e, mem, o, aOff) => {
+      const outOff = o.n * 4;
+      e.hcs_reduce_min_ref(o.n, aOff, outOff, o.groups);
+      return outOff;
+    },
+    count: o => o.groups
+  },
   reduce_max_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> x: array<f32>;
 @group(0) @binding(1) var<storage, read_write> outv: array<f32>;

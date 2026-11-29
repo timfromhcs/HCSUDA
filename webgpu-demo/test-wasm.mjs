@@ -73,6 +73,19 @@ function check(label, got, want, tol = 1e-4) {
     check(`matmul[${r},${c}]`, mem[cOff / 4 + r * n + c], want, 1e-3);
   }
 }
+// reduce min
+{
+  const { exports: e, mem } = await load();
+  const n = 13, groups = 4, outOff = n * 4;
+  for (let i = 0; i < n; i++) mem[i] = (i % 17) - 8;
+  e.hcs_reduce_min_ref(n, 0, outOff, groups);
+  const chunk = Math.ceil(n / groups);
+  for (let g = 0; g < groups; g++) {
+    let want = 3.4028235e38;
+    for (let i = g * chunk; i < Math.min(n, (g + 1) * chunk); i++) want = Math.min(want, i % 17 - 8);
+    check(`reduce_min[${g}]`, mem[outOff / 4 + g], want);
+  }
+}
 // reduce max
 {
   const { exports: e, mem } = await load();
@@ -166,4 +179,4 @@ function check(label, got, want, tol = 1e-4) {
 }
 
 function instanceMemoryBuffer(exports) { return exports.memory.buffer; }
-console.log('WASM_TEST_PASS kernels=14');
+console.log('WASM_TEST_PASS kernels=15');

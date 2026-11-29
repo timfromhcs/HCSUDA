@@ -1950,3 +1950,8 @@ workaround was needed; the 14-kernel gate passes.
 
 Added `reduce_min_f32`/`reduce_min_final_f32` with CPU dispatch and glslc-validated Vulkan shaders.
 KC-22 compares 1001 elements against `std::min_element` on both backends; 110/110 tests PASS.
+
+## 2026-11-29 — Min reduction in the browser demo
+
+Added `hcs_reduce_min_ref` to WASM and a WebGPU WGSL min-reduction kernel, bringing the demo to
+fifteen kernel references. `f32.min` is accepted by the pinned wat2wasm; the 15-kernel gate passes.

@@ -137,6 +137,31 @@
       (local.set $row (i32.add (local.get $row) (i32.const 1)))
       (br $rowLoop))))
 
+  ;; out[g] = min(x[i]) over chunk g of n elements
+  (func (export "hcs_reduce_min_ref")
+    (param $n i32) (param $x i32) (param $out i32) (param $groups i32)
+    (local $g i32) (local $i i32) (local $first i32) (local $chunk i32)
+    (local $best f32) (local $v f32) (local $addr i32)
+    (local.set $chunk (i32.div_u (i32.add (i32.add (local.get $n) (local.get $groups))
+                                          (i32.const -1))
+                                 (local.get $groups)))
+    (block $gExit (loop $gLoop
+      (br_if $gExit (i32.ge_u (local.get $g) (local.get $groups)))
+      (local.set $first (i32.mul (local.get $g) (local.get $chunk)))
+      (local.set $best (f32.const 3.4028235e38))
+      (local.set $i (local.get $first))
+      (block $iExit (loop $iLoop
+        (br_if $iExit (i32.ge_u (local.get $i) (local.get $n)))
+        (br_if $iExit (i32.ge_u (i32.sub (local.get $i) (local.get $first)) (local.get $chunk)))
+        (local.set $addr (i32.mul (local.get $i) (i32.const 4)))
+        (local.set $v (f32.load (i32.add (local.get $x) (local.get $addr))))
+        (local.set $best (f32.min (local.get $best) (local.get $v)))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $iLoop)))
+      (f32.store (i32.add (local.get $out) (i32.mul (local.get $g) (i32.const 4))) (local.get $best))
+      (local.set $g (i32.add (local.get $g) (i32.const 1)))
+      (br $gLoop))))
+
   ;; out[g] = max(x[i]) over chunk g of n elements
   (func (export "hcs_reduce_max_ref")
     (param $n i32) (param $x i32) (param $out i32) (param $groups i32)
