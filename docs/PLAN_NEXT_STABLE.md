@@ -1,4 +1,4 @@
-# Plan to the next stable version (v1.0.0)
+# Plan to the next stable version (v1.0.0)\n\nCurrent criterion-by-criterion evidence: docs/release/STABLE_GATE_STATUS.md.
 
 Created 2026-11-28 from the verified `v0.1.0-rc.2` state. This plan is a working contract for the
 endless Build → Test → Fix → Record → Push loop. It does **not** declare v1.0.0 stable early.

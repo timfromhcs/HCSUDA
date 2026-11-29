@@ -2070,3 +2070,10 @@ Vercel redeployed with 200 on /, /app.js and /kernel.wasm. Stable v1.0.0 remains
 Hosted CI run 46248133749 passed all eight jobs on the tagged `v1.0.0-rc.15` commit, including
 artifact scan, validation layers and the twenty-one-kernel WebGPU/WASM gate. All local gates were
 re-run green afterwards.
+
+## 2026-11-29 — Stable gate status document
+
+Added `docs/release/STABLE_GATE_STATUS.md` mapping every AGENTS.md §18 criterion to concrete
+evidence or an explicit blocker. Green: runtime/compute, translation subset, model storage,
+UI/API/MCP, artifact integrity and Radeon 680M QA. Open owner actions: code signing, clean-VM
+install, cross-vendor hardware. GGUF inference and PTX import remain deliberately scoped out.
