@@ -15,7 +15,11 @@ constexpr uint32_t kMaxBuffers = 8;
 constexpr uint32_t kMaxPushConstants = 128;
 /* Storage-buffer bindings requested by every HCSUDA compute pipeline (binding 0..N-1).
  * The largest shipped shader uses binding 2; 4 is the Vulkan-guaranteed per-stage minimum,
- * so devices are gated on this value without demanding more than the spec guarantees. */
+ * so devices are gated on this value without demanding more than the spec guarantees.
+ *
+ * kMaxBuffers above is the ABI-side limit of the descriptor. The Vulkan backend rejects a
+ * dispatch above kStorageBindingCount because it cannot bind more; the CPU backend follows
+ * the kernel's own arity. The difference is a documented contract, not an oversight. */
 constexpr uint32_t kStorageBindingCount = 4;
 
 /* Internal kernel ids. Public names are resolved through the registry. */

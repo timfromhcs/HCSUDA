@@ -17,8 +17,16 @@ the current truth of the code in this repository. It is kept consistent with
 * **Buffers are host-visible and coherent.** This is the native path on integrated/UMA GPUs
   (the reference 680M) and a documented slower fallback on discrete GPUs. Device-local
   allocation with staging is planned.
-* **One descriptor set layout with 8 storage-buffer bindings.** No images, samplers,
-  specialization constants, or push-descriptor support yet.
+* **Buffer-count limits differ by backend on purpose.** The public descriptor carries up to
+  `kMaxBuffers` (8) entries, but the Vulkan backend rejects a dispatch above
+  `kStorageBindingCount` (4) with `HCS_E_INVALID_ARGUMENT` because it cannot bind more. The CPU
+  backend follows the kernel's own arity and is not descriptor-limited. Built-in kernels use at
+  most 3 buffers, so neither limit is reached in shipped code.
+* **One descriptor set layout with 4 storage-buffer bindings**, sized to the Vulkan-guaranteed
+  `maxPerStageDescriptorStorageBuffers` minimum so that conforming hardware is not rejected. The
+  largest shipped kernel uses 3 bindings; a kernel needing more than 4 requires raising
+  `kStorageBindingCount` and re-validating the device gate. No images, samplers, specialization
+  constants or push-descriptor support yet.
 * **No arbitrary shader compilation at runtime.** The built-in kernels are compiled from
   `shaders/hksl/` at build time. The experimental `hcsProgramCreateSpirv` API only accepts
   SPIR-V produced by the build-time HCSCC path, with no entry-point reflection.
