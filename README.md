@@ -307,6 +307,13 @@ requires manual review.` and writes a versioned module beginning with `hcsir 1`,
 `kernel vec_add_f32`, three `f32` buffers and `local_size 64`. Unsupported constructs produce a
 report with `translated: 0` instead of silently generating incorrect code.
 
+## V1 gate status
+
+A criterion-by-criterion, evidence-linked status of the V1 release gates is in
+`docs/release/STABLE_GATE_STATUS.md`. It states exactly which items are green, which are
+deliberately scoped out and which remain owner-side blockers (signing, clean VM, cross-vendor
+hardware). Stable `v1.0.0` is not claimed while those are open.
+
 ## Project documents
 
 * `docs/AGENT_STATUS.md` — wave-by-wave status and next actions
