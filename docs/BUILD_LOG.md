@@ -1747,3 +1747,11 @@ Added `matvec_f32` as a native kernel with a 64-thread row dispatch, CPU backend
 glslc-validated Vulkan shader. Conformance test KC-18 compares 37x29 results against a CPU reference
 on both backends with a 2e-4 tolerance; 103/103 tests PASS. The browser demo is unchanged and its
 ten-kernel gate remains green. This lands after rc.2 and will be bundled later.
+
+## 2026-11-29 — matvec in the browser demo
+
+Added `hcs_matvec_ref` to the WASM reference module and a WebGPU WGSL matvec kernel to the demo.
+Build-Test-Fix: the first WAT build failed because the new function had one extra closing paren;
+the gate then passed at 11/11 kernels. Also added bounded WASM memory growth in `wasmRun` so large
+matrix inputs no longer overflow the initial four pages, and a per-kernel buffer `size` override
+for matvec's A+x+y layout. Native `matvec_f32` remains verified on CPU and Vulkan (KC-18).

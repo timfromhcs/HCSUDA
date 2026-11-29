@@ -137,6 +137,28 @@
       (local.set $row (i32.add (local.get $row) (i32.const 1)))
       (br $rowLoop))))
 
+  ;; y[row] = sum(col<cols) a[row*cols+col] * x[col]
+  (func (export "hcs_matvec_ref")
+    (param $rows i32) (param $cols i32) (param $a i32) (param $x i32) (param $y i32)
+    (local $row i32) (local $col i32) (local $acc f32) (local $addr i32)
+    (block $rowExit (loop $rowLoop
+      (br_if $rowExit (i32.ge_u (local.get $row) (local.get $rows)))
+      (local.set $acc (f32.const 0))
+      (local.set $col (i32.const 0))
+      (block $colExit (loop $colLoop
+        (br_if $colExit (i32.ge_u (local.get $col) (local.get $cols)))
+        (local.set $addr (i32.mul
+          (i32.add (i32.mul (local.get $row) (local.get $cols)) (local.get $col)) (i32.const 4)))
+        (local.set $acc (f32.add (local.get $acc)
+          (f32.mul (f32.load (i32.add (local.get $a) (local.get $addr)))
+                   (f32.load (i32.add (local.get $x)
+                     (i32.mul (local.get $col) (i32.const 4)))))))
+        (local.set $col (i32.add (local.get $col) (i32.const 1)))
+        (br $colLoop)))
+      (f32.store (i32.add (local.get $y) (i32.mul (local.get $row) (i32.const 4))) (local.get $acc))
+      (local.set $row (i32.add (local.get $row) (i32.const 1)))
+      (br $rowLoop))))
+
   ;; c[row*cols+col] = alpha * a[row*cols+col]
   (func (export "hcs_matscale_ref")
     (param $rows i32) (param $cols i32) (param $a i32) (param $c i32) (param $alpha f32)

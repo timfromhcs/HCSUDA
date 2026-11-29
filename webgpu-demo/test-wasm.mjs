@@ -73,6 +73,20 @@ function check(label, got, want, tol = 1e-4) {
     check(`matmul[${r},${c}]`, mem[cOff / 4 + r * n + c], want, 1e-3);
   }
 }
+// matvec
+{
+  const { exports: e, mem } = await load();
+  const rows = 7, cols = 5, aOff = 0;
+  const xOff = rows * cols * 4, yOff = xOff + cols * 4;
+  for (let i = 0; i < rows * cols; i++) mem[aOff / 4 + i] = (i % 7) * 0.25;
+  for (let i = 0; i < cols; i++) mem[xOff / 4 + i] = (i % 3) * 0.5;
+  e.hcs_matvec_ref(rows, cols, aOff, xOff, yOff);
+  for (let r = 0; r < rows; r++) {
+    let want = 0;
+    for (let c = 0; c < cols; c++) want += ((r * cols + c) % 7) * 0.25 * ((c % 3) * 0.5);
+    check(`matvec[${r}]`, mem[yOff / 4 + r], want);
+  }
+}
 // matsub and matscale
 {
   const { exports: e, mem } = await load();
@@ -105,4 +119,4 @@ function check(label, got, want, tol = 1e-4) {
 }
 
 function instanceMemoryBuffer(exports) { return exports.memory.buffer; }
-console.log('WASM_TEST_PASS kernels=10');
+console.log('WASM_TEST_PASS kernels=11');

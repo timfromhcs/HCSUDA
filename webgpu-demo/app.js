@@ -92,6 +92,27 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
     },
     count: o => o.m * o.n2
   },
+  matvec_f32: {
+    wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
+@group(0) @binding(1) var<storage, read> x: array<f32>;
+@group(0) @binding(2) var<storage, read_write> y: array<f32>;
+struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
+@group(0) @binding(3) var<uniform> p: P;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
+  let row = g.x; if (row >= p.m) { return; }
+  var acc = 0.0;
+  for (var col = 0u; col < p.k; col = col + 1u) { acc = acc + a[row*p.k+col] * x[col]; }
+  y[row] = acc;
+}`,
+    groups: o => [Math.ceil(o.m / 64), 1, 1],
+    size: o => o.m * o.k + o.k + o.m,
+    wasm: (e, mem, o, aOff) => {
+      const xOff = o.m * o.k * 4;
+      const yOff = xOff + o.k * 4;
+      e.hcs_matvec_ref(o.m, o.k, aOff, xOff, yOff); return yOff;
+    },
+    count: o => o.m
+  },
   matsub_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
 @group(0) @binding(1) var<storage, read> b: array<f32>;
@@ -195,7 +216,7 @@ function paramsBytes(o) {
 
 async function gpuRun(device, kernel, o, data, count, reps) {
   const def = KERNELS[kernel];
-  const size = Math.max(64, count * 4);
+  const size = Math.max(64, (def.size ? def.size(o) : count) * 4);
   const mk = (typed, usage) => {
     const buf = device.createBuffer({ size, usage });
     device.queue.writeBuffer(buf, 0, typed);
@@ -242,6 +263,10 @@ async function gpuRun(device, kernel, o, data, count, reps) {
 async function wasmRun(o, data, count) {
   const { instance } = await WebAssembly.instantiate(wasmBytes, {});
   const e = instance.exports;
+  const needBytes = 4096 + (Math.max(data.a.length, data.b.length) + count) * 4 + 4096;
+  const pages = Math.ceil(needBytes / 65536);
+  const currentPages = e.memory.buffer.byteLength / 65536;
+  if (pages > currentPages) e.memory.grow(pages - currentPages);
   const mem = new Float32Array(e.memory.buffer);
   const u32 = new Uint32Array(e.memory.buffer);
   const aOff = 0, cOff = 4096;
