@@ -1,4 +1,4 @@
-# HCSUDA 0.1.0-rc.3 — release notes
+# HCSUDA 0.1.0-rc.4 — release notes
 
 These notes describe the current `main` state at tagging time: local single-file installer plus an
 expanded public WebGPU/WASM browser demo covering all seven built-in kernel shapes with
