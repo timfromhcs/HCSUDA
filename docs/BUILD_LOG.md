@@ -2292,3 +2292,8 @@ Bundled the additive C ABI kernel enumeration API. Local gates: 119/119 native, 
 validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate. EXE SHA-256
 054337562F13D8F045384EEF9CA4E35865E88031290B2EA54B919E85D6C16564, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.22 CI verified
+
+Hosted CI run 46256421740 passed all eight jobs on the tagged `v1.0.0-rc.22` commit, including
+the additive-API build and the document-consistency gate.

@@ -61,7 +61,7 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 | Third-party licenses and notices complete | **Green** | `THIRD_PARTY_NOTICES.md`, SBOM |
 | EXE scanned; checksum and SBOM exist | **Green** | SEC-01, artifact scan, release assets |
 | README and compatibility matrix match build | **Green** | audited for rc.22 |
-| Real CI and test reports linked | **Green** | CI-01 `46255556695`, TEST_MATRIX |
+| Real CI and test reports linked | **Green** | CI-01 `46256421740`, TEST_MATRIX |
 | No P0/P1 or critical/high security issue | **Green** within tested scope | SEC-01, fuzz tests STR-03; clean VM/signing not yet in scope |
 
 ## Hardware QA
