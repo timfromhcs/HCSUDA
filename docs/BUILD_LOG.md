@@ -2175,3 +2175,8 @@ Bundled the safe MCP model inspection tool. Local gates: 115/115 native, 100/100
 validation, 167-file secret scan, OpenAPI, 21-kernel WASM gate. EXE SHA-256
 3EA9C546DA56A2904568E57731970D4D4DC2AC96B10E21D9755F00829BC8F710, artifact scan PASS. No Vercel
 redeploy needed. Stable v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.18 CI verified
+
+Hosted CI run 46251722427 passed all eight jobs on the tagged `v1.0.0-rc.18` commit. The seven-tool
+MCP registry, 115-test native suite and 21-kernel WASM gate remain green.
