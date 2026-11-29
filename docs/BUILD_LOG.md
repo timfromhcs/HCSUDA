@@ -2337,3 +2337,8 @@ Hosted CI run 46257490286 passed all eight jobs. Release notes were corrected to
 
 Hosted CI run 46257927044 passed all eight jobs with the corrected release notes and aligned
 evidence IDs.
+
+## 2026-11-29 — CI after C API example green
+
+Hosted CI run 46258277214 passed all eight jobs. All durable documents remain aligned with
+`v1.0.0-rc.24` and 119/119 tests.
