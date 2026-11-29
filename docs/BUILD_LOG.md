@@ -2512,3 +2512,7 @@ V1 stable remains blocked only by owner actions A1 (signing), A2 (clean VM) and 
 ## 2026-11-29 — CI at pulse 800 green
 
 Hosted CI run 46266750680 passed all eight jobs; the milestone commit is fully green.
+
+## 2026-11-29 — Latest CI green
+
+Hosted CI run 46267075465 passed all eight jobs; local gates re-run green.
