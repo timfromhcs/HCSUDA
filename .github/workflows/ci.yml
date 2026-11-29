@@ -97,6 +97,8 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-secrets.ps1
       - name: Validate OpenAPI contract
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-openapi.ps1
+      - name: Check durable document consistency
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-doc-consistency.ps1
 
   web-demo:
     name: WebGPU/WASM demo gate

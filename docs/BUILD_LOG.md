@@ -2221,3 +2221,10 @@ MSVC static analysis, the 10-path OpenAPI gate and the 21-kernel WASM gate.
 
 Hosted CI run 46253169862 passed all eight jobs. REST and MCP now expose the same static CUDA
 compatibility report; docs/api/rest.md lists the authenticated endpoint.
+
+## 2026-11-29 — Automated durable-state consistency gate
+
+Added `scripts/check-doc-consistency.ps1` and wired it into the CI "Repository contract gates"
+job. It fails closed if product version, release tag, current test count or published artifact
+checksum drift between README, status documents, release notes and checklist. Local run:
+DOC_CONSISTENCY_PASS version=1.0.0 tag=v1.0.0-rc.20 tests=117/117.
