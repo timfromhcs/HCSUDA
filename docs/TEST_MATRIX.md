@@ -4,13 +4,14 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 118/118 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 119/119 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s and has
 produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 
 | ID | Test | Backend | Result | What it proves |
 |---|---|---|---|---|
+| API-09 | api_enumerates_builtin_kernels | C ABI | PASS | additive hcsEnumerateKernels reports 25 built-in kernels, struct_size validation and small-buffer failure path |
 | API-01 | version_identity | — | PASS | ABI version, error strings, unknown-code fallback |
 | API-02 | init_requires_once | — | PASS | init/shutdown lifecycle, double-init rejected, idempotent shutdown |
 | API-03 | enumerate_devices_reports_real_hardware | both | PASS | ≥1 device, CPU always present, non-empty names, non-zero ids |

@@ -2279,3 +2279,9 @@ repository is clean.
 ## 2026-11-29 — CI after latest evidence green
 
 Hosted CI run 46255556695 passed all eight jobs. Repository and release evidence remain aligned.
+
+## 2026-11-29 — Additive kernel enumeration API
+
+Added `hcsEnumerateKernels(hcsKernelInfo*, uint32_t*)` to the stable C ABI (additive, HCS_API_VERSION
+remains 1). It reports all 25 built-in kernels with local size and validates struct_size and small
+buffers. API-09 covers the new entry point; 119/119 tests PASS.

@@ -664,6 +664,35 @@ hcsResult hcsGraphRun(hcsGraph graph, hcsFlow flow)
 
 void hcsGraphDestroy(hcsGraph graph) { delete graph; }
 
+hcsResult hcsEnumerateKernels(hcsKernelInfo* out, uint32_t* count)
+{
+    if (!count) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsEnumerateKernels", "count is required");
+    }
+    const uint32_t total = static_cast<uint32_t>(std::size(kKernels));
+    if (!out) {
+        *count = total;
+        return HCS_SUCCESS;
+    }
+    if (out->struct_size < sizeof(hcsKernelInfo)) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsEnumerateKernels",
+                         "invalid hcsKernelInfo struct_size");
+    }
+    const uint32_t available = *count;
+    const uint32_t written = std::min(available, total);
+    for (uint32_t i = 0; i < written; ++i) {
+        std::memset(out[i].name, 0, sizeof(out[i].name));
+        std::strncpy(out[i].name, kKernels[i].name, sizeof(out[i].name) - 1);
+        out[i].local_size_x = kKernels[i].local_size_x;
+    }
+    *count = total;
+    if (available < total) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsEnumerateKernels",
+                         "output array is too small; count now holds the required size");
+    }
+    return HCS_SUCCESS;
+}
+
 hcsResult hcsKernelCreate(hcsContext context, const char* name, hcsKernel* out_kernel)
 {
     if (!context || !name || !out_kernel) {

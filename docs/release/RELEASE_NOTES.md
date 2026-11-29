@@ -36,7 +36,7 @@ kernel references — not the native runtime).
 
 ## Evidence
 
-* 118/118 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
+* 119/119 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
 * Secret scan over all tracked files (169 at this tag), OpenAPI 3.1 contract gate (10 paths), artifact import scan,
   and a twenty-one-kernel WASM reference gate all pass. A verified `dot_f32` benchmark row

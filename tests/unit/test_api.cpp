@@ -1,11 +1,42 @@
 #include "hcsuda/hcsuda.hpp"
 #include "test_helpers.h"
 
+#include <array>
 #include <cstring>
 #include <string>
 #include <vector>
 
 using namespace testutil;
+
+HCS_TEST(api_enumerates_builtin_kernels)
+{
+    uint32_t count = 0;
+    HCS_REQUIRE_OK(hcsEnumerateKernels(nullptr, &count));
+    CHECK(count >= 25u);
+
+    std::vector<hcsKernelInfo> info(count);
+    for (auto& item : info) item.struct_size = sizeof(item);
+    HCS_REQUIRE_OK(hcsEnumerateKernels(info.data(), &count));
+    bool sawVecadd = false;
+    for (const auto& item : info) {
+        if (std::string(item.name) == "vecadd_f32") {
+            sawVecadd = true;
+            CHECK_EQ(item.local_size_x, 64u);
+        }
+    }
+    CHECK(sawVecadd);
+
+    hcsKernelInfo tooSmall{};
+    tooSmall.struct_size = 1;
+    uint32_t smallCount = 1;
+    CHECK_EQ(hcsEnumerateKernels(&tooSmall, &smallCount), HCS_E_INVALID_ARGUMENT);
+
+    std::array<hcsKernelInfo, 2> few{};
+    for (auto& item : few) item.struct_size = sizeof(item);
+    uint32_t fewCount = 2;
+    CHECK_EQ(hcsEnumerateKernels(few.data(), &fewCount), HCS_E_INVALID_ARGUMENT);
+    CHECK(fewCount >= 25u);
+}
 
 HCS_TEST(version_identity)
 {

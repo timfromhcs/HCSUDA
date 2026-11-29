@@ -84,9 +84,19 @@ HCS_API void hcsFlowDestroy(hcsFlow flow);
 
 /* Kernels and dispatch ---------------------------------------------------- */
 
+/* Additive, ABI-compatible kernel inventory (HCS_API_VERSION stays 1). */
+typedef struct hcsKernelInfo {
+    uint32_t struct_size;   /* set to sizeof(hcsKernelInfo) before calling */
+    char name[64];          /* NUL-terminated built-in kernel name */
+    uint32_t local_size_x;  /* dispatch workgroup X dimension */
+} hcsKernelInfo;
+
+HCS_API hcsResult hcsEnumerateKernels(hcsKernelInfo* out, uint32_t* count);
+
 /*
  * Creates a handle to a built-in, verified kernel. The supported set is
- * published in docs/api/kernels.md; unknown names return HCS_E_KERNEL_NOT_FOUND.
+ * published in docs/api/kernels.md and enumerable with hcsEnumerateKernels;
+ * unknown names return HCS_E_KERNEL_NOT_FOUND.
  */
 HCS_API hcsResult hcsKernelCreate(hcsContext context, const char* name,
                                   hcsKernel* out_kernel);
