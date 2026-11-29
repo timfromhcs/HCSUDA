@@ -2113,3 +2113,9 @@ Rebuilt the single-file EXE after the clean-build warning fix so the published b
 `main`. SHA-256 DD2B9BDD7B19EF7E2FC93848389EF08E3B484FCEA577EE2D3FFF6CC7034540EF, artifact scan
 PASS. No functional change from rc.15; all 113 tests and gates remain green. Stable v1.0.0 is still
 blocked by A1-A3.
+
+## 2026-11-29 — rc.16 CI and release integrity verified
+
+Hosted CI run 46249704421 passed all eight jobs on the tagged `v1.0.0-rc.16` commit. Local EXE
+SHA-256 matches the published `.sha256` file and the GitHub release contains EXE, checksum and
+SBOM. Documentation evidence IDs updated.
