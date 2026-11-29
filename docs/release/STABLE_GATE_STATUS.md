@@ -61,7 +61,7 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 | Third-party licenses and notices complete | **Green** | `THIRD_PARTY_NOTICES.md`, SBOM |
 | EXE scanned; checksum and SBOM exist | **Green** | SEC-01, artifact scan, release assets |
 | README and compatibility matrix match build | **Green** | audited for rc.30 |
-| Real CI and test reports linked | **Green** | CI-01: merge commit 4af9462 run 46292923235 completed success 9/9 incl. Linux portable CPU-only gate; earlier 46292877870 also 9/9 |
+| Real CI and test reports linked | **Green** | CI-01: run 46299971096 (4-binding Vulkan fix) completed success 9/9 incl. shader coverage gate; earlier 46292923235 also 9/9 |
 | No P0/P1 or critical/high security issue | **Green** within tested scope | SEC-01, fuzz tests STR-03; clean VM/signing not yet in scope |
 
 ## Hardware QA
