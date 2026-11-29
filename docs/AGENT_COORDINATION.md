@@ -169,3 +169,10 @@ research/testing/debugging shared, update README and consider new releases.
 CI note: runs `46298116674` and `46298275180` failed on the Windows-only control-character test;
 fixed at `aaf4228` with a portable escaping test while preserving your symlink fix. Current local
 suite is 132/132.
+
+### 2026-11-29 — release status (truthful)
+
+No new tag, GitHub Release or EXE was published after `v1.0.0-rc.30`. New work since then is
+validated on `main` by CI and local gates, but stable `v1.0.0` remains blocked by owner actions A1
+(code signing), A2 (clean-VM install/upgrade/uninstall) and A3 (cross-vendor GPU QA). A future RC
+must be cut by the owner after those checks; do not assume a release exists because code merged.

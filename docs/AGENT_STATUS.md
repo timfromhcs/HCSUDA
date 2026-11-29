@@ -100,7 +100,7 @@ Cross-version upgrade is verified on the reference machine (INS-04).
 
 Binary/CMake version is `1.0.0`; the published release candidate is `v1.0.0-rc.30`. Stable `v1.0.0`
 is **not** claimed: code signing, a clean-VM install test and cross-vendor GPU verification remain
-external blockers (A1-A3 in `docs/PLAN_NEXT_STABLE.md`). CUDA migration covers eleven tested
+external blockers (A1-A3 in `docs/PLAN_NEXT_STABLE.md`). CUDA migration covers thirteen tested
 elementwise source shapes, 1-D and row-major 2-D indexing, plus bounded binary inspection; CUBIN/SASS execution stays Unsupported.
 
 ## Review of the loop agent's slices (2026-11-29, this session)
