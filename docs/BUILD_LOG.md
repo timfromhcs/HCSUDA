@@ -2041,3 +2041,8 @@ gates: 112/112 native, 100/100 CPU-only, 100/100 validation, 164-file secret sca
 19-kernel WASM gate. EXE SHA-256 0FAE91ABA3A101429D27C044EDAB7738E0F10B1DD00D42BAEBFF1CE13CE5FA63,
 artifact scan PASS. Vercel redeployed with 200 on /, /app.js and /kernel.wasm. Stable v1.0.0
 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.14 CI verified
+
+Hosted CI run 46247539814 passed all eight jobs on the tagged `v1.0.0-rc.14` commit, including
+artifact scan, validation layers and the nineteen-kernel WebGPU/WASM gate.

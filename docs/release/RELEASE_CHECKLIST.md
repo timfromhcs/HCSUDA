@@ -50,7 +50,7 @@ Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_
 - [x] Third-party notices, SBOM, license files — `THIRD_PARTY_NOTICES.md`, `NOTICE`, SBOM artifact.
 - [x] EXE scanned, checksum published — SEC-01 (164 tracked files), installer docs. Rebuilt for
       `1.0.0-rc.14`; SHA-256 `0FAE91ABA3A101429D27C044EDAB7738E0F10B1DD00D42BAEBFF1CE13CE5FA63`.
-- [x] Hosted CI green — GitHub Actions run 46246428618, all eight jobs success incl. artifact scan and WASM gate (CI-01).
+- [x] Hosted CI green — GitHub Actions run 46247539814, all eight jobs success incl. artifact scan and WASM gate (CI-01).
 - [x] WebGPU/WASM browser demo deployed to Vercel production and public — WEB-01, `webgpu-demo/`.
 - [x] README and compatibility matrix match the build — README compatibility matrix, this file.
 - [ ] Code signing with a publisher certificate — **no certificate configured**; installer is
