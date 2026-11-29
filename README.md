@@ -312,7 +312,8 @@ a fabricated "VRAM" size.
 and column information. `hcsport --convert` translates exactly eleven documented elementwise/scalar kernels
 shapes and fails closed on everything else (TR-01..04). CUBIN/SASS and PTX text are out of scope
 on AMD hardware. See `docs/api/hcsport.md`, `docs/compatibility/cuda-api-matrix.md` and the per-statement
-`docs/compatibility/CUDA_SHAPE_COVERAGE.md`.
+`docs/compatibility/CUDA_SHAPE_COVERAGE.md`. The web-backed boundaries and next binary-migration
+slices are in `docs/release/RESEARCH_2026_BINARY_MIGRATION.md`.
 
 ```powershell
 hcsport --scan tests\fixtures\cuda\vecadd.cu --json
