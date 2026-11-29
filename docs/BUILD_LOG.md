@@ -2082,3 +2082,9 @@ install, cross-vendor hardware. GGUF inference and PTX import remain deliberatel
 
 Hosted CI run 46248442480 passed all eight jobs after the stable gate status document was added
 and linked from README. Documentation consistency was audited across all durable status files.
+
+## 2026-11-29 — rc.15 regression soak
+
+Ran the bounded soak script for 2 minutes on device 0 with the current 21-kernel build:
+46 iterations, 0 failed runs, 0 unverified rows (`logs/soak-20261129-104239.log` and summary).
+This is a short regression check; the earlier 60-minute SOAK-02 remains the long-duration evidence.
