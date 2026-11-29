@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-29",
+  "version": "1.0.0",
+  "build": "MSVC x64 RelWithDebInfo",
+  "hardware": "AMD Ryzen 7 7735HS / Radeon 680M (integrated), Windows 11 x64",
+  "driver": "AMD Adrenalin 32.0.21043.12001, Vulkan 1.4.315",
+  "kernel": "matvec_f32",
+  "shape": "256x256 row-major",
+  "data_type": "FP32",
+  "warmup": 2,
+  "reps": 5,
+  "timing_scope": "dispatch wall time including synchronization; buffer upload and kernel creation excluded",
+  "verification": "each row compared to a double-precision host reference with 1e-3 tolerance",
+  "raw_samples_note": "hcsbench exports summary statistics only; per-repetition samples are not emitted by this build",
+  "results": [
+    {
+      "device": "AMD Radeon(TM) Graphics",
+      "backend": "Vulkan",
+      "kernel": "matvec_f32",
+      "shape": "256x256",
+      "median_ms": 0.336,
+      "p10_ms": 0.3024,
+      "p90_ms": 0.4391,
+      "gb_per_s": 0.786,
+      "gflop_per_s": 0.39,
+      "verified": true
+    },
+    {
+      "device": "AMD Ryzen 7 7735HS with Radeon Graphics",
+      "backend": "CPU",
+      "kernel": "matvec_f32",
+      "shape": "256x256",
+      "median_ms": 1.0709,
+      "p10_ms": 1.0474,
+      "p90_ms": 1.1606,
+      "gb_per_s": 0.247,
+      "gflop_per_s": 0.122,
+      "verified": true
+    }
+  ]
+}

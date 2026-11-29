@@ -123,7 +123,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | SEC-01 | scripts/check-secrets.ps1 | repository | PASS | 151 tracked files scanned (2026-11-29), no credential patterns in code (dummy tokens only in docs/tests) |
 | SOAK-01 | 60-minute bounded soak | Vulkan | PASS (stability) | 1610 iterations, 0 failures; all vecadd samples verified. Median vecadd drifted 0.12 ms -> 0.37 ms with outliers to 15.5 ms; cause not diagnosed (thermal/system load), so no performance claim is made |
 | SOAK-02 | `scripts/soak.ps1` reproducible bounded soak | Vulkan | PASS | 1-min smoke: 24 iterations, 0 failures. Full 60-min run: **1418 iterations, 0 failed runs, 0 unverified rows** (`logs/soak-20261128-123740.log`, `.summary.json`). Command: `powershell -File scripts\soak.ps1 -Minutes 60 -Device 0` |
-| CI-01 | hosted GitHub Actions run 46239911874 | CI | PASS | latest run on `main` success with all eight jobs: repository contract gates (secret + OpenAPI, 151 files), cpu-only build, cpu-only tests, windows-tests, installer (incl. artifact scan), validation layers, MSVC /analyze, WebGPU/WASM demo gate. All earlier recorded CI runs also passed |
+| CI-01 | hosted GitHub Actions run 46240293459 | CI | PASS | latest run on `main` success with all eight jobs: repository contract gates (secret + OpenAPI, 151 files), cpu-only build, cpu-only tests, windows-tests, installer (incl. artifact scan), validation layers, MSVC /analyze, WebGPU/WASM demo gate. All earlier recorded CI runs also passed |
 | SA-01 | windows-analyze preset (MSVC /analyze) | static analysis | PASS | zero warnings in project-owned core code after heap-allocating the SHA-256 file buffer |
 | SET-01 | settings_defaults_are_safe | settings | PASS | safe defaults: auto backend, no cap, port 8710, no telemetry/start-on-login |
 | SET-02 | settings_persist_and_reset | settings | PASS | JSON persist/reload for 5 fields plus reset to defaults |
@@ -164,6 +164,10 @@ build\windows-tests\RelWithDebInfo\hcsbench.exe --device 1 --reps 25 --warmup 5
 ```
 
 Results: see `README.md` and `benchmarks/baselines/radeon680m-2026-11-25.json`.
+`matvec_f32` (2026-11-29, `--mat-size 256 --reps 5 --warmup 2 --json`) is recorded with full
+methodology in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`; both Vulkan (0.336 ms
+median) and CPU (1.071 ms median) rows are `verified:true`. hcsbench exports summary statistics
+only, so no per-repetition raw samples exist for this build.
 Post-change smoke on 2026-11-28 (`--reps 5 --warmup 2 --json`): all six rows report
 `verified:true`. This required two fixes: a `std::max` float/double deduction error in the new
 verification helper, and an invalid benchmark configuration for `scan_f32` (groups=256 on

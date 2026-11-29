@@ -508,6 +508,73 @@ int main(int argc, char** argv)
             if (bufC) hcsBufferDestroy(bufC);
         }
 
+        /* matvec: y = A*x, row major; verified against a double-precision host reference. */
+        {
+            const uint32_t d = options.matSize;
+            std::vector<float> a(static_cast<size_t>(d) * d), x(d);
+            fill(a, 3);
+            fill(x, 5);
+            hcsBufferDesc matrixDesc{};
+            matrixDesc.struct_size = sizeof(matrixDesc);
+            matrixDesc.size = static_cast<uint64_t>(d) * d * sizeof(float);
+            hcsBufferDesc vectorDesc{};
+            vectorDesc.struct_size = sizeof(vectorDesc);
+            vectorDesc.size = static_cast<uint64_t>(d) * sizeof(float);
+            hcsBuffer bufA = nullptr, bufX = nullptr, bufY = nullptr;
+            if (hcsBufferCreate(context, &matrixDesc, &bufA) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &vectorDesc, &bufX) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &vectorDesc, &bufY) == HCS_SUCCESS &&
+                hcsBufferUpload(bufA, 0, a.data(), matrixDesc.size) == HCS_SUCCESS &&
+                hcsBufferUpload(bufX, 0, x.data(), vectorDesc.size) == HCS_SUCCESS) {
+                hcsKernel kernel = nullptr;
+                if (hcsKernelCreate(context, "matvec_f32", &kernel) == HCS_SUCCESS) {
+                    struct {
+                        uint32_t rows, cols, pad0, pad1;
+                    } push{d, d, 0, 0};
+                    hcsDispatchDesc desc{};
+                    desc.struct_size = sizeof(desc);
+                    desc.buffer_count = 3;
+                    desc.buffers[0] = bufA;
+                    desc.buffers[1] = bufX;
+                    desc.buffers[2] = bufY;
+                    desc.group_count_x = (d + 63) / 64;
+                    desc.group_count_y = 1;
+                    desc.group_count_z = 1;
+                    desc.push_constants_size = sizeof(push);
+                    std::memcpy(desc.push_constants, &push, sizeof(push));
+                    BenchRow row;
+                    row.device = deviceName;
+                    row.backend = backendName;
+                    row.kernel = "matvec_f32";
+                    row.shape = std::to_string(d) + "x" + std::to_string(d);
+                    row.gbytes = (static_cast<double>(d) * d + 2.0 * d) * sizeof(float) / 1e9;
+                    row.gflops = 2.0 * d * d / 1e9;
+                    row.timing = measure(options.warmup, options.reps, [&]() {
+                        return hcsDispatch(kernel, &desc, nullptr);
+                    });
+                    if (row.timing.ok) {
+                        std::vector<float> expected(d, 0.0f);
+                        for (uint32_t rowIdx = 0; rowIdx < d; ++rowIdx) {
+                            double acc = 0.0;
+                            for (uint32_t col = 0; col < d; ++col) {
+                                acc += static_cast<double>(
+                                           a[static_cast<size_t>(rowIdx) * d + col]) *
+                                       static_cast<double>(x[col]);
+                            }
+                            expected[rowIdx] = static_cast<float>(acc);
+                        }
+                        row.verified = verifyOutput(bufY, expected, 1e-3f, "matvec_f32",
+                                                    deviceName.c_str());
+                    }
+                    rows.push_back(row);
+                    hcsKernelDestroy(kernel);
+                }
+            }
+            if (bufA) hcsBufferDestroy(bufA);
+            if (bufX) hcsBufferDestroy(bufX);
+            if (bufY) hcsBufferDestroy(bufY);
+        }
+
         /* scan: exclusive chunked prefix sum; the shader now handles chunks
          * larger than one workgroup by iterating over 256-element blocks. */
         {

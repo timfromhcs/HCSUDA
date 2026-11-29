@@ -1775,3 +1775,12 @@ eight jobs green. The rc.3 tagged run is still in progress and will be checked n
 `row*cols+col` into the flat invocation index before lowering to the same verified HCSIR
 elementwise operations. The report exposes `index_model` (`1d_flat`/`2d_row_major`). TR-06 executes
 a 7x5 translated kernel in the HCSIR interpreter against a CPU reference; 104/104 tests PASS.
+
+## 2026-11-29 — Verified matvec microbenchmark
+
+Added a `matvec_f32` row to `hcsbench` with a double-precision host reference check. Measured on
+the reference Radeon 680M machine at 256x256 with 2 warm-ups and 5 repetitions: Vulkan median
+0.336 ms (0.39 GFLOP/s), CPU median 1.071 ms (0.12 GFLOP/s), both `verified:true`. Raw methodology
+JSON stored in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`; no speedup or SOTA claim
+is made. Per-repetition samples are not exported by this hcsbench build and that limitation is
+documented.
