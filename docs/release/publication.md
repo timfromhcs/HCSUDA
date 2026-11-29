@@ -14,22 +14,22 @@ Performed 2026-11-26 after explicit owner confirmation of the target repository.
 
 ## Releases
 
-* Earlier annotated tags: `v0.1.0-rc.1` through `v0.1.0-rc.5` plus `v1.0.0-rc.1` through `rc.6` (all still
+* Earlier annotated tags: `v0.1.0-rc.1` through `v0.1.0-rc.5` plus `v1.0.0-rc.1` through `rc.7` (all still
   available).
-* Latest GitHub Release: <https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.7>
+* Latest GitHub Release: <https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.8>
   — five CUDA source shapes, native matsub/matscale, binary inspector, product version `1.0.0`.
 * Assets verified: `HCSUDA-Setup-x64.exe`, `HCSUDA-Setup-x64.exe.sha256`, `sbom.json`.
   Latest EXE SHA-256:
-  `FEEFAB0A2AE39C0300F20288F8A9A26100694679E6F91C69D087EA2752D8AD7D`.
+  `0EFE97E8160D400287D49CFE791B40C069E210EA555FA3BC3ABF1A2FB5D9BDE8`.
 * Cloud release: `https://hcsuda-webgpu-demo.vercel.app` (production alias, public, READY).
 * Notes: `docs/release/RELEASE_NOTES.md`.
 
 Commands used for the current release:
 
 ```powershell
-git tag -a v1.0.0-rc.7 -m "HCSUDA 1.0.0 release candidate 7"
-git push origin v1.0.0-rc.7
-gh release create v1.0.0-rc.7 artifacts\HCSUDA-Setup-x64.exe artifacts\HCSUDA-Setup-x64.exe.sha256 docs\release\sbom.json --title "HCSUDA v1.0.0-rc.7" --notes-file docs\release\RELEASE_NOTES.md
+git tag -a v1.0.0-rc.8 -m "HCSUDA 1.0.0 release candidate 8"
+git push origin v1.0.0-rc.8
+gh release create v1.0.0-rc.8 artifacts\HCSUDA-Setup-x64.exe artifacts\HCSUDA-Setup-x64.exe.sha256 docs\release\sbom.json --title "HCSUDA v1.0.0-rc.8" --notes-file docs\release\RELEASE_NOTES.md
 ```
 
 ## Still not performed

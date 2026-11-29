@@ -1854,3 +1854,10 @@ first run showed `worst 13.1` because beta=0.5 accumulated C across warmup/repet
 while the reference computed a single update; set beta=0 in the benchmark (non-zero beta stays
 covered by KC-19) and replaced the ignored `--mat-size` flag with `--mat`. Both backends now
 verify; raw methodology JSON in `benchmarks/baselines/radeon680m-2026-11-29-gemm.json`.
+
+## 2026-11-29 — v1.0.0-rc.8 bundled release
+
+Bundled the verified GEMM microbenchmark and corrected benchmark methodology. Local gates:
+107/107 native, 100/100 CPU-only, 100/100 validation, 154-file secret scan, OpenAPI, 11-kernel
+WASM gate. EXE SHA-256 0EFE97E8160D400287D49CFE791B40C069E210EA555FA3BC3ABF1A2FB5D9BDE8,
+artifact scan PASS. Stable v1.0.0 remains blocked by A1-A3.

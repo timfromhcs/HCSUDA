@@ -1,12 +1,12 @@
-# HCSUDA 1.0.0-rc.7 — release notes
+# HCSUDA 1.0.0-rc.8 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). Earlier `v0.1.0-rc.1`–`rc.5` and `v1.0.0-rc.1`–`rc.6` tags remain
+`docs/PLAN_NEXT_STABLE.md`). Earlier `v0.1.0-rc.1`–`rc.5` and `v1.0.0-rc.1`–`rc.7` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`FEEFAB0A2AE39C0300F20288F8A9A26100694679E6F91C69D087EA2752D8AD7D`.
+`0EFE97E8160D400287D49CFE791B40C069E210EA555FA3BC3ABF1A2FB5D9BDE8`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, eleven
 kernel references — not the native runtime).
 
@@ -36,11 +36,12 @@ kernel references — not the native runtime).
 
 * 107/107 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
-* Secret scan over 153 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
+* Secret scan over 154 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
   and an eleven-kernel WASM reference gate all pass.
-* `hcsbench` includes a verified `matvec_f32` row: 256x256, 2 warm-ups, 5 repetitions; Vulkan
-  median 0.336 ms, CPU median 1.071 ms, both `verified:true`. Full methodology in
-  `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`. No speedup or SOTA claim is made.
+* `hcsbench` includes verified `matvec_f32` and `gemm_f32` rows at 256 elements/dimension with
+  2 warm-ups and 5 repetitions. GEMM uses `beta=0` for idempotent repetition (non-zero beta is
+  covered by KC-19). Full methodology in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`
+  and `radeon680m-2026-11-29-gemm.json`. No speedup or SOTA claim is made.
 * Install, uninstall, same-version and cross-version upgrades tested on the reference machine
   (INS-01..04); the system Vulkan loader and AMD driver were unchanged.
 * 60-minute soak with bounded allocations (SOAK-02); no performance superiority claim is made.
