@@ -150,6 +150,49 @@ HCS_TEST(translate_elementwise_shapes_match_cpu_reference)
     }
 }
 
+HCS_TEST(translate_row_major_2d_kernel_flattens_index)
+{
+    const char* source = R"(
+__global__ void mat_add2d(float* a, float* b, float* c, int rows, int cols) {
+    int row = blockIdx.y * blockDim.y + threadIdx.y;
+    int col = blockIdx.x * blockDim.x + threadIdx.x;
+    if (row < rows && col < cols) {
+        int i = row * cols + col;
+        c[i] = a[i] + b[i];
+    }
+}
+)";
+    std::string hcsir;
+    std::string report;
+    HCS_REQUIRE_OK(hcs::cudatranslate::translate(source, std::strlen(source), &hcsir, &report));
+    CHECK_MSG(hcsir.find("kernel mat_add2d") != std::string::npos, hcsir);
+    CHECK_MSG(hcsir.find("i = invocation") != std::string::npos, hcsir);
+    CHECK_MSG(hcsir.find("sum = add va, vb") != std::string::npos, hcsir);
+    CHECK_MSG(report.find("\"index_model\":\"2d_row_major\"") != std::string::npos, report);
+
+    hcs::ir::Module module;
+    HCS_REQUIRE_OK(hcs::ir::compile(hcsir.data(), hcsir.size(), &module));
+    const uint32_t rows = 7, cols = 5;
+    const uint32_t n = rows * cols;
+    std::vector<float> a(n), b(n), c(n, 0.0f);
+    for (uint32_t i = 0; i < n; ++i) {
+        a[i] = static_cast<float>(i % 9) * 0.25f;
+        b[i] = static_cast<float>(i % 4) * 0.5f;
+    }
+    hcs::ir::RunArgs args{};
+    args.bufferCount = 3;
+    args.buffers[0] = a.data();
+    args.sizes[0] = n * sizeof(float);
+    args.buffers[1] = b.data();
+    args.sizes[1] = n * sizeof(float);
+    args.buffers[2] = c.data();
+    args.sizes[2] = n * sizeof(float);
+    HCS_REQUIRE_OK(hcs::ir::run(module, args, n));
+    for (uint32_t i = 0; i < n; ++i) {
+        CHECK_NEAR(c[i], static_cast<double>(a[i] + b[i]), 1e-5);
+    }
+}
+
 HCS_TEST(translate_fails_closed_on_unsupported_constructs)
 {
     const char* atomic = R"(

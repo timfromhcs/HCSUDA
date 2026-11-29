@@ -15,7 +15,7 @@ portable C ABI, a CPU reference backend, and an expanding CUDA-source migration 
 > **Status: 1.0.0 release candidate.** Local: single-file EXE, checksum and SBOM on the
 > [`v1.0.0-rc.3`](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.3) GitHub release.
 > Cloud: a clearly scoped [WebGPU/WASM browser demo](https://hcsuda-webgpu-demo.vercel.app)
-> is deployed on Vercel. Waves 0–13 are implemented; 103/103 tests, 8/8 hosted CI jobs, a 60-minute
+> is deployed on Vercel. Waves 0–13 are implemented; 104/104 tests, 8/8 hosted CI jobs, a 60-minute
 > soak (1418 iterations, 0 failures) and all release gates are green. Runtime, kernels,
 > HCSIR/HCSCC, CUDA-source migration subset, model catalog, local REST/MCP with browser UI and a
 > single-file installer are tested on Radeon 680M (Vulkan 1.4.315) and CPU. GGUF inference, PTX
@@ -50,7 +50,7 @@ unavailable GPU metrics are explicitly marked rather than invented.*
 | Diagnostics CLI (`hcsdoctor`) | **Native / Stable** | this repo |
 | Benchmarks (`hcsbench`) | **Native / Stable** | `benchmarks/baselines/` |
 | HCSIR v1 parser/verifier + CPU interpreter + HCSCC GLSL lowering → Vulkan execution | **Experimental** | `ir_*` tests, IR-18 GPU run, `docs/api/hcsir.md` |
-| CUDA source scan + six-shape elementwise translation (`hcsport`), binary/PTX inspection only | **Experimental** | PORT-01..03, TR-01..05, BIN-01..02, `docs/api/hcsport.md` |
+| CUDA source scan + six-shape elementwise translation (`hcsport`), binary/PTX inspection only | **Experimental** | PORT-01..03, TR-01..06, BIN-01..02, `docs/api/hcsport.md` |
 | CUBIN/SASS execution on AMD | **Unsupported** | Inspector reports the exact reason; no binary execution or driver modification |
 | Model vault catalog (SHA-256, path allowlist, storage only); GGUF inference out of V1 scope | **Experimental** | MV-01..04, `docs/api/model-vault.md` |
 | Local-only REST with token auth, rate limit and safe model listing + MCP stdio (5 read-only tools) | **Experimental** | REST-01..07, MCP-01..07, `docs/api/openapi.json` |

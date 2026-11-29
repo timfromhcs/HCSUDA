@@ -63,6 +63,16 @@ hcsResult unsupported(const std::string& detail)
     return fail(HCS_E_TRANSLATION_UNSUPPORTED, "hcsport.convert", detail);
 }
 
+void replaceAll(std::string* text, const std::string& from, const std::string& to)
+{
+    if (from.empty()) return;
+    size_t pos = 0;
+    while ((pos = text->find(from, pos)) != std::string::npos) {
+        text->replace(pos, from.size(), to);
+        pos += to.size();
+    }
+}
+
 std::string lastIdentifier(const std::string& text)
 {
     size_t end = text.size();
@@ -173,6 +183,7 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     std::string alphaName;
     std::string betaName;
     std::string countName;
+    std::vector<std::string> intNames;
     size_t start = 0;
     while (start <= params.size()) {
         const size_t comma = params.find(',', start);
@@ -195,9 +206,11 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
                     betaName = compact.substr(5); /* "floatbeta" -> "beta" */
                 }
             } else if (!identifier.empty()) {
-                countName = compact.find("int") == 0      ? compact.substr(3)
-                            : compact.find("size_t") == 0 ? compact.substr(6)
-                                                            : identifier;
+                const std::string intName = compact.find("int") == 0      ? compact.substr(3)
+                                : compact.find("size_t") == 0 ? compact.substr(6)
+                                                              : identifier;
+                intNames.push_back(intName);
+                countName = intName;
             }
         }
         if (comma == std::string::npos) {
@@ -209,7 +222,7 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
         return unsupported("expected one integer element-count parameter");
     }
 
-    const std::string flat = noSpaces(body);
+    std::string flat = noSpaces(body);
     static const char* blocked[] = {"atomic", "cuda", "__shared__", "cublas", "cudnn",
                                     "__syncthreads", "while", "for(", "malloc", "new"};
     for (const char* token : blocked) {
@@ -217,8 +230,15 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
             return unsupported(std::string("unsupported construct in kernel body: ") + token);
         }
     }
-    if (flat.find("blockIdx.x*blockDim.x+threadIdx.x") == std::string::npos) {
-        return unsupported("only the canonical 1-D index expression is supported");
+    const bool twoD = flat.find("row=blockIdx.y*blockDim.y+threadIdx.y") != std::string::npos &&
+                      flat.find("col=blockIdx.x*blockDim.x+threadIdx.x") != std::string::npos;
+    if (twoD) {
+        if (intNames.size() < 2) {
+            return unsupported("row-major 2-D kernels need separate rows and cols parameters");
+        }
+        replaceAll(&flat, "row*" + intNames.back() + "+col", "i");
+    } else if (flat.find("blockIdx.x*blockDim.x+threadIdx.x") == std::string::npos) {
+        return unsupported("only canonical 1-D or row-major 2-D index expressions are supported");
     }
 
     /* Identify the destination buffer, then match exactly one supported statement. */
@@ -320,6 +340,7 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
         std::string json = "{\"translator\":\"hcsport/1\",\"translated\":1,";
         json += "\"translated_construct\":\"" + kernelName + "\",";
         json += "\"operation\":\"" + std::string(opName) + "\",";
+        json += std::string("\"index_model\":\"") + (twoD ? "2d_row_major" : "1d_flat") + "\",";
         json += "\"host_manual\":" +
                 std::to_string(scanResult == HCS_SUCCESS ? scan.manualCount : 0) + ",";
         json += "\"host_unsupported\":" +

@@ -35,8 +35,11 @@ Rules:
 * The canonical 1-D index expression must appear verbatim after whitespace removal.
 * The assignment must be exactly one of `c[i] = a[i] + b[i];`, `c[i] = a[i] - b[i];`,
   `c[i] = a[i] * b[i];`, `c[i] = alpha * b[i] + a[i];` or `c[i] = alpha * a[i];`.
+* Row-major 2-D kernels using \lockIdx.y\/\lockIdx.x\ and \ow*cols+col\ are flattened to the
+  same 1-D HCSIR; the \if (row < rows && col < cols)\ guard is documented but not translated, so
+  the caller must dispatch exactly \ceil(rows*cols/64)\ workgroups.
 * The machine-readable report includes `"operation"` with one of `vecadd`, `vecsub`, `vecmul`,
-  `vecscale`, `fma`, `axpby`.
+  `vecscale`, `fma`, `axpby`. The `index_model` field reports `1d_flat` or `2d_row_major`.
 * `if (i < n)` is documented but **not translated**: the caller must dispatch exactly
   `ceil(n/64)` workgroups so buffer bounds checks provide the effect.
 * Atomics, `cuda*` API calls, `__shared__`, `__syncthreads`, loops, `malloc`/`new`, cuBLAS and

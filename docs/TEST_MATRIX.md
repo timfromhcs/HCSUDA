@@ -110,7 +110,8 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | TR-01 | translate_vecadd_subset_produces_runnable_hcsir | translator | PASS | fixture → HCSIR → compile → interpreter over 1001 elements matches CPU reference |
 | TR-02 | translate_fma_variant_uses_fma_opcode | translator | PASS | scalar-factor variant emits `fma` |
 | TR-03 | translate_fails_closed_on_unsupported_constructs | translator | PASS | atomics/no-kernel/null input rejected with no partial output |
-| TR-04 | translate_elementwise_shapes_match_cpu_reference | translator | PASS | vecsub/vecmul/vecscale/fma translated, compiled and executed vs CPU reference over 257 elements; operation field verified |
+| TR-04 | translate_elementwise_shapes_match_cpu_reference | translator | PASS | vecsub/vecmul/vecscale/fma/axpby translated, compiled and executed vs CPU reference over 257 elements; operation field verified |
+| TR-06 | translate_row_major_2d_kernel_flattens_index | translator | PASS | 2-D blockIdx.y/blockIdx.x kernel flattened to row-major HCSIR and executed vs CPU reference over 7x5 elements; index_model reported |
 | BIN-01 | binary_inspect_rejects_invalid_and_oversized | binary inspector | PASS | null/empty/unknown inputs fail closed; >64 MiB rejected with `HCS_E_SECURITY_POLICY` |
 | BIN-02 | binary_inspect_classifies_known_headers | binary inspector | PASS | ELF/CUBIN, fatbin and textual PTX classified with version/target and `executable:false`; bounded embedded ELF/PTX counts verified on a synthetic fatbin; CLI JSON verified on synthetic `.ptx`/`.cubin` |
 | UI-01 | rest_serves_self_contained_local_ui | UI | PASS | self-contained HTML with live data calls (dashboard, devices, memory, models, settings), no remote resources, explicit unavailable state |
@@ -143,7 +144,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | HCSIR parser/verifier/interpreter | **tested** (IR-01..IR-12) | 4 |
 | Async flows, events and linear HCSGraph DAGs | **tested** (FL-01..05, GR-01..04) | 5 |
 | Scan and transpose | **tested** (KC-01..KC-06) | 6 |
-| CUDA source scan + narrow vecadd translation | **tested** (PORT-01..03, TR-01..03) | 7 |
+| CUDA source scan + six-shape elementwise translation incl. 2-D indexing and binary inspection | **tested** (PORT-01..03, TR-01..06, BIN-01..02) | 7 |
 | PTX textual importer | out of V1 scope (not implemented) | — |
 | Model catalog / checksum / path safety | **tested** (MV-01..04); no inference adapter | 8 |
 | MCP stdio protocol conformance | **tested** (MCP-01..06) | 9 |

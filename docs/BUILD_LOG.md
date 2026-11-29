@@ -1768,3 +1768,10 @@ scan PASS. Stable v1.0.0 remains blocked by A1-A3.
 Redeployed the eleven-kernel WebGPU/WASM demo to Vercel production; `/`, `/app.js` and
 `/kernel.wasm` all return 200. Hosted CI run 46239911874 verified the matvec demo commit with all
 eight jobs green. The rc.3 tagged run is still in progress and will be checked next.
+
+## 2026-11-29 — Row-major 2-D CUDA source indexing
+
+`hcsport --convert` now recognises canonical `blockIdx.y`/`blockIdx.x` kernels and rewrites
+`row*cols+col` into the flat invocation index before lowering to the same verified HCSIR
+elementwise operations. The report exposes `index_model` (`1d_flat`/`2d_row_major`). TR-06 executes
+a 7x5 translated kernel in the HCSIR interpreter against a CPU reference; 104/104 tests PASS.
