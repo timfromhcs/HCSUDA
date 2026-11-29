@@ -1963,3 +1963,9 @@ native, 100/100 CPU-only, 100/100 validation, 159-file secret scan, OpenAPI, 15-
 EXE SHA-256 3433EF99CA70888AD2A8A389C557AA7D767E67B4510937219010349A0A12B1C3, artifact scan PASS.
 Vercel production redeployed with 200 on /, /app.js and /kernel.wasm. Stable v1.0.0 remains blocked
 by A1-A3.
+
+## 2026-11-29 — rc.11 CI verified
+
+Hosted CI run 46245529076 passed all eight jobs on the tagged `v1.0.0-rc.11` commit, including
+artifact scan, validation layers and the fifteen-kernel WebGPU/WASM gate. No Vercel redeploy was
+needed because the demo was already published with the min-reduction parity update.
