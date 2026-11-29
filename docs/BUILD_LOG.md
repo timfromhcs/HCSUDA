@@ -2421,3 +2421,7 @@ Stable v1.0.0 remains blocked by A1-A3.
 ## 2026-11-29 — rc.26 CI verified
 
 Hosted CI run 46262993370 passed all eight jobs on the tagged `v1.0.0-rc.26` commit.
+
+## 2026-11-29 — Latest CI green
+
+Hosted CI run 46263288039 passed all eight jobs; local gates re-run green.
