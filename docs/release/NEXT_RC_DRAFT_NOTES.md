@@ -13,7 +13,7 @@ this document as evidence of a new artifact. Stable `v1.0.0` is still blocked by
 | Compiler | Experimental textual PTX scalar subset importer (add/sub/mul/div.approx/mov, version/target whitelist) | PTX-01..04 |
 | Inference | GGUF header inspector + `hcsgguf` CLI (single file and `--dir` inventory), `load()` fails closed | GGUF-01..03 |
 | Security | GGUF inventory rejects symlinks; RFC 8259 escaping keeps distinct names | GGUF-03/04, CI run 46298275180/fix aaf4228 |
-| CUDA translation | 11 → 13 tested shapes (`min`, `max` with IEEE NaN semantics pinned) | TR-08, IR-21 |
+| CUDA translation | 11 → 13 tested shapes (`min`, `max` with IEEE NaN semantics pinned) | TR-08, IR-24 |
 | Vulkan | Devices rejected up front when storage-binding/push-constant limits are insufficient | cloud agent fix 71c1729 |
 | Shaders | Build-list coverage guard in CI; second HCSIR fixture compiled by `glslc` during build | `scripts/check-shader-coverage.ps1`, IR-20 |
 | Docs | README counts/status corrected; research notes for adapters, training/media and roadmap | `docs/design/`, `docs/models/` |
