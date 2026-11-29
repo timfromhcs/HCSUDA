@@ -95,3 +95,10 @@ See `docs/KNOWN_LIMITATIONS.md` and `docs/release/v1-scope.md`. Only external it
 clean-VM testing, code signing (no certificate) and cross-vendor hardware verification (only
 Radeon 680M + CPU tested). The GitHub Release `v0.1.0-rc.1` was published with owner approval.
 Cross-version upgrade is verified on the reference machine (INS-04).
+
+## Current identity (2026-11-29)
+
+Binary/CMake version is `1.0.0`; the published release candidate is `v1.0.0-rc.1`. Stable `v1.0.0`
+is **not** claimed: code signing, a clean-VM install test and cross-vendor GPU verification remain
+external blockers (A1-A3 in `docs/PLAN_NEXT_STABLE.md`). CUDA migration covers five tested
+elementwise source shapes plus bounded binary inspection; CUBIN/SASS execution stays Unsupported.

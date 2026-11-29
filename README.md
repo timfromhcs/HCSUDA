@@ -3,7 +3,7 @@
 # HCSUDA
 
 [![CI](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml/badge.svg)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
-[![Release: v0.1.0-rc.3](https://img.shields.io/badge/release-v0.1.0--rc.5-orange.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.5)
+[![Release: v1.0.0-rc.1](https://img.shields.io/badge/release-v1.0.0--rc.1-orange.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.1)
 [![Cloud demo](https://img.shields.io/badge/cloud-WebGPU%2FWASM%20live-brightgreen.svg)](https://hcsuda-webgpu-demo.vercel.app)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -12,10 +12,10 @@
 **HCS Unified Compute Runtime** — a Vulkan-based, cross-vendor GPU compute runtime with a
 portable C ABI, a CPU reference backend, and an expanding CUDA-source migration path.
 
-> **Status: 0.1.0 release candidate.** Local: single-file EXE, checksum and SBOM on the
-> [`v0.1.0-rc.5`](https://github.com/timfromhcs/HCSUDA/releases/tag/v0.1.0-rc.5) GitHub release.
+> **Status: 1.0.0 release candidate.** Local: single-file EXE, checksum and SBOM on the
+> [`v1.0.0-rc.1`](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.1) GitHub release.
 > Cloud: a clearly scoped [WebGPU/WASM browser demo](https://hcsuda-webgpu-demo.vercel.app)
-> is deployed on Vercel. Waves 0–13 are implemented; 96/96 tests, 8/8 hosted CI jobs, a 60-minute
+> is deployed on Vercel. Waves 0–13 are implemented; 102/102 tests, 8/8 hosted CI jobs, a 60-minute
 > soak (1418 iterations, 0 failures) and all release gates are green. Runtime, kernels,
 > HCSIR/HCSCC, CUDA-source migration subset, model catalog, local REST/MCP with browser UI and a
 > single-file installer are tested on Radeon 680M (Vulkan 1.4.315) and CPU. GGUF inference, PTX
@@ -50,7 +50,7 @@ unavailable GPU metrics are explicitly marked rather than invented.*
 | Diagnostics CLI (`hcsdoctor`) | **Native / Stable** | this repo |
 | Benchmarks (`hcsbench`) | **Native / Stable** | `benchmarks/baselines/` |
 | HCSIR v1 parser/verifier + CPU interpreter + HCSCC GLSL lowering → Vulkan execution | **Experimental** | `ir_*` tests, IR-18 GPU run, `docs/api/hcsir.md` |
-| CUDA source scan + narrow vecadd translation (`hcsport`), binary/PTX inspection only | **Experimental** | PORT-01..03, TR-01..03, BIN-01..02, `docs/api/hcsport.md` |
+| CUDA source scan + five-shape elementwise translation (`hcsport`), binary/PTX inspection only | **Experimental** | PORT-01..03, TR-01..04, BIN-01..02, `docs/api/hcsport.md` |
 | CUBIN/SASS execution on AMD | **Unsupported** | Inspector reports the exact reason; no binary execution or driver modification |
 | Model vault catalog (SHA-256, path allowlist, storage only); GGUF inference out of V1 scope | **Experimental** | MV-01..04, `docs/api/model-vault.md` |
 | Local-only REST with token auth, rate limit and safe model listing + MCP stdio (5 read-only tools) | **Experimental** | REST-01..07, MCP-01..07, `docs/api/openapi.json` |
@@ -79,7 +79,7 @@ These items are **not** shipped in this release candidate. See `docs/release/v1-
 | Other Vulkan GPUs | **Capability-dependent, not verified here** | Intel/NVIDIA devices were not available on the test machine; cross-vendor claims are not made |
 | CPU fallback | **Native / Stable** | Scalar + runtime-gated AVX2/FMA; works without any Vulkan driver |
 | FP16 / BF16 / INT8 / matrix | **Not claimed** | No tested feature gate or kernel in V1 |
-| CUDA source | **Translated subset** | One documented vecadd shape; unsupported constructs fail closed |
+| CUDA source | **Translated subset** | Five documented elementwise shapes; unsupported constructs fail closed |
 | PTX text / CUBIN / SASS | **Unsupported** | No importer and no NVIDIA binary execution on AMD hardware |
 | GGUF inference | **Out of V1 scope** | Model catalog stores and hashes; every model reports `runnable: false` |
 
@@ -124,7 +124,7 @@ Outputs land in `build/<preset>/RelWithDebInfo/`:
 * `hcsbench.exe` — reproducible micro-benchmarks (`--json`, `--device`, `--reps`, `--cache-dir`)
 * `hcscc.exe` — HCSIR v1 → GLSL 450 compute shader (`--input`, `--output`, `--stats`)
 * `hcsport.exe` — CUDA source compatibility scan (`--scan <file.cu> [--json]`) and narrow,
-  conformance-tested vecadd translation (`--convert <file.cu> [--output out.hcsir]`)
+  conformance-tested elementwise translation (`--convert <file.cu> [--output out.hcsir]`)
 * `hcs_tests.exe` — unit/integration suite
 
 ## Quick start: run the tools
@@ -178,8 +178,8 @@ powershell -File scripts\soak.ps1 -Minutes 5       # bounded soak with verified 
 ## Browser WebGPU / WebAssembly demo
 
 A separate, static browser demo at <https://hcsuda-webgpu-demo.vercel.app> (source:
-`webgpu-demo/`) now covers all eight built-in kernel shapes: vecadd, scale, reduce, scan, histogram,
-matmul and transpose. WebGPU executes each kernel; a WebAssembly module computes the CPU reference.
+`webgpu-demo/`) now covers all ten built-in kernel shapes: vecadd, scale, reduce, scan, histogram,
+matmul, transpose, matadd, matsub and matscale. WebGPU executes each kernel; a WebAssembly module computes the CPU reference.
 Inputs are user-configurable (kernel, sizes, alpha, groups, warmup/reps) and can be shared via URL
 parameters. Results are downloadable as JSON/CSV; a canvas visualises measured output, a benchmark
 table reports wall-clock median/p10/p90, and an interactive "kernel race" is explicitly labelled a
@@ -282,8 +282,8 @@ a fabricated "VRAM" size.
 ## CUDA migration status
 
 `hcsport --scan` classifies CUDA constructs as manual port required or unsupported with line
-and column information. `hcsport --convert` translates exactly one documented vecadd kernel
-shape and fails closed on everything else (TR-01..03). CUBIN/SASS and PTX text are out of scope
+and column information. `hcsport --convert` translates exactly five documented elementwise kernels
+shapes and fails closed on everything else (TR-01..04). CUBIN/SASS and PTX text are out of scope
 on AMD hardware. See `docs/api/hcsport.md` and `docs/compatibility/cuda-api-matrix.md`.
 
 ```powershell
@@ -291,7 +291,7 @@ hcsport --scan tests\fixtures\cuda\vecadd.cu --json
 hcsport --convert tests\fixtures\cuda\vecadd.cu --output out.hcsir
 ```
 
-The second command prints `hcsport: translated the supported vecadd subset; host code still
+The second command prints `hcsport: translated the supported elementwise subset; host code still
 requires manual review.` and writes a versioned module beginning with `hcsir 1`,
 `kernel vec_add_f32`, three `f32` buffers and `local_size 64`. Unsupported constructs produce a
 report with `translated: 0` instead of silently generating incorrect code.

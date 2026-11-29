@@ -12,8 +12,8 @@ for V1.
 | Compute capability reporting | **Not emulated** | HCSUDA reports capability bits and workgroup limits; it never fabricates an NVIDIA compute capability |
 | Memory allocation/free | **Native (HCS API)** | `hcsBufferCreate`/`Destroy`; no `cudaMalloc` symbol compatibility |
 | Host/device copies | **Native (HCS API)** | `hcsBufferUpload`/`Download`; host-visible buffers in v1 |
-| Kernel launch (`<<<>>>`) | **Translated / Supported subset** | Only the documented vecadd shape; no general device C++ compiler |
-| CUDA C++ source (`.cu`) | **Translated / Supported subset** | one documented vecadd shape; conformance test TR-01; all other constructs fail closed |
+| Kernel launch (`<<<>>>`) | **Translated / Supported subset** | Five documented elementwise shapes; no general device C++ compiler |
+| CUDA C++ source (`.cu`) | **Translated / Supported subset** | vecadd/vecsub/vecmul/vecscale/fma; conformance tests TR-01..04; all other constructs fail closed |
 | Textual PTX | **Unsupported (inspection only)** | `hcsport --inspect` reports version/target and a reason; no importer in V1 |
 | CUBIN / SASS | **Unsupported, permanent** | `hcsport --inspect` identifies ELF/CUBIN and reports why execution on AMD is impossible |
 | CUDA fatbin | **Inspected, metadata only** | `hcsport --inspect` detects the container; no extraction or execution |

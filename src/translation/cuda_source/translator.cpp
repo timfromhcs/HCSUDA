@@ -200,8 +200,8 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
         }
         start = comma + 1;
     }
-    if (pointerNames.size() != 3 || countName.empty()) {
-        return unsupported("expected three float* buffers and one integer element-count parameter");
+    if (countName.empty()) {
+        return unsupported("expected one integer element-count parameter");
     }
 
     const std::string flat = noSpaces(body);
@@ -216,33 +216,83 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
         return unsupported("only the canonical 1-D index expression is supported");
     }
 
-    const std::string& out = pointerNames[2];
-    const std::string& lhs = pointerNames[0];
-    const std::string& rhs = pointerNames[1];
-    const std::string addPattern = out + "[i]=" + lhs + "[i]+" + rhs + "[i];";
-    const std::string fmaPattern = alphaName.empty()
-                                       ? std::string()
-                                       : out + "[i]=" + alphaName + "*" + rhs + "[i]+" + lhs +
-                                             "[i];";
-    const bool isAdd = flat.find(addPattern) != std::string::npos;
-    const bool isFma = !fmaPattern.empty() && flat.find(fmaPattern) != std::string::npos;
-    if (!isAdd && !isFma) {
-        return unsupported("kernel body is not a supported vecadd/scalar-multiply statement");
+    /* Identify the destination buffer, then match exactly one supported statement. */
+    std::string outName;
+    for (const auto& name : pointerNames) {
+        if (flat.find(name + "[i]=") != std::string::npos) {
+            outName = name;
+            break;
+        }
+    }
+    if (outName.empty()) {
+        return unsupported("kernel body does not write to a float* buffer");
+    }
+    std::vector<std::string> inputs;
+    for (const auto& name : pointerNames) {
+        if (name != outName) inputs.push_back(name);
+    }
+    const std::string lhs = inputs.empty() ? std::string() : inputs[0];
+    const std::string rhs = inputs.size() >= 2 ? inputs[1] : std::string();
+    const std::string assign = outName + "[i]=";
+
+    enum class Op { Unknown, Add, Sub, Mul, Fma, Scale };
+    Op op = Op::Unknown;
+    const char* opName = "unknown";
+    if (!alphaName.empty() && !lhs.empty() && rhs.empty() &&
+        flat.find(assign + alphaName + "*" + lhs + "[i];") != std::string::npos) {
+        op = Op::Scale;
+        opName = "vecscale";
+    } else if (!alphaName.empty() && !lhs.empty() && !rhs.empty() &&
+               flat.find(assign + alphaName + "*" + rhs + "[i]+" + lhs + "[i];") !=
+                   std::string::npos) {
+        op = Op::Fma;
+        opName = "fma";
+    } else if (!lhs.empty() && !rhs.empty() &&
+               flat.find(assign + lhs + "[i]+" + rhs + "[i];") != std::string::npos) {
+        op = Op::Add;
+        opName = "vecadd";
+    } else if (!lhs.empty() && !rhs.empty() &&
+               flat.find(assign + lhs + "[i]-" + rhs + "[i];") != std::string::npos) {
+        op = Op::Sub;
+        opName = "vecsub";
+    } else if (!lhs.empty() && !rhs.empty() &&
+               flat.find(assign + lhs + "[i]*" + rhs + "[i];") != std::string::npos) {
+        op = Op::Mul;
+        opName = "vecmul";
+    }
+    if (op == Op::Unknown) {
+        return unsupported("kernel body is not a supported vecadd/vecsub/vecmul/vecscale/fma "
+                           "statement");
+    }
+    const size_t expectedPointers = op == Op::Scale ? 2 : 3;
+    if (pointerNames.size() != expectedPointers) {
+        return unsupported(std::string("expected ") + std::to_string(expectedPointers) +
+                           " float* buffers for " + opName);
     }
 
     std::string hcsir = "hcsir 1\nkernel " + kernelName + "\n";
     hcsir += "buffer 0 " + pointerNames[0] + " : f32\n";
     hcsir += "buffer 1 " + pointerNames[1] + " : f32\n";
-    hcsir += "buffer 2 " + pointerNames[2] + " : f32\n";
+    if (op != Op::Scale) {
+        hcsir += "buffer 2 " + pointerNames[2] + " : f32\n";
+    }
     hcsir += alphaName.empty() ? "const alpha : f32 = 1.0\n"
                                : "param " + alphaName + " : f32\n";
     hcsir += "local_size 64\n\nentry:\n";
     hcsir += "  i = invocation\n";
     hcsir += "  va = load " + pointerNames[0] + ", i\n";
-    hcsir += "  vb = load " + pointerNames[1] + ", i\n";
-    hcsir += isFma ? "  sum = fma " + alphaName + ", vb, va\n"
-                   : "  sum = add va, vb\n";
-    hcsir += "  store " + pointerNames[2] + ", i, sum\n";
+    if (op != Op::Scale) {
+        hcsir += "  vb = load " + pointerNames[1] + ", i\n";
+    }
+    switch (op) {
+    case Op::Add: hcsir += "  sum = add va, vb\n"; break;
+    case Op::Sub: hcsir += "  sum = sub va, vb\n"; break;
+    case Op::Mul: hcsir += "  sum = mul va, vb\n"; break;
+    case Op::Fma: hcsir += "  sum = fma " + alphaName + ", vb, va\n"; break;
+    case Op::Scale: hcsir += "  sum = mul " + alphaName + ", va\n"; break;
+    case Op::Unknown: break;
+    }
+    hcsir += "  store " + outName + ", i, sum\n";
     hcsir += "  ret\n";
     *outHcsir = hcsir;
 
@@ -251,6 +301,7 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
         const hcsResult scanResult = cudascan::scan(source, size, &scan);
         std::string json = "{\"translator\":\"hcsport/1\",\"translated\":1,";
         json += "\"translated_construct\":\"" + kernelName + "\",";
+        json += "\"operation\":\"" + std::string(opName) + "\",";
         json += "\"host_manual\":" +
                 std::to_string(scanResult == HCS_SUCCESS ? scan.manualCount : 0) + ",";
         json += "\"host_unsupported\":" +

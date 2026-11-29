@@ -3,6 +3,7 @@
 #include "ir/hcsir.h"
 #include "translation/cuda_source/translator.h"
 
+#include <algorithm>
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -78,6 +79,70 @@ __global__ void scaled(float* a, float* b, float* c, float alpha, int n) {
     HCS_REQUIRE_OK(hcs::cudatranslate::translate(source, std::strlen(source), &hcsir, nullptr));
     CHECK_MSG(hcsir.find("kernel scaled") != std::string::npos, hcsir);
     CHECK_MSG(hcsir.find("sum = fma alpha, vb, va") != std::string::npos, hcsir);
+}
+
+HCS_TEST(translate_elementwise_shapes_match_cpu_reference)
+{
+    const char* index = "int i = blockIdx.x * blockDim.x + threadIdx.x;";
+    const std::string sources[] = {
+        std::string("__global__ void vec_sub(float* a, float* b, float* c, int n) { ") +
+            index + " if (i < n) { c[i] = a[i] - b[i]; } }",
+        std::string("__global__ void vec_mul(float* a, float* b, float* c, int n) { ") +
+            index + " if (i < n) { c[i] = a[i] * b[i]; } }",
+        std::string("__global__ void vec_scale(float* a, float* c, float alpha, int n) { ") +
+            index + " if (i < n) { c[i] = alpha * a[i]; } }",
+        std::string("__global__ void vec_fma(float* a, float* b, float* c, float alpha, int n) { ") +
+            index + " if (i < n) { c[i] = alpha * b[i] + a[i]; } }",
+    };
+    const char* operations[] = {"vecsub", "vecmul", "vecscale", "fma"};
+    const char* opcodes[] = {"sum = sub va, vb", "sum = mul va, vb", "sum = mul alpha, va",
+                             "sum = fma alpha, vb, va"};
+    const uint32_t bufferCounts[] = {3, 3, 2, 3};
+
+    const uint32_t n = 257;
+    std::vector<float> a(n), b(n), out(n, 0.0f);
+    for (uint32_t i = 0; i < n; ++i) {
+        a[i] = static_cast<float>(i % 11) * 0.25f;
+        b[i] = static_cast<float>(i % 7) * 0.5f;
+    }
+    for (uint32_t shape = 0; shape < 4; ++shape) {
+        const std::string& source = sources[shape];
+        std::string hcsir;
+        std::string report;
+        HCS_REQUIRE_OK(hcs::cudatranslate::translate(source.data(), source.size(), &hcsir, &report));
+        CHECK_MSG(hcsir.find(opcodes[shape]) != std::string::npos, hcsir);
+        CHECK_MSG(report.find(std::string("\"operation\":\"") + operations[shape] + "\"") !=
+                      std::string::npos,
+                  report);
+
+        hcs::ir::Module module;
+        HCS_REQUIRE_OK(hcs::ir::compile(hcsir.data(), hcsir.size(), &module));
+        std::fill(out.begin(), out.end(), 0.0f);
+        hcs::ir::RunArgs args{};
+        args.bufferCount = bufferCounts[shape];
+        args.buffers[0] = a.data();
+        args.sizes[0] = n * sizeof(float);
+        if (bufferCounts[shape] == 3) {
+            args.buffers[1] = b.data();
+            args.sizes[1] = n * sizeof(float);
+            args.buffers[2] = out.data();
+            args.sizes[2] = n * sizeof(float);
+            args.paramCount = shape == 3 ? 1 : 0;
+        } else {
+            args.buffers[1] = out.data();
+            args.sizes[1] = n * sizeof(float);
+            args.paramCount = 1;
+        }
+        args.params[0] = 2.0;
+        HCS_REQUIRE_OK(hcs::ir::run(module, args, n));
+        for (uint32_t i = 0; i < n; ++i) {
+            const float expected = shape == 0   ? a[i] - b[i]
+                                   : shape == 1 ? a[i] * b[i]
+                                   : shape == 2 ? 2.0f * a[i]
+                                                : 2.0f * b[i] + a[i];
+            CHECK_NEAR(out[i], static_cast<double>(expected), 1e-5);
+        }
+    }
 }
 
 HCS_TEST(translate_fails_closed_on_unsupported_constructs)

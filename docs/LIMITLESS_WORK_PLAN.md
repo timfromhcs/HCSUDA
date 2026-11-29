@@ -11,7 +11,7 @@ Created: 2026-11-28. Owner: autonomous agent loop. Language: German request / En
 | Other branches | **None** (`git branch -a` shows only `main` + `origin/main`) |
 | Diff to main / branches | **Empty** — nothing to port or merge |
 | Remote | `https://github.com/timfromhcs/HCSUDA.git` (fetch+push) |
-| Project phase | 0.1.0 release candidate; Waves 0–13 implemented, 96/96 tests green |
+| Project phase | 1.0.0 release candidate; Waves 0–13 implemented, 102/102 tests green |
 | Test evidence | `docs/TEST_MATRIX.md` (API/CPU/VK/IR/FL/GR/KC/PORT/MV/MCP/REST/TR/UI/INS/SEC/SOAK/CI/SA/SET/STR) |
 | Hardware | Ryzen 7 7735HS + Radeon 680M (Vulkan 1.4.315), Windows 11 Pro 26200 |
 
@@ -23,7 +23,7 @@ Created: 2026-11-28. Owner: autonomous agent loop. Language: German request / En
 - **[CLOSED] DOC-STALE:** `docs/KNOWN_LIMITATIONS.md` contradicted `AGENT_STATUS.md` /
   `TEST_MATRIX.md` (cross-version upgrade, OpenAPI, translation, settings UI, installer upgrade,
   version header). Fixed together with README, release notes, publication copy, v1-scope and the
-  `hcsport` tool header. Release identity aligned to the actual `0.1.0` binary version.
+  `hcsport` tool header. Release identity aligned to the actual `1.0.0` binary version.
 - **[CLOSED] PRESETS:** no `ctest` preset existed for cpu-only/release/relwithdebinfo/vulkan;
   added and verified (CPU-only 93/93, validation 96/96).
 - **[CLOSED] EVIDENCE:** `hcsport --convert` CLI exercised end-to-end (PORT-04); a real UI

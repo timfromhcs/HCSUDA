@@ -23,13 +23,12 @@ before public disclosure.
 * **No driver modification.** HCSUDA is user-mode only. It does not write to `System32`,
   `DriverStore`, Vulkan ICD registry keys, or NVIDIA/AMD driver directories, and never
   replaces `vulkan-1.dll`.
-* **No arbitrary code execution surface.** There is no REST or MCP server in 0.1.0. When
-  added, they must bind to localhost by default, require a random per-install token compared
-  in constant time, validate `Origin`, limit request body size and JSON depth, and expose no
-  shell, DLL-load, or unrestricted filesystem tool.
-* **Untrusted input.** Future parsers (HCSIR, PTX, CUDA source) must bound input size, token
-  count, nesting depth, instruction count and compile time. They must not read files, spawn
-  processes, or access the network.
+* **No arbitrary code execution surface.** The optional local REST/MCP services bind to
+  `127.0.0.1` by default, require a random per-process token compared in constant time and reject
+  cross-origin browser requests. They expose no shell, DLL-load or unrestricted filesystem tool.
+* **Untrusted input.** HCSIR, PTX inspection and CUDA-source parsers bound input size, token
+  count, nesting depth, instruction count and compile time. They do not read files, spawn
+  processes or access the network; unsupported input fails closed.
 * **Memory safety.** No allocation may exceed the configured cap. OOM returns
   `HCS_E_OUT_OF_MEMORY`; the runtime never attempts to exhaust UMA memory.
 * **Logs.** Diagnostics must not contain secrets or unredacted user paths by default.

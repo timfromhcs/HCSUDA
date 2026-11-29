@@ -1,31 +1,42 @@
 # HCSPORT — supported translation subset (Wave 7)
 
-`hcsport --convert` translates **exactly one** CUDA C++ kernel shape. Everything else fails closed
-with `HCS_E_TRANSLATION_UNSUPPORTED` and no output file is written. This is a migration aid for
-source the user has rights to, not a CUDA compiler.
+`hcsport --convert` translates **exactly five** documented CUDA C++ kernel shapes. Everything else
+fails closed with `HCS_E_TRANSLATION_UNSUPPORTED` and no output file is written. This is a migration
+aid for source the user has rights to, not a CUDA compiler and not "full CUDA translation".
 
-## Accepted source shape
+## Accepted source shapes
 
 ```cpp
+/* vecadd, vecsub, vecmul — three float* buffers */
 __global__ void name(float* a, float* b, float* c, int n) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < n) { c[i] = a[i] + b[i]; }
+    if (i < n) { c[i] = a[i] + b[i]; }  /* or '-' or '*' */
 }
 
-/* or, with a scalar factor: */
+/* fma — three float* buffers and a float scalar */
 __global__ void name(float* a, float* b, float* c, float alpha, int n) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i < n) { c[i] = alpha * b[i] + a[i]; }
+}
+
+/* vecscale — two float* buffers and a float scalar */
+__global__ void name(float* a, float* c, float alpha, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) { c[i] = alpha * a[i]; }
 }
 ```
 
 Rules:
 
 * Exactly one `__global__ void` function is translated; the first one found is used.
-* Exactly three `float*` parameters and one integer count parameter are required. A `float`
-  scalar parameter is optional and becomes an HCSIR `param`; otherwise a constant `1.0` is used.
+* Add/sub/mul/fma require three `float*` buffers; vecscale requires two. One integer count
+  parameter is required in every case. A `float` scalar becomes an HCSIR `param`; otherwise a
+  constant `1.0` is used.
 * The canonical 1-D index expression must appear verbatim after whitespace removal.
-* The assignment must be exactly `c[i] = a[i] + b[i];` or `c[i] = alpha * b[i] + a[i];`.
+* The assignment must be exactly one of `c[i] = a[i] + b[i];`, `c[i] = a[i] - b[i];`,
+  `c[i] = a[i] * b[i];`, `c[i] = alpha * b[i] + a[i];` or `c[i] = alpha * a[i];`.
+* The machine-readable report includes `"operation"` with one of `vecadd`, `vecsub`, `vecmul`,
+  `vecscale`, `fma`.
 * `if (i < n)` is documented but **not translated**: the caller must dispatch exactly
   `ceil(n/64)` workgroups so buffer bounds checks provide the effect.
 * Atomics, `cuda*` API calls, `__shared__`, `__syncthreads`, loops, `malloc`/`new`, cuBLAS and
@@ -35,14 +46,16 @@ Rules:
 
 * `--output file.hcsir` receives an HCSIR v1 module. It can be verified with the unit tests,
   executed by the CPU interpreter, or compiled by `hcscc` and loaded on Vulkan.
-* `--report file.json` receives a classification summary: `translated: 1`, plus the counts of
-  manual and unsupported host constructs found by the compatibility scanner.
+* `--report file.json` receives a classification summary: `translated: 1`, the `operation` name,
+  plus the counts of manual and unsupported host constructs found by the compatibility scanner.
 * A warning on stderr states that manual review is still required.
 
 ## Evidence
 
 `tests/unit/test_translate.cpp`: the checked-in MIT fixture is translated, the emitted HCSIR is
-compiled and executed against a CPU reference over 1001 elements; the FMA variant emits `fma`;
+compiled and executed against a CPU reference over 1001 elements; all four additional shapes
+(vecsub/vecmul/vecscale/fma) are translated, compiled and checked over 257 elements; the FMA
+variant emits `fma`;
 an `atomicAdd` kernel fails closed with `HCS_E_TRANSLATION_UNSUPPORTED`. CLI check:
 
 ```

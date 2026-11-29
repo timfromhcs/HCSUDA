@@ -41,7 +41,7 @@ added here before that change is merged.
 | WebView2 runtime | native COM host rejected; UI served locally over REST | Microsoft distribution terms |
 
 **Status:** no runtime third-party binary is currently distributed with the
-`0.1.0` development build. The build produces HCSUDA-owned executables plus
+`1.0.0` release-candidate build. The build produces HCSUDA-owned executables plus
 embedded SPIR-V compiled from HCSUDA-owned GLSL sources.
 
 ## Components evaluated but NOT shipped

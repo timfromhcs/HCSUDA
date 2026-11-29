@@ -8,7 +8,7 @@ if (-not (Test-Path $Document)) { throw "OpenAPI document not found: $Document" 
 
 $spec = Get-Content -LiteralPath $Document -Raw | ConvertFrom-Json
 if ($spec.openapi -ne '3.1.0') { throw "expected OpenAPI 3.1.0, got $($spec.openapi)" }
-if ($spec.info.version -ne '0.1.0') { throw "expected API version 0.1.0, got $($spec.info.version)" }
+if ($spec.info.version -ne '1.0.0') { throw "expected API version 1.0.0, got $($spec.info.version)" }
 
 $required = @(
     '/api/v1/health', '/api/v1/version', '/api/v1/devices',

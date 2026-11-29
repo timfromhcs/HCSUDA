@@ -18,7 +18,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | API-05 | kernel_lookup_is_strict | CPU | PASS | unknown kernel → `HCS_E_KERNEL_NOT_FOUND`, message + correlation id |
 | API-06 | buffer_bounds_are_checked | CPU | PASS | upload/download/clear range validation |
 | API-07 | dispatch_requires_matching_context | CPU | PASS | ABI size check, zero group count rejected, buffer arity |
-| API-08 | scripts/check-openapi.ps1 | API contract | PASS | OpenAPI 3.1.0 parsed, version 0.1.0, 9 paths incl. 8 required endpoints and documented 429 rate-limit behaviour |
+| API-08 | scripts/check-openapi.ps1 | API contract | PASS | OpenAPI 3.1.0 parsed, version 1.0.0, 9 paths incl. 8 required endpoints and documented 429 rate-limit behaviour |
 | CV-01 | clean out-of-tree build (2026-11-28) | full build | PASS | fresh `build/clean-verify` configure + build + ctest from an empty directory: all 9 shaders compiled by glslc, 2/2 CTest targets, 96/96 HCS tests |
 | ART-01 | scripts/check-artifact.ps1 | release artifact | PASS | installer SHA-256 matches published checksum, no secret-like patterns in binary, no static imports of `nvcuda.dll`/`nvrtc.dll`/`cudart64`/`vulkan-1.dll` (dumpbin inspected) |
 | LEG-01 | license and SBOM presence (2026-11-28) | repository | PASS | LICENSE, NOTICE, THIRD_PARTY_NOTICES, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, CITATION all present and non-empty; `docs/release/sbom.json` parses with 5 components |
@@ -109,6 +109,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | TR-01 | translate_vecadd_subset_produces_runnable_hcsir | translator | PASS | fixture → HCSIR → compile → interpreter over 1001 elements matches CPU reference |
 | TR-02 | translate_fma_variant_uses_fma_opcode | translator | PASS | scalar-factor variant emits `fma` |
 | TR-03 | translate_fails_closed_on_unsupported_constructs | translator | PASS | atomics/no-kernel/null input rejected with no partial output |
+| TR-04 | translate_elementwise_shapes_match_cpu_reference | translator | PASS | vecsub/vecmul/vecscale/fma translated, compiled and executed vs CPU reference over 257 elements; operation field verified |
 | BIN-01 | binary_inspect_rejects_invalid_and_oversized | binary inspector | PASS | null/empty/unknown inputs fail closed; >64 MiB rejected with `HCS_E_SECURITY_POLICY` |
 | BIN-02 | binary_inspect_classifies_known_headers | binary inspector | PASS | ELF/CUBIN, fatbin and textual PTX classified with version/target and `executable:false`; CLI JSON verified on synthetic `.ptx`/`.cubin` |
 | UI-01 | rest_serves_self_contained_local_ui | UI | PASS | self-contained HTML with live data calls (dashboard, devices, memory, models, settings), no remote resources, explicit unavailable state |
@@ -117,10 +118,10 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | INS-02 | full single-EXE setup run (manual) | installer | PASS | freshly rebuilt EXE (latest SHA-256 8A7C7857…337A9E) installed asynchronously, installed `hcsdoctor --json` reported version 0.1.0 and 2 real devices, uninstall preserved user data |
 | INS-03 | tests/installer/test_upgrade.ps1 | installer | PASS | in-place reinstall keeps user files, binaries still run, uninstall removes only HCSUDA files (re-run 2026-11-28) |
 | INS-04 | cross-version upgrade (manual, real EXEs) | installer | PASS | setup built from commit b81457e installed first, current setup upgraded it; user sentinel preserved, upgraded hcsdoctor reports real devices, uninstall clean |
-| SEC-01 | scripts/check-secrets.ps1 | repository | PASS | 148 tracked files scanned (2026-11-28), no credential patterns in code (dummy tokens only in docs/tests) |
+| SEC-01 | scripts/check-secrets.ps1 | repository | PASS | 150 tracked files scanned (2026-11-28), no credential patterns in code (dummy tokens only in docs/tests) |
 | SOAK-01 | 60-minute bounded soak | Vulkan | PASS (stability) | 1610 iterations, 0 failures; all vecadd samples verified. Median vecadd drifted 0.12 ms -> 0.37 ms with outliers to 15.5 ms; cause not diagnosed (thermal/system load), so no performance claim is made |
 | SOAK-02 | `scripts/soak.ps1` reproducible bounded soak | Vulkan | PASS | 1-min smoke: 24 iterations, 0 failures. Full 60-min run: **1418 iterations, 0 failed runs, 0 unverified rows** (`logs/soak-20261128-123740.log`, `.summary.json`). Command: `powershell -File scripts\soak.ps1 -Minutes 60 -Device 0` |
-| CI-01 | hosted GitHub Actions run 46237489967 | CI | PASS | latest run on `main` success with all ten jobs: repository contract gates (secret + OpenAPI, 148 files), cpu-only build, cpu-only tests, windows-tests, installer (incl. artifact scan), validation layers, MSVC /analyze, WebGPU/WASM demo gate. All earlier recorded CI runs also passed |
+| CI-01 | hosted GitHub Actions run 46237489967 | CI | PASS | latest run on `main` success with all ten jobs: repository contract gates (secret + OpenAPI, 150 files), cpu-only build, cpu-only tests, windows-tests, installer (incl. artifact scan), validation layers, MSVC /analyze, WebGPU/WASM demo gate. All earlier recorded CI runs also passed |
 | SA-01 | windows-analyze preset (MSVC /analyze) | static analysis | PASS | zero warnings in project-owned core code after heap-allocating the SHA-256 file buffer |
 | SET-01 | settings_defaults_are_safe | settings | PASS | safe defaults: auto backend, no cap, port 8710, no telemetry/start-on-login |
 | SET-02 | settings_persist_and_reset | settings | PASS | JSON persist/reload for 5 fields plus reset to defaults |

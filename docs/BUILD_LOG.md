@@ -1695,3 +1695,15 @@ Added `matsub_f32` and `matscale_f32` natively (CPU + Vulkan shaders) and in the
 (WASM references + WebGPU WGSL). Build-Test-Fix: the first Vulkan run showed matscale writing into
 the matsub output because its shader declared the output at binding 2 while the API provides two
 buffers; corrected to binding 1. Result: 101/101 native tests and ten WASM kernel references PASS.
+
+## 2026-11-29 — Five CUDA shapes and version 1.0.0 release candidate
+
+Extended `hcsport --convert` from the single vecadd shape to vecadd/vecsub/vecmul/vecscale/fma.
+All shapes lower to verified HCSIR opcodes and are executed against a CPU reference (TR-04).
+Build-Test-Fix: two dangling `c_str()` temporaries and a redundant assertion in the new test were
+removed before the first build; the build then passed cleanly. Version identity moved from 0.1.0 to
+1.0.0 (CMake, C ABI string, OpenAPI contract, CITATION, SBOM, web demo package) with the release tag
+v1.0.0-rc.1. Honest boundary: stable v1.0.0 remains blocked by signing, clean VM and cross-vendor
+hardware (docs/PLAN_NEXT_STABLE.md A1-A3); no full-CUDA claim is made. Gates: 102/102 native tests,
+100/100 CPU-only, 100/100 validation, secret scan 150 files, OpenAPI 9 paths, artifact scan PASS,
+WASM ten-kernel gate PASS.

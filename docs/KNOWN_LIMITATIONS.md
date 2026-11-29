@@ -1,4 +1,4 @@
-# Known limitations (0.1.0 release candidate)
+# Known limitations (1.0.0 release candidate)
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with

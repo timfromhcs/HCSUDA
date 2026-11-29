@@ -86,3 +86,9 @@ signed EXE, checksum, SBOM and notes, update README to stable, and record the fi
 honest current release.
 
 Made with love by HCSMedia & timfromhcs.
+
+## Update 2026-11-29
+
+The product version is now `1.0.0` with release tag `v1.0.0-rc.1`. This does **not** satisfy the
+stable criteria above: A1 (signing), A2 (clean VM) and A3 (cross-vendor hardware) are still open.
+No stable `v1.0.0` claim may appear in README, UI or release notes until they pass.
