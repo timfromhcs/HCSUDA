@@ -2064,3 +2064,9 @@ Bundled native fill/copy/clear kernels and browser mirrors (21 kernels). Local g
 native, 100/100 CPU-only, 100/100 validation, 166-file secret scan, OpenAPI, 21-kernel WASM gate.
 EXE SHA-256 F9CAE0A536927831B127DCD75F00279982EF9A45AD40FEB502080A93DEE0DDA6, artifact scan PASS.
 Vercel redeployed with 200 on /, /app.js and /kernel.wasm. Stable v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.15 CI verified
+
+Hosted CI run 46248133749 passed all eight jobs on the tagged `v1.0.0-rc.15` commit, including
+artifact scan, validation layers and the twenty-one-kernel WebGPU/WASM gate. All local gates were
+re-run green afterwards.
