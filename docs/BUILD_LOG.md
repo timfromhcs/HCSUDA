@@ -1640,3 +1640,9 @@ Vercel demo live.
 
 Hosted CI 8/8 green, all local gates green, repo clean and fully pushed. rc.3 release and expanded
 Vercel demo live.
+
+## 2026-11-29 — Endless work pulse 600
+
+600 two-minute pulses processed. Hosted CI 8/8 green, all local gates green, repo clean and fully
+pushed. Release v0.1.0-rc.3 with local EXE + checksum + SBOM and the expanded public Vercel
+WebGPU/WASM demo remain live. Internal scope complete; external owner actions documented.
