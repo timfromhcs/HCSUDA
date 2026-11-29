@@ -2133,3 +2133,8 @@ CUDA compatibility or hardware claim is present in user-facing copy.
 Hosted CI run 46249973238 passed all eight jobs on the milestone commit. Local gates were re-run
 green immediately afterwards: 113/113 native, 100/100 CPU-only and validation, 167-file secret
 scan, OpenAPI, artifact `dd2b9bdd` and the 21-kernel WASM gate.
+
+## 2026-11-29 — CI after milestone docs green
+
+Hosted CI run 46250288690 passed all eight jobs. Local Markdown-link validation also passed for
+README, AGENT_STATUS, PLAN_NEXT_STABLE, STABLE_GATE_STATUS and RELEASE_NOTES.
