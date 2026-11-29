@@ -1945,3 +1945,8 @@ needed because the browser demo was unchanged after the dot parity update.
 Added `hcs_reduce_max_ref` to WASM and a WebGPU WGSL max-reduction kernel with workgroup reduction,
 bringing the demo to fourteen kernel references. The pinned wat2wasm accepts `f32.max`, so no
 workaround was needed; the 14-kernel gate passes.
+
+## 2026-11-29 — Two-stage minimum reduction
+
+Added `reduce_min_f32`/`reduce_min_final_f32` with CPU dispatch and glslc-validated Vulkan shaders.
+KC-22 compares 1001 elements against `std::min_element` on both backends; 110/110 tests PASS.

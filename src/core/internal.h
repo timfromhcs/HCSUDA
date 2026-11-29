@@ -34,7 +34,9 @@ enum class KernelId : int {
     DotF32 = 15,
     ReduceMaxF32 = 16,
     ReduceMaxFinalF32 = 17,
-    Count = 18
+    ReduceMinF32 = 18,
+    ReduceMinFinalF32 = 19,
+    Count = 20
 };
 
 struct KernelDef {

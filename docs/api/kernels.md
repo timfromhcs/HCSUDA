@@ -215,6 +215,11 @@ Two-stage maximum reduction. `reduce_max_f32` writes one maximum per workgroup c
 Push constants: partial offset 0 `u32 n`, 4 `u32 groups`; final offset 0 `u32 partialCount`.
 Verified on CPU and Vulkan over 1001 elements (KC-21).
 
+## reduce_min_f32 / reduce_min_final_f32
+
+Two-stage minimum reduction, structurally identical to `reduce_max_f32` with `+FLT_MAX` as the
+identity. Verified on CPU and Vulkan over 1001 elements (KC-22).
+
 ## Numerical expectations
 
 * FP32 accumulation; comparisons against the CPU backend use relative tolerance 1e-4 to

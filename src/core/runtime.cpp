@@ -58,6 +58,10 @@ const hcs::KernelDef kKernels[] = {
      "out[g] = max(x[chunk g]); final reduction uses reduce_max_final_f32"},
     {"reduce_max_final_f32", hcs::KernelId::ReduceMaxFinalF32, 256,
      "out[0] = max(partials[0..n-1])"},
+    {"reduce_min_f32", hcs::KernelId::ReduceMinF32, 256,
+     "out[g] = min(x[chunk g]); final reduction uses reduce_min_final_f32"},
+    {"reduce_min_final_f32", hcs::KernelId::ReduceMinFinalF32, 256,
+     "out[0] = min(partials[0..n-1])"},
 };
 
 constexpr uint32_t kKernelCount = sizeof(kKernels) / sizeof(kKernels[0]);

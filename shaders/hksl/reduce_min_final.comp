@@ -1,0 +1,36 @@
+#version 450
+// HCSUDA built-in kernel: single-workgroup final minimum reduction.
+layout(local_size_x = 256) in;
+
+layout(std430, binding = 0) buffer P { float partials[]; };
+layout(std430, binding = 1) buffer O { float outv[]; };
+
+layout(push_constant) uniform Params {
+    uint n;
+    uint pad0;
+    uint pad1;
+    uint pad2;
+};
+
+shared float scratch[256];
+
+void main()
+{
+    uint lid = gl_LocalInvocationID.x;
+    float best = 3.4028235e38;
+    for (uint i = lid; i < n; i += 256u) {
+        best = min(best, partials[i]);
+    }
+    scratch[lid] = best;
+    barrier();
+
+    for (uint stride = 128u; stride > 0u; stride >>= 1) {
+        if (lid < stride) {
+            scratch[lid] = min(scratch[lid], scratch[lid + stride]);
+        }
+        barrier();
+    }
+    if (lid == 0u) {
+        outv[0] = scratch[0];
+    }
+}
