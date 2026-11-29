@@ -24,4 +24,11 @@ hcsResult inspectHeader(const std::filesystem::path& path, GgufInfo* out);
 std::string toJson(const GgufInfo& info);
 hcsResult load(const std::filesystem::path& path);
 
+/*
+ * Bounded, read-only inventory of one directory (non-recursive, max 512 files). Emits JSON with
+ * file name, size, SHA-256 and header fields. Never opens anything outside the given directory and
+ * never loads weights or runs inference.
+ */
+hcsResult scanDirectory(const std::filesystem::path& dir, std::string* outJson);
+
 } // namespace hcs::inference

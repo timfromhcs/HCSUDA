@@ -13,15 +13,10 @@ into the installer and nothing here is executed by HCSUDA V1.
 | `SmolVLM-256M-Instruct-Q8_0.gguf` | 175,054,528 | `2a31195d3769c0b0fd0a4906201666108834848db768af11de1d2cef7cd35e65` | VLM, Q8_0 | Apache-2.0 | `ggml-org/SmolVLM-256M-Instruct-GGUF` |
 | `mmproj-SmolVLM-256M-Instruct-Q8_0.gguf` | 103,769,856 | `7e943f7c53f0382a6fc41b6ee0c2def63ba4fded9ab8ed039cc9e2ab905e0edd` | VLM vision projector companion | Apache-2.0 | `ggml-org/SmolVLM-256M-Instruct-GGUF` |
 | `Wan2.1-T2V-1.3B-Q3_K_S.gguf` | 654,903,520 | `a50d21890bbe3783fe305e3cd3e11cfba3b7916c7544f6d8c0d61782d1f7c984` | text-to-video, GGUF v3 / 825 tensors | Apache-2.0 | `samuelchristlie/Wan2.1-T2V-1.3B-GGUF` |
+| `ernie-image-turbo-Q2_K.gguf` | 3,178,545,856 | `c1b7ef8e7977972948b1cdbe79516d89ced4fc8c0acbedb16ecaa41008806bc3` | text-to-image, GGUF v3 / 409 tensors | Apache-2.0 | `unsloth/ERNIE-Image-Turbo-GGUF` |
 
 Validation: `hcsgguf <file>` (header-only, read-only) reports GGUF v3, tensor/metadata counters and
 `{"runnable":false,"backend":"not_configured"}`. Counters are header values, not verified payloads.
-
-## Download in progress (checksum pending — do not cite as verified yet)
-
-| File | Expected bytes | Content | License | Source |
-|---|---:|---|---|---|
-| `ernie-image-turbo-Q2_K.gguf` | 3,178,545,856 | text-to-image | Apache-2.0 | `unsloth/ERNIE-Image-Turbo-GGUF` |
 
 ## Training base (full precision, stored for future finetune — NOT trainable by V1)
 

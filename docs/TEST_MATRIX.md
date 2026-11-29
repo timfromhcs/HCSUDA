@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 126/126 HCS tests passed** (re-verified 2026-11-29).
+Last result: **2/2 CTest targets passed; 129/129 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
 Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): configure + build OK, **117/117 HCS tests
 passed** (PORT-LX-01) — this gate covers non-MSVC portability only, not Vulkan or Windows behaviour.
@@ -129,6 +129,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | PTX-02 | ptx_import_rejects_unknown_and_malformed | PTX importer | PASS | empty/binary/no-version/unknown-version/opcode fail closed with no output |
 | PTX-03 | ptx_import_rejects_unsupported_target | PTX importer | PASS | sm_100a rejected with actionable diagnostic |
 | GGUF-01 | gguf_adapter_inspects_header_without_inference | GGUF adapter | PASS | header v3/272 tensors/30 metadata parsed; toJson reports runnable=false and backend=not_configured; load fails closed |
+| GGUF-03 | gguf_adapter_scans_directory_with_checksums | GGUF adapter | PASS | bounded non-recursive scan emits SHA-256/header JSON, ignores non-GGUF and missing dir fails; real run over D:\\HCSUDA\\models verified 6/6 files |
 | GGUF-02 | gguf_adapter_rejects_bad_and_missing_files | GGUF adapter | PASS | missing file=IO, bad magic/version=MODEL_CORRUPT |
 | PTX-04 | ptx_import_mov_is_a_bit_copy | PTX importer | PASS | `mov.f32` aliases the source instead of emitting `add x, zero`; regression proof: the test fails with the old lowering (`-0.0 + 0.0 == +0.0`) and passes with the fix |
 | REST-10 | rest_translation_scan_keeps_shared_security_guards | REST | PASS | the new `/api/v1/translation/scan` route still rejects path traversal in the target (400), a cross-origin browser request (403) and a >64 KiB body (413) before the scanner runs |

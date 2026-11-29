@@ -75,3 +75,25 @@ HCS_TEST(gguf_adapter_rejects_bad_and_missing_files)
     CHECK_EQ(hcs::inference::inspectHeader(path, &info), HCS_E_MODEL_CORRUPT);
     std::filesystem::remove(path);
 }
+
+HCS_TEST(gguf_adapter_scans_directory_with_checksums)
+{
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto dir = std::filesystem::temp_directory_path() /
+                     ("hcsuda-gguf-scan-" + std::to_string(stamp));
+    std::filesystem::create_directories(dir);
+    writeHeader(dir / "good.gguf", 3);
+    writeHeader(dir / "bad.gguf", 3, "BAD!");
+    { std::ofstream ignored(dir / "ignore.txt"); ignored << "not a model"; }
+
+    std::string json;
+    HCS_REQUIRE_OK(hcs::inference::scanDirectory(dir, &json));
+    CHECK_MSG(json.find("\"count\":2") != std::string::npos, json);
+    CHECK_MSG(json.find("\"status\":\"ok\"") != std::string::npos, json);
+    CHECK_MSG(json.find("\"status\":\"invalid\"") != std::string::npos, json);
+    CHECK_MSG(json.find("\"sha256\":") != std::string::npos, json);
+    CHECK_MSG(json.find("\"runnable\":false") != std::string::npos, json);
+    CHECK_MSG(json.find("ignore.txt") == std::string::npos, json);
+    CHECK_EQ(hcs::inference::scanDirectory(dir / "missing", &json), HCS_E_IO);
+    std::filesystem::remove_all(dir);
+}

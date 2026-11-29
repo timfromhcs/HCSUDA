@@ -2936,3 +2936,10 @@ re-verified. 126/126 tests PASS. On explicit user request, Apache-2.0 weights we
 `D:\HCSUDA\models\` (git-ignored): SmolLM2 Q4_K_M + BF16, SmolVLM Q8_0 + mmproj, and (in progress)
 ERNIE-Image-Turbo Q2_K and Wan2.1-T2V-1.3B Q3_K_S. `hcsgguf` validates all completed files.
 No inference, training or image/video generation is claimed: see docs/models/LOCAL_WEIGHTS_INVENTORY.md.
+
+## 2026-11-29 — Batch GGUF inventory (`hcsgguf --dir`)
+
+Added `scanDirectory()` with a 512-file cap, non-recursive traversal, SHA-256 per file and
+`runnable:false`/`backend:not_configured` in every entry. GGUF-03 covers valid/invalid files and
+missing directories. Real verification: `hcsgguf --dir D:\HCSUDA\models` reported count=6, all
+status=ok, with checksums matching the inventory. 129/129 tests PASS.

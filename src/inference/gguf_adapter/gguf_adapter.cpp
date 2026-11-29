@@ -1,9 +1,14 @@
 #include "inference/gguf_adapter/gguf_adapter.h"
 
 #include "core/internal.h"
+#include "model_store/sha256.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <fstream>
+#include <sstream>
+#include <vector>
 
 namespace hcs::inference {
 namespace {
@@ -19,6 +24,17 @@ uint64_t readU64(const unsigned char* p)
     uint64_t value = 0;
     for (int i = 0; i < 8; ++i) value |= static_cast<uint64_t>(p[i]) << (8 * i);
     return value;
+}
+
+std::string escapeJson(const std::string& text)
+{
+    std::string out;
+    for (char c : text) {
+        if (c == '"' || c == '\\') out.push_back('\\');
+        if (static_cast<unsigned char>(c) < 0x20) out.push_back(' ');
+        else out.push_back(c);
+    }
+    return out;
 }
 
 } // namespace
@@ -70,6 +86,53 @@ hcsResult load(const std::filesystem::path& path)
     return fail(HCS_E_UNSUPPORTED_FEATURE, "gguf.load",
                 "GGUF inference backend is not configured; provide a user-approved local adapter "
                 "and model before claiming inference");
+}
+
+hcsResult scanDirectory(const std::filesystem::path& dir, std::string* outJson)
+{
+    if (!outJson) return fail(HCS_E_INVALID_ARGUMENT, "gguf.scan", "output is required");
+    outJson->clear();
+    std::error_code ec;
+    if (!std::filesystem::is_directory(dir, ec)) {
+        return fail(HCS_E_IO, "gguf.scan", "directory does not exist");
+    }
+    std::vector<std::filesystem::path> files;
+    for (std::filesystem::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        if (!it->is_regular_file(ec)) continue;
+        const auto path = it->path();
+        std::string ext = path.extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+        if (ext != ".gguf") continue;
+        files.push_back(path);
+        if (files.size() >= 512) break;
+    }
+    if (ec) return fail(HCS_E_IO, "gguf.scan", "directory enumeration failed");
+    std::sort(files.begin(), files.end());
+
+    std::ostringstream json;
+    json << "{\"directory\":\"" << escapeJson(dir.string()) << "\",\"count\":" << files.size()
+         << ",\"files\":[";
+    for (size_t i = 0; i < files.size(); ++i) {
+        if (i) json << ',';
+        const auto& path = files[i];
+        GgufInfo info;
+        const hcsResult status = inspectHeader(path, &info);
+        json << "{\"file\":\"" << escapeJson(path.filename().string()) << "\",\"status\":\""
+             << (status == HCS_SUCCESS ? "ok" : "invalid") << '"';
+        if (status == HCS_SUCCESS) {
+            uint64_t bytesRead = 0;
+            const std::string hash = hcs::models::Sha256::hashFile(path.string(), &bytesRead);
+            json << ",\"bytes\":" << info.file_bytes << ",\"sha256\":\"" << hash
+                 << "\",\"version\":" << info.version << ",\"tensors\":" << info.tensor_count
+                 << ",\"runnable\":false,\"backend\":\"not_configured\"";
+        }
+        json << '}';
+    }
+    json << "]}";
+    *outJson = json.str();
+    return HCS_SUCCESS;
 }
 
 } // namespace hcs::inference
