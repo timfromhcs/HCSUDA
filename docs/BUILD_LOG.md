@@ -1901,3 +1901,9 @@ Bundled the verified dot-product kernel. Local gates: 108/108 native, 100/100 CP
 validation, 155-file secret scan, OpenAPI, 12-kernel WASM gate. EXE SHA-256
 A8ACBB9A9D7C7E2B9BE9718B20963502358BA1A5A8D0FB98E9DEF311810C6C00, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.9 CI verified
+
+Hosted CI run 46243514979 passed all eight jobs on the tagged `v1.0.0-rc.9` commit, including
+artifact scan, validation layers and the twelve-kernel WebGPU/WASM gate. No Vercel redeploy was
+needed because the browser demo was unchanged after the GEMM parity update.
