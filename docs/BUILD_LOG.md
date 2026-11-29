@@ -2500,3 +2500,11 @@ Hosted CI run 46266078491 passed all eight jobs after SOAK-04 was recorded.
 ## 2026-11-29 — Latest CI green
 
 Hosted CI run 46266570028 passed all eight jobs; local gates re-run green.
+
+## 2026-11-29 — Pulse 800 milestone
+
+Endless loop reached pulse 800. State: repository `main` clean and fully pushed; release candidate
+`v1.0.0-rc.29` published with EXE SHA-256 09E4FEE7AAD5C68B413745EEFC4F2A1517C30AB79D0073916E1F5ED9AC7924B3;
+119/119 native tests, 100/100 CPU-only and validation profiles, 21 WASM kernel references, 36
+verified benchmark rows, 25 built-in kernels, 11 CUDA source shapes, bounded binary inspection.
+V1 stable remains blocked only by owner actions A1 (signing), A2 (clean VM) and A3 (cross-vendor GPU).
