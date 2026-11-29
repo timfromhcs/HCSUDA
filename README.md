@@ -211,6 +211,11 @@ or download tool. The console embeds its token for same-origin browser use; see
 #include <hcsuda/hcsuda.h>
 
 hcsInit(NULL);
+
+/* Optional: discover the built-in kernels at runtime (additive API, ABI v1). */
+uint32_t kernelCount = 0;
+hcsEnumerateKernels(NULL, &kernelCount);  /* first call returns the count */
+
 hcsDevice device;
 hcsGetDevice(0, &device);                 /* 0 = highest-capability device */
 
