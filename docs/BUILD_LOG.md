@@ -1861,3 +1861,9 @@ Bundled the verified GEMM microbenchmark and corrected benchmark methodology. Lo
 107/107 native, 100/100 CPU-only, 100/100 validation, 154-file secret scan, OpenAPI, 11-kernel
 WASM gate. EXE SHA-256 0EFE97E8160D400287D49CFE791B40C069E210EA555FA3BC3ABF1A2FB5D9BDE8,
 artifact scan PASS. Stable v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — Current-state counts aligned
+
+Updated the current-state fields of TEST_MATRIX, AGENT_STATUS and LIMITLESS_WORK_PLAN to 107/107
+native, 100/100 CPU-only and 100/100 validation tests. Older dated rows remain historical evidence
+and were not rewritten.
