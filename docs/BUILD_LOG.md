@@ -1881,3 +1881,10 @@ references. Build-Test-Fix: the first WAT build had one extra closing paren in t
 after correcting it the 12-kernel gate passed. Also fixed `wasmRun` to copy the second input buffer
 into WASM memory (offset immediately after A) and to size the memory growth for A+B+output, which
 matvec/GEMM need. GEMM is no longer native-only.
+
+## 2026-11-29 — GEMM demo cloud parity verified
+
+Hosted CI run 46242728399 passed all eight jobs on the GEMM demo commit with the twelve-kernel
+WASM gate. The demo was redeployed to Vercel production and `/`, `/app.js`, `/kernel.wasm` all
+return 200. The rc.8 GitHub release notes were edited (no new tag) to remove the stale
+"GEMM is native-only" statement.
