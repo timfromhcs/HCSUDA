@@ -1,13 +1,13 @@
-# HCSUDA 1.0.0-rc.11 — release notes
+# HCSUDA 1.0.0-rc.12 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.10` tags remain
+`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.11` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`3433EF99CA70888AD2A8A389C557AA7D767E67B4510937219010349A0A12B1C3`.
-**Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, fifteen
+`4844BDF02A80BC91A18AEAD4C57E61CD075536DDA70A3EB18452B0383D17BFEE`.
+**Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, sixteen
 kernel references — not the native runtime).
 
 ## What is included
@@ -17,9 +17,9 @@ kernel references — not the native runtime).
   dispatch; HEvent flow markers; bounded HCSGraph replay.
 * **Backends:** Vulkan (dynamic `vulkan-1.dll` load, no bundled loader or driver) and CPU
   (scalar + runtime AVX2/FMA), with explicit backend reporting and CPU-only mode.
-* **Kernels:** vecadd, scale, sum/min/max reductions, chunked scan, transpose, FP32 matmul, 256-bin
-  histogram, matadd, matsub, matscale, matvec, GEMM and partial dot product — each compared
-  against a CPU reference. The browser demo carries fifteen of these kernels.
+* **Kernels:** vecadd, scale, sum/min/max reductions, clamp, chunked scan, transpose, FP32 matmul,
+  256-bin histogram, matadd, matsub, matscale, matvec, GEMM and partial dot product — each compared
+  against a CPU reference. The browser demo carries sixteen of these kernels.
 * **Compiler path:** HCSIR v1 verifier/interpreter (including `div`), HCSCC GLSL lowering, and GPU
   execution of generated SPIR-V via an experimental program API.
 * **Migration:** `hcsport --scan` plus eleven conformance-tested CUDA source shapes with 1-D and
@@ -32,10 +32,10 @@ kernel references — not the native runtime).
 
 ## Evidence
 
-* 110/110 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
+* 111/111 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
-* Secret scan over 159 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
-  and a fifteen-kernel WASM reference gate all pass.
+* Secret scan over 160 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
+  and a sixteen-kernel WASM reference gate all pass.
 * `hcsbench` includes verified `matvec_f32` and `gemm_f32` rows at 256 elements/dimension with
   2 warm-ups and 5 repetitions. GEMM uses `beta=0` for idempotent repetition (non-zero beta is
   covered by KC-19). Full methodology in `benchmarks/baselines/radeon680m-2026-11-29-matvec.json`

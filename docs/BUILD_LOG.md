@@ -1992,3 +1992,11 @@ test against a host reference (KC-23, bounds -2.5..3.5). 111/111 tests PASS.
 Added `hcs_clamp_ref` to WASM and a WebGPU WGSL clamp kernel with the same fixed [-2.5, 3.5]
 bounds as the native conformance test, bringing the demo to sixteen kernel references. The
 16-kernel gate passes.
+
+## 2026-11-29 — v1.0.0-rc.12 bundled release
+
+Bundled the clamp kernel and its browser mirror (16 kernels). Local gates: 111/111 native, 100/100
+CPU-only, 100/100 validation, 160-file secret scan, OpenAPI, 16-kernel WASM gate. EXE SHA-256
+4844BDF02A80BC91A18AEAD4C57E61CD075536DDA70A3EB18452B0383D17BFEE, artifact scan PASS. Vercel
+production redeployed with 200 on /, /app.js and /kernel.wasm. Stable v1.0.0 remains blocked by
+A1-A3.
