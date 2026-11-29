@@ -2431,3 +2431,10 @@ Hosted CI run 46263288039 passed all eight jobs; local gates re-run green.
 Added a `clamp_f32` benchmark row with a host-reference check (bounds -0.25..0.25, tolerance 1e-3).
 Both backends verified; hcsbench now emits 24 rows (12 kernels x 2 backends). Methodology in
 `benchmarks/baselines/radeon680m-2026-11-29-clamp.json`.
+
+## 2026-11-29 — v1.0.0-rc.27 bundled release
+
+Bundled the verified clamp benchmark (24 rows total). Local gates: 119/119 native, 100/100 CPU-only
+and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate. EXE SHA-256
+4FB157F210AABA730A0BAA0466DB0EC530029B1D3CFFA2907B514E699C8C70B6, artifact scan PASS. Stable
+v1.0.0 remains blocked by A1-A3.
