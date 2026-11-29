@@ -282,6 +282,9 @@ benchmark uses 256 groups for 1 Mi elements and the result stays fully verified.
 | vecsub_f32 | 1,048,576 | 0.643 ms | 19.6 | 1.099 ms | 11.5 |
 | vecmul_f32 | 1,048,576 | 0.391 ms | 32.2 | 1.118 ms | 11.3 |
 | vecdiv_f32 | 1,048,576 | 0.445 ms | 28.3 | 1.103 ms | 11.4 |
+| matadd_f32 | 256² | 0.090 ms | 8.8 | 1.006 ms | 0.8 |
+| matsub_f32 | 256² | 0.136 ms | 5.8 | 1.087 ms | 0.7 |
+| matscale_f32 | 256² | 0.138 ms | 3.8 | 1.074 ms | 0.5 |
 
 `matvec_f32` and `gemm_f32` were measured separately with 2 warm-ups and 5 repetitions on the same
 reference machine; their full JSON (hardware, driver, command, timing scope and verification) is in
