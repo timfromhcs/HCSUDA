@@ -2392,3 +2392,8 @@ Hosted CI run 46260869967 passed all eight jobs with the exact CUDA shape covera
 ## 2026-11-29 — Latest CI green
 
 Hosted CI run 46261206414 passed all eight jobs; local gates re-run green.
+
+## 2026-11-29 — Gate matrix count correction
+
+STABLE_GATE_STATUS still reported 113/113 native tests and MCP-01.. without the newer IDs. Corrected
+to 119/119, KREG-01 and MCP-01..09.
