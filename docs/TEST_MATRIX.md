@@ -111,7 +111,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | TR-03 | translate_fails_closed_on_unsupported_constructs | translator | PASS | atomics/no-kernel/null input rejected with no partial output |
 | TR-04 | translate_elementwise_shapes_match_cpu_reference | translator | PASS | vecsub/vecmul/vecscale/fma translated, compiled and executed vs CPU reference over 257 elements; operation field verified |
 | BIN-01 | binary_inspect_rejects_invalid_and_oversized | binary inspector | PASS | null/empty/unknown inputs fail closed; >64 MiB rejected with `HCS_E_SECURITY_POLICY` |
-| BIN-02 | binary_inspect_classifies_known_headers | binary inspector | PASS | ELF/CUBIN, fatbin and textual PTX classified with version/target and `executable:false`; CLI JSON verified on synthetic `.ptx`/`.cubin` |
+| BIN-02 | binary_inspect_classifies_known_headers | binary inspector | PASS | ELF/CUBIN, fatbin and textual PTX classified with version/target and `executable:false`; bounded embedded ELF/PTX counts verified on a synthetic fatbin; CLI JSON verified on synthetic `.ptx`/`.cubin` |
 | UI-01 | rest_serves_self_contained_local_ui | UI | PASS | self-contained HTML with live data calls (dashboard, devices, memory, models, settings), no remote resources, explicit unavailable state |
 | UI-02 | live browser UI fetch (manual) | UI + REST | PASS | GET /ui/ -> 200 text/html, 4381 bytes from the running service |
 | INS-01 | tests/installer/test_installer.ps1 | installer | PASS | staged install, file checks, installed hcsdoctor --json, uninstall, Vulkan loader intact (re-run 2026-11-28 after cache/reduce/rate-limit changes) |

@@ -1725,3 +1725,11 @@ HCSIR `mul`/`add` operations with two float parameters. The interpreter test now
 over 257 elements. Build-Test-Fix passed first try (102/102). Hosted CI run 46239183734 verified
 the published `v1.0.0-rc.1` commit with all eight jobs green. This feature landed after the rc.1 tag
 and will be bundled into the next release candidate.
+
+## 2026-11-29 — Bounded fatbin payload metadata
+
+Extended `hcs::cudabinary::inspect` with a bounded, metadata-only scan of fatbin containers:
+`embedded_elf`/`embedded_ptx` counts (cap 32) and first readable PTX version/target, emitted in
+JSON. No payload is extracted, decoded or executed, and `executable` remains false. Hardened
+`takeToken` against negative `char` values passed to `tolower`. Test BIN-02 extended with a
+synthetic fatbin; 102/102 tests PASS.

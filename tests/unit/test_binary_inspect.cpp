@@ -33,6 +33,19 @@ HCS_TEST(binary_inspect_classifies_known_headers)
     CHECK(report.kind == hcs::cudabinary::Kind::Fatbin);
     CHECK(!report.executable);
 
+    std::string container(reinterpret_cast<const char*>(fatbin), sizeof(fatbin));
+    container.append("\x7f" "ELF", 4);
+    container.append(".version 7.5\n.target sm_90\n");
+    CHECK_EQ(hcs::cudabinary::inspect(container.data(), container.size(), &report), HCS_SUCCESS);
+    CHECK(report.kind == hcs::cudabinary::Kind::Fatbin);
+    CHECK_EQ(report.embeddedElf, 1u);
+    CHECK_EQ(report.embeddedPtx, 1u);
+    CHECK_EQ(report.ptxVersion, 7u);
+    CHECK(report.target == "sm_90");
+    const std::string fatbinJson = hcs::cudabinary::toJson(report);
+    CHECK_MSG(fatbinJson.find("\"embedded_elf\":1") != std::string::npos, fatbinJson);
+    CHECK_MSG(fatbinJson.find("\"embedded_ptx\":1") != std::string::npos, fatbinJson);
+
     const char ptx[] = ".version 7.0\n.target sm_80\n.visible .entry k() { ret; }\n";
     CHECK_EQ(hcs::cudabinary::inspect(ptx, std::strlen(ptx), &report), HCS_SUCCESS);
     CHECK(report.kind == hcs::cudabinary::Kind::PtxText);

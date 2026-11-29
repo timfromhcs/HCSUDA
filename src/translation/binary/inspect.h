@@ -14,6 +14,8 @@ struct Report {
     uint32_t ptxVersion = 0;       /* from textual PTX header when present */
     std::string target;            /* e.g. sm_80, only when readable */
     std::string reason;            /* why migration is or is not possible */
+    uint32_t embeddedElf = 0;      /* bounded count of embedded ELF/CUBIN headers */
+    uint32_t embeddedPtx = 0;      /* bounded count of embedded textual PTX headers */
     bool executable = false;       /* always false for CUBIN/SASS in V1 */
 };
 

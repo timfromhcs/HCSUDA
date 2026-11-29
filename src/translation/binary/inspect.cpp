@@ -22,7 +22,10 @@ std::string takeToken(const unsigned char* begin, const unsigned char* end, cons
     const size_t n = std::strlen(prefix);
     if (static_cast<size_t>(end - begin) < n) return {};
     for (size_t i = 0; i < n; ++i) {
-        if (std::tolower(begin[i]) != static_cast<unsigned char>(prefix[i])) return {};
+        if (std::tolower(static_cast<unsigned char>(begin[i])) !=
+            static_cast<unsigned char>(prefix[i])) {
+            return {};
+        }
     }
     size_t j = n;
     while (j < static_cast<size_t>(end - begin) &&
@@ -40,6 +43,34 @@ std::string escape(const std::string& text)
         out.push_back(c);
     }
     return out;
+}
+
+/* Bounded metadata-only scan of a fatbin container. No payload is extracted, decoded or run. */
+void countEmbedded(const unsigned char* bytes, size_t size, Report* out)
+{
+    constexpr uint32_t kMaxPayloads = 32;
+    const auto* end = bytes + size;
+    for (size_t i = 0; i + 4 <= size; ++i) {
+        if (bytes[i] == 0x7F && bytes[i + 1] == 'E' && bytes[i + 2] == 'L' &&
+            bytes[i + 3] == 'F' && out->embeddedElf < kMaxPayloads) {
+            ++out->embeddedElf;
+        }
+    }
+    for (size_t i = 0; i + 8 <= size; ++i) {
+        const char* text = reinterpret_cast<const char*>(bytes + i);
+        if (std::strncmp(text, ".version", 8) == 0) {
+            if (out->embeddedPtx < kMaxPayloads) ++out->embeddedPtx;
+            if (out->ptxVersion == 0) {
+                const auto version = takeToken(bytes + i + 8, end, " ");
+                if (!version.empty()) {
+                    out->ptxVersion = static_cast<uint32_t>(std::atoi(version.c_str()));
+                }
+            }
+        }
+        if (out->target.empty() && std::strncmp(text, ".target", 7) == 0) {
+            out->target = takeToken(bytes + i + 7, end, " ");
+        }
+    }
 }
 
 } // namespace
@@ -75,6 +106,7 @@ hcsResult inspect(const void* data, size_t size, Report* out)
     }
     if (size >= 8 && readU32(bytes) == kFatbinMagic) {
         out->kind = Kind::Fatbin;
+        countEmbedded(bytes, size, out);
         out->reason = "CUDA fatbin container detected; embedded CUBIN is unsupported, textual PTX "
                       "can only be migrated by the experimental source path";
         return HCS_SUCCESS;
@@ -115,6 +147,8 @@ std::string toJson(const Report& report)
     std::string json = "{\"kind\":\"" + std::string(kindName(report.kind)) + "\",\"ptx_version\":" +
                        std::to_string(report.ptxVersion) + ",\"target\":\"" + escape(report.target) +
                        "\",\"executable\":" + (report.executable ? "true" : "false") +
+                       ",\"embedded_elf\":" + std::to_string(report.embeddedElf) +
+                       ",\"embedded_ptx\":" + std::to_string(report.embeddedPtx) +
                        ",\"reason\":\"" + escape(report.reason) + "\"}";
     return json;
 }
