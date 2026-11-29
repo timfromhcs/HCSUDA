@@ -147,3 +147,28 @@ HCS_TEST(mcp_rejects_malformed_and_oversized_messages)
     CHECK_MSG(hcs::mcp::handle(huge).find("-32600") != std::string::npos,
               "oversized message must be rejected");
 }
+
+/* JSON-RPC 2.0 conformance: non-JSON input must be -32700 (parse error) and a structurally
+ * valid request missing a required parameter must be -32602 (invalid params). The server
+ * previously answered -32600/"missing method" and -32601/"unknown tool: " respectively. */
+HCS_TEST(mcp_distinguishes_parse_error_and_invalid_params)
+{
+    const std::string garbage = hcs::mcp::handle("{{{not json at all");
+    CHECK_MSG(garbage.find("-32700") != std::string::npos, garbage);
+    const std::string truncated = hcs::mcp::handle("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":");
+    CHECK_MSG(truncated.find("-32700") != std::string::npos, truncated);
+
+    const std::string noName =
+        hcs::mcp::handle("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\"}");
+    CHECK_MSG(noName.find("-32602") != std::string::npos, noName);
+
+    /* Unknown-but-present tool names stay -32601, not -32602. */
+    const std::string unknown = hcs::mcp::handle(
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"nope\"}}");
+    CHECK_MSG(unknown.find("-32601") != std::string::npos, unknown);
+
+    /* Valid traffic still works, including surrounding whitespace and a notification. */
+    const std::string list = hcs::mcp::handle("  {\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}  ");
+    CHECK_MSG(list.find("\"result\"") != std::string::npos, list);
+    CHECK(hcs::mcp::handle("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}").empty());
+}

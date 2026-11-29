@@ -121,6 +121,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | MCP-07 | mcp_list_models_returns_safe_metadata_only | MCP | PASS | registered tool returns \configured\/\models\ and never exposes filesystem paths; no model files are opened |
 | MCP-08 | mcp_compatibility_report_is_static_and_safe | MCP | PASS | read-only tool returns the CUDA migration subset and explicit unsupported list; no file access or code execution |
 | MCP-09 | mcp_inspect_model_never_exposes_paths | MCP | PASS | safe model_id lookup returns metadata only and no filesystem paths; unconfigured catalog fails closed |
+| MCP-10 | mcp_distinguishes_parse_error_and_invalid_params | MCP | PASS | non-JSON input returns -32700 (parse error) instead of -32600, and `tools/call` without a `name` returns -32602 (invalid params) instead of -32601; unknown tool names still yield -32601 and valid traffic/notifications are unchanged (fails on the old code) |
 | REST-01 | rest_health_is_public_and_local_only | REST handler | PASS | public health, nosniff header |
 | REST-02 | rest_requires_random_bearer_token | REST handler | PASS | 64-hex unique token, deterministic mutation check, 401 on bad/missing token |
 | REST-03 | rest_rejects_cross_origin_oversized_and_traversal | REST handler | PASS | 403 cross-origin, 413 >64 KiB, 400 traversal, 404 unknown routes |

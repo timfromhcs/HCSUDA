@@ -287,6 +287,59 @@ bool tooDeep(const std::string& text)
     return false;
 }
 
+/* Minimal structural check for a bounded JSON object. The server deliberately does not
+ * carry a full JSON parser, but JSON-RPC 2.0 requires -32700 (parse error) for input that
+ * is not JSON at all. This verifies only what the handler depends on: the message is an
+ * object, braces/quotes are balanced and no control characters appear inside strings.
+ * It never allocates and never recurses. */
+bool looksLikeJsonObject(const std::string& text)
+{
+    size_t i = 0;
+    while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i]))) {
+        ++i;
+    }
+    if (i >= text.size() || text[i] != '{') {
+        return false;
+    }
+    int depth = 0;
+    bool inString = false;
+    bool escaped = false;
+    for (; i < text.size(); ++i) {
+        const char c = text[i];
+        if (inString) {
+            if (escaped) {
+                escaped = false;
+            } else if (c == '\\') {
+                escaped = true;
+            } else if (c == '"') {
+                inString = false;
+            } else if (static_cast<unsigned char>(c) < 0x20) {
+                return false; /* raw control character is invalid JSON */
+            }
+            continue;
+        }
+        if (c == '"') {
+            inString = true;
+        } else if (c == '{' || c == '[') {
+            ++depth;
+        } else if (c == '}' || c == ']') {
+            if (--depth < 0) {
+                return false;
+            }
+            if (depth == 0) {
+                /* Only trailing whitespace may follow the top-level object. */
+                for (size_t rest = i + 1; rest < text.size(); ++rest) {
+                    if (!std::isspace(static_cast<unsigned char>(text[rest]))) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+    }
+    return false; /* unterminated */
+}
+
 } // namespace
 
 std::string handle(const std::string& line)
@@ -296,6 +349,9 @@ std::string handle(const std::string& line)
     }
     if (tooDeep(line)) {
         return errorReply("null", -32600, "JSON nesting exceeds the limit");
+    }
+    if (!looksLikeJsonObject(line)) {
+        return errorReply("null", -32700, "parse error: message is not a JSON object");
     }
     const std::string method = stringField(line, "method");
     const std::string id = idField(line);
@@ -318,6 +374,11 @@ std::string handle(const std::string& line)
     if (method == "tools/call") {
         const std::string name = stringField(line, "name");
         std::string payload;
+        if (name.empty()) {
+            /* JSON-RPC 2.0: a structurally valid request with a missing required
+             * parameter is -32602 (invalid params), not -32601 (method not found). */
+            return errorReply(id, -32602, "tools/call requires a non-empty \\\"name\\\" string");
+        }
         if (name == "hcsuda_status") {
             payload = statusPayload();
         } else if (name == "hcsuda_list_devices") {
