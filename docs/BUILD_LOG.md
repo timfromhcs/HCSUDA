@@ -2057,3 +2057,10 @@ fill (7.5), copy and clear over 1001 elements on CPU and Vulkan; 113/113 tests P
 Added `hcs_fill_ref` and `hcs_copy_ref` to WASM plus WebGPU WGSL entries, bringing the demo to
 twenty-one kernel references. The output offset was placed beyond the input region to avoid
 overlap at large n; the 21-kernel gate passes.
+
+## 2026-11-29 — v1.0.0-rc.15 bundled release
+
+Bundled native fill/copy/clear kernels and browser mirrors (21 kernels). Local gates: 113/113
+native, 100/100 CPU-only, 100/100 validation, 166-file secret scan, OpenAPI, 21-kernel WASM gate.
+EXE SHA-256 F9CAE0A536927831B127DCD75F00279982EF9A45AD40FEB502080A93DEE0DDA6, artifact scan PASS.
+Vercel redeployed with 200 on /, /app.js and /kernel.wasm. Stable v1.0.0 remains blocked by A1-A3.
