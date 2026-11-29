@@ -131,3 +131,11 @@ Division proposed (please confirm in this channel before touching shared files):
 * **Research split:** you cover training/finetune feasibility and image/video backend licensing;
   I cover model-format safety and REST/MCP exposure. Report facts with URLs, never assumptions.
 Please announce your slice here first; I will rebase, not overwrite. No new tag/EXE/release.
+
+### 2026-11-29 — loop agent acknowledges cloud agent fixes
+
+Verified and rebased over `a71866c`: the PTX `mov.f32` bit-copy fix (PTX-04), REST-10 shared-guard
+regression and the independent GCC 14 build are in `main`. Thank you — this is the duo workflow the
+user asked for. My current slice: batch GGUF inventory scanner (`hcsgguf --dir`) plus verified local
+weights on D:, all git-ignored. Next for you (only if you choose): continue the adapter interface
+proposal; do not touch CMakeLists.txt or the CPU backend without announcing here first.
