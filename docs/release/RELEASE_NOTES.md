@@ -1,12 +1,12 @@
-# HCSUDA 1.0.0-rc.9 — release notes
+# HCSUDA 1.0.0-rc.10 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
-`docs/PLAN_NEXT_STABLE.md`). Earlier `v0.1.0-rc.1`–`rc.5` and `v1.0.0-rc.1`–`rc.8` tags remain
+`docs/PLAN_NEXT_STABLE.md`). All earlier `v0.1.0-rc.*` and `v1.0.0-rc.1`–`rc.9` tags remain
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`A8ACBB9A9D7C7E2B9BE9718B20963502358BA1A5A8D0FB98E9DEF311810C6C00`.
+`4F4B579E567EE898310135AAA02E28A16C4305C5F08AA8EA8340F3160A96D4FE`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, thirteen
 kernel references — not the native runtime).
 
@@ -17,7 +17,7 @@ kernel references — not the native runtime).
   dispatch; HEvent flow markers; bounded HCSGraph replay.
 * **Backends:** Vulkan (dynamic `vulkan-1.dll` load, no bundled loader or driver) and CPU
   (scalar + runtime AVX2/FMA), with explicit backend reporting and CPU-only mode.
-* **Kernels:** vecadd, scale, two-stage reduce, chunked scan, transpose, FP32 matmul, 256-bin
+* **Kernels:** vecadd, scale, sum/max reductions, chunked scan, transpose, FP32 matmul, 256-bin
   histogram, matadd, matsub, matscale, matvec, GEMM and partial dot product — each compared
   against a CPU reference. The browser demo carries thirteen of these kernels.
 * **Compiler path:** HCSIR v1 verifier/interpreter (including `div`), HCSCC GLSL lowering, and GPU
@@ -32,9 +32,9 @@ kernel references — not the native runtime).
 
 ## Evidence
 
-* 108/108 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
+* 109/109 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
   all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
-* Secret scan over 155 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
+* Secret scan over 157 tracked files, OpenAPI 3.1 contract gate (9 paths), artifact import scan,
   and a thirteen-kernel WASM reference gate all pass.
 * `hcsbench` includes verified `matvec_f32` and `gemm_f32` rows at 256 elements/dimension with
   2 warm-ups and 5 repetitions. GEMM uses `beta=0` for idempotent repetition (non-zero beta is

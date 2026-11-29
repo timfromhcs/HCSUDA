@@ -1926,3 +1926,10 @@ return 200. The rc.9 release notes were edited (no new tag) to reflect the addit
 Added `reduce_max_f32` and `reduce_max_final_f32` with CPU dispatch and glslc-validated Vulkan
 shaders. KC-21 compares the two-stage result over 1001 elements with `std::max_element` on both
 backends; 109/109 tests PASS. Added `<limits>` to the CPU backend for the -FLT_MAX identity.
+
+## 2026-11-29 — v1.0.0-rc.10 bundled release
+
+Bundled the two-stage max reduction. Local gates: 109/109 native, 100/100 CPU-only, 100/100
+validation, 157-file secret scan, OpenAPI, 13-kernel WASM gate. EXE SHA-256
+4F4B579E567EE898310135AAA02E28A16C4305C5F08AA8EA8340F3160A96D4FE, artifact scan PASS. Stable
+v1.0.0 remains blocked by A1-A3.
