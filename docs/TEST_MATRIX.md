@@ -6,9 +6,10 @@ AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 Run: `ctest --preset windows-tests --output-on-failure`
 Last result: **2/2 CTest targets passed; 135/135 HCS tests passed** (re-verified 2026-11-29).
 CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
-Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): configure + build OK, **131/131 HCS tests
-(134 minus the 3 Vulkan-only tests in `test_ir_vulkan.cpp`)
-passed** (PORT-LX-01) — this gate covers non-MSVC portability only, not Vulkan or Windows behaviour.
+Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): configure + build OK, **136/136 HCS
+tests** (verified in this cycle; the profile excludes the Vulkan-only sources, so the Windows
+number is higher by that set and must be re-read from a real Windows run rather than derived
+(PORT-LX-01). This gate covers non-MSVC portability only, not Vulkan or Windows behaviour.
 The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s and has
 produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 
