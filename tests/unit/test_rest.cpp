@@ -122,6 +122,24 @@ HCS_TEST(rest_compatibility_endpoint_is_authenticated_and_static)
     CHECK_MSG(answer.find("not NVIDIA CUDA") != std::string::npos, answer);
 }
 
+HCS_TEST(rest_translation_scan_is_authenticated_and_memory_only)
+{
+    const auto config = configWithToken("secret");
+    const std::string source = "#include <cuda_runtime.h>\n"
+                               "__global__ void k(float* a) { atomicAdd(&a[0], 1.0f); }\n";
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/translation/scan", "", source, config),
+                   401));
+    const std::string answer = hcs::rest::handleRequest(
+        "POST", "/api/v1/translation/scan", authHeader("secret"), source, config);
+    CHECK(statusIs(answer, 200));
+    CHECK_MSG(answer.find("\"classification\":\"unsupported\"") != std::string::npos, answer);
+    CHECK_MSG(answer.find("\"translated\":0") != std::string::npos, answer);
+    const std::string empty =
+        hcs::rest::handleRequest("POST", "/api/v1/translation/scan", authHeader("secret"), "",
+                                 config);
+    CHECK(statusIs(empty, 400));
+}
+
 HCS_TEST(rest_serves_self_contained_local_ui)
 {
     hcs::rest::RestConfig config;

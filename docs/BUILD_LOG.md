@@ -2912,3 +2912,9 @@ Hosted CI run $id passed all eight jobs; local gates re-run green.
 
 Hosted CI run 46292719886 passed all eight jobs. My local evidence update was rebased onto the
 concurrent portable-CPU-backend/Linux-CI work from main; no code from that work was overwritten.
+
+## 2026-11-29 — Authenticated in-memory CUDA scan endpoint
+
+Added `POST /api/v1/translation/scan` to the local REST service. It classifies raw CUDA source in
+memory (64 KiB body cap, no path argument, no file access), requires the bearer token and returns the
+machine-readable scanner report. REST-09 covers auth and fail-closed empty input; 121/121 tests PASS.

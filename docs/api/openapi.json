@@ -83,6 +83,18 @@
         }
       }
     },
+    "/api/v1/translation/scan": {
+      "post": {
+        "summary": "Classify in-memory CUDA source (no filesystem access)",
+        "requestBody": { "description": "Raw CUDA C++ source, max 64 KiB", "required": true },
+        "responses": {
+          "200": { "description": "JSON classification report" },
+          "400": { "description": "Empty, binary or oversized source" },
+          "401": { "description": "Missing or invalid token" },
+          "429": { "description": "Rate limit exceeded" }
+        }
+      }
+    },
     "/api/v1/compatibility": {
       "get": {
         "summary": "Static CUDA migration scope report (read-only, no file access)",

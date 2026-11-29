@@ -6,6 +6,7 @@
 #include "service/settings.h"
 #include "model_store/model_vault.h"
 #include "model_store/sha256.h"
+#include "translation/cuda_source/scanner.h"
 
 #include <cctype>
 #include <filesystem>
@@ -228,6 +229,17 @@ std::string handleRequest(const std::string& method, const std::string& target,
             !constantTimeEquals(authorization.substr(prefix.size()), config.token)) {
             return response(401, errorBody(401, "unauthorized", "valid bearer token required"));
         }
+    }
+
+    if (method == "POST" && path == "/api/v1/translation/scan") {
+        /* In-memory only: no path is accepted and no file is opened. */
+        hcs::cudascan::Report report;
+        const hcsResult scanned = hcs::cudascan::scan(body.data(), body.size(), &report);
+        if (scanned != HCS_SUCCESS) {
+            return response(400, errorBody(400, "invalid_source",
+                                           "CUDA source body is empty, binary or too large"));
+        }
+        return response(200, hcs::cudascan::toJson(report));
     }
 
     if (method == "GET" && path == "/api/v1/settings") {
