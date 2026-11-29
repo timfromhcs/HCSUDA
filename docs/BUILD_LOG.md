@@ -2438,3 +2438,8 @@ Bundled the verified clamp benchmark (24 rows total). Local gates: 119/119 nativ
 and validation, secret scan, OpenAPI 10 paths, document consistency, 21-kernel WASM gate. EXE SHA-256
 4FB157F210AABA730A0BAA0466DB0EC530029B1D3CFFA2907B514E699C8C70B6, artifact scan PASS. Stable
 v1.0.0 remains blocked by A1-A3.
+
+## 2026-11-29 — rc.27 CI verified
+
+Hosted CI run 46263825065 passed all eight jobs on the tagged `v1.0.0-rc.27` commit, including the
+clamp benchmark additions.
