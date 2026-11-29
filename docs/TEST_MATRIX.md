@@ -167,6 +167,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | MCP stdio protocol conformance | **tested** (MCP-01..09) | 9 |
 | Browser UI served locally | **tested** (UI-01..02); no automated screenshot capture yet | 10 |
 | Installer staged + reference-machine install/uninstall + in-place and cross-version upgrade | **tested** (INS-01..04); clean VM still not tested | 11 |
+| SOAK-04 | rc.29 regression soak (2 min, bounded) | Vulkan | PASS | 37 iterations, 0 failed runs, 0 unverified rows with the 36-row benchmark set (`logs/soak-20261129-140752.log`, `.summary.json`) |
 | Stress/fuzz (2000 CPU, 500 GPU submissions, 200 fuzz inputs) + 60-min soak | **tested** (STR-01..03, SOAK-01) | 12 |
 | Intel/NVIDIA Vulkan hardware | **not verified** | requires hardware |
 | Vulkan validation layers run | **PASS** via `ctest --preset windows-validation --timeout 180` (96/96 tests, `VK_LAYER_KHRONOS_validation` explicitly enabled) | 5 |
