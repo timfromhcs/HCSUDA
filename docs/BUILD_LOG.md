@@ -2983,3 +2983,8 @@ tests PASS. Coverage table and README updated from eleven to thirteen shapes.
 Refactored the HCSIR build validation into a fixture loop over `vecadd` and `vecminmax`, added
 `tests/fixtures/ir/vecminmax.hcsir` (min/max/add), and verified hcscc lowering plus glslc SPIR-V
 compilation during `cmake --build`. 133/133 tests PASS; IR-20 recorded.
+
+## 2026-11-29 — Counts synced at 134/134
+
+Cloud agent added an IEEE fmin/fmax NaN-semantics regression for the new min/max translator path.
+Updated durable docs to 134/134; all local gates remain green (Shader/Secret/OpenAPI/Artifact/WASM).
