@@ -49,8 +49,19 @@ an `atomicAdd` kernel fails closed with `HCS_E_TRANSLATION_UNSUPPORTED`. CLI che
 hcsport --convert tests/fixtures/cuda/vecadd.cu --output out.hcsir --report report.json
 ```
 
+## Binary inspection (no execution)
+
+`hcsport --inspect <file.cubin|file.fatbin|file.ptx>` performs bounded, read-only inspection of a
+user-provided binary or PTX text. It emits JSON with `kind` (`elf_cubin`, `fatbin`, `ptx_text`,
+`unknown`), PTX version/target when present, `executable: false` and a reason. Inputs above 64 MiB
+are rejected with `HCS_E_SECURITY_POLICY`; malformed/unknown input fails closed.
+
+This is **not** a CUBIN/SASS executor or decompiler. CUBIN is NVIDIA machine code and cannot run on
+AMD hardware; the inspector only reports why migration is unsupported. No NVIDIA binaries or
+headers are bundled.
+
 ## Not implemented
 
-* Multiple kernels per file, arbitrary CUDA C++, PTX text, CUBIN/SASS, CUDA library APIs.
+* Multiple kernels per file, arbitrary CUDA C++, PTX import, CUBIN/SASS execution, CUDA library APIs.
 * Inference of grid geometry from `if (i < n)`; calling code must be ported manually.
 * Differential diff output against the original source (planned with the conformance corpus).

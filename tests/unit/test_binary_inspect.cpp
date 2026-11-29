@@ -1,0 +1,44 @@
+#include "test_framework.h"
+
+#include "translation/binary/inspect.h"
+
+#include <cstring>
+#include <string>
+#include <vector>
+
+HCS_TEST(binary_inspect_rejects_invalid_and_oversized)
+{
+    hcs::cudabinary::Report report;
+    CHECK_EQ(hcs::cudabinary::inspect(nullptr, 0, &report), HCS_E_INVALID_ARGUMENT);
+    const char bytes[] = {'X', 'X', 'X', 'X'};
+    CHECK_EQ(hcs::cudabinary::inspect(bytes, sizeof(bytes), &report), HCS_SUCCESS);
+    CHECK(report.kind == hcs::cudabinary::Kind::Unknown);
+    CHECK(!report.executable);
+    std::vector<unsigned char> huge((64u << 20) + 1, 0x7F);
+    CHECK_EQ(hcs::cudabinary::inspect(huge.data(), huge.size(), &report), HCS_E_SECURITY_POLICY);
+}
+
+HCS_TEST(binary_inspect_classifies_known_headers)
+{
+    hcs::cudabinary::Report report;
+    const unsigned char elf[] = {0x7F, 'E', 'L', 'F', 0, 0, 0, 0};
+    CHECK_EQ(hcs::cudabinary::inspect(elf, sizeof(elf), &report), HCS_SUCCESS);
+    CHECK(report.kind == hcs::cudabinary::Kind::ElfCubin);
+    CHECK(!report.executable);
+    CHECK_MSG(report.reason.find("unsupported") != std::string::npos, report.reason);
+
+    unsigned char fatbin[8]{};
+    fatbin[0] = 0x49; fatbin[1] = 0x48; fatbin[2] = 0x57; fatbin[3] = 0x45;
+    CHECK_EQ(hcs::cudabinary::inspect(fatbin, sizeof(fatbin), &report), HCS_SUCCESS);
+    CHECK(report.kind == hcs::cudabinary::Kind::Fatbin);
+    CHECK(!report.executable);
+
+    const char ptx[] = ".version 7.0\n.target sm_80\n.visible .entry k() { ret; }\n";
+    CHECK_EQ(hcs::cudabinary::inspect(ptx, std::strlen(ptx), &report), HCS_SUCCESS);
+    CHECK(report.kind == hcs::cudabinary::Kind::PtxText);
+    CHECK_EQ(report.ptxVersion, 7u);
+    CHECK(report.target == "sm_80");
+    const std::string json = hcs::cudabinary::toJson(report);
+    CHECK_MSG(json.find("ptx_text") != std::string::npos, json);
+    CHECK_MSG(json.find("sm_80") != std::string::npos, json);
+}

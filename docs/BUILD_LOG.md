@@ -1653,3 +1653,12 @@ Redeployed the expanded WebGPU/WASM demo to Vercel production (stable alias retu
 index/app.js/kernel.wasm) and rebuilt the single-file EXE from current main. New SHA-256
 B25DDE7ABB72376F478C72D9EF28A4B5F6A4396FAD0B6DF5A25BD476F9F286AD; artifact scan PASS. README,
 release notes, publication record and TEST_MATRIX checksums aligned, then merged to main.
+
+## 2026-11-29 — Binary inspector implemented (Phase 1)
+
+Added `src/translation/binary/inspect.{h,cpp}` with bounded 64 MiB inspection, ELF/CUBIN, fatbin
+and textual PTX classification, JSON report and `executable:false`; `hcsport --inspect` CLI with
+a separate bounded reader. Build-Test-Fix: missing `core/internal.h` include and two `.target`
+offset mistakes were fixed; result 98/98 tests and a live CLI check on synthetic PTX/CUBIN with
+the explicit unsupported-on-AMD message. Compatibility matrix and hcsport docs updated: inspection
+is supported, execution remains Unsupported.

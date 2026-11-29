@@ -1,0 +1,122 @@
+#include "translation/binary/inspect.h"
+#include "core/internal.h"
+
+#include <cctype>
+#include <cstdlib>
+#include <cstring>
+
+namespace hcs::cudabinary {
+namespace {
+
+constexpr uint32_t kFatbinMagic = 0x45574849u; /* CUDA fatbin container magic */
+constexpr size_t kMaxInspectBytes = 64u << 20;  /* 64 MiB hard cap */
+
+uint32_t readU32(const unsigned char* p)
+{
+    return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
+           (static_cast<uint32_t>(p[2]) << 16) | (static_cast<uint32_t>(p[3]) << 24);
+}
+
+std::string takeToken(const unsigned char* begin, const unsigned char* end, const char* prefix)
+{
+    const size_t n = std::strlen(prefix);
+    if (static_cast<size_t>(end - begin) < n) return {};
+    for (size_t i = 0; i < n; ++i) {
+        if (std::tolower(begin[i]) != static_cast<unsigned char>(prefix[i])) return {};
+    }
+    size_t j = n;
+    while (j < static_cast<size_t>(end - begin) &&
+           !std::isspace(begin[j]) && begin[j] != ';' && begin[j] != '\r' && begin[j] != '\n') {
+        ++j;
+    }
+    return std::string(reinterpret_cast<const char*>(begin + n), j - n);
+}
+
+std::string escape(const std::string& text)
+{
+    std::string out;
+    for (char c : text) {
+        if (c == '"' || c == '\\') out.push_back('\\');
+        out.push_back(c);
+    }
+    return out;
+}
+
+} // namespace
+
+const char* kindName(Kind kind)
+{
+    switch (kind) {
+    case Kind::ElfCubin: return "elf_cubin";
+    case Kind::Fatbin: return "fatbin";
+    case Kind::PtxText: return "ptx_text";
+    case Kind::Unknown: return "unknown";
+    }
+    return "unknown";
+}
+
+hcsResult inspect(const void* data, size_t size, Report* out)
+{
+    if (!out) return hcs::fail(HCS_E_INVALID_ARGUMENT, "cubinspect", "output report is null");
+    if (!data || size == 0) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, "cubinspect", "input buffer is empty");
+    }
+    if (size > kMaxInspectBytes) {
+        return hcs::fail(HCS_E_SECURITY_POLICY, "cubinspect", "input exceeds 64 MiB limit");
+    }
+    const auto* bytes = static_cast<const unsigned char*>(data);
+    *out = Report{};
+    out->executable = false;
+
+    if (size >= 4 && bytes[0] == 0x7F && bytes[1] == 'E' && bytes[2] == 'L' && bytes[3] == 'F') {
+        out->kind = Kind::ElfCubin;
+        out->reason = "NVIDIA CUBIN/SASS ELF detected; execution on AMD hardware is unsupported";
+        return HCS_SUCCESS;
+    }
+    if (size >= 8 && readU32(bytes) == kFatbinMagic) {
+        out->kind = Kind::Fatbin;
+        out->reason = "CUDA fatbin container detected; embedded CUBIN is unsupported, textual PTX "
+                      "can only be migrated by the experimental source path";
+        return HCS_SUCCESS;
+    }
+
+    /* Textual PTX detection with bounded scanning of the first 4 KiB. */
+    const size_t head = size < 4096 ? size : 4096;
+    const auto* end = bytes + head;
+    size_t versionOffset = head;
+    size_t targetOffset = head;
+    for (size_t i = 0; i + 8 <= head; ++i) {
+        if (versionOffset == head &&
+            std::strncmp(reinterpret_cast<const char*>(bytes + i), ".version", 8) == 0) {
+            versionOffset = i + 8;
+        }
+        if (targetOffset == head &&
+            std::strncmp(reinterpret_cast<const char*>(bytes + i), ".target", 7) == 0) {
+            targetOffset = i;
+        }
+    }
+    if (versionOffset != head) {
+        out->kind = Kind::PtxText;
+        const auto version = takeToken(bytes + versionOffset, end, " ");
+        if (!version.empty()) out->ptxVersion = static_cast<uint32_t>(std::atoi(version.c_str()));
+        if (targetOffset != head) out->target = takeToken(bytes + targetOffset + 7, end, " ");
+        out->reason = "textual PTX detected; V1 importer is experimental/absent and CUBIN "
+                      "execution on AMD is unsupported";
+        return HCS_SUCCESS;
+    }
+
+    out->kind = Kind::Unknown;
+    out->reason = "no recognized CUDA binary or PTX header; migration not attempted";
+    return HCS_SUCCESS;
+}
+
+std::string toJson(const Report& report)
+{
+    std::string json = "{\"kind\":\"" + std::string(kindName(report.kind)) + "\",\"ptx_version\":" +
+                       std::to_string(report.ptxVersion) + ",\"target\":\"" + escape(report.target) +
+                       "\",\"executable\":" + (report.executable ? "true" : "false") +
+                       ",\"reason\":\"" + escape(report.reason) + "\"}";
+    return json;
+}
+
+} // namespace hcs::cudabinary
