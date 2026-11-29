@@ -179,9 +179,21 @@ int main(int argc, char** argv)
             options.matSize = static_cast<uint32_t>(std::max(16, std::atoi(argv[++i])));
         } else if (std::strcmp(arg, "--cache-dir") == 0 && i + 1 < argc) {
             options.cacheDir = argv[++i];
+        } else if (std::strcmp(arg, "--list-kernels") == 0) {
+            uint32_t count = 0;
+            if (hcsEnumerateKernels(nullptr, &count) != HCS_SUCCESS) return 1;
+            std::vector<hcsKernelInfo> kernels(count);
+            for (auto& item : kernels) item.struct_size = sizeof(item);
+            if (hcsEnumerateKernels(kernels.data(), &count) != HCS_SUCCESS) return 1;
+            for (const auto& item : kernels) {
+                std::printf("%-24s local_size_x=%u\n", item.name, item.local_size_x);
+            }
+            std::printf("total=%u\n", count);
+            return 0;
         } else if (std::strcmp(arg, "--help") == 0) {
             std::printf("usage: hcsbench [--json] [--device N] [--reps N] [--warmup N]\n"
-                        "                [--size elements] [--mat dim] [--cache-dir path]\n");
+                        "                [--size elements] [--mat dim] [--cache-dir path]\n"
+                        "                [--list-kernels]\n");
             return 0;
         }
     }

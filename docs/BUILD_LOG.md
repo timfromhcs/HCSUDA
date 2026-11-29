@@ -2315,3 +2315,8 @@ Stable v1.0.0 remains blocked by A1-A3.
 
 Hosted CI run 46257038571 passed all eight jobs on the tagged `v1.0.0-rc.23` commit. The doctor
 kernel inventory and additive enumeration API are covered by the green build.
+
+## 2026-11-29 — Kernel list in hcsbench
+
+Added `hcsbench --list-kernels`, which uses the additive `hcsEnumerateKernels` API to print all
+built-in kernel names and local sizes. Verified: 25 kernels listed, total=25.
