@@ -1811,3 +1811,10 @@ Bundled HCSIR `div` and the seventh CUDA source shape. Local gates: 105/105 nati
 CPU-only, 100/100 validation, 152-file secret scan, OpenAPI, 11-kernel WASM gate. EXE SHA-256
 DE811154D2B718249C3534015E2DDEF2D9468773E565B8168D4A62F114C70647, artifact scan PASS.
 Stable v1.0.0 still blocked by A1-A3.
+
+## 2026-11-29 — Scalar broadcast source shapes
+
+Added four scalar-broadcast translations in one batch: `A+alpha` (both operand orders), `A-alpha`,
+`A*alpha`, `A/alpha`, each lowering to verified HCSIR arithmetic with two buffers and one parameter.
+TR-07 executes all five variants over 257 elements; 106/106 tests PASS. This expands the
+documented CUDA source subset to eleven shapes without claiming general CUDA compilation.

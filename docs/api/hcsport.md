@@ -1,6 +1,6 @@
 # HCSPORT — supported translation subset (Wave 7)
 
-`hcsport --convert` translates **exactly seven** documented CUDA C++ kernel shapes. Everything else
+`hcsport --convert` translates **exactly eleven** documented CUDA C++ kernel shapes. Everything else
 fails closed with `HCS_E_TRANSLATION_UNSUPPORTED` and no output file is written. This is a migration
 aid for source the user has rights to, not a CUDA compiler and not "full CUDA translation".
 
@@ -11,6 +11,12 @@ aid for source the user has rights to, not a CUDA compiler and not "full CUDA tr
 __global__ void name(float* a, float* b, float* c, int n) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     ''-' or '*' */
+}
+
+/* scalar broadcast — two float* buffers and a float scalar */
+__global__ void name(float* a, float* c, float alpha, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) { c[i] = a[i] + alpha; }  /* or -, *, / */
 }
 
 /* fma — three float* buffers and a float scalar */
@@ -35,11 +41,13 @@ Rules:
 * The canonical 1-D index expression must appear verbatim after whitespace removal.
 * The assignment must be exactly one of `c[i] = a[i] + b[i];`, `c[i] = a[i] - b[i];`,
   `c[i] = a[i] * b[i];`, `c[i] = a[i] / b[i];`, `c[i] = alpha * b[i] + a[i];` or `c[i] = alpha * a[i];`. Division by zero is not portably defined on Vulkan; the caller must keep the denominator non-zero.
+* Scalar-broadcast forms require two `float*` buffers and one `float` scalar; reversed
+  `alpha + a[i]` is accepted for addition. Division by zero is not portable.
 * Row-major 2-D kernels using \lockIdx.y\/\lockIdx.x\ and \ow*cols+col\ are flattened to the
   same 1-D HCSIR; the \if (row < rows && col < cols)\ guard is documented but not translated, so
   the caller must dispatch exactly \ceil(rows*cols/64)\ workgroups.
 * The machine-readable report includes `"operation"` with one of `vecadd`, `vecsub`, `vecmul`,
-  `vecscale`, `fma`, `axpby`, `vecdiv`. The `index_model` field reports `1d_flat` or `2d_row_major`.
+  `vecscale`, `fma`, `axpby`, `vecdiv`, `vecadd_scalar`, `vecsub_scalar`, `vecmul_scalar`, `vecdiv_scalar`. The `index_model` field reports `1d_flat` or `2d_row_major`.
 * `if (i < n)` is documented but **not translated**: the caller must dispatch exactly
   `ceil(n/64)` workgroups so buffer bounds checks provide the effect.
 * Atomics, `cuda*` API calls, `__shared__`, `__syncthreads`, loops, `malloc`/`new`, cuBLAS and

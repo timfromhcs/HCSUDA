@@ -260,7 +260,10 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     const std::string rhs = inputs.size() >= 2 ? inputs[1] : std::string();
     const std::string assign = outName + "[i]=";
 
-    enum class Op { Unknown, Add, Sub, Mul, Div, Fma, Scale, Axpby };
+    enum class Op {
+        Unknown, Add, Sub, Mul, Div, Fma, Scale, Axpby,
+        ScalarAdd, ScalarSub, ScalarMul, ScalarDiv
+    };
     Op op = Op::Unknown;
     const char* opName = "unknown";
     if (!alphaName.empty() && !betaName.empty() && !lhs.empty() && !rhs.empty() &&
@@ -272,6 +275,26 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
         flat.find(assign + alphaName + "*" + lhs + "[i];") != std::string::npos) {
         op = Op::Scale;
         opName = "vecscale";
+    } else if (!alphaName.empty() && !lhs.empty() && rhs.empty() &&
+               flat.find(assign + lhs + "[i]+" + alphaName + ";") != std::string::npos) {
+        op = Op::ScalarAdd;
+        opName = "vecadd_scalar";
+    } else if (!alphaName.empty() && !lhs.empty() && rhs.empty() &&
+               flat.find(assign + alphaName + "+" + lhs + "[i];") != std::string::npos) {
+        op = Op::ScalarAdd;
+        opName = "vecadd_scalar";
+    } else if (!alphaName.empty() && !lhs.empty() && rhs.empty() &&
+               flat.find(assign + lhs + "[i]-" + alphaName + ";") != std::string::npos) {
+        op = Op::ScalarSub;
+        opName = "vecsub_scalar";
+    } else if (!alphaName.empty() && !lhs.empty() && rhs.empty() &&
+               flat.find(assign + lhs + "[i]*" + alphaName + ";") != std::string::npos) {
+        op = Op::ScalarMul;
+        opName = "vecmul_scalar";
+    } else if (!alphaName.empty() && !lhs.empty() && rhs.empty() &&
+               flat.find(assign + lhs + "[i]/" + alphaName + ";") != std::string::npos) {
+        op = Op::ScalarDiv;
+        opName = "vecdiv_scalar";
     } else if (!alphaName.empty() && !lhs.empty() && !rhs.empty() &&
                flat.find(assign + alphaName + "*" + rhs + "[i]+" + lhs + "[i];") !=
                    std::string::npos) {
@@ -295,10 +318,12 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
         opName = "vecdiv";
     }
     if (op == Op::Unknown) {
-        return unsupported("kernel body is not a supported vecadd/vecsub/vecmul/vecscale/fma "
+        return unsupported("kernel body is not a supported elementwise or scalar-broadcast "
                            "statement");
     }
-    const size_t expectedPointers = op == Op::Scale ? 2 : 3;
+    const bool scalarOp = op == Op::Scale || op == Op::ScalarAdd || op == Op::ScalarSub ||
+                          op == Op::ScalarMul || op == Op::ScalarDiv;
+    const size_t expectedPointers = scalarOp ? 2 : 3;
     if (pointerNames.size() != expectedPointers) {
         return unsupported(std::string("expected ") + std::to_string(expectedPointers) +
                            " float* buffers for " + opName);
@@ -307,7 +332,7 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     std::string hcsir = "hcsir 1\nkernel " + kernelName + "\n";
     hcsir += "buffer 0 " + pointerNames[0] + " : f32\n";
     hcsir += "buffer 1 " + pointerNames[1] + " : f32\n";
-    if (op != Op::Scale) {
+    if (!scalarOp) {
         hcsir += "buffer 2 " + pointerNames[2] + " : f32\n";
     }
     hcsir += alphaName.empty() ? "const alpha : f32 = 1.0\n"
@@ -318,7 +343,7 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     hcsir += "local_size 64\n\nentry:\n";
     hcsir += "  i = invocation\n";
     hcsir += "  va = load " + pointerNames[0] + ", i\n";
-    if (op != Op::Scale) {
+    if (!scalarOp) {
         hcsir += "  vb = load " + pointerNames[1] + ", i\n";
     }
     switch (op) {
@@ -328,6 +353,10 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     case Op::Div: hcsir += "  sum = div va, vb\n"; break;
     case Op::Fma: hcsir += "  sum = fma " + alphaName + ", vb, va\n"; break;
     case Op::Scale: hcsir += "  sum = mul " + alphaName + ", va\n"; break;
+    case Op::ScalarAdd: hcsir += "  sum = add va, " + alphaName + "\n"; break;
+    case Op::ScalarSub: hcsir += "  sum = sub va, " + alphaName + "\n"; break;
+    case Op::ScalarMul: hcsir += "  sum = mul va, " + alphaName + "\n"; break;
+    case Op::ScalarDiv: hcsir += "  sum = div va, " + alphaName + "\n"; break;
     case Op::Axpby:
         hcsir += "  ta = mul " + alphaName + ", va\n";
         hcsir += "  tb = mul " + betaName + ", vb\n";

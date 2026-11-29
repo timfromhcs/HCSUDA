@@ -153,6 +153,59 @@ HCS_TEST(translate_elementwise_shapes_match_cpu_reference)
     }
 }
 
+HCS_TEST(translate_scalar_broadcast_shapes)
+{
+    const char* index = "int i = blockIdx.x * blockDim.x + threadIdx.x;";
+    const std::string sources[] = {
+        std::string("__global__ void sadd(float* a, float* c, float alpha, int n) { ") + index +
+            " if (i < n) { c[i] = a[i] + alpha; } }",
+        std::string("__global__ void sadd_rev(float* a, float* c, float alpha, int n) { ") + index +
+            " if (i < n) { c[i] = alpha + a[i]; } }",
+        std::string("__global__ void ssub(float* a, float* c, float alpha, int n) { ") + index +
+            " if (i < n) { c[i] = a[i] - alpha; } }",
+        std::string("__global__ void smul(float* a, float* c, float alpha, int n) { ") + index +
+            " if (i < n) { c[i] = a[i] * alpha; } }",
+        std::string("__global__ void sdiv(float* a, float* c, float alpha, int n) { ") + index +
+            " if (i < n) { c[i] = a[i] / alpha; } }",
+    };
+    const char* operations[] = {"vecadd_scalar", "vecadd_scalar", "vecsub_scalar",
+                                "vecmul_scalar", "vecdiv_scalar"};
+    const char* opcodes[] = {"sum = add va, alpha", "sum = add va, alpha", "sum = sub va, alpha",
+                             "sum = mul va, alpha", "sum = div va, alpha"};
+    const uint32_t n = 257;
+    std::vector<float> a(n), c(n, 0.0f);
+    for (uint32_t i = 0; i < n; ++i) a[i] = static_cast<float>(i % 9) * 0.25f;
+    for (uint32_t shape = 0; shape < 5; ++shape) {
+        std::string hcsir;
+        std::string report;
+        HCS_REQUIRE_OK(hcs::cudatranslate::translate(sources[shape].data(), sources[shape].size(),
+                                                    &hcsir, &report));
+        CHECK_MSG(hcsir.find(opcodes[shape]) != std::string::npos, hcsir);
+        CHECK_MSG(report.find(std::string("\"operation\":\"") + operations[shape] + "\"") !=
+                      std::string::npos,
+                  report);
+        hcs::ir::Module module;
+        HCS_REQUIRE_OK(hcs::ir::compile(hcsir.data(), hcsir.size(), &module));
+        std::fill(c.begin(), c.end(), 0.0f);
+        hcs::ir::RunArgs args{};
+        args.bufferCount = 2;
+        args.buffers[0] = a.data();
+        args.sizes[0] = n * sizeof(float);
+        args.buffers[1] = c.data();
+        args.sizes[1] = n * sizeof(float);
+        args.paramCount = 1;
+        args.params[0] = 2.0;
+        HCS_REQUIRE_OK(hcs::ir::run(module, args, n));
+        for (uint32_t i = 0; i < n; ++i) {
+            const float expected = shape <= 1 ? a[i] + 2.0f
+                                   : shape == 2 ? a[i] - 2.0f
+                                   : shape == 3 ? a[i] * 2.0f
+                                                : a[i] / 2.0f;
+            CHECK_NEAR(c[i], static_cast<double>(expected), 1e-5);
+        }
+    }
+}
+
 HCS_TEST(translate_row_major_2d_kernel_flattens_index)
 {
     const char* source = R"(

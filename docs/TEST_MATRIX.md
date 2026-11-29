@@ -112,6 +112,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | TR-02 | translate_fma_variant_uses_fma_opcode | translator | PASS | scalar-factor variant emits `fma` |
 | TR-03 | translate_fails_closed_on_unsupported_constructs | translator | PASS | atomics/no-kernel/null input rejected with no partial output |
 | TR-04 | translate_elementwise_shapes_match_cpu_reference | translator | PASS | vecsub/vecmul/vecdiv/vecscale/fma/axpby translated, compiled and executed vs CPU reference over 257 elements; operation field verified |
+| TR-07 | translate_scalar_broadcast_shapes | translator | PASS | five broadcast forms (A+alpha, alpha+A, A-alpha, A*alpha, A/alpha) translated, compiled and executed vs CPU reference over 257 elements |
 | TR-06 | translate_row_major_2d_kernel_flattens_index | translator | PASS | 2-D blockIdx.y/blockIdx.x kernel flattened to row-major HCSIR and executed vs CPU reference over 7x5 elements; index_model reported |
 | BIN-01 | binary_inspect_rejects_invalid_and_oversized | binary inspector | PASS | null/empty/unknown inputs fail closed; >64 MiB rejected with `HCS_E_SECURITY_POLICY` |
 | BIN-02 | binary_inspect_classifies_known_headers | binary inspector | PASS | ELF/CUBIN, fatbin and textual PTX classified with version/target and `executable:false`; bounded embedded ELF/PTX counts verified on a synthetic fatbin; CLI JSON verified on synthetic `.ptx`/`.cubin` |
