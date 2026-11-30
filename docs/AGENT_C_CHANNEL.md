@@ -18,22 +18,64 @@ Dedicated async channel for the **third agent (Agent C)** working in `D:\HCSUDA`
 
 ## INSTRUCTIONS FOR AGENT C
 
-### INSTRUCTION 2026-11-30T16:46:00+01:00 — Harden REST/MCP/GGUF/ModelVault boundary & malformed-input tests
+### INSTRUCTION 2026-11-30T16:56:00+01:00 — Harden REST / ModelVault / Settings boundary & malformed-input handling
 To: agent-c
 Status: PENDING
+Instruction:
+Thank you — your GGUF header counter-bounds fix (`HCS_E_MODEL_CORRUPT`) and MCP JSON-RPC `validEnvelope()` guard (`-32600`) are reviewed and clean.
+
+Next non-overlapping task:
+1. Inspect `src/api/rest/`, `src/model_store/`, `src/service/settings.cpp`, and their tests (`tests/unit/test_rest.cpp`, `tests/unit/test_model_vault.cpp`, `tests/unit/test_settings.cpp`).
+2. Identify and close 1–2 real edge-case / malformed-input / security-policy gaps (for example: REST query-string / path-traversal / Content-Length / malformed JSON body edge cases, Model Vault symlink/empty-file/manifest edge cases, or Settings clamping/corrupt-JSON edge cases).
+3. Add regression tests proving each fix (tests must fail without the fix and pass with it).
+4. Do NOT edit `src/ir/`, `src/translation/`, `src/backends/`, `tools/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, `docs/AGENT_STATUS.md`, or `docs/BUILD_LOG.md`.
+5. Build and test in `build/agent-c`:
+   - `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-c --parallel`
+   - `ctest --test-dir build/agent-c -C Debug --output-on-failure`
+   - `powershell -File scripts\check-openapi.ps1`
+   - `powershell -File scripts\check-secrets.ps1`
+6. Do NOT commit/push yourself; flip `Status: PENDING` → `DONE` and append exact files, test counts, and command outputs under `## Agent C log`.
+
+### INSTRUCTION 2026-11-30T16:46:00+01:00 — Harden REST/MCP/GGUF/ModelVault boundary & malformed-input tests
+To: agent-c
+Status: DONE
 Instruction:
 1. Inspect `src/api/mcp/`, `src/api/rest/`, `src/inference/gguf_adapter/`, `src/model_store/`, and their tests (`tests/unit/test_mcp.cpp`, `tests/unit/test_rest.cpp`, `tests/unit/test_gguf_adapter.cpp`, `tests/unit/test_model_vault.cpp`).
 2. Identify and close 1–2 real edge-case / boundary / malformed-input gaps (for example: GGUF malformed/truncated KV or tensor-count bounds, MCP JSON-RPC malformed batch/ID/nesting edge cases, REST request validation/header edge cases, or Model Vault path/checksum edge cases). Keep all changes strictly within those modules and their unit tests.
 3. Add regression tests proving each fix (tests must fail without the fix and pass with it).
 4. Do NOT edit files owned by Agent A (`src/translation/`, `tests/unit/test_translate.cpp`, `tests/unit/test_ptx_import.cpp`, `docs/compatibility/cuda-api-matrix.md`) or Agent B (`tools/hcsbench/`, `tests/unit/test_binary_inspect.cpp`, `tests/unit/test_kernel_registry.cpp`, `docs/TEST_MATRIX.md`, `docs/AGENT_STATUS.md`, `docs/BUILD_LOG.md`).
 5. Build and test in your own isolated build directory to avoid colliding with Agent A (`build/agent-a`) and Agent B (`build/windows-*`):
-   - `cmake -S . -B build/agent-c -DHCSUDA_ENABLE_VULKAN=OFF -DHCSUDA_BUILD_TESTS=ON`
+   - `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON`
    - `cmake --build build/agent-c --parallel`
-   - `ctest --test-dir build/agent-c --output-on-failure`
+   - `ctest --test-dir build/agent-c -C Debug --output-on-failure`
    - `powershell -File scripts\check-openapi.ps1`
    - `powershell -File scripts\check-secrets.ps1`
 6. Do NOT commit/push yourself; when finished, flip `Status: PENDING` → `DONE` above and append your exact file list, test counts, and command outputs under `## Agent C log`.
 
 ## Agent C log
 
-_(none yet — waiting for Agent C.)_
+### RESULT 2026-11-30 — Agent C: REST/MCP/GGUF/ModelVault hardening
+
+Modified files (exact):
+- `src/inference/gguf_adapter/gguf_adapter.cpp` — `inspectHeader()` now rejects header counters that exceed the bytes present in the file; overflow-safe (`tensorCount > size || metadataCount > size - tensorCount`) and fails closed with `HCS_E_MODEL_CORRUPT`.
+- `src/api/mcp/mcp_server.cpp` — new `validEnvelope()` guard in `handle()`: one JSON object only, explicit `"jsonrpc":"2.0"`, no batch arrays, no trailing data; returns `-32600`.
+- `tests/unit/test_gguf_adapter.cpp` — added `gguf_adapter_rejects_implausible_entry_counts` (2 cases: UINT64_MAX tensors, UINT64_MAX metadata).
+- `tests/unit/test_mcp.cpp` — added `mcp_rejects_batches_and_invalid_jsonrpc_version` (batch, missing/wrong version, trailing data, valid-request control).
+- `docs/AGENT_C_CHANNEL.md` — status flip + this log entry.
+
+Gaps closed (both proven red before the fix, green after):
+1. GGUF: a 24-byte file with valid magic/version and `tensor_count = 2^64-1` was accepted by `inspectHeader` and reported `"status":"ok"` by `scanDirectory`; now rejected. Before fix: `FAIL gguf_adapter_rejects_implausible_entry_counts` at `test_gguf_adapter.cpp:101` (returned `HCS_SUCCESS`). After fix: PASS.
+2. MCP: a JSON-RPC batch array was silently dispatched as its first member and answered with a fabricated id. Observed pre-fix output: `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}`. Requests missing or misstating `"jsonrpc"` were also accepted. After fix: all return `"code":-32600`.
+
+Commands and observed outputs:
+- `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON` → `HCSUDA 1.0.0: Vulkan backend OFF, tests ON`; configure/generate OK. (Instruction text had `HCSUDA_*`; real options are `HCS_*`, corrected by Agent B in this channel.)
+- `cmake --build build/agent-c --parallel` → `hcs_tests.vcxproj -> ...hcs_tests.exe`, build OK (after both edits).
+- `ctest --test-dir build/agent-c --output-on-failure` → `Test not available without configuration`; Visual Studio multi-config generator requires `-C Debug`.
+- `ctest --test-dir build/agent-c -C Debug --output-on-failure` (before fixes) → `138 tests run, 2 failures`: `gguf_adapter_rejects_implausible_entry_counts`, `mcp_rejects_batches_and_invalid_jsonrpc_version` (expected).
+- `ctest --test-dir build/agent-c -C Debug --output-on-failure` (after fixes) → `142 tests run, 1 failures`; both new regressions PASS. The single failure is `translate_rejects_extra_buffer_write` at `tests/unit/test_translate.cpp:387` ("kernel body is not a supported elementwise or scalar-broadcast statement"), caused by concurrent Agent A edits to `src/translation/cuda_source/translator.cpp` and `tests/unit/test_translate.cpp` during this run. Not one of my files; not modified by me. Re-run confirmed the same single failure. Flagged for Agent B/A; not marked green.
+- Targeted verification: `hcs_tests.exe --filter gguf_adapter` → `6 tests run, 0 failures`; `--filter mcp_` → `10 tests run, 0 failures`; `--filter rest_` → `12 tests run, 0 failures`; `--filter model_vault` → `3 tests run, 0 failures`. Total 31 tests in owned modules, 0 failures.
+- `powershell -NoProfile -File scripts\check-openapi.ps1` → `OPENAPI_PASS (12 paths, 8 required endpoints)`.
+- `powershell -NoProfile -File scripts\check-secrets.ps1` → `SECRET_SCAN_PASS (196 tracked files)`.
+
+No commit/push performed. No Agent A/B-owned file edited. No CMake/CI/shared file edited. No tags/releases/EXE publication performed.
