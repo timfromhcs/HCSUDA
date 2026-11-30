@@ -6,6 +6,7 @@
  * build does that separately so a compiler failure is a build failure, not a silent no-op.
  */
 
+#include "cli/args.h"
 #include "ir/hcsir.h"
 
 #include <cstdio>
@@ -47,26 +48,24 @@ void printError(const char* operation, hcsResult result)
 
 int main(int argc, char** argv)
 {
-    const char* input = nullptr;
-    const char* output = nullptr;
-    bool showStats = false;
-
-    for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--help") == 0) {
-            std::printf("usage: hcscc [--input file.hcsir] [--output file.comp] [--stats]\n"
-                        "       (reads stdin and writes stdout when paths are omitted)\n");
-            return 0;
-        } else if (std::strcmp(argv[i], "--input") == 0 && i + 1 < argc) {
-            input = argv[++i];
-        } else if (std::strcmp(argv[i], "--output") == 0 && i + 1 < argc) {
-            output = argv[++i];
-        } else if (std::strcmp(argv[i], "--stats") == 0) {
-            showStats = true;
-        } else {
-            std::fprintf(stderr, "unknown argument: %s\n", argv[i]);
-            return 2;
-        }
+    hcs::cli::CompilerOptions options;
+    const hcs::cli::ParseResult parsed = hcs::cli::parseCompilerArgs(argc, argv, &options);
+    if (parsed == hcs::cli::ParseResult::Help) {
+        std::printf("usage: hcscc [--input file.hcsir] [--output file.comp] [--stats]\n"
+                    "       (reads stdin and writes stdout when paths are omitted)\n");
+        return 0;
     }
+    if (parsed != hcs::cli::ParseResult::Ok) {
+        if (parsed == hcs::cli::ParseResult::MissingValue) {
+            std::fprintf(stderr, "missing value for %s\n", options.problem);
+        } else {
+            std::fprintf(stderr, "unknown argument: %s\n", options.problem);
+        }
+        return 2;
+    }
+    const char* input = options.input;
+    const char* output = options.output;
+    const bool showStats = options.stats;
 
     std::string source;
     if (input) {

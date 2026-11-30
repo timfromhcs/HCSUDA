@@ -1,5 +1,6 @@
 #include "test_framework.h"
 
+#include "cli/args.h"
 #include "translation/cuda_source/scanner.h"
 
 #include <cstring>
@@ -97,4 +98,81 @@ HCS_TEST(hcsport_plain_host_code_has_no_findings)
     CHECK_EQ(report.findings.size(), std::size_t{0});
     CHECK_EQ(report.manualCount, 0u);
     CHECK_EQ(report.unsupportedCount, 0u);
+}
+
+HCS_TEST(hcsport_cli_rejects_missing_values)
+{
+    const char* cases[][2] = {{"--scan", nullptr},   {"--convert", nullptr},
+                              {"--inspect", nullptr}, {"--output", nullptr},
+                              {"--report", nullptr}};
+    for (const auto& test : cases) {
+        const char* argv[] = {"hcsport", test[0]};
+        hcs::cli::PortOptions options;
+        CHECK_EQ(hcs::cli::parsePortArgs(2, argv, &options), hcs::cli::ParseResult::MissingValue);
+        CHECK_EQ(std::string(options.problem), std::string(test[0]));
+    }
+
+    const char* compilerCases[] = {"--input", "--output"};
+    for (const char* flag : compilerCases) {
+        const char* argv[] = {"hcscc", flag};
+        hcs::cli::CompilerOptions options;
+        CHECK_EQ(hcs::cli::parseCompilerArgs(2, argv, &options),
+                 hcs::cli::ParseResult::MissingValue);
+        CHECK_EQ(std::string(options.problem), std::string(flag));
+    }
+}
+
+HCS_TEST(hcsport_cli_rejects_conflicting_modes_and_unknown_flags)
+{
+    {
+        const char* argv[] = {"hcsport", "--scan", "a.cu", "--convert", "b.cu"};
+        hcs::cli::PortOptions options;
+        CHECK_EQ(hcs::cli::parsePortArgs(5, argv, &options),
+                 hcs::cli::ParseResult::ConflictingModes);
+    }
+    {
+        const char* argv[] = {"hcsport", "--inspect", "a.cubin", "--scan", "b.cu"};
+        hcs::cli::PortOptions options;
+        CHECK_EQ(hcs::cli::parsePortArgs(5, argv, &options),
+                 hcs::cli::ParseResult::ConflictingModes);
+    }
+    {
+        const char* argv[] = {"hcsport", "--bogus"};
+        hcs::cli::PortOptions options;
+        CHECK_EQ(hcs::cli::parsePortArgs(2, argv, &options),
+                 hcs::cli::ParseResult::UnknownArgument);
+        CHECK_EQ(std::string(options.problem), "--bogus");
+    }
+}
+
+HCS_TEST(hcsport_cli_accepts_documented_argument_forms)
+{
+    {
+        const char* argv[] = {"hcsport", "--scan", "a.cu", "--json"};
+        hcs::cli::PortOptions options;
+        CHECK_EQ(hcs::cli::parsePortArgs(4, argv, &options), hcs::cli::ParseResult::Ok);
+        CHECK_EQ(std::string(options.input), "a.cu");
+        CHECK(options.scan && options.json && !options.convert && !options.inspect);
+    }
+    {
+        const char* argv[] = {"hcsport", "--convert", "a.cu", "--output", "out.hcsir",
+                              "--report", "report.json"};
+        hcs::cli::PortOptions options;
+        CHECK_EQ(hcs::cli::parsePortArgs(7, argv, &options), hcs::cli::ParseResult::Ok);
+        CHECK_EQ(std::string(options.output), "out.hcsir");
+        CHECK_EQ(std::string(options.report), "report.json");
+    }
+    {
+        const char* argv[] = {"hcscc", "--input", "a.hcsir", "--output", "a.comp", "--stats"};
+        hcs::cli::CompilerOptions options;
+        CHECK_EQ(hcs::cli::parseCompilerArgs(6, argv, &options), hcs::cli::ParseResult::Ok);
+        CHECK(options.stats);
+        CHECK_EQ(std::string(options.input), "a.hcsir");
+        CHECK_EQ(std::string(options.output), "a.comp");
+    }
+    {
+        const char* argv[] = {"hcsport", "--help"};
+        hcs::cli::PortOptions options;
+        CHECK_EQ(hcs::cli::parsePortArgs(2, argv, &options), hcs::cli::ParseResult::Help);
+    }
 }

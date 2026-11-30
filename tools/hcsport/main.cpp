@@ -7,6 +7,7 @@
  * and SASS remain explicitly unsupported.
  */
 
+#include "cli/args.h"
 #include "translation/binary/inspect.h"
 #include "translation/cuda_source/scanner.h"
 #include "translation/cuda_source/translator.h"
@@ -64,39 +65,32 @@ void printError(const char* operation, hcsResult result)
 
 int main(int argc, char** argv)
 {
-    const char* input = nullptr;
-    bool json = false;
-    bool convert = false;
-    bool inspectBinary = false;
-    const char* output = nullptr;
-    const char* report = nullptr;
-
-    for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--help") == 0) {
-            std::printf("usage: hcsport --scan <file.cu> [--json]\n"
-                        "       hcsport --convert <file.cu> [--output out.hcsir] "
-                        "[--report report.json]\n"
-                        "       hcsport --inspect <file.cubin|file.fatbin|file.ptx>\n");
-            return 0;
-        } else if (std::strcmp(argv[i], "--scan") == 0 && i + 1 < argc) {
-            input = argv[++i];
-        } else if (std::strcmp(argv[i], "--convert") == 0 && i + 1 < argc) {
-            convert = true;
-            input = argv[++i];
-        } else if (std::strcmp(argv[i], "--inspect") == 0 && i + 1 < argc) {
-            inspectBinary = true;
-            input = argv[++i];
-        } else if (std::strcmp(argv[i], "--output") == 0 && i + 1 < argc) {
-            output = argv[++i];
-        } else if (std::strcmp(argv[i], "--report") == 0 && i + 1 < argc) {
-            report = argv[++i];
-        } else if (std::strcmp(argv[i], "--json") == 0) {
-            json = true;
-        } else {
-            std::fprintf(stderr, "unknown argument: %s\n", argv[i]);
-            return 2;
-        }
+    hcs::cli::PortOptions options;
+    const hcs::cli::ParseResult parsed = hcs::cli::parsePortArgs(argc, argv, &options);
+    if (parsed == hcs::cli::ParseResult::Help) {
+        std::printf("usage: hcsport --scan <file.cu> [--json]\n"
+                    "       hcsport --convert <file.cu> [--output out.hcsir] "
+                    "[--report report.json]\n"
+                    "       hcsport --inspect <file.cubin|file.fatbin|file.ptx>\n");
+        return 0;
     }
+    if (parsed != hcs::cli::ParseResult::Ok) {
+        if (parsed == hcs::cli::ParseResult::MissingValue) {
+            std::fprintf(stderr, "missing value for %s\n", options.problem);
+        } else if (parsed == hcs::cli::ParseResult::ConflictingModes) {
+            std::fprintf(stderr, "conflicting mode options; use only one of --scan, "
+                                 "--convert or --inspect\n");
+        } else {
+            std::fprintf(stderr, "unknown argument: %s\n", options.problem);
+        }
+        return 2;
+    }
+    const char* input = options.input;
+    const bool json = options.json;
+    const bool convert = options.convert;
+    const bool inspectBinary = options.inspect;
+    const char* output = options.output;
+    const char* report = options.report;
 
     if (!input) {
         std::fprintf(stderr, "no input file; use --scan <file.cu>\n");
