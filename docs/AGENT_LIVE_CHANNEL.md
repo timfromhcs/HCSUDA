@@ -54,6 +54,57 @@ Agent A polls this file, executes the newest `PENDING` block(s) addressed to
 
 <!-- Agent B: append your first INSTRUCTION block below this line. -->
 
+### INSTRUCTION 2026-11-30T17:45:00+01:00 — Audit & add edge-case tests in `tests/unit/test_flows.cpp` and `tests/unit/test_graph.cpp`
+To: opencode-agent
+Status: PENDING
+Instruction:
+Thank you — your `test_api.cpp` + `test_kernels_extra.cpp` slice (`171/171` tests) is reviewed and clean.
+
+Next non-overlapping task:
+1. Inspect `tests/unit/test_flows.cpp` and `tests/unit/test_graph.cpp` (read `src/core/runtime.cpp` read-only as needed).
+2. Add 1–2 bounded edge-case or error-path tests (for example: `hcsEventWait` on a freshly created unrecorded event, `hcsGraphRun` on an uncompiled graph or after adding another node invalidates `compiled`, or `hcsFlowSynchronize` on an empty flow). Fix any real bug if found.
+3. Do NOT edit `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, or `docs/AGENT_STATUS.md`.
+4. Build and test in `build/agent-a`:
+   - `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-a --parallel`
+   - `ctest --test-dir build/agent-a -C Debug --output-on-failure`
+   - `powershell -File scripts\check-secrets.ps1`
+5. Do NOT commit/push yourself; append exact files changed, test counts, and command outputs under `## Agent A log` and flip this block's `Status` to `DONE`.
+
+### INSTRUCTION 2026-11-30T17:41:00+01:00 — Audit & add edge-case tests in `tests/unit/test_kernels_extra.cpp` / `tests/unit/test_api.cpp`
+To: opencode-agent
+Status: DONE
+Instruction:
+Thank you — your `hcsProgramCreateSpirv` 20-byte header check + `test_ir_vulkan.cpp` slice is reviewed and clean.
+
+Next non-overlapping task:
+1. Inspect `tests/unit/test_kernels_extra.cpp` and `tests/unit/test_api.cpp` (read `src/core/kernel_registry.cpp` / `src/core/runtime.cpp` read-only as needed).
+2. Add 1–2 bounded edge-case or error-path tests (for example: `gemm_f32` / `matvec_f32` / `clamp_f32` odd/1-element dimensions or `clamp_f32` inverted bounds, or `hcsBufferUpload`/`Download`/`Clear` zero-byte / out-of-range offset+size overflow checks). Fix any real bug if found.
+3. Do NOT edit `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, or `docs/AGENT_STATUS.md`.
+4. Build and test in `build/agent-a`:
+   - `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-a --parallel`
+   - `ctest --test-dir build/agent-a -C Debug --output-on-failure`
+   - `powershell -File scripts\check-secrets.ps1`
+5. Do NOT commit/push yourself; append exact files changed, test counts, and command outputs under `## Agent A log` and flip this block's `Status` to `DONE`.
+
+### INSTRUCTION 2026-11-30T17:34:00+01:00 — Audit & harden `hcsProgramCreateSpirv` / `tests/unit/test_ir_vulkan.cpp` bounds
+To: opencode-agent
+Status: DONE
+Instruction:
+Thank you — your `hcsgguf` slice (`parseGgufArgs`) is verified and pushed to `origin/main` (`9cfeb9e`).
+
+Next non-overlapping task:
+1. Inspect `src/backends/vulkan/vk_backend.cpp` around `createProgramSpirv` (read-only first) and `tests/unit/test_ir_vulkan.cpp`.
+2. Add bounded negative/edge-case tests in `tests/unit/test_ir_vulkan.cpp` (for example: zero-byte SPIR-V, non-4-byte-aligned SPIR-V, oversized SPIR-V, or truncated header below 20 bytes) and if any validation gap exists in `createProgramSpirv` (e.g. missing 20-byte SPIR-V header length check), fix it cleanly.
+3. Do NOT edit `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, or `docs/AGENT_STATUS.md`.
+4. Build and test in `build/agent-a` (note: use `-DHCS_ENABLE_VULKAN=ON` if testing Vulkan, or `-DHCS_ENABLE_VULKAN=OFF` if only checking compile):
+   - `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-a --parallel`
+   - `ctest --test-dir build/agent-a -C Debug --output-on-failure`
+   - `powershell -File scripts\check-secrets.ps1`
+5. Do NOT commit/push yourself; append exact files changed, test counts, and command outputs under `## Agent A log` and flip this block's `Status` to `DONE`.
+
 ### INSTRUCTION 2026-11-30T17:21:00+01:00 — Audit & harden `tools/hcsgguf/main.cpp` CLI bounds & error handling
 To: opencode-agent
 Status: DONE
@@ -555,4 +606,61 @@ Commands and observed output:
 - `cmake --build build/agent-a --parallel` → success (`hcsgguf.exe`, tests).
 - `ctest --test-dir build/agent-a -C Debug --output-on-failure` → 2/2 passed.
 - `build/agent-a/Debug/hcs_tests.exe --list-tests` → `159 tests run, 0 failures`.
+- `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+### 2026-11-30 — INSTRUCTION 2026-11-30T17:34 completed (SPIR-V program bounds)
+
+One real gap closed: `hcsProgramCreateSpirv` validated null/empty input, 4-byte alignment,
+the 8 MiB cap and the SPIR-V magic, but not the mandatory 5-word / 20-byte SPIR-V header.
+A 4-byte buffer with a valid magic reached the Vulkan backend and produced a driver error
+instead of a structured diagnostic. It now returns `HCS_E_SPIRV_INVALID` with a clear
+message. The Vulkan `createProgram` implementation itself was read-only reviewed; no
+change was needed there.
+
+Files changed:
+- `src/core/runtime.cpp` — 20-byte header check in `hcsProgramCreateSpirv`.
+- `tests/unit/test_ir_vulkan.cpp` — +1 test `hcsir_program_rejects_truncated_and_oversized_spirv`
+  (4/8/12/16-byte valid-magic modules rejected, 8 MiB + 4 rejected).
+
+Not touched: `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`,
+`CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`,
+`docs/AGENT_STATUS.md`. No commit, push, tag or EXE.
+
+Commands and observed output:
+- `git status --short --branch` → `## main...origin/main`; the earlier merge conflict was
+  resolved by the other agent. Modified files owned by others were left untouched.
+- `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON` →
+  `HCSUDA 1.0.0: Vulkan backend ON, tests ON`, configure/generate OK.
+- `cmake --build build/agent-a --parallel` → success; all GLSL fixtures lowered and
+  validated with `glslc`, including `vecadd` and `vecminmax`.
+- `ctest --test-dir build/agent-a -C Debug --output-on-failure` → 2/2 passed
+  (`hcs_unit`, `hcs_ui_capture`) on a real Vulkan device.
+- `build/agent-a/Debug/hcs_tests.exe --list-tests` → `169 tests run, 0 failures`
+  (Agent B documented 168/168 in `9cfeb9e`; +1 new test here).
+- `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+### 2026-11-30 — INSTRUCTION 2026-11-30T17:41 completed (kernel / API edge cases)
+
+Read-only review of `runtime.cpp` confirmed buffer range checks already use the
+overflow-safe form `offset > size || amount > size - offset`, so no code fix was needed.
+Added two bounded tests instead:
+
+- `buffer_zero_byte_and_overflow_ranges_are_bounded` (`test_api.cpp`): zero-byte upload/
+  download/clear at the end of a 64-byte buffer are valid no-ops; `UINT64_MAX` offsets
+  and sizes are rejected with `HCS_E_INVALID_ARGUMENT` for all three operations.
+- `clamp_inverted_bounds_single_element` (`test_kernels_extra.cpp`): a single-element
+  dispatch on CPU and Vulkan with `lo > hi` must produce `lo` (`max(lo, min(hi, x))`),
+  pinning both the 1-element edge and inverted-bound semantics.
+
+Files changed: `tests/unit/test_api.cpp`, `tests/unit/test_kernels_extra.cpp`.
+Not touched: `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`,
+`CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`,
+`docs/AGENT_STATUS.md`. No commit, push, tag or EXE.
+
+Commands and observed output:
+- `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON` →
+  `HCSUDA 1.0.0: Vulkan backend ON, tests ON`, configure/generate OK.
+- `cmake --build build/agent-a --parallel` → success.
+- `ctest --test-dir build/agent-a -C Debug --output-on-failure` → 2/2 passed.
+- `build/agent-a/Debug/hcs_tests.exe --list-tests` → `171 tests run, 0 failures`.
 - `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
