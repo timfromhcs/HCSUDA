@@ -28,8 +28,16 @@ std::string trim(const std::string& text)
 
 bool isRegister(const std::string& token)
 {
-    return token.size() >= 2 && token[0] == '%' &&
-           std::isalnum(static_cast<unsigned char>(token[1]));
+    if (token.size() < 2 || token[0] != '%') return false;
+    if (!std::isalnum(static_cast<unsigned char>(token[1]))) return false;
+    /* Accept only plain %-register names. Anything else (a stray ';' from a doubled
+     * terminator, '@', '.' in a special register, a literal, ...) must fail closed
+     * instead of being silently treated as an input parameter. */
+    for (size_t i = 1; i < token.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(token[i]);
+        if (!std::isalnum(c) && c != '_') return false;
+    }
+    return true;
 }
 
 std::vector<std::string> tokens(const std::string& line)
@@ -82,6 +90,8 @@ hcsResult importText(const char* text, size_t size, std::string* outHcsir,
     };
     std::vector<Instruction> instructions;
 
+    bool seenVersion = false;
+    bool seenTarget = false;
     std::istringstream stream(std::string(text, size));
     std::string raw;
     while (std::getline(stream, raw)) {
@@ -89,12 +99,16 @@ hcsResult importText(const char* text, size_t size, std::string* outHcsir,
         std::string line = trim(raw);
         if (line.empty() || line.rfind("//", 0) == 0) continue;
         if (line.rfind(".version", 0) == 0) {
+            if (seenVersion) return unsupported("duplicate .version directive");
+            seenVersion = true;
             const auto parts = tokens(line);
             if (parts.size() != 2) return unsupported("malformed .version directive");
             version = parts[1];
             continue;
         }
         if (line.rfind(".target", 0) == 0) {
+            if (seenTarget) return unsupported("duplicate .target directive");
+            seenTarget = true;
             const auto parts = tokens(line);
             if (parts.size() != 2) return unsupported("malformed .target directive");
             target = parts[1];

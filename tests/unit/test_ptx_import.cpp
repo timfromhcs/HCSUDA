@@ -100,3 +100,73 @@ HCS_TEST(ptx_import_rejects_unsupported_target)
              HCS_E_TRANSLATION_UNSUPPORTED);
     CHECK_MSG(lastMessage().find("unsupported PTX target") != std::string::npos, lastMessage());
 }
+
+/* Positive conformance: every advertised opcode lowers to the expected HCSIR op,
+ * compiles through the IR verifier and reports the right operation count. */
+HCS_TEST(ptx_import_supported_opcodes_lower_and_compile)
+{
+    const char* opcodes[] = {"add.f32", "sub.f32", "mul.f32", "div.approx.f32"};
+    const char* lowered[] = {"add", "sub", "mul", "div"};
+    for (size_t i = 0; i < 4; ++i) {
+        const std::string source = std::string(".version 7.0\n.target sm_80\n{\n  ") +
+                                   opcodes[i] + " %r2, %r0, %r1;\n}\n";
+        std::string hcsir;
+        std::string report;
+        HCS_REQUIRE_OK(hcs::ptx::importText(source.data(), source.size(), &hcsir, &report));
+        CHECK_MSG(hcsir.find(std::string("v0 = ") + lowered[i] + " p0, p1") != std::string::npos,
+                  hcsir);
+        CHECK_MSG(report.find("\"operations\":1") != std::string::npos, report);
+        hcs::ir::Module module;
+        HCS_REQUIRE_OK(hcs::ir::compile(hcsir.data(), hcsir.size(), &module));
+    }
+}
+
+/* Valid register spellings must keep working after the stricter operand check. */
+HCS_TEST(ptx_import_accepts_plain_register_names)
+{
+    const char* registers[] = {"%r0", "%f12", "%p3", "%a_1"};
+    for (const char* reg : registers) {
+        const std::string source = std::string(".version 7.0\nadd.f32 ") + reg +
+                                   ", %r1, %r2;\n";
+        std::string hcsir;
+        HCS_REQUIRE_OK(hcs::ptx::importText(source.data(), source.size(), &hcsir, nullptr));
+        CHECK(!hcsir.empty());
+    }
+}
+
+/* Bounded malformed-operand sweep: every case must fail closed with an empty output. */
+HCS_TEST(ptx_import_rejects_malformed_operands)
+{
+    const char* cases[] = {
+        ".version 7.0\nadd.f32 %r0%, %r1, %r2;\n",     /* trailing % */
+        ".version 7.0\nadd.f32 %r0, %r@1, %r2;\n",     /* '@' is not a register char */
+        ".version 7.0\nadd.f32 %r0, %r1, %r2;;\n",     /* doubled terminator leaks into token */
+        ".version 7.0\nadd.f32 %r0, %r1, 7.0;\n",      /* literal is not a register */
+        ".version 7.0\nadd.f32 %r0, %r1;\n",           /* too few operands */
+        ".version 7.0\nadd.f32 %r0, %r1, %r2, %r3;\n", /* too many operands */
+        ".version 7.0\nadd.f32 %r0, %r1, %tid.x;\n",   /* special register is not supported */
+    };
+    for (const char* source : cases) {
+        std::string hcsir;
+        CHECK_EQ(hcs::ptx::importText(source, std::strlen(source), &hcsir, nullptr),
+                 HCS_E_TRANSLATION_UNSUPPORTED);
+        CHECK(hcsir.empty());
+    }
+}
+
+HCS_TEST(ptx_import_rejects_duplicate_directives)
+{
+    const char* versionTwice = ".version 7.0\n.version 8.0\nadd.f32 %r0, %r1, %r2;\n";
+    std::string hcsir;
+    CHECK_EQ(hcs::ptx::importText(versionTwice, std::strlen(versionTwice), &hcsir, nullptr),
+             HCS_E_TRANSLATION_UNSUPPORTED);
+    CHECK_MSG(lastMessage().find("duplicate .version") != std::string::npos, lastMessage());
+    CHECK(hcsir.empty());
+
+    const char* targetTwice =
+        ".version 7.0\n.target sm_80\n.target sm_90\nadd.f32 %r0, %r1, %r2;\n";
+    CHECK_EQ(hcs::ptx::importText(targetTwice, std::strlen(targetTwice), &hcsir, nullptr),
+             HCS_E_TRANSLATION_UNSUPPORTED);
+    CHECK_MSG(lastMessage().find("duplicate .target") != std::string::npos, lastMessage());
+    CHECK(hcsir.empty());
+}
