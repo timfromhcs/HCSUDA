@@ -145,6 +145,43 @@ HCS_TEST(mcp_rejects_batches_and_invalid_jsonrpc_version)
               "well-formed requests still work");
 }
 
+/* A malformed numeric id used to be echoed verbatim, producing a syntactically invalid
+ * JSON reply ("id":-, "id":01, "id":1-2). Fail closed with a null id instead. */
+HCS_TEST(mcp_rejects_malformed_request_ids)
+{
+    for (const char* rawId : {"-", "01", "1-2", "- 7"}) {
+        const std::string request = std::string("{\"jsonrpc\":\"2.0\",\"id\":") + rawId +
+                                    ",\"method\":\"initialize\"}";
+        const std::string answer = hcs::mcp::handle(request);
+        CHECK_MSG(answer.find("\"id\":null") != std::string::npos, answer);
+    }
+    CHECK_MSG(hcs::mcp::handle("{\"jsonrpc\":\"2.0\",\"id\":-7,\"method\":\"initialize\"}")
+                  .find("\"id\":-7") != std::string::npos,
+              "negative integer ids must still be echoed");
+    CHECK_MSG(hcs::mcp::handle("{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\"}")
+                  .find("\"id\":0") != std::string::npos,
+              "zero must still be echoed");
+}
+
+HCS_TEST(mcp_tools_call_validates_name_and_arguments_types)
+{
+    const std::string prefix = "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\","
+                               "\"params\":{\"name\":\"hcsuda_status\",";
+    CHECK_MSG(hcs::mcp::handle(prefix + "\"arguments\":42}}")
+                  .find("\"code\":-32602") != std::string::npos,
+              "non-object arguments must be invalid params");
+    CHECK_MSG(hcs::mcp::handle(prefix + "\"arguments\":[]}}")
+                  .find("\"code\":-32602") != std::string::npos,
+              "array arguments must be invalid params");
+    CHECK_MSG(hcs::mcp::handle("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\","
+                               "\"params\":{\"name\":7,\"arguments\":{}}}")
+                  .find("\"code\":-32602") != std::string::npos,
+              "non-string tool name must be invalid params");
+    CHECK_MSG(hcs::mcp::handle(prefix + "\"arguments\":{}}}")
+                  .find("\"isError\":false") != std::string::npos,
+              "a valid call must still succeed");
+}
+
 HCS_TEST(mcp_rejects_unknown_methods_and_tools)
 {
     CHECK_MSG(call("no/such/method").find("\"code\":-32601") != std::string::npos,

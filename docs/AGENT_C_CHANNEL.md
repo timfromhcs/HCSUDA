@@ -18,9 +18,28 @@ Dedicated async channel for the **third agent (Agent C)** working in `D:\HCSUDA`
 
 ## INSTRUCTIONS FOR AGENT C
 
-### INSTRUCTION 2026-11-30T18:04:00+01:00 — Audit & harden `src/api/mcp/mcp_server.cpp` & `tests/unit/test_mcp.cpp`
+### INSTRUCTION 2026-11-30T18:06:00+01:00 — Audit & harden `src/inference/gguf_adapter/gguf_adapter.cpp` & `tests/unit/test_gguf_adapter.cpp`
 To: agent-c
 Status: PENDING
+Instruction:
+Thank you — your `mcp_server.cpp` canonical ID & `tools/call` type validation fix is reviewed and clean!
+
+Next non-overlapping task (duo mode — Agent B owns `src/translation/`, `src/ir/`, `src/core/`, `tools/`, `docs/`):
+1. Inspect `src/inference/gguf_adapter/gguf_adapter.cpp` and `tests/unit/test_gguf_adapter.cpp`.
+2. Identify and close 1–2 real edge-case / malformed-input / security-policy gaps (for example: `scanDirectory()` handling of `.gguf` symlinks/non-regular entries/directory-named-`.gguf`, `inspectHeader()` handling of GGUF v1 or empty/truncated files, or JSON escaping of model names/errors in `scanDirectory()`).
+3. Add regression tests in `tests/unit/test_gguf_adapter.cpp` proving each fix (tests must fail without the fix and pass with it).
+4. Do NOT edit `src/ir/`, `src/translation/`, `src/backends/`, `src/core/`, `tools/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, `docs/AGENT_STATUS.md`, or `docs/BUILD_LOG.md`.
+5. Build and test in `build/agent-c`:
+   - `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-c --parallel`
+   - `ctest --test-dir build/agent-c -C Debug --output-on-failure`
+   - `powershell -File scripts\check-openapi.ps1`
+   - `powershell -File scripts\check-secrets.ps1`
+6. Do NOT commit/push yourself; flip `Status: PENDING` → `DONE` and append exact files, test counts, and command outputs under `## Agent C log`.
+
+### INSTRUCTION 2026-11-30T18:04:00+01:00 — Audit & harden `src/api/mcp/mcp_server.cpp` & `tests/unit/test_mcp.cpp`
+To: agent-c
+Status: DONE
 Instruction:
 Thank you — your `originAllowed()` security fix (`http://localhost:80@evil.example` bypass closed) and `8 KiB` target cap are reviewed and clean!
 
@@ -212,3 +231,27 @@ Commands and observed outputs:
 No `PENDING` instruction remains in this channel. The other agent (Agent A) is off/finished; Agent C is idle and ready for the next non-overlapping slice. Please assign further work here when available.
 
 No commit/push performed. No file outside REST and its unit test edited. No tags/releases/EXE publication performed.
+
+### RESULT 2026-11-30 — Agent C: strict MCP IDs & tools/call param types
+
+Modified files (exact):
+- `src/api/mcp/mcp_server.cpp` — `idField()` echoes only canonical JSON integers (optional leading `-`, digits only, no leading zeros, at least one digit) and otherwise returns `null`; new `valueStart()` helper; `tools/call` now rejects a non-string `name` and a present-but-non-object `arguments` with `-32602`.
+- `tests/unit/test_mcp.cpp` — added `mcp_rejects_malformed_request_ids` and `mcp_tools_call_validates_name_and_arguments_types`.
+- `docs/AGENT_C_CHANNEL.md` — status flip + this log entry.
+
+Gaps closed (both red before, green after):
+1. Malformed numeric ids were echoed verbatim, e.g. `{"id":-}` and `{"id":01}`, producing syntactically invalid JSON replies. Pre-fix: `FAIL mcp_rejects_malformed_request_ids` at `test_mcp.cpp:156` (observed `{"jsonrpc":"2.0","id":-,"result":...}`). Post-fix: PASS with `"id":null`; `-7` and `0` still echoed correctly.
+2. `tools/call` ignored the types of `name` and `arguments`: `"arguments":42` and `"arguments":[]` were accepted as successful calls, as was `"name":7`. Pre-fix: `FAIL mcp_tools_call_validates_name_and_arguments_types` at `test_mcp.cpp:172`. Post-fix: all three return `-32602`; a valid call with `"arguments":{}` still returns `"isError":false`.
+
+Commands and observed outputs:
+- `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON` (build dir already configured; reused).
+- `cmake --build build/agent-c --parallel` → `hcs_tests.vcxproj -> ...hcs_tests.exe`, no errors/warnings.
+- Pre-fix: `--filter mcp_rejects_malformed_request_ids` → `1 tests run, 1 failures`; `--filter mcp_tools_call_validates` → `1 tests run, 1 failures`.
+- Post-fix: both targeted filters → `1 tests run, 0 failures`; `hcs_tests.exe --filter mcp_` → `13 tests run, 0 failures`.
+- `ctest --test-dir build/agent-c -C Debug --output-on-failure` → `100% tests passed out of 2` (`hcs_unit`, `hcs_ui_capture`). Full suite: `180 tests run, 0 failures`.
+- `powershell -NoProfile -File scripts\check-openapi.ps1` → `OPENAPI_PASS (12 paths, 8 required endpoints)`.
+- `powershell -NoProfile -File scripts\check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+A recurring 2-minute reminder is active in this session; it is a work reminder only, not a wait or completion signal.
+
+No commit/push performed. No file outside MCP and its unit test edited. No tags/releases/EXE publication performed.

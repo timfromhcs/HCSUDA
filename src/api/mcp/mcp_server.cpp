@@ -69,6 +69,20 @@ std::string stringField(const std::string& text, const std::string& key)
     return value;
 }
 
+size_t valueStart(const std::string& text, const std::string& key)
+{
+    const std::string needle = "\"" + key + "\":";
+    const size_t start = text.find(needle);
+    if (start == std::string::npos) {
+        return std::string::npos;
+    }
+    size_t i = start + needle.size();
+    while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i]))) {
+        ++i;
+    }
+    return i;
+}
+
 std::string idField(const std::string& text)
 {
     const size_t start = text.find("\"id\":");
@@ -88,7 +102,21 @@ std::string idField(const std::string& text)
          ++i) {
         number.push_back(text[i]);
     }
-    return number.empty() ? "null" : number;
+    /* Echo only canonical JSON integers. "-" , "01" and "1-2" used to be copied verbatim
+     * into the reply, which made the response invalid JSON. */
+    bool valid = !number.empty();
+    size_t digits = 0;
+    for (size_t k = 0; valid && k < number.size(); ++k) {
+        if (number[k] == '-') {
+            if (k != 0) valid = false;
+        } else {
+            ++digits;
+        }
+    }
+    if (digits == 0 || (number.size() > 1 && number[0] == '0')) {
+        valid = false;
+    }
+    return valid ? number : "null";
 }
 
 std::string reply(const std::string& id, const std::string& result)
@@ -383,6 +411,16 @@ std::string handle(const std::string& line)
         return reply(id, toolsList());
     }
     if (method == "tools/call") {
+        const size_t nameStart = valueStart(line, "name");
+        if (nameStart == std::string::npos || nameStart >= line.size() ||
+            line[nameStart] != '"') {
+            return errorReply(id, -32602, "tools/call requires a string \"name\"");
+        }
+        const size_t argsStart = valueStart(line, "arguments");
+        if (argsStart != std::string::npos &&
+            (argsStart >= line.size() || line[argsStart] != '{')) {
+            return errorReply(id, -32602, "tools/call \"arguments\" must be an object");
+        }
         const std::string name = stringField(line, "name");
         std::string payload;
         if (name.empty()) {
