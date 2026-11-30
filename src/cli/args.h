@@ -37,6 +37,13 @@ struct DoctorOptions {
     const char* problem = nullptr;
 };
 
+struct GgufOptions {
+    const char* model = nullptr;
+    const char* dir = nullptr;
+    bool help = false;
+    const char* problem = nullptr;
+};
+
 namespace detail {
 
 inline bool matches(const char* arg, const char* name)
@@ -118,6 +125,41 @@ inline ParseResult parseCompilerArgs(int argc, const char* const* argv, Compiler
             out->problem = arg;
             return ParseResult::UnknownArgument;
         }
+    }
+    return ParseResult::Ok;
+}
+
+inline ParseResult parseGgufArgs(int argc, const char* const* argv, GgufOptions* out)
+{
+    if (!out) return ParseResult::UnknownArgument;
+    *out = GgufOptions{};
+    for (int i = 1; i < argc; ++i) {
+        const char* arg = argv[i];
+        if (detail::matches(arg, "--help")) {
+            out->help = true;
+            return ParseResult::Help;
+        } else if (detail::matches(arg, "--dir")) {
+            if (i + 1 >= argc) {
+                out->problem = arg;
+                return ParseResult::MissingValue;
+            }
+            out->dir = argv[++i];
+        } else if (arg[0] == '-') {
+            out->problem = arg;
+            return ParseResult::UnknownArgument;
+        } else if (!out->model && !out->dir) {
+            out->model = arg;
+        } else {
+            out->problem = arg;
+            return ParseResult::UnknownArgument;
+        }
+    }
+    if (out->model && out->dir) {
+        return ParseResult::ConflictingModes;
+    }
+    if (!out->model && !out->dir) {
+        out->problem = "<model.gguf>";
+        return ParseResult::MissingValue;
     }
     return ParseResult::Ok;
 }

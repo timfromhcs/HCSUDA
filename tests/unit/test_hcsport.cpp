@@ -242,6 +242,66 @@ HCS_TEST(hcsport_scan_json_stays_ascii_with_control_bytes)
     }
 }
 
+HCS_TEST(hcsgguf_cli_rejects_missing_extra_and_conflicting_arguments)
+{
+    {
+        const char* argv[] = {"hcsgguf", "--dir"};
+        hcs::cli::GgufOptions options;
+        CHECK_EQ(hcs::cli::parseGgufArgs(2, argv, &options),
+                 hcs::cli::ParseResult::MissingValue);
+        CHECK_EQ(std::string(options.problem), "--dir");
+    }
+    {
+        const char* argv[] = {"hcsgguf"};
+        hcs::cli::GgufOptions options;
+        CHECK_EQ(hcs::cli::parseGgufArgs(1, argv, &options),
+                 hcs::cli::ParseResult::MissingValue);
+    }
+    {
+        const char* argv[] = {"hcsgguf", "--bogus"};
+        hcs::cli::GgufOptions options;
+        CHECK_EQ(hcs::cli::parseGgufArgs(2, argv, &options),
+                 hcs::cli::ParseResult::UnknownArgument);
+        CHECK_EQ(std::string(options.problem), "--bogus");
+    }
+    {
+        const char* argv[] = {"hcsgguf", "a.gguf", "b.gguf"};
+        hcs::cli::GgufOptions options;
+        CHECK_EQ(hcs::cli::parseGgufArgs(3, argv, &options),
+                 hcs::cli::ParseResult::UnknownArgument);
+        CHECK_EQ(std::string(options.problem), "b.gguf");
+    }
+    {
+        const char* argv[] = {"hcsgguf", "a.gguf", "--dir", "models"};
+        hcs::cli::GgufOptions options;
+        CHECK_EQ(hcs::cli::parseGgufArgs(4, argv, &options),
+                 hcs::cli::ParseResult::ConflictingModes);
+    }
+}
+
+HCS_TEST(hcsgguf_cli_accepts_documented_forms)
+{
+    {
+        const char* argv[] = {"hcsgguf", "a.gguf"};
+        hcs::cli::GgufOptions options;
+        CHECK_EQ(hcs::cli::parseGgufArgs(2, argv, &options), hcs::cli::ParseResult::Ok);
+        CHECK_EQ(std::string(options.model), "a.gguf");
+        CHECK(options.dir == nullptr);
+    }
+    {
+        const char* argv[] = {"hcsgguf", "--dir", "models"};
+        hcs::cli::GgufOptions options;
+        CHECK_EQ(hcs::cli::parseGgufArgs(3, argv, &options), hcs::cli::ParseResult::Ok);
+        CHECK_EQ(std::string(options.dir), "models");
+        CHECK(options.model == nullptr);
+    }
+    {
+        const char* argv[] = {"hcsgguf", "--help"};
+        hcs::cli::GgufOptions options;
+        CHECK_EQ(hcs::cli::parseGgufArgs(2, argv, &options), hcs::cli::ParseResult::Help);
+    }
+}
+
 HCS_TEST(hcs_cli_json_escape_is_ascii_safe)
 {
     std::string input = "a\"b\\c";

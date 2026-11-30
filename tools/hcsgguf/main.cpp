@@ -2,6 +2,7 @@
  * HCSGGUF — bounded GGUF header inspection and directory inventory.
  * Read-only: never loads weights, allocates GPU memory or runs inference.
  */
+#include "cli/args.h"
 #include "inference/gguf_adapter/gguf_adapter.h"
 
 #include <cstdio>
@@ -21,20 +22,26 @@ void printError(hcsResult result)
 
 int main(int argc, char** argv)
 {
-    if (argc != 2 && argc != 3) {
-        std::fprintf(stderr,
-                     "usage: hcsgguf <model.gguf> | hcsgguf --dir <model-directory>\n"
-                     "header-only inspection; no inference adapter is configured\n");
+    hcs::cli::GgufOptions options;
+    const hcs::cli::ParseResult parsed = hcs::cli::parseGgufArgs(argc, argv, &options);
+    if (parsed == hcs::cli::ParseResult::Help) {
+        std::printf("usage: hcsgguf <model.gguf> | hcsgguf --dir <model-directory>\n"
+                    "header-only inspection; no inference adapter is configured\n");
+        return 0;
+    }
+    if (parsed != hcs::cli::ParseResult::Ok) {
+        if (parsed == hcs::cli::ParseResult::MissingValue) {
+            std::fprintf(stderr, "missing value for %s\n", options.problem);
+        } else if (parsed == hcs::cli::ParseResult::ConflictingModes) {
+            std::fprintf(stderr, "conflicting arguments; use a model path or --dir, not both\n");
+        } else {
+            std::fprintf(stderr, "unknown argument: %s\n", options.problem);
+        }
         return 2;
     }
-    const std::string arg = argv[1];
-    if (arg == "--dir") {
-        if (argc != 3) {
-            std::fprintf(stderr, "usage: hcsgguf --dir <model-directory>\n");
-            return 2;
-        }
+    if (options.dir) {
         std::string json;
-        const hcsResult result = hcs::inference::scanDirectory(argv[2], &json);
+        const hcsResult result = hcs::inference::scanDirectory(options.dir, &json);
         if (result != HCS_SUCCESS) {
             printError(result);
             return 1;
@@ -43,7 +50,7 @@ int main(int argc, char** argv)
         return 0;
     }
     hcs::inference::GgufInfo info;
-    const hcsResult result = hcs::inference::inspectHeader(arg, &info);
+    const hcsResult result = hcs::inference::inspectHeader(options.model, &info);
     if (result != HCS_SUCCESS) {
         printError(result);
         return 1;
