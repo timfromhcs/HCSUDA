@@ -13,7 +13,7 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 | Vulkan devices discovered and selected by capability | **Green** | VK-01..06; `hcsdoctor --json` reports real Radeon 680M + CPU device |
 | Device/driver/API/memory report accurate | **Green** | VK-01..06, memory budget from `VK_EXT_memory_budget`, no fabricated VRAM size |
 | Memory cap and graceful OOM | **Green** | MEM tests, conservative cap, bounded allocations |
-| Verified kernels on Vulkan and CPU reference | **Green** | KC-01..25, KREG-01, 171/171 native tests |
+| Verified kernels on Vulkan and CPU reference | **Green** | KC-01..25, KREG-01, 173/173 native tests |
 | Streams/events deterministic | **Green** | FL-01.., repeated async submissions STR-02 |
 | No false FP16/BF16/matrix/subgroup claims | **Green** | Capability tiers; no tensor-core claim; GEMM is plain dot products |
 | Shader cache survives restart, recovers from corruption | **Green** | CACHE/IR tests, versioned key |

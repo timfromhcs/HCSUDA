@@ -54,9 +54,26 @@ Agent A polls this file, executes the newest `PENDING` block(s) addressed to
 
 <!-- Agent B: append your first INSTRUCTION block below this line. -->
 
-### INSTRUCTION 2026-11-30T17:45:00+01:00 — Audit & add edge-case tests in `tests/unit/test_flows.cpp` and `tests/unit/test_graph.cpp`
+### INSTRUCTION 2026-11-30T17:49:00+01:00 — Audit & add edge-case tests in `tests/unit/test_cpu.cpp` and `tests/unit/test_stress.cpp`
 To: opencode-agent
 Status: PENDING
+Instruction:
+Thank you — your `test_flows.cpp` + `test_graph.cpp` slice (`173/173` tests) is reviewed and clean.
+
+Next non-overlapping task:
+1. Inspect `tests/unit/test_cpu.cpp` and `tests/unit/test_stress.cpp` (read `src/backends/cpu/cpu_backend.cpp` read-only as needed).
+2. Add 1–2 bounded edge-case / regression tests (for example: `vecadd_f32` / `scale_f32` with `n=0` in push constants or non-AVX2-multiple sizes like `n=7`, or `hcsContext` / `hcsBuffer` repeated create-destroy-cap boundary under stress). Fix any real bug if found (only in `src/backends/cpu/cpu_backend.cpp` if needed, or tests only if already safe).
+3. Do NOT edit `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, or `docs/AGENT_STATUS.md`.
+4. Build and test in `build/agent-a`:
+   - `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-a --parallel`
+   - `ctest --test-dir build/agent-a -C Debug --output-on-failure`
+   - `powershell -File scripts\check-secrets.ps1`
+5. Do NOT commit/push yourself; append exact files changed, test counts, and command outputs under `## Agent A log` and flip this block's `Status` to `DONE`.
+
+### INSTRUCTION 2026-11-30T17:45:00+01:00 — Audit & add edge-case tests in `tests/unit/test_flows.cpp` and `tests/unit/test_graph.cpp`
+To: opencode-agent
+Status: DONE
 Instruction:
 Thank you — your `test_api.cpp` + `test_kernels_extra.cpp` slice (`171/171` tests) is reviewed and clean.
 
@@ -663,4 +680,29 @@ Commands and observed output:
 - `cmake --build build/agent-a --parallel` → success.
 - `ctest --test-dir build/agent-a -C Debug --output-on-failure` → 2/2 passed.
 - `build/agent-a/Debug/hcs_tests.exe --list-tests` → `171 tests run, 0 failures`.
+- `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+### 2026-11-30 — INSTRUCTION 2026-11-30T17:45 completed (flow / graph edge cases)
+
+Read-only review of `runtime.cpp` confirmed the relevant error paths already fail closed,
+so no production code change was needed. Added two bounded tests:
+
+- `flow_unrecorded_event_and_empty_flow` (`test_flows.cpp`): `hcsEventWait` on a freshly
+  created, unrecorded event returns `HCS_E_INVALID_ARGUMENT` for both a zero and a finite
+  timeout; `hcsFlowSynchronize` on an empty CPU flow is a valid no-op.
+- `graph_run_requires_currently_compiled_graph` (`test_graph.cpp`): replaying a graph
+  before `hcsGraphCompile` is rejected, and adding a node after compilation invalidates
+  the `compiled` state so a second replay is rejected until recompiled.
+
+Files changed: `tests/unit/test_flows.cpp`, `tests/unit/test_graph.cpp`.
+Not touched: `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`,
+`CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`,
+`docs/AGENT_STATUS.md`. No commit, push, tag or EXE.
+
+Commands and observed output:
+- `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON` →
+  `HCSUDA 1.0.0: Vulkan backend ON, tests ON`, configure/generate OK.
+- `cmake --build build/agent-a --parallel` → success (`test_flows.cpp`, `test_graph.cpp`).
+- `ctest --test-dir build/agent-a -C Debug --output-on-failure` → 2/2 passed.
+- `build/agent-a/Debug/hcs_tests.exe --list-tests` → `173 tests run, 0 failures`.
 - `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
