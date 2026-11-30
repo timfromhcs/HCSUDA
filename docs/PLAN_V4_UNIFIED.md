@@ -72,7 +72,17 @@ Every feature added to C++ `hcsuda_core` must ship a matching interactive experi
 
 ---
 
-## 5. V4 Pillar 5 — Control Center Desktop App & GUI Installer
+## 5. V4 Pillar 5 — Control Center Desktop App, SOTA Studio Positioning & GUI Installer
+
+### 5.1 SOTA Local AI Studio Comparison (2026)
+
+| Platform | Engine | Cross-Vendor GPU | CUDA Source / PTX | J-Space / Autoresearch | License / Privacy |
+|---|---|---|---|---|---|
+| **LM Studio** | `llama.cpp` / MLX | Metal / CUDA / Vulkan | No | No | Proprietary client |
+| **Ollama** | `llama.cpp` / custom | CUDA / ROCm / Metal | No | No | MIT, CLI-first |
+| **NVIDIA AI Workbench** | CUDA / TensorRT-LLM | NVIDIA-only | Native CUDA | No | Proprietary NVIDIA |
+| **Jan** | `llama.cpp` / MLX | CUDA / Vulkan / Metal | No | No | Apache-2.0, chat-only |
+| **HCSUDA V4** | Vulkan 1.4 + CPU AVX2 + `llama.cpp` / `sd.cpp` | **AMD / Intel / NVIDIA / CPU** | **Yes (`hcsport` + `hcscc` + opt-in compat)** | **Yes (J-Space + `autoresearch`)** | **MIT, 100% local-first** |
 
 1. **HCSUDA Control Center (NVIDIA-App-Style Unified Shell):**
    - Native Qt 6 Quick / WebView2 wrapper around the V3 OLED-dark Control Center (`ui_page.cpp`) with system tray, live `VK_EXT_memory_budget` HUD, AI Workbench, CUDA Migration Studio, and J-Space Attribution Graph viewer.

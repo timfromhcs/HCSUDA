@@ -165,7 +165,7 @@ Hosted CI on the merged tip later completed successfully: run `46292923235` (com
 
 ## 2026-11-30 — V3.0.0-rc.1 Control Center, Train-from-Scratch, J-Space & GGUF Editor
 
-* **Release candidate:** `v3.0.0-rc.2` (product version `3.0.0`).
+* **Release candidate:** `v4.0.0-rc.1` (product version `4.0.0`).
 * **V3.1 Control Center UI:** `src/api/rest/ui_page.cpp` upgraded to OLED-dark V3 Control Center.
 * **V3.2 Train-from-Scratch:** `hcs::train::trainFromScratchRandomInit` + `hcsinfer train-scratch`
   (Xavier random init + synthetic curriculum, `76.68 ms` / 30 steps on Radeon 680M Vulkan).
