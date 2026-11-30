@@ -13,7 +13,7 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 | Vulkan devices discovered and selected by capability | **Green** | VK-01..06; `hcsdoctor --json` reports real Radeon 680M + CPU device |
 | Device/driver/API/memory report accurate | **Green** | VK-01..06, memory budget from `VK_EXT_memory_budget`, no fabricated VRAM size |
 | Memory cap and graceful OOM | **Green** | MEM tests, conservative cap, bounded allocations |
-| Verified kernels on Vulkan and CPU reference | **Green** | KC-01..25, KREG-01, 119/119 native tests |
+| Verified kernels on Vulkan and CPU reference | **Green** | KC-01..25, KREG-01, 168/168 native tests |
 | Streams/events deterministic | **Green** | FL-01.., repeated async submissions STR-02 |
 | No false FP16/BF16/matrix/subgroup claims | **Green** | Capability tiers; no tensor-core claim; GEMM is plain dot products |
 | Shader cache survives restart, recovers from corruption | **Green** | CACHE/IR tests, versioned key |
@@ -24,7 +24,7 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 | Criterion | Status | Evidence |
 |---|---|---|
 | Report distinguishes translated/manual/unsupported | **Green** | PORT-01..03, machine-readable JSON |
-| Every advertised construct has conformance tests | **Green** | TR-01..08, 11 CUDA source shapes incl. 2-D indexing and scalar broadcasts |
+| Every advertised construct has conformance tests | **Green** | TR-01..08, 13 CUDA source shapes incl. 2-D indexing and scalar broadcasts |
 | PTX version/opcode subset published and tested | **Experimental** | `hcs::ptx::importText` scalar subset (PTX-01..04); `hcsport --inspect` remains metadata-only for binaries |
 | CUBIN/SASS and CUDA libraries marked unsupported | **Green** | `docs/compatibility/cuda-api-matrix.md`, `docs/KNOWN_LIMITATIONS.md`; no execution |
 | No global CUDA DLL or driver replacement | **Green** | Installer/user-mode only; INS-01..04 |
@@ -47,7 +47,7 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 | Every navigation item works | **Green** | UI capture test, `docs/api/` pages |
 | Settings persist, validated, have defaults/reset | **Green** | UI/settings tests |
 | Visualizer shows only measured/queried data | **Green** | measured benchmark values, explicit unavailable states |
-| REST local-only, authenticated, documented | **Green** | API-01..08, OpenAPI 9 paths, token auth, Origin check |
+| REST local-only, authenticated, documented | **Green** | API-01..08, OpenAPI 12 paths, token auth, Origin check |
 | MCP stdio protocol-tested; HTTP secure or omitted | **Green** | MCP-01..09, stdio only; Streamable HTTP not exposed |
 | No unrestricted execution/filesystem tool | **Green** | Safe tool registry; no shell/DLL-load tool |
 
@@ -61,7 +61,7 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 | Third-party licenses and notices complete | **Green** | `THIRD_PARTY_NOTICES.md`, SBOM |
 | EXE scanned; checksum and SBOM exist | **Green** | SEC-01, artifact scan, release assets |
 | README and compatibility matrix match build | **Green** | audited for rc.30 |
-| Real CI and test reports linked | **Green** | CI-01: run 46299971096 (4-binding Vulkan fix) completed success 9/9 incl. shader coverage gate; earlier 46292923235 also 9/9 |
+| Real CI and test reports linked | **Green** | CI-01: run 46463389359 (`9cfeb9e`, Vulkan P0 fix + 168/168 tests) completed `success` in 1m22s; earlier 46299971096 and 46292923235 also 9/9 |
 | No P0/P1 or critical/high security issue | **Green** within tested scope | SEC-01, fuzz tests STR-03; clean VM/signing not yet in scope |
 
 ## Hardware QA
