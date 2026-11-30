@@ -1,4 +1,4 @@
-# HCSUDA 1.0.0-rc.30 — release notes
+# HCSUDA 1.0.0-rc.31 — release notes
 
 This is a **release candidate** of the 1.0.0 line, not a stable `v1.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
@@ -6,7 +6,7 @@ clean-VM install test and cross-vendor GPU verification remain open external gat
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`04C3C9672A8AFDA2F9CC3DDA4B4932C27248D771D7E2396A6AACFCEF4E0AFEFC`.
+`34A4EEFA1605AA801ABB89157C799F7B369D274E257798D0E8C0B2D20C400911`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, twenty-one
 kernel references — not the native runtime).
 
@@ -34,7 +34,7 @@ kernel references — not the native runtime).
   browser UI with live data.
 * **Packaging:** unsigned single-file native EXE, per-user silent install/uninstall, SHA-256.
 
-## Evidence (current `main`; the rc.30 asset above is unchanged)
+## Evidence (current `main`; this rc.31 EXE was rebuilt from it)
 
 * 198/198 native tests on the Vulkan profile, 194/194 CPU-only tests, 198/198 Vulkan validation-layer
   tests; hosted CI 9/9 green (latest run IDs in `docs/TEST_MATRIX.md` and
@@ -56,7 +56,7 @@ kernel references — not the native runtime).
 
 ## Explicitly not part of this RC
 
-GGUF inference adapter, broader PTX coverage, Qt/WebView2 shell, Streamable HTTP MCP, timeline semaphores,
+GGUF inference adapter, broader PTX coverage (the scalar subset is Experimental), Qt/WebView2 shell, Streamable HTTP MCP, timeline semaphores,
 multi-GPU, CUDA library ABI compatibility, CUBIN/SASS execution and code signing. Division by zero
 in translated CUDA source is not portable and remains the caller's responsibility. See
 `docs/release/v1-scope.md`.

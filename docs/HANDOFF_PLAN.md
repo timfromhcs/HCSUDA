@@ -10,7 +10,7 @@ Read `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/PLAN_NEXT_STABLE.md` a
 |---|---|
 | Branch | `kilo/cosmic-forge-vzp` created from `main`; no branch diff existed at the start of this cycle |
 | Working tree | Contains this cycle's coherent, locally tested changes (portability + docs + CI gate) |
-| Release identity | `v1.0.0-rc.30` (unchanged; no new tag was fabricated) |
+| Release identity | `v1.0.0-rc.31` (rebuilt EXE with published SHA-256) |
 | Remote | `https://github.com/timfromhcs/HCSUDA.git` |
 | GitHub auth in sandbox | `gh auth status` reports an invalid `GH_TOKEN`, but Git's own credential helper works: the session branch was pushed successfully. No tag or GitHub Release was created. |
 | Remote activity | The 2-minute CI loop continued pushing "record latest green CI" commits to `main` during this cycle; this branch was rebased onto `origin/main` (`fa4c3c3`) before the merge. |

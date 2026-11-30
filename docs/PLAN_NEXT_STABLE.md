@@ -84,14 +84,14 @@ Every 2-minute pulse: do not wait. Each cycle:
 
 When §1 is fully satisfied, create annotated tag `v1.0.0`, publish the GitHub Release with the
 signed EXE, checksum, SBOM and notes, update README to stable, and record the final evidence in
-`docs/TEST_MATRIX.md` and `docs/release/RELEASE_CHECKLIST.md`. Until then: `v1.0.0-rc.30` is the
+`docs/TEST_MATRIX.md` and `docs/release/RELEASE_CHECKLIST.md`. Until then: `v1.0.0-rc.31` is the
 honest current release.
 
 Made with love by HCSMedia & timfromhcs.
 
 ## Update 2026-11-29
 
-The product version is now `1.0.0` with release tag `v1.0.0-rc.30`. This does **not** satisfy the
+The product version is now `1.0.0` with release tag `v1.0.0-rc.31`. This does **not** satisfy the
 stable criteria above: A1 (signing), A2 (clean VM) and A3 (cross-vendor hardware) are still open.
 No stable `v1.0.0` claim may appear in README, UI or release notes until they pass.
 

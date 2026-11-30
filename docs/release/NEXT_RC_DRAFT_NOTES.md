@@ -1,10 +1,12 @@
 # Draft notes for the next release candidate (not published)
 
-Status: **draft only**. `v1.0.0-rc.30` remains the published release. Do not tag, publish or treat
-this document as evidence of a new artifact. Stable `v1.0.0` is still blocked by owner actions A1
-(code signing), A2 (clean-VM install/upgrade/uninstall) and A3 (cross-vendor GPU QA).
+Status: **published as `v1.0.0-rc.31`**. This document is the record of what changed between
+`v1.0.0-rc.30` and rc.31; it is no longer a draft. The rc.31 EXE was rebuilt from current `main`
+(SHA-256 `34A4EEFA…`) and hosted CI run `46503186911` was 9/9 green on the code commit. Stable
+`v1.0.0` is still blocked by owner actions A1 (code signing), A2 (clean-VM install/upgrade/uninstall)
+and A3 (cross-vendor GPU QA).
 
-## Changes on `main` since `v1.0.0-rc.30` (all tested, not yet released)
+## Changes on `main` between `v1.0.0-rc.30` and `v1.0.0-rc.31` (all tested)
 
 | Area | Change | Evidence |
 |---|---|---|
@@ -17,6 +19,7 @@ this document as evidence of a new artifact. Stable `v1.0.0` is still blocked by
 | Vulkan | Devices rejected up front when storage-binding/push-constant limits are insufficient | cloud agent fix 71c1729 |
 | Shaders | Build-list coverage guard in CI; second HCSIR fixture compiled by `glslc` during build | `scripts/check-shader-coverage.ps1`, IR-20 |
 | Docs | README counts/status corrected; research notes for adapters, training/media and roadmap | `docs/design/`, `docs/models/` |
+| Input hardening | REST strict Origin/header casing, MCP envelope/ID/depth-aware keys, settings key and port validation, GGUF payload bounds, ModelVault path/mtime/dedupe fixes, per-major PTX version bounds | Agent C slices, `docs/AGENT_C_CHANNEL.md` |
 | Models | Local Apache-2.0 weights on D: (LLM/VLM/image/video/training base), all git-ignored | `docs/models/LOCAL_WEIGHTS_INVENTORY.md` |
 
 ## Gates required before cutting a new RC

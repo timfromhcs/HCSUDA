@@ -146,7 +146,7 @@ Hosted CI on the merged tip later completed successfully: run `46292923235` (com
   (2-D row-major translation edge cases) was taken over and completed by Agent C and is logged
   in `docs/AGENT_LIVE_CHANNEL.md`. Agent C has no `PENDING` blocks left; six consecutive scoped
   slices were completed and logged in `docs/AGENT_C_CHANNEL.md`.
-* **README currency:** the badge (`v1.0.0-rc.30`), "198/198 native tests (Vulkan profile)",
+* **README currency:** the badge (`v1.0.0-rc.31`), "198/198 native tests (Vulkan profile)",
   capability matrix, scope reductions and non-affiliation text still match the code and
   `docs/release/v1-scope.md`.
   No full-CUDA, CUBIN/SASS-execution or GGUF-inference claim was found.

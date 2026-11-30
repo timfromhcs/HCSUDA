@@ -23,8 +23,8 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | API-05 | kernel_lookup_is_strict | CPU | PASS | unknown kernel → `HCS_E_KERNEL_NOT_FOUND`, message + correlation id |
 | API-06 | buffer_bounds_are_checked | CPU | PASS | upload/download/clear range validation |
 | API-07 | dispatch_requires_matching_context | CPU | PASS | ABI size check, zero group count rejected, buffer arity |
-| DOC-01 | scripts/check-doc-consistency.ps1 | durable state | PASS | version 1.0.0, tag v1.0.0-rc.30, 134/134 tests and EXE checksum agree across README, AGENT_STATUS, TEST_MATRIX, STABLE_GATE_STATUS, KNOWN_LIMITATIONS, RELEASE_NOTES and RELEASE_CHECKLIST |
-| API-08 | scripts/check-openapi.ps1 | API contract | PASS | OpenAPI 3.1.0 parsed, version 1.0.0, 10 paths incl. 8 required endpoints and documented 429 rate-limit behaviour |
+| DOC-01 | scripts/check-doc-consistency.ps1 | durable state | PASS | version 1.0.0, tag v1.0.0-rc.31, 198/198 tests and EXE checksum agree across README, AGENT_STATUS, TEST_MATRIX, STABLE_GATE_STATUS, KNOWN_LIMITATIONS, RELEASE_NOTES and RELEASE_CHECKLIST |
+| API-08 | scripts/check-openapi.ps1 | API contract | PASS | OpenAPI 3.1.0 parsed, version 1.0.0, 12 paths incl. 8 required endpoints and documented 429 rate-limit behaviour |
 | CV-02 | clean Vulkan out-of-tree build after CMake fixture refactor | full build | PASS | fresh `build/clean-verify-vk` (VS 17 2022 x64, RelWithDebInfo): 25 shaders + 2 HCSIR fixtures compiled by glslc, 2/2 CTest targets, 134/134 HCS tests, installer target built |
 | CV-01 | clean out-of-tree build (re-run 2026-11-29) | full build | PASS | fresh `build/clean-verify` configure + build + `ctest -C Debug`: 25 shaders compiled by glslc, 2/2 CTest targets, 113/113 HCS tests. Build-Test-Fix: MSVC C4456 (shadowed loop variable) in hcsbench was corrected; final build emitted no warnings |
 | ART-01 | scripts/check-artifact.ps1 | release artifact | PASS | installer SHA-256 matches published checksum, no secret-like patterns in binary, no static imports of `nvcuda.dll`/`nvrtc.dll`/`cudart64`/`vulkan-1.dll` (dumpbin inspected) |

@@ -1,6 +1,6 @@
 # V1 stable gate status (honest, evidence-linked)
 
-Current identity: product version `1.0.0`, release candidate `v1.0.0-rc.30`.
+Current identity: product version `1.0.0`, release candidate `v1.0.0-rc.31`.
 This document maps every mandatory V1 item in `AGENTS.md` §18 to evidence or an open blocker.
 A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 
@@ -55,12 +55,12 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| Single `HCSUDA-Setup-x64.exe` | **Green** | artifact `04c3c967…`, one EXE |
+| Single `HCSUDA-Setup-x64.exe` | **Green** | artifact `34a4eefa…`, one EXE rebuilt from current `main` |
 | Clean VM install, launch, upgrade, uninstall | **Open (A2, owner)** | Reference machine INS-01..04 pass; clean VM not executed |
 | No AMD/Vulkan/NVIDIA driver modification | **Green** | INS-01/02 checks |
 | Third-party licenses and notices complete | **Green** | `THIRD_PARTY_NOTICES.md`, SBOM |
 | EXE scanned; checksum and SBOM exist | **Green** | SEC-01, artifact scan, release assets |
-| README and compatibility matrix match build | **Green** | audited for rc.30 |
+| README and compatibility matrix match build | **Green** | audited for rc.31 |
 | Real CI and test reports linked | **Green** | CI-01: run `46503186911` (`a77cdd0`, portable test fix + 198/198 tests) completed `success` with 9/9 jobs; earlier 46502634632 (Linux fixture failure, fixed), 46481376952, 46480821959 and 46469199505 also recorded |
 | No P0/P1 or critical/high security issue | **Green** within tested scope | SEC-01, fuzz tests STR-03; clean VM/signing not yet in scope |
 

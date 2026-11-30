@@ -7,22 +7,22 @@ Build-Test-Fix loops). Refreshed 2026-11-29 after the portability/gap-closure cy
 
 | Item | Evidence |
 |---|---|
-| Release | `v1.0.0-rc.30`, unsigned single-file EXE with published SHA-256 and SBOM |
+| Release | `v1.0.0-rc.31`, unsigned single-file EXE with published SHA-256 and SBOM |
 | Cloud | `https://hcsuda-webgpu-demo.vercel.app` production alias (standalone WebGPU/WASM demo) |
-| Windows tests | `windows-tests` 119/119, CPU-only 100/100, validation 100/100 with zero errors |
-| Portable tests | `linux-cpu` 117/117 on GCC 14 (non-MSVC core + CPU backend + REST/MCP/IR) |
-| CI | hosted Windows jobs green (run IDs in `docs/TEST_MATRIX.md`); new `linux-cpu` job pending first hosted run |
-| Git | session branch pushed and fast-forward merged into `main` at `acda97a`; `origin/main` confirmed via `git ls-remote` |
+| Windows tests | Vulkan 198/198, CPU-only 194/194, validation 198/198 with zero errors |
+| Portable tests | `linux-cpu` green on the hosted Linux gate (run 46503186911, 9/9 jobs total) |
+| CI | hosted jobs 9/9 green on the rc.31 code commit (run 46503186911) |
+| Git | `origin/main` at the rc.31 release commit; local `main` clean and synced |
 
 ## Phase 1 — published artifacts (done)
 
-- [x] EXE, `.sha256` and `sbom.json` published on the `v1.0.0-rc.30` GitHub Release.
+- [x] EXE, `.sha256` and `sbom.json` published on the `v1.0.0-rc.31` GitHub Release.
 - [x] Release notes, README and status documents reference that identity.
 - [x] Vercel demo deployed and described as a standalone demo, not the native runtime.
 
 ## Phase 2 — README and status alignment (done)
 
-- [x] Release badge/link/status line point to `v1.0.0-rc.30`.
+- [x] Release badge/link/status line point to `v1.0.0-rc.31`.
 - [x] publication.md, RELEASE_CHECKLIST and TEST_MATRIX agree with the tagged build.
 - [x] Stale version literals and escaped `\n` sequences removed from plan/matrix/matrix docs.
 

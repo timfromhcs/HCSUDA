@@ -3,7 +3,7 @@
 # HCSUDA
 
 [![CI](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml/badge.svg)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
-[![Release: v1.0.0-rc.30](https://img.shields.io/badge/release-v1.0.0--rc.30-orange.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.30)
+[![Release: v1.0.0-rc.31](https://img.shields.io/badge/release-v1.0.0--rc.31-orange.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.31)
 [![Cloud demo](https://img.shields.io/badge/cloud-WebGPU%2FWASM%20live-brightgreen.svg)](https://hcsuda-webgpu-demo.vercel.app)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -13,7 +13,7 @@
 portable C ABI, a CPU reference backend, and an expanding CUDA-source migration path.
 
 > **Status: 1.0.0 release candidate.** Local: single-file EXE, checksum and SBOM on the
-> [`v1.0.0-rc.30`](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.30) GitHub release.
+> [`v1.0.0-rc.31`](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.31) GitHub release.
 > Cloud: a clearly scoped [WebGPU/WASM browser demo](https://hcsuda-webgpu-demo.vercel.app)
 > is deployed on Vercel. Waves 0–13 are implemented; 198/198 native tests (Vulkan profile), hosted
 > CI 9/9 green on commit `a77cdd0` (run `46503186911`). The runtime, kernels, HCSIR/HCSCC, CUDA-source migration subset, model
