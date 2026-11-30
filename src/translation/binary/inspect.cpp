@@ -28,7 +28,7 @@ std::string takeToken(const unsigned char* begin, const unsigned char* end, cons
         }
     }
     size_t j = n;
-    while (j < static_cast<size_t>(end - begin) &&
+    while (j < static_cast<size_t>(end - begin) && begin[j] != 0 &&
            !std::isspace(begin[j]) && begin[j] != ';' && begin[j] != '\r' && begin[j] != '\n') {
         ++j;
     }
@@ -37,10 +37,22 @@ std::string takeToken(const unsigned char* begin, const unsigned char* end, cons
 
 std::string escape(const std::string& text)
 {
+    static const char* kHex = "0123456789abcdef";
     std::string out;
-    for (char c : text) {
-        if (c == '"' || c == '\\') out.push_back('\\');
-        out.push_back(c);
+    for (char raw : text) {
+        const unsigned char c = static_cast<unsigned char>(raw);
+        if (c == '"' || c == '\\') {
+            out.push_back('\\');
+            out.push_back(static_cast<char>(c));
+        } else if (c < 0x20 || c >= 0x7f) {
+            /* Report fields come from untrusted binary input. Emitting raw control
+             * bytes (or non-ASCII bytes) would produce invalid JSON. */
+            out += "\\u00";
+            out.push_back(kHex[c >> 4]);
+            out.push_back(kHex[c & 0x0f]);
+        } else {
+            out.push_back(static_cast<char>(c));
+        }
     }
     return out;
 }

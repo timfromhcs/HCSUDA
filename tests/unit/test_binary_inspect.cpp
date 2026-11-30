@@ -89,3 +89,41 @@ HCS_TEST(binary_inspect_classifies_known_headers)
     CHECK_MSG(json.find("ptx_text") != std::string::npos, json);
     CHECK_MSG(json.find("sm_80") != std::string::npos, json);
 }
+
+/* Report fields are extracted from untrusted binary bytes. Embedded NUL or control
+ * bytes must not leak into the JSON report, and executable must stay false. */
+HCS_TEST(binary_inspect_escapes_untrusted_metadata)
+{
+    const unsigned char header[8]{0x49, 0x48, 0x57, 0x45, 0, 0, 0, 0};
+    std::string container(reinterpret_cast<const char*>(header), sizeof(header));
+    const char dirty[] = ".target sm_80\x01\x7f\x80\n";
+    container.append(dirty, sizeof(dirty) - 1);
+
+    hcs::cudabinary::Report report;
+    HCS_REQUIRE_OK(hcs::cudabinary::inspect(container.data(), container.size(), &report));
+    CHECK_EQ(report.kind, hcs::cudabinary::Kind::Fatbin);
+    CHECK(report.target.find('\0') == std::string::npos);
+
+    const std::string json = hcs::cudabinary::toJson(report);
+    CHECK_MSG(json.find("\\u0001") != std::string::npos, json);
+    CHECK_MSG(json.find("\\u007f") != std::string::npos, json);
+    CHECK_MSG(json.find("\\u0080") != std::string::npos, json);
+    for (char c : json) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        CHECK_MSG(u >= 0x20 && u < 0x7f, "JSON report contains a non-printable byte");
+    }
+    CHECK_MSG(json.find("\"executable\":false") != std::string::npos, json);
+}
+
+HCS_TEST(binary_inspect_token_stops_at_nul)
+{
+    const unsigned char header[8]{0x49, 0x48, 0x57, 0x45, 0, 0, 0, 0};
+    std::string container(reinterpret_cast<const char*>(header), sizeof(header));
+    const char withNul[] = ".target sm_80\0junk\n";
+    container.append(withNul, sizeof(withNul) - 1);
+
+    hcs::cudabinary::Report report;
+    HCS_REQUIRE_OK(hcs::cudabinary::inspect(container.data(), container.size(), &report));
+    CHECK_EQ(report.target, std::string("sm_80"));
+    CHECK(!report.executable);
+}
