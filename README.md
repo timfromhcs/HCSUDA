@@ -82,7 +82,7 @@ These items are **not** shipped in this release candidate. See `docs/release/v1-
 | CPU fallback | **Native / Stable** | Scalar + runtime-gated AVX2/FMA; works without any Vulkan driver |
 | FP16 / BF16 / INT8 / matrix | **Not claimed** | No tested feature gate or kernel in V1 |
 | CUDA source | **Translated subset** | Thirteen documented elementwise/scalar shapes; unsupported constructs fail closed |
-| PTX text | **Experimental (small subset)** | `.version` 3.x–8.x and add/sub/mul/div.approx/mov on %-registers; unknown versions/opcodes fail closed |
+| PTX text | **Experimental (small subset)** | `.version` 3.x–8.x and add/sub/mul/div.approx/min/max/fma.rn/mov on %-registers; unknown versions/opcodes fail closed |
 | CUBIN / SASS | **Unsupported** | No NVIDIA binary execution on AMD hardware; inspector reports the exact reason |
 | GGUF inference | **Out of V1 scope** | Model catalog stores and hashes; every model reports `runnable: false` |
 

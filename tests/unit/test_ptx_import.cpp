@@ -170,3 +170,33 @@ HCS_TEST(ptx_import_rejects_duplicate_directives)
     CHECK_MSG(lastMessage().find("duplicate .target") != std::string::npos, lastMessage());
     CHECK(hcsir.empty());
 }
+
+HCS_TEST(ptx_import_supports_min_max_fma_and_rejects_trailing_version)
+{
+    const char* ptx =
+        ".version 7.5\n.target sm_80\n{\n"
+        "  min.f32 %r3, %r0, %r1;\n"
+        "  max.f32 %r4, %r3, %r2;\n"
+        "  fma.rn.f32 %r5, %r4, %r0, %r1;\n"
+        "}\n";
+    std::string hcsir;
+    std::string report;
+    HCS_REQUIRE_OK(hcs::ptx::importText(ptx, std::strlen(ptx), &hcsir, &report));
+    CHECK_MSG(hcsir.find("v0 = min p0, p1") != std::string::npos, hcsir);
+    CHECK_MSG(hcsir.find("v1 = max v0, p2") != std::string::npos, hcsir);
+    CHECK_MSG(hcsir.find("v2 = fma v1, p0, p1") != std::string::npos, hcsir);
+    CHECK_MSG(report.find("\"operations\":3") != std::string::npos, report);
+    hcs::ir::Module module;
+    HCS_REQUIRE_OK(hcs::ir::compile(hcsir.data(), hcsir.size(), &module));
+
+    const char* badVersion = ".version 7.0abc\nadd.f32 %r0, %r1, %r2;\n";
+    std::string badOut;
+    CHECK_EQ(hcs::ptx::importText(badVersion, std::strlen(badVersion), &badOut, nullptr),
+             HCS_E_TRANSLATION_UNSUPPORTED);
+    CHECK(badOut.empty());
+
+    const char* badFma = ".version 7.0\nfma.rn.f32 %r0, %r1, %r2;\n";
+    CHECK_EQ(hcs::ptx::importText(badFma, std::strlen(badFma), &badOut, nullptr),
+             HCS_E_TRANSLATION_UNSUPPORTED);
+    CHECK(badOut.empty());
+}

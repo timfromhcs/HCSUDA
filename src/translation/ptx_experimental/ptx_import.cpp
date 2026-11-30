@@ -134,7 +134,9 @@ hcsResult importText(const char* text, size_t size, std::string* outHcsir,
     if (version.empty()) return unsupported("missing .version directive");
     int major = 0;
     int minor = 0;
-    if (std::sscanf(version.c_str(), "%d.%d", &major, &minor) != 2 || major < 3 || major > 8) {
+    char trailing = '\0';
+    if (std::sscanf(version.c_str(), "%d.%d%c", &major, &minor, &trailing) != 2 ||
+        major < 3 || major > 8 || minor < 0 || minor > 99) {
         return unsupported("unsupported PTX version: " + version);
     }
     if (!target.empty() && target != "sm_70" && target != "sm_75" && target != "sm_80" &&
@@ -160,12 +162,16 @@ hcsResult importText(const char* text, size_t size, std::string* outHcsir,
     for (const auto& inst : instructions) {
         const std::string& op = inst.op;
         std::string mapped;
-        if (op == "add.f32" || op == "sub.f32" || op == "mul.f32") {
+        if (op == "add.f32" || op == "sub.f32" || op == "mul.f32" ||
+            op == "min.f32" || op == "max.f32") {
             if (inst.args.size() != 3) return unsupported("wrong operand count for " + op);
             mapped = op.substr(0, op.find('.'));
         } else if (op == "div.approx.f32") {
             if (inst.args.size() != 3) return unsupported("wrong operand count for div.approx.f32");
             mapped = "div";
+        } else if (op == "fma.rn.f32") {
+            if (inst.args.size() != 4) return unsupported("wrong operand count for fma.rn.f32");
+            mapped = "fma";
         } else if (op == "mov.f32") {
             if (inst.args.size() != 2) return unsupported("wrong operand count for mov.f32");
             mapped = "mov";
@@ -180,8 +186,13 @@ hcsResult importText(const char* text, size_t size, std::string* outHcsir,
             --valueCount;
             continue;
         }
-        hcsir << "  " << dst << " = " << mapped << ' ' << resolve(inst.args[1]) << ", "
-              << resolve(inst.args[2]) << '\n';
+        if (mapped == "fma") {
+            hcsir << "  " << dst << " = fma " << resolve(inst.args[1]) << ", "
+                  << resolve(inst.args[2]) << ", " << resolve(inst.args[3]) << '\n';
+        } else {
+            hcsir << "  " << dst << " = " << mapped << ' ' << resolve(inst.args[1]) << ", "
+                  << resolve(inst.args[2]) << '\n';
+        }
         values[inst.args[0]] = dst;
         ++opCount;
     }
