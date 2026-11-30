@@ -3,29 +3,29 @@
 # HCSUDA
 
 [![CI](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml/badge.svg)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
-[![Release: v1.0.0-rc.31](https://img.shields.io/badge/release-v1.0.0--rc.31-orange.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.31)
-[![Cloud demo](https://img.shields.io/badge/cloud-WebGPU%2FWASM%20live-brightgreen.svg)](https://hcsuda-webgpu-demo.vercel.app)
+[![Release: v2.0.0](https://img.shields.io/badge/release-v2.0.0-brightgreen.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v2.0.0)
+[![Cloud demo](https://img.shields.io/badge/cloud-WebGPU%2FWASM%20%2B%20Browser%20AI-brightgreen.svg)](https://webgpu-demo-eta.vercel.app)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Repository:** <https://github.com/timfromhcs/HCSUDA>
+**Cloud Studio (WebGPU + WASM + Browser LLM):** <https://webgpu-demo-eta.vercel.app>
 
 **HCS Unified Compute Runtime** — a Vulkan-based, cross-vendor GPU compute runtime with a
-portable C ABI, a CPU reference backend, and an expanding CUDA-source migration path.
+portable C ABI, a CPU reference backend, an expanding CUDA-source migration and opt-in Runtime API
+compatibility layer, a memory-safe HDD-to-RAM live quantize/dequantize streaming buffer, and an
+integrated `hcsinfer` AI inference & LoRA training CLI.
 
-> **Status: 1.0.0 release candidate.** Local: single-file EXE, checksum and SBOM on the
-> [`v1.0.0-rc.31`](https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.31) GitHub release.
-> Cloud: a clearly scoped [WebGPU/WASM browser demo](https://hcsuda-webgpu-demo.vercel.app)
-> is deployed on Vercel. Waves 0–13 are implemented; 198/198 native tests (Vulkan profile), hosted
-> CI 9/9 green on commit `a77cdd0` (run `46503186911`). The runtime, kernels, HCSIR/HCSCC, CUDA-source migration subset, model
-> catalog, local REST/MCP with browser UI and a single-file installer are tested on Radeon 680M
-> (Vulkan 1.4.315) and CPU. GGUF inference and a
-> native Qt/WebView2 shell are out of V1 scope; textual PTX import is Experimental and limited to a
-> scalar opcode subset. Evidence: `docs/TEST_MATRIX.md`;
-> remaining owner actions: `docs/release/EXTERNAL_BLOCKERS.md`.
+> **Status: 2.0.0 release.** Single-file Windows installer (`HCSUDA-Setup-x64.exe`, unsigned),
+> checksum and SBOM on the [`v2.0.0`](https://github.com/timfromhcs/HCSUDA/releases/tag/v2.0.0)
+> GitHub release. Cloud: the upgraded [WebGPU/WASM + Browser AI Studio](https://webgpu-demo-eta.vercel.app)
+> is live on Vercel.
+> Native gates: **204/204** unit tests (Vulkan profile), **200/200** unit tests (CPU-only profile),
+> and **2/2** CTest under `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors) on
+> AMD Ryzen 7 7735HS + Radeon 680M (Vulkan 1.4.315).
 
 HCSUDA is an independent project. It is **not** affiliated with, endorsed by, or sponsored by
 NVIDIA Corporation. "CUDA" is a trademark of NVIDIA and appears here only to describe
-migration tooling.
+migration tooling and opt-in source compatibility.
 
 ---
 
@@ -58,7 +58,29 @@ unavailable GPU metrics are explicitly marked rather than invented.*
 | Model vault catalog (SHA-256, path allowlist, storage only); GGUF inference out of V1 scope | **Experimental** | MV-01..04, `docs/api/model-vault.md` |
 | Local-only REST with token auth, rate limit and safe model listing + MCP stdio (7 read-only tools, protocol 2025-11-25) | **Experimental** | REST-01..07, MCP-01..07, `docs/api/openapi.json` |
 | Local browser UI (Dashboard, Devices, Memory, Models, Settings, About, Compatibility) | **Experimental** | UI-01..05, SET-01..05, served at `http://127.0.0.1:<port>/ui/` |
+| Memory-safe HDD → RAM streaming buffer & live `F16`/`Q8_0`/`Q4_0` quantize/dequantize (`HddRamStreamBuffer`, `hcsinfer stream-quant`) | **Native / Stable** | `tests/unit/test_hdd_ram_quant.cpp`, bounded `hostAvailableMemory()` cap |
+| Unified AI Inference & LoRA CLI (`hcsinfer`: `probe`, `llm`, `image`, `video`, `stt`, `tts`, `train`, `stream-quant`) | **Experimental** | `SmolLM2-135M-Q4_K_M` (`88.8 t/s`), `Qwen3-1.7B-Q4_K_M` (`58.8 t/s`), native Vulkan LoRA (`71.40 ms` / 20 steps) |
+| Opt-in CUDA Runtime API source-compat header (`include/hcsuda/hcsuda_cuda_compat.h`) | **Experimental** | `tests/unit/test_train_and_compat.cpp` (`cudaMalloc`, `cudaMemcpy`, `cudaStream*`, `cudaEvent*`) |
 | One-file native EXE installer (unsigned, SHA-256 published) | **Experimental** | INS-01..04, `docs/release/installer.md` |
+
+## V2 Verified Benchmarks (AMD Ryzen 7 7735HS + Radeon 680M, Vulkan 1.4.315)
+
+Measured directly on the reference machine (`hcsbench --reps 5 --warmup 2`, `hcsinfer`):
+
+| Workload | Vulkan (680M) | CPU (7735HS) | Speedup / Notes |
+|---|---|---|---|
+| `vecadd_f32` (`n=1,048,576`) | **0.276 ms** (`45.59 GB/s`) | 0.958 ms (`13.14 GB/s`) | **3.47×** (verified) |
+| `matmul_f32` (`256×256×256`) | **0.154 ms** (`217.89 GFLOP/s`) | 1.817 ms (`18.46 GFLOP/s`) | **11.80×** (verified) |
+| `reduce_sum_f32` (`n=1,048,576`) | **0.207 ms** (`20.28 GB/s`) | 0.971 ms (`4.32 GB/s`) | **4.69×** (verified) |
+| `scan_f32` (`n=1,048,576`) | **0.426 ms** (`19.67 GB/s`) | 0.971 ms (`8.64 GB/s`) | **2.28×** (verified) |
+| `transpose_f32` (`256×256`) | **0.139 ms** | 0.884 ms | **6.36×** (verified) |
+| `hcsinfer llm` (`SmolLM2-135M-Q4_K_M`, `ctx=512`) | **88.8 t/s** gen (`23.7 t/s` prompt) | — | `llama-cli` Vulkan backend |
+| `hcsinfer llm` (`Qwen3-1.7B-Q4_K_M`, `ctx=512`) | **58.8 t/s** gen (`34.0 t/s` prompt) | — | `llama-cli` Vulkan backend |
+| `hcsinfer stream-quant` (`SmolLM2-135M`, 1 MiB → `Q4_0`) | — | **41.90 ms** | Peak RAM `1 MiB` (Budget `64 MiB`) |
+| `hcsinfer stream-quant` (`Qwen3-1.7B`, 2 MiB → `Q4_0`) | — | **56.28 ms** | Peak RAM `2 MiB` (Budget `64 MiB`) |
+| `hcsinfer train` (20-step native LoRA) | **71.40 ms** | — | Native HCSUDA Vulkan kernels |
+
+*Note on `hcsinfer image`:* `sd-cli.exe` Vulkan backend is wired and probed; diffusion models like `z-image-turbo-Q2_K.gguf` require matching `--llm` and `--vae` files from the user (`--model` alone fails closed with a clear metadata error).
 
 ### Roadmap (not in V1, no feature claimed today)
 

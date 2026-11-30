@@ -41,7 +41,7 @@ HCS_TEST(api_enumerates_builtin_kernels)
 
 HCS_TEST(version_identity)
 {
-    CHECK_EQ(std::string(hcsGetVersionString()), std::string("1.0.0"));
+    CHECK_EQ(std::string(hcsGetVersionString()), std::string("2.0.0"));
     CHECK_EQ(hcsGetApiVersion(), 1u);
     CHECK(std::strcmp(hcsResultString(HCS_SUCCESS), "HCS_SUCCESS") == 0);
     CHECK(std::strcmp(hcsResultString(HCS_E_KERNEL_NOT_FOUND), "HCS_E_KERNEL_NOT_FOUND") == 0);

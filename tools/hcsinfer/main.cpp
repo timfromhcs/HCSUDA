@@ -1,0 +1,248 @@
+#include "inference/runtime/inference_runtime.h"
+#include "inference/train_adapter/train_adapter.h"
+#include "memory/hdd_ram_buffer.h"
+
+#include <chrono>
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <string>
+
+namespace {
+
+void printUsage()
+{
+    std::printf(
+        "usage: hcsinfer <command> [options]\n"
+        "commands:\n"
+        "  probe [--json]                          probe Vulkan/CPU device and inference backends\n"
+        "  llm --model <gguf> --prompt <text>      run LLM inference (llama.cpp Vulkan/CPU)\n"
+        "  image --model <gguf> --prompt <text>    run image generation (stable-diffusion.cpp Vulkan)\n"
+        "  video --model <gguf> --prompt <text>    run video generation (stable-diffusion.cpp Vulkan)\n"
+        "  stt --model <bin|gguf> --audio <wav>    run speech-to-text (whisper.cpp Vulkan/CPU)\n"
+        "  tts --model <onnx> --text <text>        run text-to-speech (ONNX Runtime Kokoro/Piper)\n"
+        "  train [--steps N] [--rank R] [--cpu]    run native HCSUDA LoRA training on Vulkan/CPU\n"
+        "  stream-quant --file <path> [--ram-mb M] [--chunk-kb K] [--fmt q4_0|q8_0|f16]\n"
+        "                                          stream bounded HDD chunks to RAM + live quantize/dequantize\n");
+}
+
+const char* nextArg(int argc, char** argv, int& i, const char* flag)
+{
+    if (i + 1 >= argc) {
+        std::fprintf(stderr, "missing value for %s\n", flag);
+        std::exit(2);
+    }
+    return argv[++i];
+}
+
+int printExecResult(const hcs::inference::ExecResult& r)
+{
+    if (!r.stdout_text.empty()) {
+        std::printf("%s\n", r.stdout_text.c_str());
+    }
+    if (!r.error.empty()) {
+        std::fprintf(stderr, "error: %s\n", r.error.c_str());
+    }
+    std::fprintf(stderr, "[hcsinfer] exit=%d elapsed_ms=%.1f\n", r.exit_code, r.elapsed_ms);
+    return r.ok ? 0 : 1;
+}
+
+} // namespace
+
+int main(int argc, char** argv)
+{
+    if (argc < 2 || std::strcmp(argv[1], "--help") == 0 || std::strcmp(argv[1], "-h") == 0) {
+        printUsage();
+        return 0;
+    }
+
+    const std::filesystem::path exeDir = std::filesystem::path(argv[0]).parent_path();
+    const auto backends = hcs::inference::probeBackends(exeDir);
+    const std::string cmd = argv[1];
+
+    if (cmd == "probe") {
+        const bool json = (argc >= 3 && std::strcmp(argv[2], "--json") == 0);
+        if (json) {
+            std::printf("%s\n", hcs::inference::backendsToJson(backends).c_str());
+        } else {
+            std::printf("Device  : %s (%s)\n", backends.device_name.c_str(),
+                        backends.active_compute_backend.c_str());
+            std::printf("Budget  : %.1f MiB (cap %.1f MiB)\n",
+                        static_cast<double>(backends.budget_bytes) / (1024.0 * 1024.0),
+                        static_cast<double>(backends.default_cap_bytes) / (1024.0 * 1024.0));
+            std::printf("llama   : %s\n", backends.has_llama ? backends.llama_cli.string().c_str() : "not found");
+            std::printf("finetune: %s\n", backends.has_llama_finetune ? backends.llama_finetune.string().c_str() : "not found");
+            std::printf("sd      : %s\n", backends.has_sd ? backends.sd_cli.string().c_str() : "not found");
+            std::printf("whisper : %s\n", backends.has_whisper ? backends.whisper_cli.string().c_str() : "not found");
+            std::printf("tts-onnx: %s\n", backends.has_python_onnx ? backends.python_exe.string().c_str() : "not found");
+        }
+        return 0;
+    }
+
+    if (cmd == "llm") {
+        hcs::inference::LlmRequest req;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--model") == 0) req.model = nextArg(argc, argv, i, "--model");
+            else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
+            else if (std::strcmp(argv[i], "--max-tokens") == 0) req.max_tokens = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--max-tokens")));
+            else if (std::strcmp(argv[i], "--ctx") == 0) req.ctx_size = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--ctx")));
+            else if (std::strcmp(argv[i], "--ngl") == 0) req.gpu_layers = std::stoi(nextArg(argc, argv, i, "--ngl"));
+            else if (std::strcmp(argv[i], "--cpu") == 0) req.use_vulkan = false;
+        }
+        return printExecResult(hcs::inference::runLlm(backends, req));
+    }
+
+    if (cmd == "image") {
+        hcs::inference::ImageRequest req;
+        req.output_path = "output.png";
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--model") == 0) req.diffusion_model = nextArg(argc, argv, i, "--model");
+            else if (std::strcmp(argv[i], "--llm") == 0) req.llm_encoder = nextArg(argc, argv, i, "--llm");
+            else if (std::strcmp(argv[i], "--vae") == 0) req.vae = nextArg(argc, argv, i, "--vae");
+            else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
+            else if (std::strcmp(argv[i], "--output") == 0) req.output_path = nextArg(argc, argv, i, "--output");
+            else if (std::strcmp(argv[i], "--width") == 0) req.width = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--width")));
+            else if (std::strcmp(argv[i], "--height") == 0) req.height = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--height")));
+            else if (std::strcmp(argv[i], "--steps") == 0) req.steps = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--steps")));
+            else if (std::strcmp(argv[i], "--cfg") == 0) req.cfg_scale = std::stof(nextArg(argc, argv, i, "--cfg"));
+        }
+        return printExecResult(hcs::inference::runImage(backends, req));
+    }
+
+    if (cmd == "video") {
+        hcs::inference::VideoRequest req;
+        req.output_path = "output.avi";
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--model") == 0) req.diffusion_model = nextArg(argc, argv, i, "--model");
+            else if (std::strcmp(argv[i], "--t5xxl") == 0) req.t5xxl = nextArg(argc, argv, i, "--t5xxl");
+            else if (std::strcmp(argv[i], "--vae") == 0) req.vae = nextArg(argc, argv, i, "--vae");
+            else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
+            else if (std::strcmp(argv[i], "--output") == 0) req.output_path = nextArg(argc, argv, i, "--output");
+            else if (std::strcmp(argv[i], "--width") == 0) req.width = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--width")));
+            else if (std::strcmp(argv[i], "--height") == 0) req.height = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--height")));
+            else if (std::strcmp(argv[i], "--frames") == 0) req.frames = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--frames")));
+            else if (std::strcmp(argv[i], "--steps") == 0) req.steps = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--steps")));
+            else if (std::strcmp(argv[i], "--cfg") == 0) req.cfg_scale = std::stof(nextArg(argc, argv, i, "--cfg"));
+        }
+        return printExecResult(hcs::inference::runVideo(backends, req));
+    }
+
+    if (cmd == "stt") {
+        hcs::inference::SttRequest req;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--model") == 0) req.model = nextArg(argc, argv, i, "--model");
+            else if (std::strcmp(argv[i], "--audio") == 0) req.audio_wav = nextArg(argc, argv, i, "--audio");
+            else if (std::strcmp(argv[i], "--lang") == 0) req.language = nextArg(argc, argv, i, "--lang");
+            else if (std::strcmp(argv[i], "--cpu") == 0) req.use_vulkan = false;
+        }
+        return printExecResult(hcs::inference::runStt(backends, req));
+    }
+
+    if (cmd == "tts") {
+        hcs::inference::TtsRequest req;
+        req.output_wav = "tts_out.wav";
+        std::filesystem::path helper = exeDir / "hcs_tts_onnx.py";
+        if (!std::filesystem::exists(helper)) {
+            helper = "scripts/hcs_tts_onnx.py";
+        }
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--model") == 0) req.model = nextArg(argc, argv, i, "--model");
+            else if (std::strcmp(argv[i], "--extra") == 0) req.config_or_voices = nextArg(argc, argv, i, "--extra");
+            else if (std::strcmp(argv[i], "--text") == 0) req.text = nextArg(argc, argv, i, "--text");
+            else if (std::strcmp(argv[i], "--output") == 0) req.output_wav = nextArg(argc, argv, i, "--output");
+            else if (std::strcmp(argv[i], "--engine") == 0) req.engine = nextArg(argc, argv, i, "--engine");
+            else if (std::strcmp(argv[i], "--voice") == 0) req.voice = nextArg(argc, argv, i, "--voice");
+            else if (std::strcmp(argv[i], "--helper") == 0) helper = nextArg(argc, argv, i, "--helper");
+        }
+        return printExecResult(hcs::inference::runTts(backends, req, helper));
+    }
+
+    if (cmd == "train") {
+        hcs::train::LoraTrainConfig cfg;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--steps") == 0) cfg.steps = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--steps")));
+            else if (std::strcmp(argv[i], "--rank") == 0) cfg.rank = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--rank")));
+            else if (std::strcmp(argv[i], "--in-dim") == 0) cfg.in_dim = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--in-dim")));
+            else if (std::strcmp(argv[i], "--out-dim") == 0) cfg.out_dim = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--out-dim")));
+            else if (std::strcmp(argv[i], "--lr") == 0) cfg.learning_rate = std::stof(nextArg(argc, argv, i, "--lr"));
+            else if (std::strcmp(argv[i], "--checkpoint") == 0) cfg.checkpoint_out = nextArg(argc, argv, i, "--checkpoint");
+            else if (std::strcmp(argv[i], "--cpu") == 0) cfg.prefer_vulkan = false;
+        }
+        hcs::train::LoraTrainResult tr;
+        const hcsResult r = hcs::train::trainNativeLoraSelfTest(cfg, &tr);
+        std::printf("{\"ok\":%s,\"backend\":\"%s\",\"device\":\"%s\",\"steps\":%u,\"initial_loss\":%.6f,\"final_loss\":%.6f,\"elapsed_ms\":%.2f,\"checkpoint\":\"%s\"}\n",
+                    tr.ok ? "true" : "false", tr.backend.c_str(), tr.device_name.c_str(),
+                    tr.steps_run, tr.initial_loss, tr.final_loss, tr.elapsed_ms,
+                    tr.checkpoint_path.c_str());
+        return (r == HCS_SUCCESS && tr.ok) ? 0 : 1;
+    }
+
+    if (cmd == "stream-quant") {
+        std::filesystem::path file_path;
+        uint64_t ram_mb = 128;
+        uint64_t chunk_kb = 256;
+        hcs::memory::QuantFormat fmt = hcs::memory::QuantFormat::Q8_0;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--file") == 0) file_path = nextArg(argc, argv, i, "--file");
+            else if (std::strcmp(argv[i], "--ram-mb") == 0) ram_mb = std::stoull(nextArg(argc, argv, i, "--ram-mb"));
+            else if (std::strcmp(argv[i], "--chunk-kb") == 0) chunk_kb = std::stoull(nextArg(argc, argv, i, "--chunk-kb"));
+            else if (std::strcmp(argv[i], "--fmt") == 0) {
+                const std::string s = nextArg(argc, argv, i, "--fmt");
+                if (!hcs::memory::parseQuantFormat(s, &fmt)) {
+                    std::fprintf(stderr, "unsupported format: %s\n", s.c_str());
+                    return 2;
+                }
+            }
+        }
+        if (file_path.empty()) {
+            std::fprintf(stderr, "--file is required\n");
+            return 2;
+        }
+        hcs::memory::HddRamConfig cfg;
+        cfg.ram_budget_bytes = ram_mb << 20;
+        hcs::memory::HddRamStreamBuffer stream(cfg);
+        if (stream.open(file_path) != HCS_SUCCESS) {
+            std::fprintf(stderr, "failed to open %s\n", file_path.string().c_str());
+            return 1;
+        }
+        const auto t0 = std::chrono::steady_clock::now();
+        const uint64_t fsize = stream.stats().file_size_bytes;
+        const uint64_t chunk_bytes = std::min<uint64_t>(chunk_kb << 10, fsize);
+        std::vector<uint8_t> raw;
+        if (stream.readChunk(0, chunk_bytes, &raw) != HCS_SUCCESS) {
+            std::fprintf(stderr, "readChunk failed (budget=%llu MiB)\n",
+                         static_cast<unsigned long long>(ram_mb));
+            return 1;
+        }
+        const size_t elem_count = (raw.size() / 4);
+        std::vector<float> f32(elem_count);
+        for (size_t i = 0; i < elem_count; ++i) {
+            f32[i] = static_cast<float>(static_cast<int>(raw[i * 4]) - 128) * 0.01f;
+        }
+        std::vector<uint8_t> quant_out;
+        if (stream.liveQuantizeAndStage(f32.data(), elem_count, fmt, &quant_out) != HCS_SUCCESS) {
+            std::fprintf(stderr, "liveQuantizeAndStage failed\n");
+            return 1;
+        }
+        const auto t1 = std::chrono::steady_clock::now();
+        const double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+        const auto st = stream.stats();
+        std::printf("{\"ok\":true,\"file_bytes\":%llu,\"chunk_bytes\":%llu,\"fmt\":\"%s\","
+                    "\"elements_quantized\":%llu,\"quantized_bytes\":%zu,\"peak_ram_bytes\":%llu,"
+                    "\"ram_budget_bytes\":%llu,\"elapsed_ms\":%.2f}\n",
+                    static_cast<unsigned long long>(st.file_size_bytes),
+                    static_cast<unsigned long long>(chunk_bytes),
+                    hcs::memory::quantFormatName(fmt),
+                    static_cast<unsigned long long>(st.elements_quantized),
+                    quant_out.size(),
+                    static_cast<unsigned long long>(st.peak_ram_bytes),
+                    static_cast<unsigned long long>(st.ram_budget_bytes),
+                    ms);
+        return 0;
+    }
+
+    printUsage();
+    return 2;
+}

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
-    VERSION 1.0.0
+    VERSION 2.0.0
     DESCRIPTION "HCS Unified Compute Runtime"
     LANGUAGES CXX)
 
@@ -127,8 +127,11 @@ add_library(hcsuda_core STATIC
     src/translation/binary/inspect.cpp
     src/translation/ptx_experimental/ptx_import.cpp
     src/inference/gguf_adapter/gguf_adapter.cpp
+    src/inference/runtime/inference_runtime.cpp
+    src/inference/train_adapter/train_adapter.cpp
     src/model_store/sha256.cpp
     src/model_store/model_vault.cpp
+    src/memory/hdd_ram_buffer.cpp
     src/api/mcp/mcp_server.cpp
     src/api/rest/rest_server.cpp
     src/api/rest/ui_page.cpp
@@ -192,6 +195,13 @@ if(HCS_BUILD_TOOLS)
     target_link_libraries(hcsgguf PRIVATE hcsuda_core)
     target_include_directories(hcsgguf PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+    add_executable(hcsinfer tools/hcsinfer/main.cpp)
+    target_link_libraries(hcsinfer PRIVATE hcsuda_core)
+    target_include_directories(hcsinfer PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    if(MSVC)
+        target_compile_definitions(hcsinfer PRIVATE _CRT_SECURE_NO_WARNINGS)
+    endif()
+
     add_executable(hcsport tools/hcsport/main.cpp)
     target_link_libraries(hcsport PRIVATE hcsuda_core)
     target_include_directories(hcsport PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -206,7 +216,7 @@ if(HCS_BUILD_TOOLS)
         target_compile_definitions(hcscc PRIVATE _CRT_SECURE_NO_WARNINGS)
     endif()
 
-    foreach(tool hcsdoctor hcsbench hcscc hcsport hcsbridge-mcp hcsbridge-rest)
+    foreach(tool hcsdoctor hcsbench hcscc hcsport hcsgguf hcsinfer hcsbridge-mcp hcsbridge-rest)
         if(TARGET ${tool})
             if(MSVC)
                 target_compile_options(${tool} PRIVATE /W4 /permissive- /utf-8)
@@ -232,7 +242,7 @@ if(WIN32 AND HCS_BUILD_TOOLS AND Python3_Interpreter_FOUND)
     set(HCS_SETUP_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/setup_payload.h")
     file(MAKE_DIRECTORY "${HCS_SETUP_STAGE}" "${CMAKE_CURRENT_BINARY_DIR}/generated")
     set(HCS_SETUP_COPY_COMMANDS)
-    foreach(tool hcsdoctor hcsbench hcscc hcsport hcsbridge-mcp hcsbridge-rest)
+    foreach(tool hcsdoctor hcsbench hcscc hcsport hcsgguf hcsinfer hcsbridge-mcp hcsbridge-rest)
         list(APPEND HCS_SETUP_COPY_COMMANDS
             COMMAND "${CMAKE_COMMAND}" -E copy_if_different
                     $<TARGET_FILE:${tool}> "${HCS_SETUP_STAGE}/${tool}.exe")
@@ -287,6 +297,8 @@ if(HCS_BUILD_TESTS)
         tests/unit/test_binary_inspect.cpp
         tests/unit/test_ptx_import.cpp
         tests/unit/test_gguf_adapter.cpp
+        tests/unit/test_train_and_compat.cpp
+        tests/unit/test_hdd_ram_quant.cpp
         tests/unit/test_model_vault.cpp
         tests/unit/test_mcp.cpp
         tests/unit/test_rest.cpp

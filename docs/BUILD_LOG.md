@@ -3043,3 +3043,10 @@ Agent A, `docs/AGENT_C_CHANNEL.md` for Agent C, `docs/AGENT_COORDINATION.md` log
    - `windows-cpu-only`: 2/2 CTest targets PASS.
    - `windows-validation`: 2/2 CTest targets PASS (`VK_LAYER_KHRONOS_validation`, 0 errors).
    - `windows-analyze`: 0 warnings, 0 errors.
+
+## 2026-11-30 — HDD-RAM Live Quantize/Dequantize Buffer & Model Scaling Loop
+
+- Added `src/memory/hdd_ram_buffer.h`, `src/memory/hdd_ram_buffer.cpp`, `tests/unit/test_hdd_ram_quant.cpp`, `docs/design/HDD_RAM_QUANT_BUFFER_PLAN.md`, and `hcsinfer stream-quant`.
+- Fixed relative path resolution in `src/inference/runtime/inference_runtime.cpp` (`absPathStr`).
+- Verified `windows-tests` (2/2 CTest), `windows-cpu-only` (2/2 CTest), and `windows-validation` (2/2 CTest, Vulkan validation layers ON) with 0 failures.
+- Verified `hcsinfer llm` on Radeon 680M Vulkan: `SmolLM2-135M-Q4_K_M.gguf` (`88.8 t/s` gen) and `Qwen3-1.7B-Q4_K_M.gguf` (`58.8 t/s` gen).

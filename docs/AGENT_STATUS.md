@@ -162,3 +162,20 @@ Hosted CI on the merged tip later completed successfully: run `46292923235` (com
 * **Remaining blockers unchanged:** signing certificate, clean-VM QA and cross-vendor GPU QA.
 * **Hosted CI check:** run `46503186911` on `a77cdd0` (`origin/main`) completed **9/9 jobs
   success**, including the Linux portable CPU-only gate after the fixture was made portable.
+
+## 2026-11-30 — HDD-RAM Live Quantize/Dequantize Buffer & `hcsinfer` Validation
+
+* **New module:** `src/memory/hdd_ram_buffer.h` / `src/memory/hdd_ram_buffer.cpp` implements
+  `HddRamStreamBuffer` (bounded RAM ring/staging budget checked against `hostAvailableMemory()`,
+  overflow-safe `quantizedByteSize()`, chunked HDD reads, live `F16`/`Q8_0`/`Q4_0` quantize &
+  dequantize, and optional `hcsBuffer` staging), wired into `hcsinfer stream-quant` and
+  `tests/unit/test_hdd_ram_quant.cpp`.
+* **Fixed (`inference_runtime.cpp`):** resolved relative model/input/output paths with
+  `std::filesystem::absolute` before invoking external tools (`llama-cli`, `sd-cli`,
+  `whisper-cli`) whose working directory is the tool's binary folder.
+* **Small-to-large model validation (`hcsinfer` on Radeon 680M Vulkan):**
+  - `SmolLM2-135M-Q4_K_M.gguf` (`--max-tokens 16 --ctx 512`): Prompt `23.7 t/s`, Generation `88.8 t/s`.
+  - `Qwen3-1.7B-Q4_K_M.gguf` (`--max-tokens 16 --ctx 512`): Prompt `34.0 t/s`, Generation `58.8 t/s`.
+  - `hcsinfer stream-quant` (`--ram-mb 64 --fmt q4_0`): `SmolLM2-135M-Q4_K_M.gguf` (1 MiB chunk,
+    `41.90 ms`, peak RAM 1 MiB); `Qwen3-1.7B-Q4_K_M.gguf` (2 MiB chunk, `56.28 ms`, peak RAM 2 MiB).
+  - `hcsinfer train --steps 20`: `Vulkan` (`AMD Radeon(TM) Graphics`), `71.40 ms`.

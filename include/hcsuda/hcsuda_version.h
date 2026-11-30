@@ -8,11 +8,11 @@
  * existing struct layout or function signature changes incompatibly.
  */
 
-#define HCS_VERSION_MAJOR 1
-#define HCS_VERSION_MINOR 1
+#define HCS_VERSION_MAJOR 2
+#define HCS_VERSION_MINOR 0
 #define HCS_VERSION_PATCH 0
 
-#define HCS_VERSION_STRING "1.0.0"
+#define HCS_VERSION_STRING "2.0.0"
 #define HCS_API_VERSION 1u
 #define HCS_MAX_DEVICES 16
 
