@@ -3,26 +3,29 @@
 # HCSUDA
 
 [![CI](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml/badge.svg)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
-[![Release: v3.0.0-rc.1](https://img.shields.io/badge/release-v3.0.0--rc.1-brightgreen.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v3.0.0-rc.1)
+[![Release: v3.0.0-rc.2](https://img.shields.io/badge/release-v3.0.0--rc.2-brightgreen.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v3.0.0-rc.2)
 [![Cloud demo](https://img.shields.io/badge/cloud-WebGPU%2FWASM%20%2B%20Browser%20AI-brightgreen.svg)](https://hcsuda-webgpu-demo.vercel.app)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Repository:** <https://github.com/timfromhcs/HCSUDA>
-**Cloud Studio (WebGPU + WASM + Browser LLM):** <https://hcsuda-webgpu-demo.vercel.app>
+**Cloud Studio (WebGPU + WASM + Browser LLM + J-Space + Autoresearch):** <https://hcsuda-webgpu-demo.vercel.app>
 
 **HCS Unified Compute Runtime** — a Vulkan-based, cross-vendor GPU compute runtime with a
-portable C ABI, a CPU reference backend, an expanding CUDA-source migration and opt-in Runtime API
-compatibility layer, a memory-safe HDD-to-RAM live quantize/dequantize streaming buffer, an
-integrated `hcsinfer` AI inference & train-from-scratch CLI, and J-Space SAE + GGUF tensor tools.
+portable C ABI, a CPU reference backend, an expanding CUDA-source migration and opt-in Runtime +
+Driver API compatibility layer, a memory-safe HDD-to-RAM live quantize/dequantize streaming buffer,
+an integrated `hcsinfer` AI inference & Karpathy-style synthetic `autoresearch` CLI, and J-Space SAE
++ GGUF tensor tools.
 
-> **Status: 3.0.0 release candidate (`v3.0.0-rc.1`).** Single-file Windows installer
+> **Status: 3.0.0 release candidate (`v3.0.0-rc.2`).** Single-file Windows installer
 > (`HCSUDA-Setup-x64.exe`, unsigned), checksum and SBOM on the
-> [`v3.0.0-rc.1`](https://github.com/timfromhcs/HCSUDA/releases/tag/v3.0.0-rc.1) GitHub release.
-> Cloud: the upgraded [WebGPU/WASM + Browser AI Studio](https://hcsuda-webgpu-demo.vercel.app)
-> is live on Vercel.
+> [`v3.0.0-rc.2`](https://github.com/timfromhcs/HCSUDA/releases/tag/v3.0.0-rc.2) GitHub release.
+> Cloud: the 5-tab [WebGPU/WASM + Browser AI Studio](https://hcsuda-webgpu-demo.vercel.app)
+> (Chat Benchmark + J-Space Token Visualizer, ONNX/GGUF Inspector & Q4/Q8 Lab, Synthetic
+> Autoresearch, CUDA-Clone Playground, and Agent Skills) is live on Vercel.
 > Native gates: **207/207 tests, 2/2 CTest** (Vulkan profile), **203/203** unit tests (CPU-only
 > profile), and **2/2 CTest** under `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero
-> errors) on AMD Ryzen 7 7735HS + Radeon 680M (Vulkan 1.4.315).
+> errors) on AMD Ryzen 7 7735HS + Radeon 680M (Vulkan 1.4.315). Agent quick-start:
+> `docs/skills/hcsuda-agent-skill.md`.
 
 HCSUDA is an independent project. It is **not** affiliated with, endorsed by, or sponsored by
 NVIDIA Corporation. "CUDA" is a trademark of NVIDIA and appears here only to describe
@@ -60,8 +63,9 @@ unavailable GPU metrics are explicitly marked rather than invented.*
 | Local-only REST with token auth, rate limit and safe model listing + MCP stdio (7 read-only tools, protocol 2025-11-25) | **Experimental** | REST-01..07, MCP-01..07, `docs/api/openapi.json` |
 | Local browser UI (Dashboard, Devices, Memory, Models, Settings, About, Compatibility) | **Experimental** | UI-01..05, SET-01..05, served at `http://127.0.0.1:<port>/ui/` |
 | Memory-safe HDD → RAM streaming buffer & live `F16`/`Q8_0`/`Q4_0` quantize/dequantize (`HddRamStreamBuffer`, `hcsinfer stream-quant`) | **Native / Stable** | `tests/unit/test_hdd_ram_quant.cpp`, bounded `hostAvailableMemory()` cap |
-| Unified AI Inference & LoRA CLI (`hcsinfer`: `probe`, `llm`, `image`, `video`, `stt`, `tts`, `train`, `stream-quant`) | **Experimental** | `SmolLM2-135M-Q4_K_M` (`88.8 t/s`), `Qwen3-1.7B-Q4_K_M` (`58.8 t/s`), native Vulkan LoRA (`71.40 ms` / 20 steps) |
-| Opt-in CUDA Runtime API source-compat header (`include/hcsuda/hcsuda_cuda_compat.h`) | **Experimental** | `tests/unit/test_train_and_compat.cpp` (`cudaMalloc`, `cudaMemcpy`, `cudaStream*`, `cudaEvent*`) |
+| Unified AI Inference, Train-from-Scratch & Autoresearch CLI (`hcsinfer`: `probe`, `llm`, `image`, `video`, `stt`, `tts`, `train`, `train-scratch`, `autoresearch`, `stream-quant`) | **Experimental** | `SmolLM2-135M-Q4_K_M` (`88.8 t/s`), `Qwen3-1.7B-Q4_K_M` (`58.8 t/s`), synthetic `autoresearch` (`best_loss=0.040578`) |
+| GGUF Tensor-Table Inspector, In-Place F32 Weight Editor & J-Space SAE Projector (`hcsgguf --tensors`, `src/inference/gguf_editor`) | **Experimental** | `tests/unit/test_v3_jspace_and_gguf_editor.cpp`, `272` tensors on `SmolLM2-135M` |
+| Opt-in CUDA Runtime + Driver API source-compat header (`include/hcsuda/hcsuda_cuda_compat.h`) | **Experimental** | `tests/unit/test_train_and_compat.cpp` (`cudaMalloc`, `cudaMemcpyAsync`, `cudaStream*`, `cudaEvent*`, `cuInit`, `cuCtxCreate`, `cuMemAlloc`, `cuMemcpyHtoD`/`DtoH`) |
 | One-file native EXE installer (unsigned, SHA-256 published) | **Experimental** | INS-01..04, `docs/release/installer.md` |
 
 ## V2 Verified Benchmarks (AMD Ryzen 7 7735HS + Radeon 680M, Vulkan 1.4.315)

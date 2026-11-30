@@ -1,0 +1,40 @@
+name: Python Wheels (Cross-Platform)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'python/**'
+      - 'tests/python/**'
+      - '.github/workflows/wheels.yml'
+  release:
+    types: [ published ]
+  workflow_dispatch:
+
+jobs:
+  build_wheels:
+    name: Build & test wheel (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build tools
+        run: python -m pip install --upgrade pip build wheel
+      - name: Run Python package tests
+        run: python tests/python/test_hcsuda_py.py
+      - name: Build wheel
+        run: python -m pip wheel python/ --no-deps -w dist/
+      - name: Install and verify wheel
+        run: |
+          python -m pip install --force-reinstall dist/*.whl
+          python -c "import hcsuda; print(hcsuda.platform_info())"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hcsuda-wheel-${{ matrix.os }}
+          path: dist/*.whl

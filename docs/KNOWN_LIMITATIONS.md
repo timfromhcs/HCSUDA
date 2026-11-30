@@ -160,7 +160,7 @@ upgrade are already verified on the reference machine (INS-03/INS-04). See `docs
 * The UI, REST and MCP tools are installed as binaries but are not started automatically; there
   is no Windows service and no "start with Windows" default.
 
-* GGUF support in V1 was header inspection only (`hcsgguf`, GGUF-01/02). In `v3.0.0-rc.1`,
+* GGUF support in V1 was header inspection only (`hcsgguf`, GGUF-01/02). In `v3.0.0-rc.2`,
   `hcsgguf --tensors` and `src/inference/gguf_editor` add bounded tensor-table inspection, F32
   weight editing, and J-Space SAE activation projection; `hcsinfer` provides experimental LLM,
   train-from-scratch (`train-scratch`), and `stream-quant` support.
