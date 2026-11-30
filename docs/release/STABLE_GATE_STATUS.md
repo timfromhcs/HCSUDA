@@ -61,7 +61,7 @@ A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 | Third-party licenses and notices complete | **Green** | `THIRD_PARTY_NOTICES.md`, SBOM |
 | EXE scanned; checksum and SBOM exist | **Green** | SEC-01, artifact scan, release assets |
 | README and compatibility matrix match build | **Green** | audited for rc.30 |
-| Real CI and test reports linked | **Green** | CI-01: run `46480821959` (`67939b2`, input hardening + 191/191 tests) completed `success` with 9/9 jobs; earlier 46469199505, 46463389359 and 46292923235 also 9/9 |
+| Real CI and test reports linked | **Green** | CI-01: run `46503186911` (`a77cdd0`, portable test fix + 198/198 tests) completed `success` with 9/9 jobs; earlier 46502634632 (Linux fixture failure, fixed), 46481376952, 46480821959 and 46469199505 also recorded |
 | No P0/P1 or critical/high security issue | **Green** within tested scope | SEC-01, fuzz tests STR-03; clean VM/signing not yet in scope |
 
 ## Hardware QA

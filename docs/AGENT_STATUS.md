@@ -160,5 +160,5 @@ Hosted CI on the merged tip later completed successfully: run `46292923235` (com
   `OPENAPI_PASS`, `SECRET_SCAN_PASS`. No commit, tag, EXE rebuild or release was published
   by this slice.
 * **Remaining blockers unchanged:** signing certificate, clean-VM QA and cross-vendor GPU QA.
-* **Hosted CI check:** run `46480821959` on `67939b2` (`origin/main`) completed **9/9 jobs
-  success** after this push.
+* **Hosted CI check:** run `46503186911` on `a77cdd0` (`origin/main`) completed **9/9 jobs
+  success**, including the Linux portable CPU-only gate after the fixture was made portable.

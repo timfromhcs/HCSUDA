@@ -527,6 +527,21 @@ successfully (bit-copy semantics, no observable store), so the change broke a do
 contract. Both the code change and the new assertion were reverted; PTX suite is back to
 9/9 green. No net code change, no commit/push.
 
+### RESULT 2026-11-30 — Agent C: GitHub README/release sync and Linux CI fix
+
+Owner reported the GitHub README was stale. Remote README showed `191/191` and CI run
+`46480821959`, while local `main` held the later hardening. Actions:
+- Committed and pushed the 15-file hardening batch (`c59561b`), with `RELEASE_NOTES.md` evidence
+  corrected to 198/198 Vulkan, 194/194 CPU, 198 validation, 12 OpenAPI paths, 198 tracked files
+  and an explicit note that the rc.30 asset is unchanged.
+- CI run `46502634632` **failed** on `settings_accept_dots_inside_directory_name`: the new test
+  used a Windows-only `C:\...` path, which is not absolute on Linux. Fixed by building the path
+  from `std::filesystem::temp_directory_path()` and JSON-escaping it; pushed `a77cdd0`.
+- CI run `46503186911` on `a77cdd0` is **9/9 jobs success** (Linux gate green again).
+- README and `STABLE_GATE_STATUS.md` now cite run `46503186911` / commit `a77cdd0`.
+
+No new tag or EXE rebuild; `v1.0.0-rc.30` remains the published candidate with A1–A3 open.
+
 ### RESULT 2026-11-30 — Agent C: settings accept dots inside directory components
 
 Same false-positive class as the ModelVault fix: `validDirectory()` rejected any path whose
