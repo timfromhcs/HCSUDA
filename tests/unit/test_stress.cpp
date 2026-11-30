@@ -54,6 +54,32 @@ HCS_TEST(stress_repeated_cpu_dispatch_reuses_buffers)
     }
 }
 
+HCS_TEST(stress_repeated_buffer_create_destroy)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_CPU)) {
+        hcstest::reportSkip("no CPU device available");
+        return;
+    }
+    /* Bounded churn through the buffer lifetime path; every handle is released. */
+    for (uint32_t i = 0; i < 200; ++i) {
+        hcsBuffer buffer = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, 256, nullptr, &buffer));
+        CHECK(buffer != nullptr);
+        HCS_REQUIRE_OK(hcsBufferClear(buffer, 0, 256));
+        hcsBufferDestroy(buffer);
+    }
+    /* A fresh buffer after the churn must still be fully usable. */
+    hcsBuffer final = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, 64, nullptr, &final));
+    const unsigned char payload[64] = {1, 2, 3, 4};
+    HCS_REQUIRE_OK(hcsBufferUpload(final, 0, payload, sizeof(payload)));
+    unsigned char readback[64] = {};
+    HCS_REQUIRE_OK(hcsBufferDownload(final, 0, readback, sizeof(readback)));
+    CHECK_EQ(std::memcmp(payload, readback, sizeof(payload)), 0);
+    hcsBufferDestroy(final);
+}
+
 HCS_TEST(stress_async_flow_many_submissions)
 {
     testutil::DeviceSession session;

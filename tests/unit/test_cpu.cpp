@@ -97,6 +97,42 @@ HCS_TEST(cpu_scale_matches_reference)
     hcsBufferDestroy(out);
 }
 
+HCS_TEST(cpu_vecadd_zero_and_non_multiple_sizes)
+{
+    DeviceSession session;
+    CHECK(session.open(kCpu));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "vecadd_f32", &kernel));
+
+    for (uint32_t n : {0u, 7u}) {
+        /* Keep at least one element of allocation so n=0 exercises a zero element
+         * count, not a zero-size buffer. */
+        const uint32_t capacity = std::max<uint32_t>(n, 1);
+        std::vector<float> a(capacity, 1.0f), b(capacity, 2.0f), c(capacity, -9.0f);
+        hcsBuffer bufA = upload(session.context, a);
+        hcsBuffer bufB = upload(session.context, b);
+        hcsBuffer bufC = upload(session.context, c);
+        CHECK(bufA && bufB && bufC);
+
+        PushConsts push{n, 2.0f, 0, 0};
+        auto desc = makeDispatch({bufA, bufB, bufC}, 1, &push, sizeof(push));
+        HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+        const std::vector<float> out = download(bufC, capacity);
+        CHECK_EQ(out.size(), static_cast<size_t>(capacity));
+        if (n == 0) {
+            CHECK_EQ(out[0], -9.0f); /* zero elements must not write anything */
+        } else {
+            for (uint32_t i = 0; i < n; ++i) {
+                CHECK_NEAR(out[i], 5.0, 1e-6); /* 1 + 2 * 2 */
+            }
+        }
+        hcsBufferDestroy(bufA);
+        hcsBufferDestroy(bufB);
+        hcsBufferDestroy(bufC);
+    }
+    hcsKernelDestroy(kernel);
+}
+
 HCS_TEST(cpu_reduce_matches_reference)
 {
     DeviceSession session;
