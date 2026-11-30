@@ -724,6 +724,13 @@ hcsResult hcsProgramCreateSpirv(hcsContext context, const void* spirv, size_t by
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsProgramCreateSpirv",
                          "SPIR-V must be a 4-byte-aligned module of at most 8 MiB");
     }
+    /* A SPIR-V module has a fixed 5-word (20-byte) header. Without this check a
+     * valid-magic 4-byte buffer reaches vkCreateShaderModule and produces a driver
+     * error instead of a structured, bounded diagnostic. */
+    if (byte_size < 20) {
+        return hcs::fail(HCS_E_SPIRV_INVALID, "hcsProgramCreateSpirv",
+                         "SPIR-V module is shorter than the 20-byte header");
+    }
     const uint32_t magic = *static_cast<const uint32_t*>(spirv);
     if (magic != 0x07230203u) {
         return hcs::fail(HCS_E_SPIRV_INVALID, "hcsProgramCreateSpirv",

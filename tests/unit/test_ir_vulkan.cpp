@@ -79,6 +79,29 @@ HCS_TEST(hcsir_program_rejects_invalid_spirv)
     CHECK_EQ(hcsKernelFromProgram(nullptr, nullptr), HCS_E_INVALID_ARGUMENT);
 }
 
+HCS_TEST(hcsir_program_rejects_truncated_and_oversized_spirv)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+
+    hcsProgram program = nullptr;
+    const uint32_t words[5] = {0x07230203u, 0u, 0u, 0u, 0u};
+    for (size_t wordCount = 1; wordCount < 5; ++wordCount) {
+        CHECK_EQ(hcsProgramCreateSpirv(session.context, words, wordCount * sizeof(uint32_t),
+                                       &program),
+                 HCS_E_SPIRV_INVALID);
+    }
+    CHECK(program == nullptr);
+
+    std::vector<unsigned char> oversized(8u * 1024u * 1024u + 4, 0);
+    CHECK_EQ(hcsProgramCreateSpirv(session.context, oversized.data(), oversized.size(), &program),
+             HCS_E_INVALID_ARGUMENT);
+    CHECK(program == nullptr);
+}
+
 HCS_TEST(hcsir_program_is_unsupported_on_cpu_backend)
 {
     testutil::DeviceSession session;
