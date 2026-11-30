@@ -122,6 +122,92 @@ HCS_TEST(model_vault_rejects_unsafe_and_corrupt_inputs)
     CHECK_MSG(entry.note.find("unsupported") != std::string::npos, entry.note);
 }
 
+/* A hand-edited catalog.jsonl must not be able to make the vault hash or expose a file
+ * outside the configured model directory. The catalog lives inside the writable model
+ * folder, so it is untrusted input. */
+HCS_TEST(model_vault_catalog_cannot_escape_root)
+{
+    const fs::path root = testRoot("catalog_escape");
+    const fs::path outside = testRoot("catalog_escape_secret.gguf");
+    fs::remove_all(root);
+    fs::create_directories(root);
+    writeFile(outside, makeGguf(3));
+
+    const std::string forged =
+        "{\"id\":\"aaaaaaaaaaaaaaaa\",\"path\":\"" + outside.generic_string() +
+        "\",\"name\":\"stolen\",\"format\":\"gguf\",\"quantization\":\"\","
+        "\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\","
+        "\"size_bytes\":\"32\",\"hash_verified\":false,\"runnable\":false,"
+        "\"note\":\"forged\"}";
+    writeFile(root / "catalog.jsonl", forged + "\n");
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    std::vector<hcs::models::ModelEntry> listed;
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK_MSG(listed.empty(), "an out-of-root catalog entry must be dropped on load");
+    HCS_REQUIRE_OK(vault.scan());
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK_MSG(listed.empty(), "an out-of-root entry must never be hashed by scan()");
+    fs::remove_all(root);
+    fs::remove(outside);
+}
+
+/* The catalog is writable by the user and therefore untrusted. An unbounded line would let a
+ * crafted catalog exhaust memory during initialize(). */
+HCS_TEST(model_vault_rejects_oversized_catalog_line)
+{
+    const fs::path root = testRoot("catalog_oversize");
+    fs::remove_all(root);
+    fs::create_directories(root);
+    writeFile(root / "catalog.jsonl",
+              "{\"id\":\"" + std::string(128u << 10, 'a') + "\",\"path\":\"x\"}\n");
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    std::vector<hcs::models::ModelEntry> listed;
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK_MSG(listed.empty(), "an oversized catalog line must not be loaded");
+    fs::remove_all(root);
+}
+
+/* A model file replaced by a symlink after import must not turn scan() into a reader of
+ * arbitrary files outside the vault. */
+HCS_TEST(model_vault_scan_refuses_symlinked_model)
+{
+    const fs::path root = testRoot("scan_symlink");
+    const fs::path outside = testRoot("scan_symlink_secret.gguf");
+    fs::remove_all(root);
+    fs::create_directories(root);
+    const fs::path model = root / "model.gguf";
+    writeFile(model, makeGguf(3));
+    writeFile(outside, makeGguf(3) + "outside-extra");
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    hcs::models::ModelEntry entry;
+    HCS_REQUIRE_OK(vault.add(model.string(), &entry));
+    const std::string originalHash = entry.sha256;
+
+    fs::remove(model);
+    std::error_code ec;
+    fs::create_symlink(outside, model, ec);
+    if (ec) {
+        hcstest::reportSkip("symlinks are not available on this filesystem");
+        fs::remove_all(root);
+        fs::remove(outside);
+        return;
+    }
+    HCS_REQUIRE_OK(vault.scan());
+    std::vector<hcs::models::ModelEntry> listed;
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK_EQ(listed.size(), std::size_t{1});
+    CHECK_MSG(listed[0].note.find("symbolic link") != std::string::npos, listed[0].note);
+    CHECK_EQ(listed[0].sha256, originalHash);
+    fs::remove_all(root);
+    fs::remove(outside);
+}
+
 HCS_TEST(model_vault_scan_detects_changes)
 {
     const fs::path root = testRoot("rescan");

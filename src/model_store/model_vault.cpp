@@ -14,6 +14,8 @@
 namespace hcs::models {
 namespace {
 
+constexpr size_t kMaxCatalogLineBytes = 16u << 10;
+
 std::string escape(const std::string& text)
 {
     std::string out;
@@ -183,7 +185,8 @@ hcsResult ModelVault::load()
     }
     std::string line;
     while (std::getline(file, line)) {
-        if (line.empty() || entries_.size() >= kMaxModels) {
+        if (line.empty() || line.size() > kMaxCatalogLineBytes ||
+            entries_.size() >= kMaxModels) {
             break;
         }
         ModelEntry entry;
@@ -199,6 +202,20 @@ hcsResult ModelVault::load()
         entry.hash_verified = line.find("\"hash_verified\":true") != std::string::npos;
         entry.runnable = line.find("\"runnable\":true") != std::string::npos;
         if (!entry.id.empty()) {
+            /* The catalog is user-writable, so its paths are untrusted. Resolve them before
+             * they can reach scan()/hashFile(); a symlink or a forged absolute path must not
+             * make the vault read a file outside the configured model directory. */
+            if (entry.path.empty() || entry.path.size() > kMaxPathChars ||
+                !std::filesystem::path(entry.path).is_absolute()) {
+                continue;
+            }
+            std::error_code pathError;
+            const auto canonical = std::filesystem::weakly_canonical(entry.path, pathError);
+            const auto& comparisonRoot = canonicalRoot_.empty() ? root_ : canonicalRoot_;
+            if (pathError || !insideRoot(canonical, comparisonRoot)) {
+                continue;
+            }
+            entry.path = canonical.generic_string();
             entries_.push_back(std::move(entry));
         }
     }
@@ -297,6 +314,12 @@ hcsResult ModelVault::scan()
 {
     for (auto& entry : entries_) {
         std::error_code error;
+        /* is_regular_file follows links, so a legitimate in-root model replaced by a link
+         * to another drive would otherwise be hashed here. Treat it as unavailable. */
+        if (std::filesystem::is_symlink(entry.path, error) || error) {
+            entry.note = "model path is a symbolic link";
+            continue;
+        }
         if (!std::filesystem::is_regular_file(entry.path, error) || error) {
             entry.note = "file missing or not a regular file";
             continue;

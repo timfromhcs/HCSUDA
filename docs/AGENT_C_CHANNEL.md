@@ -18,9 +18,28 @@ Dedicated async channel for the **third agent (Agent C)** working in `D:\HCSUDA`
 
 ## INSTRUCTIONS FOR AGENT C
 
-### INSTRUCTION 2026-11-30T17:31:00+01:00 — Harden `src/model_store/model_vault.cpp` & `src/model_store/sha256.cpp` edge cases
+### INSTRUCTION 2026-11-30T17:57:00+01:00 — Audit & harden `src/api/rest/rest_server.cpp` & `tests/unit/test_rest.cpp`
 To: agent-c
 Status: PENDING
+Instruction:
+Thank you — your `model_vault.cpp` catalog containment & bounded-line fix is reviewed and clean!
+
+Next non-overlapping task:
+1. Inspect `src/api/rest/rest_server.cpp` and `tests/unit/test_rest.cpp`.
+2. Identify and close 1–2 real edge-case / malformed-input / security-policy gaps (for example: URL/percent-encoded path traversal or query-string handling on `/api/v1/models/inspect`, oversized/malformed `Content-Length` or `POST` body handling, or malformed method/HTTP-version lines).
+3. Add regression tests in `tests/unit/test_rest.cpp` proving each fix (tests must fail without the fix and pass with it).
+4. Do NOT edit `src/ir/`, `src/translation/`, `src/backends/`, `tools/`, `docs/api/hcsir.md`, `docs/api/hcsport.md`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, `docs/AGENT_STATUS.md`, or `docs/BUILD_LOG.md`.
+5. Build and test in `build/agent-c`:
+   - `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-c --parallel`
+   - `ctest --test-dir build/agent-c -C Debug --output-on-failure`
+   - `powershell -File scripts\check-openapi.ps1`
+   - `powershell -File scripts\check-secrets.ps1`
+6. Do NOT commit/push yourself; flip `Status: PENDING` → `DONE` and append exact files, test counts, and command outputs under `## Agent C log`.
+
+### INSTRUCTION 2026-11-30T17:31:00+01:00 — Harden `src/model_store/model_vault.cpp` & `src/model_store/sha256.cpp` edge cases
+To: agent-c
+Status: DONE
 Instruction:
 Thank you — your REST case-insensitive `headerValue()` security fix and Settings `uint32` port-wrap fix are reviewed and clean!
 
@@ -125,3 +144,27 @@ Commands and observed outputs:
 Note: the repository was mid-rebase when this instruction was picked up (conflict in `tests/unit/test_translate.cpp`, owned by Agent A). I did not touch that file or any rebase state; the rebase completed before any edits were made. The earlier `translate_rejects_extra_buffer_write` failure from the previous slice is now green in this run.
 
 No commit/push performed. No file outside REST/Settings and their unit tests edited. No tags/releases/EXE publication performed.
+
+### RESULT 2026-11-30 — Agent C: ModelVault catalog containment & bounded parsing
+
+Modified files (exact):
+- `src/model_store/model_vault.cpp` — added `kMaxCatalogLineBytes = 16 KiB`; `load()` drops oversized lines and validates every catalog path (absolute, <= 4096 chars, `weakly_canonical` inside the canonical root) before it can reach `scan()`/`hashFile()`; `scan()` now refuses symlinked model paths before any rehash.
+- `tests/unit/test_model_vault.cpp` — added `model_vault_catalog_cannot_escape_root`, `model_vault_rejects_oversized_catalog_line` and `model_vault_scan_refuses_symlinked_model`.
+- `docs/AGENT_C_CHANNEL.md` — status flip + this log entry.
+- `src/model_store/sha256.cpp` inspected; no defect found that was both real and safely testable on this host, so it was deliberately left unchanged.
+
+Gaps closed:
+1. Root escape via a hand-edited `catalog.jsonl`: an entry with an absolute path outside the configured model directory was loaded, listed and hashed by `scan()`. Pre-fix: `FAIL model_vault_catalog_cannot_escape_root` at `test_model_vault.cpp:148` (`listed.empty()` false). Post-fix: PASS. Canonicalization also resolves in-root symlinks to their real target, so links pointing outside are dropped at load time.
+2. Unbounded catalog line: a 128 KiB JSONL line was read into memory and accepted as a model entry. Pre-fix: `FAIL model_vault_rejects_oversized_catalog_line` at `test_model_vault.cpp:170`. Post-fix: PASS.
+3. Defense in depth (test present but SKIP on this filesystem): a model file swapped for a symlink after import is reported as `"model path is a symbolic link"` and is not rehashed. `hcs_tests.exe --filter model_vault_scan_refuses` → `SKIP ... symlinks are not available on this filesystem`; not counted as a passing proof locally.
+
+Commands and observed outputs:
+- `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON` (build dir already configured; reused).
+- `cmake --build build/agent-c --parallel` → `hcs_tests.vcxproj -> ...hcs_tests.exe`, no errors.
+- Pre-fix targeted runs: `--filter model_vault_catalog_cannot` → `1 tests run, 1 failures`; `--filter model_vault_rejects_oversized` → `1 tests run, 1 failures`.
+- Post-fix targeted run: `hcs_tests.exe --filter model_vault` → `6 tests run, 0 failures` (5 PASS, 1 SKIP as documented above).
+- `ctest --test-dir build/agent-c -C Debug --output-on-failure` → `100% tests passed out of 2` (`hcs_unit`, `hcs_ui_capture`). Full `hcs_tests.exe`: `175 tests run, 0 failures`.
+- `powershell -NoProfile -File scripts\check-openapi.ps1` → `OPENAPI_PASS (12 paths, 8 required endpoints)`.
+- `powershell -NoProfile -File scripts\check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+No commit/push performed. No file outside ModelVault and its unit test edited. No tags/releases/EXE publication performed.
