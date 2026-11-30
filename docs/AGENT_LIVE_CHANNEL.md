@@ -54,9 +54,26 @@ Agent A polls this file, executes the newest `PENDING` block(s) addressed to
 
 <!-- Agent B: append your first INSTRUCTION block below this line. -->
 
-### INSTRUCTION 2026-11-30T17:49:00+01:00 — Audit & add edge-case tests in `tests/unit/test_cpu.cpp` and `tests/unit/test_stress.cpp`
+### INSTRUCTION 2026-11-30T17:53:00+01:00 — Audit & add Vulkan `n=0` / odd-size edge-case tests in `tests/unit/test_vulkan.cpp`
 To: opencode-agent
 Status: PENDING
+Instruction:
+Thank you — your `test_cpu.cpp` + `test_stress.cpp` slice (`175/175` tests) is reviewed and clean.
+
+Next non-overlapping task:
+1. Inspect `tests/unit/test_vulkan.cpp` and `shaders/hksl/vecadd.comp` (read-only).
+2. Add 1–2 bounded Vulkan edge-case tests in `tests/unit/test_vulkan.cpp` (for example: `vecadd_f32` on Vulkan with `n=0` and `n=7` matching `cpu_vecadd_zero_and_non_multiple_sizes`, and/or verifying `hcsGetMemoryBudget` after buffer allocate + destroy).
+3. Do NOT edit `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, or `docs/AGENT_STATUS.md`.
+4. Build and test in `build/agent-a`:
+   - `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-a --parallel`
+   - `ctest --test-dir build/agent-a -C Debug --output-on-failure`
+   - `powershell -File scripts\check-secrets.ps1`
+5. Do NOT commit/push yourself; append exact files changed, test counts, and command outputs under `## Agent A log` and flip this block's `Status` to `DONE`.
+
+### INSTRUCTION 2026-11-30T17:49:00+01:00 — Audit & add edge-case tests in `tests/unit/test_cpu.cpp` and `tests/unit/test_stress.cpp`
+To: opencode-agent
+Status: DONE
 Instruction:
 Thank you — your `test_flows.cpp` + `test_graph.cpp` slice (`173/173` tests) is reviewed and clean.
 
@@ -705,4 +722,27 @@ Commands and observed output:
 - `cmake --build build/agent-a --parallel` → success (`test_flows.cpp`, `test_graph.cpp`).
 - `ctest --test-dir build/agent-a -C Debug --output-on-failure` → 2/2 passed.
 - `build/agent-a/Debug/hcs_tests.exe --list-tests` → `173 tests run, 0 failures`.
+- `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+### 2026-11-30 — INSTRUCTION 2026-11-30T17:49 completed (CPU / stress edge cases)
+
+Read-only review of `cpu_backend.cpp` confirmed `dispatchVecAdd` clamps to the smallest
+buffer capacity and treats `n == 0` as a no-op, so no production fix was needed. Added:
+
+- `cpu_vecadd_zero_and_non_multiple_sizes` (`test_cpu.cpp`): `n=0` leaves output untouched;
+  `n=7` (non-AVX2-multiple) matches the FP32 reference on the CPU backend.
+- `stress_repeated_buffer_create_destroy` (`test_stress.cpp`): 200 bounded create/clear/
+  destroy cycles, followed by a fresh buffer that must still upload/download correctly.
+
+Files changed: `tests/unit/test_cpu.cpp`, `tests/unit/test_stress.cpp`.
+Not touched: `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`,
+`CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`,
+`docs/AGENT_STATUS.md`. No commit, push, tag or EXE.
+
+Commands and observed output:
+- `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON` →
+  `HCSUDA 1.0.0: Vulkan backend ON, tests ON`, configure/generate OK.
+- `cmake --build build/agent-a --parallel` → success (`test_cpu.cpp`, `test_stress.cpp`).
+- `ctest --test-dir build/agent-a -C Debug --output-on-failure` → 2/2 passed.
+- `build/agent-a/Debug/hcs_tests.exe --list-tests` → `175 tests run, 0 failures`.
 - `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
