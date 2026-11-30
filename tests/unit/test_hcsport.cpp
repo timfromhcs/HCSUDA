@@ -200,6 +200,48 @@ HCS_TEST(hcsdoctor_cli_rejects_unknown_flags)
     }
 }
 
+HCS_TEST(hcsport_scan_ignores_keywords_in_comments_and_strings)
+{
+    const char* source = R"(
+// cudaMalloc atomicAdd __global__ <<<
+/* __global__ cudaMalloc atomicAdd */
+const char* text = "cudaMalloc atomicAdd __global__ <<<";
+int main() { return 0; }
+)";
+    hcs::cudascan::Report report;
+    HCS_REQUIRE_OK(scanText(source, &report));
+    CHECK_EQ(report.findings.size(), std::size_t{0});
+    CHECK_EQ(report.unsupportedCount, 0u);
+    CHECK_EQ(report.manualCount, 0u);
+    CHECK_MSG(hcs::cudascan::toJson(report).find("\"translated\":0") != std::string::npos,
+              "scan must never claim translations");
+}
+
+HCS_TEST(hcsport_scan_counts_real_code_after_comments)
+{
+    const std::string source = "// atomicAdd in a comment\r\n  atomicAdd(&x, 1.0f);\r\n";
+    hcs::cudascan::Report report;
+    HCS_REQUIRE_OK(hcs::cudascan::scan(source.data(), source.size(), &report));
+    CHECK_EQ(report.findings.size(), std::size_t{1});
+    CHECK_EQ(report.unsupportedCount, 1u);
+    CHECK_EQ(report.findings[0].line, 2u);
+    CHECK_EQ(report.findings[0].column, 3u);
+}
+
+HCS_TEST(hcsport_scan_json_stays_ascii_with_control_bytes)
+{
+    std::string source = "int x;\n";
+    source.push_back(static_cast<char>(0x01));
+    source += "\n// atomicAdd\n";
+    hcs::cudascan::Report report;
+    HCS_REQUIRE_OK(hcs::cudascan::scan(source.data(), source.size(), &report));
+    const std::string json = hcs::cudascan::toJson(report);
+    for (char c : json) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        CHECK_MSG(u >= 0x20 && u < 0x7f, "scanner JSON contains a non-printable byte");
+    }
+}
+
 HCS_TEST(hcs_cli_json_escape_is_ascii_safe)
 {
     std::string input = "a\"b\\c";

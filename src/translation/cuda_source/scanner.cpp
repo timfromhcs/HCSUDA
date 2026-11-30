@@ -49,6 +49,64 @@ const Rule kRules[] = {
      "graphics interop is not part of the V1 compute runtime"},
 };
 
+/* Blank out comments and quoted literals while preserving column positions, so a
+ * keyword inside a comment or string is not reported as a real CUDA construct. */
+std::string sanitizeLine(const std::string& line, bool* inBlockComment)
+{
+    std::string out = line;
+    bool inString = false;
+    bool inChar = false;
+    bool escapeNext = false;
+    for (size_t i = 0; i < out.size(); ++i) {
+        const char c = out[i];
+        const char next = i + 1 < out.size() ? out[i + 1] : '\0';
+        if (*inBlockComment) {
+            out[i] = ' ';
+            if (c == '*' && next == '/') {
+                out[i + 1] = ' ';
+                ++i;
+                *inBlockComment = false;
+            }
+            continue;
+        }
+        if (escapeNext) {
+            out[i] = ' ';
+            escapeNext = false;
+            continue;
+        }
+        if (inString || inChar) {
+            out[i] = ' ';
+            if (c == '\\') {
+                escapeNext = true;
+            } else if (inString && c == '"') {
+                inString = false;
+            } else if (inChar && c == '\'') {
+                inChar = false;
+            }
+            continue;
+        }
+        if (c == '/' && next == '/') {
+            for (size_t j = i; j < out.size(); ++j) out[j] = ' ';
+            break;
+        }
+        if (c == '/' && next == '*') {
+            out[i] = ' ';
+            out[i + 1] = ' ';
+            ++i;
+            *inBlockComment = true;
+            continue;
+        }
+        if (c == '"') {
+            out[i] = ' ';
+            inString = true;
+        } else if (c == '\'') {
+            out[i] = ' ';
+            inChar = true;
+        }
+    }
+    return out;
+}
+
 std::string escapeJson(const std::string& text)
 {
     std::string out;
@@ -112,6 +170,7 @@ hcsResult scan(const char* text, size_t size, Report* out)
 
     Report report;
     report.bytes = size;
+    bool inBlockComment = false;
     size_t start = 0;
     while (start < size) {
         size_t end = std::min(start + kMaxLineBytes,
@@ -120,7 +179,8 @@ hcsResult scan(const char* text, size_t size, Report* out)
         if (newline) {
             end = static_cast<const char*>(newline) - text;
         }
-        const std::string line(text + start, end - start);
+        const std::string line = sanitizeLine(std::string(text + start, end - start),
+                                               &inBlockComment);
         ++report.lines;
         for (const Rule& rule : kRules) {
             size_t position = 0;
