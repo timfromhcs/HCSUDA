@@ -221,6 +221,21 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     if (countName.empty()) {
         return unsupported("expected one integer element-count parameter");
     }
+    {
+        /* Duplicate names would emit two HCSIR buffers with the same identifier, so
+         * loads/stores would silently bind to the wrong one. Fail closed instead. */
+        std::vector<std::string> allNames = pointerNames;
+        if (!alphaName.empty()) allNames.push_back(alphaName);
+        if (!betaName.empty()) allNames.push_back(betaName);
+        for (const auto& name : intNames) allNames.push_back(name);
+        for (size_t i = 0; i < allNames.size(); ++i) {
+            for (size_t j = i + 1; j < allNames.size(); ++j) {
+                if (allNames[i] == allNames[j]) {
+                    return unsupported("duplicate parameter name: " + allNames[i]);
+                }
+            }
+        }
+    }
 
     std::string flat = noSpaces(body);
     static const char* blocked[] = {"atomic", "cuda", "__shared__", "cublas", "cudnn",
@@ -352,6 +367,43 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
         return unsupported("kernel body is not a supported elementwise or scalar-broadcast "
                            "statement");
     }
+
+    /* Fail closed on silent semantic drift: the matched assignment must be the only
+     * buffer write and the body may not contain extra statements. Previously a second
+     * statement such as `d[i] = a[i] * b[i];` was silently dropped from the output. */
+    size_t writes = 0;
+    for (const auto& name : pointerNames) {
+        const std::string write = name + "[i]=";
+        size_t position = 0;
+        while ((position = flat.find(write, position)) != std::string::npos) {
+            ++writes;
+            position += write.size();
+        }
+    }
+    if (writes != 1) {
+        return unsupported("kernel body must contain exactly one buffer write");
+    }
+    const size_t statementBegin = flat.find(assign);
+    const size_t statementEnd = statementBegin == std::string::npos
+                                    ? std::string::npos
+                                    : flat.find(';', statementBegin);
+    if (statementEnd == std::string::npos) {
+        return unsupported("supported assignment is not terminated");
+    }
+    const std::string suffix = flat.substr(statementEnd + 1);
+    if (suffix.size() > 2) {
+        return unsupported("trailing tokens after supported assignment");
+    }
+    for (char c : suffix) {
+        if (c != '}' && c != ';') {
+            return unsupported("trailing tokens after supported assignment");
+        }
+    }
+    const size_t allowedSemicolons = twoD ? 4 : 2;
+    if (static_cast<size_t>(std::count(flat.begin(), flat.end(), ';')) > allowedSemicolons) {
+        return unsupported("extra statements in kernel body");
+    }
+
     const bool scalarOp = op == Op::Scale || op == Op::ScalarAdd || op == Op::ScalarSub ||
                           op == Op::ScalarMul || op == Op::ScalarDiv;
     const size_t expectedPointers = scalarOp ? 2 : 3;

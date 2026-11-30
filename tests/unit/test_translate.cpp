@@ -349,3 +349,92 @@ HCS_TEST(translate_rejects_semantic_changing_guards)
         CHECK_MSG(hcsir.find(" = add ") != std::string::npos, hcsir);
     }
 }
+
+/* Positive conformance for the stricter body checks: an unguarded, fully canonical
+ * kernel must still translate and match the CPU reference. */
+HCS_TEST(translate_unguarded_kernel_still_matches_reference)
+{
+    const char* source = R"(
+__global__ void vec_add_plain(float* a, float* b, float* c, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    c[i] = a[i] + b[i];
+}
+)";
+    std::string hcsir;
+    std::string report;
+    HCS_REQUIRE_OK(hcs::cudatranslate::translate(source, std::strlen(source), &hcsir, &report));
+    CHECK_MSG(hcsir.find("sum = add va, vb") != std::string::npos, hcsir);
+
+    hcs::ir::Module module;
+    HCS_REQUIRE_OK(hcs::ir::compile(hcsir.data(), hcsir.size(), &module));
+    const uint32_t n = 129;
+    std::vector<float> a(n), b(n), c(n, 0.0f);
+    for (uint32_t i = 0; i < n; ++i) {
+        a[i] = static_cast<float>(i % 7) * 0.5f;
+        b[i] = static_cast<float>(i % 5) * 0.25f;
+    }
+    hcs::ir::RunArgs args{};
+    args.bufferCount = 3;
+    args.buffers[0] = a.data();
+    args.sizes[0] = n * sizeof(float);
+    args.buffers[1] = b.data();
+    args.sizes[1] = n * sizeof(float);
+    args.buffers[2] = c.data();
+    args.sizes[2] = n * sizeof(float);
+    HCS_REQUIRE_OK(hcs::ir::run(module, args, n));
+    for (uint32_t i = 0; i < n; ++i) {
+        CHECK_NEAR(c[i], static_cast<double>(a[i] + b[i]), 1e-6);
+    }
+}
+
+/* Duplicate parameter names used to emit two HCSIR buffers with the same identifier. */
+HCS_TEST(translate_rejects_duplicate_parameter_names)
+{
+    const char* source = R"(
+__global__ void dup(float* a, float* a, float* c, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) { c[i] = a[i] + a[i]; }
+}
+)";
+    std::string hcsir;
+    CHECK_EQ(hcs::cudatranslate::translate(source, std::strlen(source), &hcsir, nullptr),
+             HCS_E_TRANSLATION_UNSUPPORTED);
+    CHECK_MSG(lastMessage().find("duplicate parameter name") != std::string::npos, lastMessage());
+    CHECK(hcsir.empty());
+}
+
+/* A second statement after the supported assignment was silently dropped. */
+HCS_TEST(translate_rejects_extra_buffer_write)
+{
+    const char* source = R"(
+__global__ void extra(float* a, float* b, float* c, float* d, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) {
+        c[i] = a[i] + b[i];
+        d[i] = a[i] * b[i];
+    }
+}
+)";
+    std::string hcsir;
+    CHECK_EQ(hcs::cudatranslate::translate(source, std::strlen(source), &hcsir, nullptr),
+             HCS_E_TRANSLATION_UNSUPPORTED);
+    CHECK_MSG(lastMessage().find("exactly one buffer write") != std::string::npos, lastMessage());
+    CHECK(hcsir.empty());
+}
+
+/* An extra local statement is not part of the documented subset either. */
+HCS_TEST(translate_rejects_extra_local_statement)
+{
+    const char* source = R"(
+__global__ void extra_local(float* a, float* b, float* c, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    float t = a[i] * b[i];
+    if (i < n) { c[i] = a[i] + b[i]; }
+}
+)";
+    std::string hcsir;
+    CHECK_EQ(hcs::cudatranslate::translate(source, std::strlen(source), &hcsir, nullptr),
+             HCS_E_TRANSLATION_UNSUPPORTED);
+    CHECK_MSG(lastMessage().find("extra statements") != std::string::npos, lastMessage());
+    CHECK(hcsir.empty());
+}
