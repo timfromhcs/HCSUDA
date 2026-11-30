@@ -542,6 +542,10 @@ Owner reported the GitHub README was stale. Remote README showed `191/191` and C
 
 No new tag or EXE rebuild; `v1.0.0-rc.30` remains the published candidate with A1–A3 open.
 
+* Final verification: pushed `fe9c1af` (README/gate sync) with CI run `46503694515`
+  **9/9 success**; decoded GitHub README SHA-256 `D500608CC6CD07F9…` matches the local file
+  byte-for-byte. `git status` clean, `HEAD == origin/main == fe9c1af`.
+
 ### RESULT 2026-11-30 — Agent C: settings accept dots inside directory components
 
 Same false-positive class as the ModelVault fix: `validDirectory()` rejected any path whose
