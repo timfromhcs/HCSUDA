@@ -80,6 +80,9 @@ Measured directly on the reference machine (`hcsbench --reps 5 --warmup 2`, `hcs
 | `hcsinfer stream-quant` (`SmolLM2-135M`, 1 MiB → `Q4_0`) | — | **41.90 ms** | Peak RAM `1 MiB` (Budget `64 MiB`) |
 | `hcsinfer stream-quant` (`Qwen3-1.7B`, 2 MiB → `Q4_0`) | — | **56.28 ms** | Peak RAM `2 MiB` (Budget `64 MiB`) |
 | `hcsinfer train` (20-step native LoRA) | **71.40 ms** | — | Native HCSUDA Vulkan kernels |
+| `hcsinfer autoresearch` (5 trials × 25 steps) | **70–75 ms / trial** | — | Synthetic ratchet loop (`best_loss=0.040578`) |
+
+*Cloud NVIDIA L40S Reference (external PyTorch CUDA 12 baseline, `46,068 MiB`, Driver `580.173.02`, SM `8.9`, 142 SMs):* `vecadd` (1M) `0.3197 ms`, `matmul` (256×256) `1.3962 ms` (includes Python dispatch + `cuda.synchronize`; recorded in `benchmarks/baselines/nvidia-l40s-cuda12-reference.json`).
 
 *Note on `hcsinfer image`:* `sd-cli.exe` Vulkan backend is wired and probed; diffusion models like `z-image-turbo-Q2_K.gguf` require matching `--llm` and `--vae` files from the user (`--model` alone fails closed with a clear metadata error).
 

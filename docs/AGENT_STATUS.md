@@ -173,6 +173,10 @@ Hosted CI on the merged tip later completed successfully: run `46292923235` (com
   inspected on `SmolLM2-135M-Q4_K_M.gguf`) + `JSpaceProjector` top-K SAE & activation steering.
 * **Gates:** `windows-tests` **207/207** (2/2 CTest), `windows-cpu-only` **203/203** (2/2 CTest),
   `windows-validation` (2/2 CTest, zero Vulkan validation errors). Cloud: <https://hcsuda-webgpu-demo.vercel.app> (HTTP 200).
+* **CUDA Compat & L40S Reference:** Expanded `include/hcsuda/hcsuda_cuda_compat.h` with
+  `cudaMemcpyAsync`, `cudaGetLastError`, and the opt-in CUDA Driver API subset (`cuInit`,
+  `cuDeviceGet`, `cuCtxCreate`, `cuMemAlloc`, `cuMemcpyHtoD`, `cuMemcpyDtoH`, `cuCtxSynchronize`).
+  Recorded external NVIDIA L40S CUDA 12 reference in `benchmarks/baselines/nvidia-l40s-cuda12-reference.json`.
 
 * **New module:** `src/memory/hdd_ram_buffer.h` / `src/memory/hdd_ram_buffer.cpp` implements
   `HddRamStreamBuffer` (bounded RAM ring/staging budget checked against `hostAvailableMemory()`,

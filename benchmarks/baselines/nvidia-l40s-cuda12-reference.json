@@ -1,0 +1,13 @@
+{
+  "recorded_at": "2026-11-30",
+  "note": "External NVIDIA CUDA 12 reference baseline measured on cloud L40S via PyTorch (50 iterations + cuda.synchronize). Not HCSUDA; used strictly as a cross-vendor reference.",
+  "gpu": "NVIDIA L40S",
+  "memory_mib": 46068,
+  "driver_version": "580.173.02",
+  "compute_capability": "8.9",
+  "multiprocessors": 142,
+  "benchmarks": {
+    "vecadd_1m_f32_ms": 0.3197,
+    "matmul_256x256_f32_ms": 1.3962
+  }
+}

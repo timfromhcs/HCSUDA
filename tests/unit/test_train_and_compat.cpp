@@ -49,6 +49,23 @@ HCS_TEST(cuda_compat_memory_stream_and_events_work)
     CHECK_EQ(cudaEventDestroy(ev), cudaSuccess);
     CHECK_EQ(cudaStreamDestroy(stream), cudaSuccess);
     CHECK_EQ(cudaFree(d_buf), cudaSuccess);
+    CHECK_EQ(cudaGetLastError(), cudaSuccess);
+
+    /* Driver API subset */
+    CHECK_EQ(cuInit(0), CUDA_SUCCESS);
+    CUdevice cu_dev = -1;
+    CHECK_EQ(cuDeviceGet(&cu_dev, 0), CUDA_SUCCESS);
+    CUcontext cu_ctx = nullptr;
+    CHECK_EQ(cuCtxCreate(&cu_ctx, 0, cu_dev), CUDA_SUCCESS);
+    CHECK(cu_ctx != nullptr);
+    CUdeviceptr cu_ptr = 0;
+    CHECK_EQ(cuMemAlloc(&cu_ptr, 256), CUDA_SUCCESS);
+    std::vector<float> drv_in(64, 7.5f), drv_out(64, 0.0f);
+    CHECK_EQ(cuMemcpyHtoD(cu_ptr, drv_in.data(), 256), CUDA_SUCCESS);
+    CHECK_EQ(cuMemcpyDtoH(drv_out.data(), cu_ptr, 256), CUDA_SUCCESS);
+    CHECK_NEAR(drv_out[0], 7.5f, 1e-5f);
+    CHECK_EQ(cuMemFree(cu_ptr), CUDA_SUCCESS);
+    CHECK_EQ(cuCtxSynchronize(), CUDA_SUCCESS);
     hcsCudaShutdownCompat();
 }
 

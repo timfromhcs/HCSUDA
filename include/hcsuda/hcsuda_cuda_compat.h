@@ -371,6 +371,101 @@ inline cudaError_t cudaDeviceSynchronize(void)
     return cudaSuccess;
 }
 
+inline cudaError_t cudaGetLastError(void) { return cudaSuccess; }
+inline cudaError_t cudaPeekAtLastError(void) { return cudaSuccess; }
+
+inline cudaError_t cudaMemcpyAsync(void* dst, const void* src, size_t count,
+                                   cudaMemcpyKind kind, cudaStream_t stream)
+{
+    if (stream) {
+        const cudaError_t se = cudaStreamSynchronize(stream);
+        if (se != cudaSuccess) return se;
+    }
+    return cudaMemcpy(dst, src, count, kind);
+}
+
+/* --- Opt-In CUDA Driver API Subset (CUresult / CUdeviceptr) --- */
+typedef int CUresult;
+typedef int CUdevice;
+typedef hcsContext CUcontext;
+typedef uintptr_t CUdeviceptr;
+
+enum {
+    CUDA_SUCCESS = 0,
+    CUDA_ERROR_INVALID_VALUE = 1,
+    CUDA_ERROR_OUT_OF_MEMORY = 2,
+    CUDA_ERROR_NOT_INITIALIZED = 3,
+    CUDA_ERROR_INVALID_DEVICE = 101,
+    CUDA_ERROR_NOT_SUPPORTED = 801
+};
+
+inline CUresult cuInit(unsigned int flags)
+{
+    (void)flags;
+    int cnt = 0;
+    return cudaGetDeviceCount(&cnt) == cudaSuccess ? CUDA_SUCCESS : CUDA_ERROR_NOT_INITIALIZED;
+}
+
+inline CUresult cuDeviceGetCount(int* count)
+{
+    return cudaGetDeviceCount(count) == cudaSuccess ? CUDA_SUCCESS : CUDA_ERROR_INVALID_VALUE;
+}
+
+inline CUresult cuDeviceGet(CUdevice* device, int ordinal)
+{
+    if (!device || ordinal < 0) return CUDA_ERROR_INVALID_VALUE;
+    int cnt = 0;
+    if (cudaGetDeviceCount(&cnt) != cudaSuccess || ordinal >= cnt) return CUDA_ERROR_INVALID_DEVICE;
+    *device = ordinal;
+    return CUDA_SUCCESS;
+}
+
+inline CUresult cuCtxCreate(CUcontext* pctx, unsigned int flags, CUdevice dev)
+{
+    (void)flags;
+    if (!pctx) return CUDA_ERROR_INVALID_VALUE;
+    if (cudaSetDevice(dev) != cudaSuccess) return CUDA_ERROR_INVALID_DEVICE;
+    auto& s = hcs::cuda_compat::state();
+    std::lock_guard<std::mutex> lock(s.mu);
+    *pctx = s.context;
+    return *pctx ? CUDA_SUCCESS : CUDA_ERROR_NOT_INITIALIZED;
+}
+
+inline CUresult cuCtxDestroy(CUcontext ctx)
+{
+    (void)ctx;
+    return CUDA_SUCCESS;
+}
+
+inline CUresult cuMemAlloc(CUdeviceptr* dptr, size_t bytesize)
+{
+    if (!dptr) return CUDA_ERROR_INVALID_VALUE;
+    void* p = nullptr;
+    const cudaError_t err = cudaMalloc(&p, bytesize);
+    if (err != cudaSuccess) return (err == cudaErrorMemoryAllocation) ? CUDA_ERROR_OUT_OF_MEMORY : CUDA_ERROR_INVALID_VALUE;
+    *dptr = reinterpret_cast<CUdeviceptr>(p);
+    return CUDA_SUCCESS;
+}
+
+inline CUresult cuMemFree(CUdeviceptr dptr)
+{
+    return cudaFree(reinterpret_cast<void*>(dptr)) == cudaSuccess ? CUDA_SUCCESS : CUDA_ERROR_INVALID_VALUE;
+}
+
+inline CUresult cuMemcpyHtoD(CUdeviceptr dstDevice, const void* srcHost, size_t ByteCount)
+{
+    return cudaMemcpy(reinterpret_cast<void*>(dstDevice), srcHost, ByteCount, cudaMemcpyHostToDevice) == cudaSuccess
+               ? CUDA_SUCCESS : CUDA_ERROR_INVALID_VALUE;
+}
+
+inline CUresult cuMemcpyDtoH(void* dstHost, CUdeviceptr srcDevice, size_t ByteCount)
+{
+    return cudaMemcpy(dstHost, reinterpret_cast<const void*>(srcDevice), ByteCount, cudaMemcpyDeviceToHost) == cudaSuccess
+               ? CUDA_SUCCESS : CUDA_ERROR_INVALID_VALUE;
+}
+
+inline CUresult cuCtxSynchronize(void) { return CUDA_SUCCESS; }
+
 inline hcsContext hcsCudaGetActiveContext(void)
 {
     auto& s = hcs::cuda_compat::state();
