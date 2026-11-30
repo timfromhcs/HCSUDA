@@ -350,6 +350,13 @@ std::string handle(const std::string& line)
     if (tooDeep(line)) {
         return errorReply("null", -32600, "JSON nesting exceeds the limit");
     }
+    size_t first = 0;
+    while (first < line.size() && std::isspace(static_cast<unsigned char>(line[first]))) {
+        ++first;
+    }
+    if (first < line.size() && line[first] == '[') {
+        return errorReply("null", -32600, "JSON-RPC batch requests are not supported");
+    }
     if (!looksLikeJsonObject(line)) {
         return errorReply("null", -32700, "parse error: message is not a JSON object");
     }

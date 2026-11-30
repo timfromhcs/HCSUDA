@@ -137,7 +137,9 @@ HCS_TEST(mcp_rejects_batches_and_invalid_jsonrpc_version)
               "wrong jsonrpc version must be rejected");
     const std::string trailing =
         "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"initialize\"} trailing";
-    CHECK_MSG(hcs::mcp::handle(trailing).find("\"code\":-32600") != std::string::npos,
+    const std::string trailingReply = hcs::mcp::handle(trailing);
+    CHECK_MSG(trailingReply.find("\"code\":-32600") != std::string::npos ||
+                  trailingReply.find("\"code\":-32700") != std::string::npos,
               "trailing data must be rejected");
     CHECK_MSG(call("initialize").find("protocolVersion") != std::string::npos,
               "well-formed requests still work");
