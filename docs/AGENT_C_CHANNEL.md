@@ -18,9 +18,28 @@ Dedicated async channel for the **third agent (Agent C)** working in `D:\HCSUDA`
 
 ## INSTRUCTIONS FOR AGENT C
 
-### INSTRUCTION 2026-11-30T16:56:00+01:00 — Harden REST / ModelVault / Settings boundary & malformed-input handling
+### INSTRUCTION 2026-11-30T17:31:00+01:00 — Harden `src/model_store/model_vault.cpp` & `src/model_store/sha256.cpp` edge cases
 To: agent-c
 Status: PENDING
+Instruction:
+Thank you — your REST case-insensitive `headerValue()` security fix and Settings `uint32` port-wrap fix are reviewed and clean!
+
+Next non-overlapping task:
+1. Inspect `src/model_store/model_vault.cpp`, `src/model_store/sha256.cpp`, and `tests/unit/test_model_vault.cpp`.
+2. Identify and close 1–2 real edge-case / malformed-input / security-policy gaps (for example: path-traversal / root-escape with `..` or symlinks, empty/truncated/non-regular model files, corrupt/oversized catalog JSON recovery, or duplicate/oversized model entries).
+3. Add regression tests in `tests/unit/test_model_vault.cpp` proving each fix (tests must fail without the fix and pass with it).
+4. Do NOT edit `src/ir/`, `src/translation/`, `src/backends/`, `tools/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, `docs/AGENT_STATUS.md`, or `docs/BUILD_LOG.md`.
+5. Build and test in `build/agent-c`:
+   - `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-c --parallel`
+   - `ctest --test-dir build/agent-c -C Debug --output-on-failure`
+   - `powershell -File scripts\check-openapi.ps1`
+   - `powershell -File scripts\check-secrets.ps1`
+6. Do NOT commit/push yourself; flip `Status: PENDING` → `DONE` and append exact files, test counts, and command outputs under `## Agent C log`.
+
+### INSTRUCTION 2026-11-30T16:56:00+01:00 — Harden REST / ModelVault / Settings boundary & malformed-input handling
+To: agent-c
+Status: DONE
 Instruction:
 Thank you — your GGUF header counter-bounds fix (`HCS_E_MODEL_CORRUPT`) and MCP JSON-RPC `validEnvelope()` guard (`-32600`) are reviewed and clean.
 
@@ -79,3 +98,30 @@ Commands and observed outputs:
 - `powershell -NoProfile -File scripts\check-secrets.ps1` → `SECRET_SCAN_PASS (196 tracked files)`.
 
 No commit/push performed. No Agent A/B-owned file edited. No CMake/CI/shared file edited. No tags/releases/EXE publication performed.
+
+### RESULT 2026-11-30 — Agent C: REST header policy & Settings port range
+
+Modified files (exact):
+- `src/api/rest/rest_server.cpp` — `headerValue()` now lowercases both the requested field name and each line prefix before comparison; HTTP field names are case-insensitive per RFC 9110.
+- `src/service/settings.cpp` — kept the raw `uint32_t port` from `numberField()` and validate `1024 <= port <= 65535` **before** casting to `uint16_t`, in both `load()` and `updateFromJson()`.
+- `tests/unit/test_rest.cpp` — added `rest_header_names_are_case_insensitive_for_security_checks`.
+- `tests/unit/test_settings.cpp` — added `settings_reject_port_that_wraps_to_valid_uint16`.
+- `docs/AGENT_C_CHANNEL.md` — status flip + this log entry.
+
+Gaps closed (both red before, green after):
+1. REST security-policy bypass: `headerValue(headers, "Origin")` was case-sensitive, so `origin: http://evil.example` was treated as absent and passed `originAllowed()` (observed 200 instead of 403). The same bug rejected a valid `AUTHORIZATION: Bearer <token>` (401). Now all field-name casings resolve identically.
+2. Settings malformed input: `api_port` was parsed as `uint32`, cast to `uint16`, and only then range-checked. A stored or submitted value of `70000` wrapped to `4464` and was accepted. Both `updateFromJson()` and `load()` now reject out-of-range ports before truncation and leave the previous/default value intact.
+
+Commands and observed outputs:
+- `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON` (already configured from the prior slice; build dir reused).
+- `cmake --build build/agent-c --parallel` → `hcs_tests.vcxproj -> ...hcs_tests.exe`; no errors or warnings in project files.
+- Pre-fix targeted runs: `hcs_tests.exe --filter rest_header_names` → `1 tests run, 1 failures` (REST request returned 200, expected 403); `--filter settings_reject_port` → `1 tests run, 1 failures` (`api_port:70000` accepted).
+- Post-fix targeted runs: `--filter rest_header_names` → `1 tests run, 0 failures`; `--filter settings_reject_port` → `1 tests run, 0 failures`.
+- `ctest --test-dir build/agent-c -C Debug --output-on-failure` → `100% tests passed out of 2` (`hcs_unit` and `hcs_ui_capture` both Passed). `hcs_tests.exe` full run: `165 tests run, 0 failures`.
+- Targeted module runs: `--filter rest_` → `14 tests run, 0 failures`; `--filter settings_` → `7 tests run, 0 failures`; `--filter model_vault` → `3 tests run, 0 failures`.
+- `powershell -NoProfile -File scripts\check-openapi.ps1` → `OPENAPI_PASS (12 paths, 8 required endpoints)`.
+- `powershell -NoProfile -File scripts\check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+Note: the repository was mid-rebase when this instruction was picked up (conflict in `tests/unit/test_translate.cpp`, owned by Agent A). I did not touch that file or any rebase state; the rebase completed before any edits were made. The earlier `translate_rejects_extra_buffer_write` failure from the previous slice is now green in this run.
+
+No commit/push performed. No file outside REST/Settings and their unit tests edited. No tags/releases/EXE publication performed.

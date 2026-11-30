@@ -3021,3 +3021,25 @@ Verified locally after the final edit:
 
 Set up three-way non-overlapping agent coordination channels (`docs/AGENT_LIVE_CHANNEL.md` for
 Agent A, `docs/AGENT_C_CHANNEL.md` for Agent C, `docs/AGENT_COORDINATION.md` log).
+
+## 2026-11-30 — Vulkan descriptor-layout P0 fix, three-agent hardening & rebase onto `origin/main`
+
+1. **Vulkan P0 fix (`vk_backend.cpp`):** `vkCreateDescriptorSetLayout` still passed `bindingCount = 8`
+   while `bindings` had size `kStorageBindingCount` (4), causing context creation to fail and
+   `test_vulkan.cpp` to silently skip. Fixed `layoutInfo.bindingCount = kStorageBindingCount;` and
+   added `vulkan_enumerated_device_opens_context` so enumerated Vulkan devices must open a context.
+   Re-verified 18/18 Radeon 680M benchmarks (`[verified]`) and 1-minute soak (`SOAK PASS: iterations=18 failed_runs=0 unverified_rows=0`).
+2. **Hardening & CLI/IR/REST/MCP/GGUF/Settings fixes (Agents A/B/C):**
+   - `hcsbench --list-kernels --json` argument-order fix.
+   - PTX strict `%`-register validation and duplicate directive rejection.
+   - CUDA-source duplicate parameter names & trailing-statement rejection.
+   - HCSIR finite-number guard, binary buffer-bounds check, and GLSL pre-emission checks.
+   - Bounded binary inspector NUL-stop & ASCII-safe JSON escaping; CUDA scanner comment/string masking.
+   - Shared `src/cli/args.h` & `src/cli/json_escape.h` for `hcsport`, `hcscc`, `hcsdoctor`, `hcsgguf`.
+   - GGUF header counter-bounds check; MCP JSON-RPC batch (`-32600`) & envelope validation.
+   - REST case-insensitive HTTP header lookup (RFC 9110); Settings pre-cast `uint32_t` port check.
+3. **Full rebased verification (`e43a070` + local slices):**
+   - `windows-tests`: 2/2 CTest targets PASS (**168/168 HCS tests**, 0 failures).
+   - `windows-cpu-only`: 2/2 CTest targets PASS.
+   - `windows-validation`: 2/2 CTest targets PASS (`VK_LAYER_KHRONOS_validation`, 0 errors).
+   - `windows-analyze`: 0 warnings, 0 errors.
