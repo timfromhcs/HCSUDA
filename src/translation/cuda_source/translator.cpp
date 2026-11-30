@@ -245,12 +245,27 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
             return unsupported(std::string("unsupported construct in kernel body: ") + token);
         }
     }
+    const bool twoD = flat.find("row=blockIdx.y*blockDim.y+threadIdx.y") != std::string::npos &&
+                      flat.find("col=blockIdx.x*blockDim.x+threadIdx.x") != std::string::npos;
+    if (twoD) {
+        if (intNames.size() < 2) {
+            return unsupported("row-major 2-D kernels need separate rows and cols parameters");
+        }
+        if (flat.find("i=row*" + intNames.back() + "+col") == std::string::npos) {
+            return unsupported("row-major 2-D kernels must define i = row * cols + col");
+        }
+    } else if (flat.find("blockIdx.x*blockDim.x+threadIdx.x") == std::string::npos) {
+        return unsupported("only canonical 1-D or row-major 2-D index expressions are supported");
+    }
+
     /* Any controlling condition other than the documented bounds guard is rejected. The
-     * lowering does not translate conditions, so `if (0) { ... }` or `if (flag) { ... }`
+     * lowering does not translate conditions, so `if (0) { ... }` or `if (i < n && false)`
      * would otherwise become an unconditional kernel that computes something the source
      * never runs. Guards are documented as untranslated (docs/api/hcsport.md), which is
      * only honest if a guard that changes semantics fails closed instead of being dropped. */
     {
+        const std::string rowsName = twoD ? intNames[intNames.size() - 2] : std::string();
+        const std::string colsName = twoD ? intNames.back() : std::string();
         size_t scan = 0;
         while ((scan = flat.find("if(", scan)) != std::string::npos) {
             const size_t close = flat.find(')', scan);
@@ -258,25 +273,18 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
                 return unsupported("malformed condition in kernel body");
             }
             const std::string condition = flat.substr(scan + 3, close - scan - 3);
-            const bool boundsGuard = condition == "i<" + countName ||
-                                     condition.find("<" + countName) != std::string::npos ||
-                                     condition.find("<cols") != std::string::npos ||
-                                     condition.find("<rows") != std::string::npos;
+            const bool boundsGuard =
+                twoD ? (condition == ("row<" + rowsName + "&&col<" + colsName) ||
+                        condition == ("col<" + colsName + "&&row<" + rowsName))
+                     : (condition == "i<" + countName);
             if (!boundsGuard) {
                 return unsupported("unsupported kernel condition: if(" + condition + ")");
             }
             scan = close + 1;
         }
     }
-    const bool twoD = flat.find("row=blockIdx.y*blockDim.y+threadIdx.y") != std::string::npos &&
-                      flat.find("col=blockIdx.x*blockDim.x+threadIdx.x") != std::string::npos;
     if (twoD) {
-        if (intNames.size() < 2) {
-            return unsupported("row-major 2-D kernels need separate rows and cols parameters");
-        }
         replaceAll(&flat, "row*" + intNames.back() + "+col", "i");
-    } else if (flat.find("blockIdx.x*blockDim.x+threadIdx.x") == std::string::npos) {
-        return unsupported("only canonical 1-D or row-major 2-D index expressions are supported");
     }
 
     /* Identify the destination buffer, then match exactly one supported statement. */

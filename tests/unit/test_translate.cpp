@@ -438,3 +438,30 @@ __global__ void extra_local(float* a, float* b, float* c, int n) {
     CHECK_MSG(lastMessage().find("extra statements") != std::string::npos, lastMessage());
     CHECK(hcsir.empty());
 }
+
+HCS_TEST(translate_rejects_compound_or_spoofed_guards_and_bad_2d)
+{
+    const char* index = "int i = blockIdx.x * blockDim.x + threadIdx.x;";
+    const std::string rejected[] = {
+        std::string("__global__ void k(float* a, float* b, float* c, int n) { ") + index +
+            " if (i < n && false) { c[i] = a[i] + b[i]; } }",
+        std::string("__global__ void k(float* a, float* b, float* c, int n) { ") + index +
+            " if (0 < n) { c[i] = a[i] + b[i]; } }",
+        "__global__ void k2d(float* a, float* b, float* c, int rows, int cols) { "
+        "int row = blockIdx.y * blockDim.y + threadIdx.y; "
+        "int col = blockIdx.x * blockDim.x + threadIdx.x; "
+        "int i = row * cols + col; "
+        "if (row < rows && col < cols || true) { c[i] = a[i] + b[i]; } }",
+        "__global__ void k2d_bad(float* a, float* b, float* c, int rows, int cols) { "
+        "int row = blockIdx.y * blockDim.y + threadIdx.y; "
+        "int col = blockIdx.x * blockDim.x + threadIdx.x; "
+        "int i = col * rows + row; "
+        "if (row < rows && col < cols) { c[i] = a[i] + b[i]; } }",
+    };
+    for (const auto& source : rejected) {
+        std::string hcsir;
+        CHECK_EQ(hcs::cudatranslate::translate(source.data(), source.size(), &hcsir, nullptr),
+                 HCS_E_TRANSLATION_UNSUPPORTED);
+        CHECK(hcsir.empty());
+    }
+}
