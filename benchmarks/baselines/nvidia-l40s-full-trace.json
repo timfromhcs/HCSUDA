@@ -1,0 +1,61 @@
+{
+  "gpu": "NVIDIA L40S",
+  "cuda": "12.8",
+  "ops": {
+    "llm_transformer_block_fp16_ms": 0.2383,
+    "lora_train_step_fp32_ms": 6.3293,
+    "video_conv3d_fp16_ms": 0.0492
+  },
+  "top_cuda_kernels": [
+    {
+      "name": "ampere_fp16_s1688gemm_fp16_128x128_ldg8_f2f_stages_32x1_nn",
+      "device_us": 42.43,
+      "calls": 2
+    },
+    {
+      "name": "void cutlass::Kernel2<cutlass_80_tensorop_f16_s16816gemm_relu_f1",
+      "device_us": 38.62,
+      "calls": 3
+    },
+    {
+      "name": "ampere_fp16_s16816gemm_fp16_128x64_ldg8_f2f_stages_64x4_nn",
+      "device_us": 22.14,
+      "calls": 1
+    },
+    {
+      "name": "sm80_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_ti",
+      "device_us": 16.19,
+      "calls": 1
+    },
+    {
+      "name": "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<64,",
+      "device_us": 9.76,
+      "calls": 1
+    },
+    {
+      "name": "void at::native::vectorized_elementwise_kernel<4, at::native::(a",
+      "device_us": 5.76,
+      "calls": 1
+    },
+    {
+      "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CU",
+      "device_us": 4.19,
+      "calls": 2
+    },
+    {
+      "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kern",
+      "device_us": 3.62,
+      "calls": 1
+    },
+    {
+      "name": "void at::native::vectorized_elementwise_kernel<4, at::native::Bi",
+      "device_us": 3.49,
+      "calls": 1
+    },
+    {
+      "name": "void cudnn::engines_precompiled::nchwToNhwcKernel<__half, __half",
+      "device_us": 3.46,
+      "calls": 2
+    }
+  ]
+}

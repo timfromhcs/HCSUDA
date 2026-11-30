@@ -26,3 +26,23 @@
    - `hcsinfer serve` wraps `llama-server` on `127.0.0.1` with Vulkan GPU offloading (`-ngl`), giving local OpenAI-compatible serving parity alongside `hcsbridge-rest` and `hcsbridge-mcp`.
 3. **Bounded HDD → RAM Streaming (`HddRamStreamBuffer`):**
    - Prevents UMA swap thrashing when staging multi-GB models from HDD into host-coherent Vulkan buffers.
+
+---
+
+## 3. Captured L40S CUDA 12.8 Kernel Trace (`benchmarks/baselines/nvidia-l40s-full-trace.json`)
+
+Measured workloads on NVIDIA L40S (CUDA 12.8):
+* **LLM Transformer Block (B=4, S=256, D=1024, FP16, RMSNorm + QKV + SDPA + SwiGLU):** `0.2383 ms`
+* **LoRA Training Step (64×1024, rank 16, FP32 Forward+Backward+AdamW):** `6.3293 ms`
+* **Video Diffusion `Conv3d` (1×64×8×32×32, FP16):** `0.0492 ms`
+
+Top captured CUDA kernels & direct HCSUDA Vulkan 1.4 shader mappings:
+
+| Captured CUDA Kernel | Device Time | Calls | HCSUDA Vulkan 1.4 Equivalent |
+|---|---|---|---|
+| `ampere_fp16_s1688gemm_fp16_128x128_ldg8` | `42.43 us` | 2 | `shaders/hksl/gemm.comp` / `matmul.comp` (+ planned `VK_KHR_cooperative_matrix`) |
+| `cutlass_80_tensorop_f16_s16816gemm_relu` | `38.62 us` | 3 | Fused GEMM + activation in `hcscc` / HKSL compute pipelines |
+| `sm80_xmma_fprop_implicit_gemm` (`Conv3d`) | `16.19 us` | 1 | `sd-cli.exe` (`ggml-vulkan.dll`) / planned im2col+GEMM Vulkan shader |
+| `pytorch_flash::flash_fwd_kernel` | `9.76 us` | 1 | `llama-cli.exe` / `sd-cli.exe --diffusion-fa` (`ggml-vulkan.dll`) |
+| `at::native::vectorized_elementwise_kernel<4>` | `3.49–5.76 us` | 4 | `vecadd.comp`, `vecmul.comp`, `scale.comp`, `clamp.comp` (vec4/std430) |
+| `cudnn::nchwToNhwcKernel<__half>` | `3.46 us` | 2 | `shaders/hksl/transpose.comp` (16×16 shared-memory tile) |
