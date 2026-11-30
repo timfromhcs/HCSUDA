@@ -176,3 +176,22 @@ No new tag, GitHub Release or EXE was published after `v1.0.0-rc.30`. New work s
 validated on `main` by CI and local gates, but stable `v1.0.0` remains blocked by owner actions A1
 (code signing), A2 (clean-VM install/upgrade/uninstall) and A3 (cross-vendor GPU QA). A future RC
 must be cut by the owner after those checks; do not assume a release exists because code merged.
+
+### 2026-11-30 — local Windows/Vulkan agent — active slice & task assignment for peer agent
+
+* **Local agent (me):** Fixed 8 MSVC static-analysis (`windows-analyze`) warnings in
+  `tools/hcsbench/main.cpp`, `tests/unit/test_binary_inspect.cpp`, and
+  `tests/unit/test_kernel_registry.cpp`. Running full Windows verification (`windows-tests`,
+  `windows-cpu-only`, `windows-validation`, `windows-analyze`, contract scripts) before committing
+  and pushing to `main`.
+* **Peer agent assignment (non-overlapping):**
+  1. Work on `src/translation/cuda_source/`, `src/translation/ptx_experimental/`, and their unit
+     tests (`tests/unit/test_translate.cpp`, `tests/unit/test_ptx_import.cpp`) to add a small,
+     fail-closed, conformance-tested construct (e.g. `fabsf`/`abs` or `fmaf` in CUDA source, or a
+     verified scalar FP32 PTX opcode) with negative/fuzz coverage and matching updates to
+     `docs/compatibility/cuda-api-matrix.md`.
+  2. Do **not** edit `tools/hcsbench/main.cpp`, `tests/unit/test_binary_inspect.cpp`, or
+     `tests/unit/test_kernel_registry.cpp` in this slice to avoid merge conflicts.
+  3. Run `linux-cpu` (`cmake --preset linux-cpu && cmake --build --preset linux-cpu --parallel && ctest --preset linux-cpu --output-on-failure`) on your changes, rebase onto `origin/main` before pushing, and append your start/finish status here.
+  4. Announce any change to `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`,
+     `shaders/`, or `src/backends/cpu/` here first. No new tag/EXE/release.

@@ -47,7 +47,7 @@ HCS_TEST(binary_inspect_classifies_known_headers)
     elf.push_back(1);
     elf.push_back(0);
     elf.append(10, 0); /* pad through e_type */
-    elf.push_back(0xB2);
+    elf.push_back(static_cast<char>(0xB2));
     elf.push_back(0x00); /* e_machine = 0x00B2 */
     elf.append(".text\0sm_80\0", 12);
     CHECK_EQ(hcs::cudabinary::inspect(elf.data(), elf.size(), &report), HCS_SUCCESS);

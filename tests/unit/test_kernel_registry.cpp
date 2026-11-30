@@ -31,5 +31,5 @@ HCS_TEST(kernel_registry_matches_documented_names)
             hcsKernelDestroy(kernel);
         }
     }
-    CHECK_EQ(std::size(kAdvertisedKernels), 25u);
+    static_assert(std::size(kAdvertisedKernels) == 25u, "expected 25 advertised kernels");
 }

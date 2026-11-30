@@ -190,9 +190,9 @@ int main(int argc, char** argv)
             if (hcsEnumerateKernels(kernels.data(), &count) != HCS_SUCCESS) return 1;
             if (options.json) {
                 std::printf("{\"kernel_count\":%u,\"kernels\":[", count);
-                for (uint32_t i = 0; i < count; ++i) {
-                    std::printf("%s{\"name\":\"%s\",\"local_size_x\":%u}", i == 0 ? "" : ",",
-                                kernels[i].name, kernels[i].local_size_x);
+                for (uint32_t k = 0; k < count; ++k) {
+                    std::printf("%s{\"name\":\"%s\",\"local_size_x\":%u}", k == 0 ? "" : ",",
+                                kernels[k].name, kernels[k].local_size_x);
                 }
                 std::printf("]}\n");
             } else {
@@ -838,8 +838,8 @@ int main(int argc, char** argv)
             std::vector<float> a(n), b(n), expected(n);
             fill(a, 13);
             fill(b, 14);
-            for (uint32_t i = 0; i < n; ++i) {
-                b[i] = b[i] == 0.0f ? 1.0f : b[i];
+            for (uint32_t idx = 0; idx < n; ++idx) {
+                b[idx] = b[idx] == 0.0f ? 1.0f : b[idx];
             }
             hcsBufferDesc bd{};
             bd.struct_size = sizeof(bd);
@@ -865,8 +865,8 @@ int main(int argc, char** argv)
                     desc.group_count_z = 1;
                     desc.push_constants_size = sizeof(push);
                     std::memcpy(desc.push_constants, &push, sizeof(push));
-                    for (uint32_t i = 0; i < n; ++i) {
-                        expected[i] = op == 0 ? a[i] - b[i] : op == 1 ? a[i] * b[i] : a[i] / b[i];
+                    for (uint32_t idx = 0; idx < n; ++idx) {
+                        expected[idx] = op == 0 ? a[idx] - b[idx] : op == 1 ? a[idx] * b[idx] : a[idx] / b[idx];
                     }
                     BenchRow row;
                     row.device = deviceName;
@@ -895,7 +895,7 @@ int main(int argc, char** argv)
             const uint32_t n = options.vecElements;
             std::vector<float> x(n), expected(n);
             fill(x, 12);
-            for (uint32_t i = 0; i < n; ++i) expected[i] = std::max(-0.25f, std::min(0.25f, x[i]));
+            for (uint32_t idx = 0; idx < n; ++idx) expected[idx] = std::max(-0.25f, std::min(0.25f, x[idx]));
             hcsBufferDesc bd{};
             bd.struct_size = sizeof(bd);
             bd.size = static_cast<uint64_t>(n) * sizeof(float);
@@ -940,14 +940,14 @@ int main(int argc, char** argv)
         /* matadd / matsub / matscale: verified row-major matrix primitives. */
         {
             const uint32_t d = options.matSize;
-            const uint32_t count = d * d;
+            const uint32_t elemCount = d * d;
             const char* names[] = {"matadd_f32", "matsub_f32", "matscale_f32"};
-            std::vector<float> a(count), b(count), expected(count);
+            std::vector<float> a(elemCount), b(elemCount), expected(elemCount);
             fill(a, 15);
             fill(b, 16);
             hcsBufferDesc bd{};
             bd.struct_size = sizeof(bd);
-            bd.size = static_cast<uint64_t>(count) * sizeof(float);
+            bd.size = static_cast<uint64_t>(elemCount) * sizeof(float);
             hcsBuffer bufA = nullptr, bufB = nullptr, bufC = nullptr;
             if (hcsBufferCreate(context, &bd, &bufA) == HCS_SUCCESS &&
                 hcsBufferCreate(context, &bd, &bufB) == HCS_SUCCESS &&
@@ -969,15 +969,15 @@ int main(int argc, char** argv)
                     desc.group_count_z = 1;
                     desc.push_constants_size = sizeof(push);
                     std::memcpy(desc.push_constants, &push, sizeof(push));
-                    for (uint32_t i = 0; i < count; ++i) {
-                        expected[i] = op == 0 ? a[i] + b[i] : op == 1 ? a[i] - b[i] : 2.0f * a[i];
+                    for (uint32_t idx = 0; idx < elemCount; ++idx) {
+                        expected[idx] = op == 0 ? a[idx] + b[idx] : op == 1 ? a[idx] - b[idx] : 2.0f * a[idx];
                     }
                     BenchRow row;
                     row.device = deviceName;
                     row.backend = backendName;
                     row.kernel = names[op];
                     row.shape = std::to_string(d) + "x" + std::to_string(d);
-                    row.gbytes = static_cast<double>(count) * sizeof(float) * (op == 2 ? 2 : 3) / 1e9;
+                    row.gbytes = static_cast<double>(elemCount) * sizeof(float) * (op == 2 ? 2 : 3) / 1e9;
                     row.timing = measure(options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
