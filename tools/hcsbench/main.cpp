@@ -166,6 +166,7 @@ uint32_t vkMinor(uint32_t v) { return (v >> 12) & 0x3FFu; }
 int main(int argc, char** argv)
 {
     Options options;
+    bool listKernels = false;
     for (int i = 1; i < argc; ++i) {
         const char* arg = argv[i];
         if (std::strcmp(arg, "--json") == 0) {
@@ -183,31 +184,35 @@ int main(int argc, char** argv)
         } else if (std::strcmp(arg, "--cache-dir") == 0 && i + 1 < argc) {
             options.cacheDir = argv[++i];
         } else if (std::strcmp(arg, "--list-kernels") == 0) {
-            uint32_t count = 0;
-            if (hcsEnumerateKernels(nullptr, &count) != HCS_SUCCESS) return 1;
-            std::vector<hcsKernelInfo> kernels(count);
-            for (auto& item : kernels) item.struct_size = sizeof(item);
-            if (hcsEnumerateKernels(kernels.data(), &count) != HCS_SUCCESS) return 1;
-            if (options.json) {
-                std::printf("{\"kernel_count\":%u,\"kernels\":[", count);
-                for (uint32_t k = 0; k < count; ++k) {
-                    std::printf("%s{\"name\":\"%s\",\"local_size_x\":%u}", k == 0 ? "" : ",",
-                                kernels[k].name, kernels[k].local_size_x);
-                }
-                std::printf("]}\n");
-            } else {
-                for (const auto& item : kernels) {
-                    std::printf("%-24s local_size_x=%u\n", item.name, item.local_size_x);
-                }
-                std::printf("total=%u\n", count);
-            }
-            return 0;
+            listKernels = true;
         } else if (std::strcmp(arg, "--help") == 0) {
             std::printf("usage: hcsbench [--json] [--device N] [--reps N] [--warmup N]\n"
                         "                [--size elements] [--mat dim] [--cache-dir path]\n"
                         "                [--list-kernels]\n");
             return 0;
         }
+    }
+
+    if (listKernels) {
+        uint32_t count = 0;
+        if (hcsEnumerateKernels(nullptr, &count) != HCS_SUCCESS) return 1;
+        std::vector<hcsKernelInfo> kernels(count);
+        for (auto& item : kernels) item.struct_size = sizeof(item);
+        if (hcsEnumerateKernels(kernels.data(), &count) != HCS_SUCCESS) return 1;
+        if (options.json) {
+            std::printf("{\"kernel_count\":%u,\"kernels\":[", count);
+            for (uint32_t k = 0; k < count; ++k) {
+                std::printf("%s{\"name\":\"%s\",\"local_size_x\":%u}", k == 0 ? "" : ",",
+                            kernels[k].name, kernels[k].local_size_x);
+            }
+            std::printf("]}\n");
+        } else {
+            for (const auto& item : kernels) {
+                std::printf("%-24s local_size_x=%u\n", item.name, item.local_size_x);
+            }
+            std::printf("total=%u\n", count);
+        }
+        return 0;
     }
 
     if (!options.cacheDir.empty()) {
