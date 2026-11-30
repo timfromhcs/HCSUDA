@@ -3,6 +3,7 @@
 #include "ir/hcsir.h"
 
 #include <cstring>
+#include <limits>
 #include <string>
 
 namespace {
@@ -140,4 +141,51 @@ HCS_TEST(ir_glsl_lowering_rejects_uncompiled_module)
     std::string glsl;
     CHECK_EQ(hcs::ir::lowerGlsl(module, &glsl), HCS_E_INVALID_ARGUMENT);
     CHECK_EQ(hcs::ir::lowerGlsl(module, nullptr), HCS_E_INVALID_ARGUMENT);
+}
+
+HCS_TEST(ir_glsl_lowering_rejects_non_finite_literals)
+{
+    Module module = compileOrDie(kVecAdd);
+    CHECK_EQ(module.constants.size(), std::size_t{1});
+    module.constants[0].value = std::numeric_limits<double>::quiet_NaN();
+    std::string glsl;
+    CHECK_EQ(hcs::ir::lowerGlsl(module, &glsl), HCS_E_UNSUPPORTED_FEATURE);
+    CHECK_MSG(lastMessage().find("non-finite constant") != std::string::npos, lastMessage());
+    CHECK(glsl.empty());
+
+    module = compileOrDie(kVecAdd);
+    module.blocks.front().code.front().c.kind = hcs::ir::Operand::Kind::FloatLit;
+    module.blocks.front().code.front().c.number =
+        std::numeric_limits<double>::infinity();
+    CHECK_EQ(hcs::ir::lowerGlsl(module, &glsl), HCS_E_UNSUPPORTED_FEATURE);
+    CHECK_MSG(lastMessage().find("non-finite literal") != std::string::npos, lastMessage());
+    CHECK(glsl.empty());
+}
+
+HCS_TEST(ir_glsl_lowering_rejects_unknown_branch_target)
+{
+    const char* text = R"(hcsir 1
+kernel ir_branch_target
+buffer 0 a : f32
+const zero : f32 = 0.0
+local_size 32
+
+entry:
+  i = invocation
+  v = load a, i
+  positive = gt v, zero
+  branch positive, keep, keep
+
+keep:
+  ret
+)";
+    Module module = compileOrDie(text);
+    std::string glsl;
+    HCS_REQUIRE_OK(hcs::ir::lowerGlsl(module, &glsl));
+
+    module.blocks.front().code.back().targetTrue = "missing";
+    std::string rejected;
+    CHECK_EQ(hcs::ir::lowerGlsl(module, &rejected), HCS_E_UNSUPPORTED_FEATURE);
+    CHECK_MSG(lastMessage().find("unknown branch target") != std::string::npos, lastMessage());
+    CHECK(rejected.empty());
 }

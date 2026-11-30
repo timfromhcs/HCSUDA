@@ -86,6 +86,36 @@ hcsResult lowerGlsl(const Module& module, std::string* out)
         blockIndex[module.blocks[i].name] = i;
     }
 
+    /* A verified module from compile() satisfies these, but lowerGlsl is a public API
+     * that also accepts caller-constructed or deserialized modules. Reject anything that
+     * would emit invalid GLSL or dereference an end iterator before writing output. */
+    for (const ConstantDecl& constant : module.constants) {
+        if (!std::isfinite(constant.value)) {
+            return loweringError("non-finite constant '" + constant.name + "' cannot be lowered");
+        }
+    }
+    for (const Block& block : module.blocks) {
+        for (const Instruction& instruction : block.code) {
+            const Operand* operands[3] = {&instruction.a, &instruction.b, &instruction.c};
+            for (const Operand* operand : operands) {
+                if ((operand->kind == Operand::Kind::FloatLit ||
+                     operand->kind == Operand::Kind::IntLit) &&
+                    !std::isfinite(operand->number)) {
+                    return loweringError("non-finite literal cannot be lowered");
+                }
+            }
+            if (instruction.op == Op::Jump || instruction.op == Op::Branch) {
+                if (blockIndex.find(instruction.targetTrue) == blockIndex.end()) {
+                    return loweringError("unknown branch target '" + instruction.targetTrue + "'");
+                }
+                if (instruction.op == Op::Branch &&
+                    blockIndex.find(instruction.targetFalse) == blockIndex.end()) {
+                    return loweringError("unknown branch target '" + instruction.targetFalse + "'");
+                }
+            }
+        }
+    }
+
     std::string text;
     text.reserve(64 * module.instructionCount + 1024);
     text += "#version 450\n";
