@@ -214,3 +214,68 @@ el('arRun')?.addEventListener('click', () => {
   });
   ctx.stroke();
 });
+
+// --- Tab 6: Photoshop / Lightroom Image & FLUX Auto-Fit Studio ---
+(() => {
+  const canvas = el('studioCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let srcImg = null;
+  let scale2x = false;
+
+  function autoFit(w, h, maxDim = 1024, align = 16) {
+    const longer = Math.max(w, h);
+    const s = longer > maxDim ? maxDim / longer : 1;
+    const snap = v => Math.max(align, Math.min(maxDim, Math.round((v * s) / align) * align));
+    return { fw: snap(w), fh: snap(h) };
+  }
+
+  function renderStudio() {
+    if (!srcImg) return;
+    const fit = autoFit(srcImg.width, srcImg.height);
+    const exp = Number(el('lrExp').value);
+    const con = Number(el('lrCon').value);
+    const sat = Number(el('lrSat').value);
+    const w = scale2x ? Math.min(1024, fit.fw * 2) : fit.fw;
+    const h = scale2x ? Math.min(1024, fit.fh * 2) : fit.fh;
+    canvas.width = w;
+    canvas.height = h;
+    ctx.filter = `brightness(${Math.pow(2, exp).toFixed(2)}) contrast(${con.toFixed(2)}) saturate(${sat.toFixed(2)})`;
+    ctx.drawImage(srcImg, 0, 0, w, h);
+    ctx.filter = 'none';
+    el('imgMeta').textContent = `Input ${srcImg.width}×${srcImg.height} → FLUX Auto-Fit ${fit.fw}×${fit.fh} | Output ${w}×${h} | LoRA: ${el('imgLora').value}`;
+  }
+
+  function loadPattern() {
+    const tmp = document.createElement('canvas');
+    tmp.width = 333; tmp.height = 211;
+    const tctx = tmp.getContext('2d');
+    const g = tctx.createLinearGradient(0, 0, 333, 211);
+    g.addColorStop(0, '#0f4c81'); g.addColorStop(0.5, '#20d7c8'); g.addColorStop(1, '#a78bfa');
+    tctx.fillStyle = g; tctx.fillRect(0, 0, 333, 211);
+    tctx.fillStyle = 'rgba(255,255,255,0.85)'; tctx.font = 'bold 24px sans-serif';
+    tctx.fillText('HCSUDA FLUX.2-klein', 32, 108);
+    const img = new Image();
+    img.onload = () => { srcImg = img; scale2x = false; renderStudio(); };
+    img.src = tmp.toDataURL();
+  }
+
+  el('imgDemo')?.addEventListener('click', loadPattern);
+  el('imgUpscale')?.addEventListener('click', () => { scale2x = !scale2x; renderStudio(); });
+  ['lrExp', 'lrCon', 'lrSat', 'imgLora'].forEach(id => el(id)?.addEventListener('input', renderStudio));
+  el('imgDrop')?.addEventListener('click', () => el('imgFile').click());
+  el('imgFile')?.addEventListener('change', e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => { srcImg = img; scale2x = false; renderStudio(); };
+    img.src = URL.createObjectURL(f);
+  });
+  el('imgDownload')?.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = 'hcsuda-studio-output.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+  loadPattern();
+})();

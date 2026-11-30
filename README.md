@@ -4,17 +4,17 @@
 
 [![CI](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml/badge.svg)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
 [![Python Wheels](https://github.com/timfromhcs/HCSUDA/actions/workflows/wheels.yml/badge.svg)](https://github.com/timfromhcs/HCSUDA/actions/workflows/wheels.yml)
-[![Release: v4.0.0-rc.1](https://img.shields.io/badge/release-v4.0.0--rc.1-brightgreen.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v4.0.0-rc.1)
+[![Release: v4.0.0-rc.2](https://img.shields.io/badge/release-v4.0.0--rc.2-brightgreen.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v4.0.0-rc.2)
 [![Cloud Studio](https://img.shields.io/badge/cloud-WebGPU%2FWASM%20%2B%20Browser%20AI-brightgreen.svg)](https://hcsuda-webgpu-demo.vercel.app)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Repository:** <https://github.com/timfromhcs/HCSUDA>  
-**Cloud Playground (WebGPU + WASM + Browser AI + J-Space + Autoresearch):** <https://hcsuda-webgpu-demo.vercel.app>
+**Cloud Playground (WebGPU + WASM + Browser AI + J-Space + Autoresearch + FLUX/Lightroom Studio):** <https://hcsuda-webgpu-demo.vercel.app>
 
-**HCS Unified Compute Runtime** — an independent, local-first **Vulkan 1.4 + CPU (AVX2/FMA)** compute runtime, AI inference/training CLI (`hcsinfer`), memory-safe HDD-to-RAM live quantization buffer (`HddRamStreamBuffer`), CUDA-source migration & opt-in Runtime/Driver API compatibility layer, J-Space SAE/GGUF tensor tooling, and cross-platform Python wheel (`hcsuda`).
+**HCS Unified Compute Runtime** — an independent, local-first **Vulkan 1.4 + CPU (AVX2/FMA)** compute runtime, AI inference/training/image-studio CLI (`hcsinfer`), memory-safe HDD-to-RAM live quantization buffer (`HddRamStreamBuffer`), `ImageStudio` Auto-Fit + 2× Lightroom Upscaler, CUDA-source migration & opt-in Runtime/Driver API compatibility layer, J-Space SAE/GGUF tensor tooling, and cross-platform Python wheel (`hcsuda`).
 
-> **Status: `v4.0.0-rc.1` (product version `4.0.0`).**  
-> **Native gates:** **207/207 tests, 2/2 CTest** (`windows-tests`), **203/203** unit tests (`windows-cpu-only`), **2/2 CTest** under `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors), plus `PYTHON_HCSUDA_TEST_PASS` (`hcsuda-4.0.0a1-py3-none-any.whl`) and `WASM_TEST_PASS kernels=21`.  
+> **Status: `v4.0.0-rc.2` (product version `4.0.0`).**  
+> **Native gates:** **209/209 tests, 2/2 CTest** (`windows-tests`), **205/205** unit tests (`windows-cpu-only`), **2/2 CTest** under `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors), plus `PYTHON_HCSUDA_TEST_PASS` (`hcsuda-4.0.0a1-py3-none-any.whl`) and `WASM_TEST_PASS kernels=21`.  
 > **Non-affiliation notice:** HCSUDA is an independent project and is **not** affiliated with, endorsed by, or sponsored by NVIDIA Corporation. "CUDA" is a trademark of NVIDIA and appears here strictly for descriptive migration and opt-in source-compatibility documentation.
 
 ---
@@ -25,9 +25,13 @@
 ![HCSUDA Control Center](docs/screenshots/ui-dashboard.png)
 *Captured from the live local REST service (`http://127.0.0.1:<port>/ui/`, `hcs_ui_capture`) running on AMD Radeon 680M (Vulkan 1.4.315). Unavailable hardware sensors are explicitly marked `"Not exposed by this driver/API"`.*
 
-### 2. Cloud WebGPU / WASM & Browser AI Studio (Vercel)
+### 2. Cloud WebGPU / WASM, Browser AI & FLUX/Lightroom Studio (Vercel)
 ![HCSUDA Cloud WebGPU Studio](docs/screenshots/webgpu-studio.png)
-*Live at <https://hcsuda-webgpu-demo.vercel.app>: 5-tab playground featuring Transformers.js WebGPU/WASM Chat + J-Space token feature visualizer, in-browser ONNX/GGUF inspector + Q4_0/Q8_0 dequantize lab, Karpathy-style synthetic `autoresearch`, CUDA-clone playground, and copy-ready Agent Skills.*
+*Live at <https://hcsuda-webgpu-demo.vercel.app>: 6-tab playground featuring Transformers.js WebGPU/WASM Chat + J-Space token feature visualizer, in-browser ONNX/GGUF inspector + Q4_0/Q8_0 dequantize lab, Karpathy-style synthetic `autoresearch`, CUDA-clone playground, Agent Skills, and Photoshop/Lightroom Auto-Fit + 2× Upscale Studio.*
+
+### 3. `ImageStudio` Auto-Fit + 2× Lightroom Upscale Proof
+![HCSUDA ImageStudio 2x Upscale Proof](docs/screenshots/studio-upscale-2x.png)
+*Real 512×320 2× upscaled & Lightroom-graded output generated locally by `hcsinfer image-studio --fit-w 1920 --fit-h 1080 --proof-dir docs/screenshots` (`fit=[1024,576], align=16`).*
 
 ---
 
@@ -74,7 +78,11 @@ Reference machine: **AMD Ryzen 7 7735HS** (8C/16T) + **AMD Radeon 680M** (RDNA 2
 | `hcsinfer train-scratch` (Random Init) | 30 steps synthetic curriculum | — | **77.12 ms** | Loss `0.052753 → 0.052621` |
 | `hcsinfer autoresearch` (5 trials × 25) | Karpathy-style ratchet loop | — | **71.4–73.6 ms / trial** | `best_loss = 0.040578` (`KEEP`) |
 
-*External Cloud Reference (NVIDIA L40S, 46,068 MiB, Driver 580.173.02, SM 8.9, PyTorch CUDA 12):* `vecadd` (1M) `0.3197 ms`, `matmul` (256×256) `1.3962 ms` (includes Python dispatch + `cuda.synchronize`; `benchmarks/baselines/nvidia-l40s-cuda12-reference.json`).
+*External Cloud Reference (NVIDIA L40S, 46,068 MiB, Driver 580.173.02, SM 8.9, CUDA 12.8):*
+* `GEMM 1024³`: `FP32` `0.0701 ms` (`30.62 TFLOP/s`), `FP16` `0.0144 ms` (`148.95 TFLOP/s`), `BF16` `0.0143 ms` (`150.36 TFLOP/s`) (`nvidia-l40s-cuda12-reference.json`).
+* `Qwen/Qwen2.5-Coder-0.5B-Instruct` PEFT LoRA (24 steps, agentic tool-call dataset): `2.74 s`, Loss `8.5058 → 2.8556` (`nvidia-l40s-lora-train.json`, adapter pulled to `models/`).
+* `black-forest-labs/FLUX.2-klein-4B` (`7.751 GB` → `2.18 GB` `Q4_0`, `3.56×` in `4.46 s`): 4-step rectified-flow LoRA (`dim=3072, rank=16`), Loss `2.3645 → 1.7136` in `0.17 s` (`nvidia-l40s-flux2-klein.json`, 4-step LoRA pulled to `models/` and verified locally via `hcsinfer stream-quant` in `0.52 ms`).
+* Roadmaps: [V4 Unified Plan](docs/PLAN_V4_UNIFIED.md) · [V5 Multi-Modal Video/Image Plan](docs/PLAN_V5_MULTIMODAL.md) · [CUDA 12 Internals Report](docs/design/CUDA_INTERNALS_TO_VULKAN_REPORT.md) · [CUDA Execution Traces](docs/design/CUDA_EXECUTION_TRACES_REPORT.md).
 
 ---
 

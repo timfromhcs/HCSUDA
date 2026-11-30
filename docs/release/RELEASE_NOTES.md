@@ -1,4 +1,4 @@
-# HCSUDA 4.0.0-rc.1 — release notes
+# HCSUDA 4.0.0-rc.2 — release notes
 
 This is a **release candidate** of the 3.0.0 line, not a stable `v3.0.0` claim. Code signing, a
 clean-VM install test and cross-vendor GPU verification remain open external gates (A1–A3 in
@@ -6,7 +6,7 @@ clean-VM install test and cross-vendor GPU verification remain open external gat
 available.
 
 **Local artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`A48C039D5FA434ABAC51A2EDCB3FC60760838CA66BDE69131DE7E5712658FCBB`.
+`21000B45AF3BA0FBA601AD8369B5D09D5058802D8A627DEE76A2175E24476592`.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo, twenty-one
 kernel references — not the native runtime).
 

@@ -1,3 +1,4 @@
+#include "inference/image_studio/image_studio.h"
 #include "inference/runtime/inference_runtime.h"
 #include "inference/train_adapter/train_adapter.h"
 #include "memory/hdd_ram_buffer.h"
@@ -28,6 +29,7 @@ void printUsage()
         "  autoresearch [--trials T] [--steps N]   Karpathy-style synthetic ratchet loop (keeps best loss)\n"
         "  quantize --in <gguf> --out <gguf> [--type Q4_0|Q8_0|Q4_K_M]\n"
         "                                          quantize a local GGUF model for UMA budgets\n"
+        "  image-studio [--fit WxH] [--proof-dir D] auto-fit dimensions & 2x Lightroom upscale proof\n"
         "  stream-quant --file <path> [--ram-mb M] [--chunk-kb K] [--fmt q4_0|q8_0|f16]\n"
         "                                          stream bounded HDD chunks to RAM + live quantize/dequantize\n");
 }
@@ -237,6 +239,26 @@ int main(int argc, char** argv)
         }
         std::printf("],\"best_trial\":%u,\"best_loss\":%.6f,\"kept_count\":%u}\n",
                     best_trial, best_loss, kept);
+        return 0;
+    }
+
+    if (cmd == "image-studio") {
+        uint32_t fit_w = 1920, fit_h = 1080;
+        std::filesystem::path proof_dir;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--fit-w") == 0) fit_w = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--fit-w")));
+            else if (std::strcmp(argv[i], "--fit-h") == 0) fit_h = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--fit-h")));
+            else if (std::strcmp(argv[i], "--proof-dir") == 0) proof_dir = nextArg(argc, argv, i, "--proof-dir");
+        }
+        const auto fd = hcs::image::autoFitDimensions(fit_w, fit_h, 1024, 16);
+        if (!proof_dir.empty()) {
+            std::filesystem::create_directories(proof_dir);
+            const auto b = proof_dir / "studio-before.bmp";
+            const auto a = proof_dir / "studio-upscale-2x.bmp";
+            if (hcs::image::generateStudioProofBmp(b, a) != HCS_SUCCESS) return 1;
+        }
+        std::printf("{\"ok\":true,\"src\":[%u,%u],\"fit\":[%u,%u],\"align\":16}\n",
+                    fd.src_width, fd.src_height, fd.fit_width, fd.fit_height);
         return 0;
     }
 

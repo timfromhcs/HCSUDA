@@ -162,6 +162,7 @@
   <button class="tab-btn" data-tab="tab-research">3. Autoresearch (Self-Learn)</button>
   <button class="tab-btn" data-tab="tab-cuda">4. CUDA-Clone Playground</button>
   <button class="tab-btn" data-tab="tab-agents">5. Agent Skills &amp; MCP/API</button>
+  <button class="tab-btn" data-tab="tab-studio">6. FLUX &amp; Lightroom Studio</button>
 </nav>
 
 <main>
@@ -385,6 +386,33 @@ GET  /api/v1/devices
 GET  /api/v1/memory/budget
 POST /api/v1/translate/scan
 GET  /ui/   (HCSUDA V3 Control Center)</pre>
+      </section>
+    </div>
+  </div>
+
+  <!-- TAB 6: FLUX / Image & Lightroom Studio -->
+  <div id="tab-studio" class="tab-panel">
+    <div class="grid-2">
+      <section class="card">
+        <h2><span>Photoshop / Lightroom Studio (Auto-Fit + 2× Upscale + Multi-LoRA)</span><span class="badge purple">Any Input Size</span></h2>
+        <p class="note">Drop any image (or generate a test pattern). Auto-Fits to FLUX 16px-aligned dimensions, applies live Exposure/Contrast/Saturation, and runs 2× upscale.</p>
+        <div id="imgDrop" class="dropzone">Click to load any image (PNG/JPG/BMP), or use Demo Pattern<input id="imgFile" type="file" accept="image/*" style="display:none;"></div>
+        <div class="controls" style="margin-top:10px;">
+          <label>LoRA Stack <select id="imgLora"><option>flux2-klein-4step-lora (r=16)</option><option>detailer-sharp-v2</option><option>cinematic-grade-v1</option></select></label>
+          <label>Exposure <input id="lrExp" type="range" min="-1.5" max="1.5" step="0.05" value="0.2"></label>
+          <label>Contrast <input id="lrCon" type="range" min="0.5" max="1.8" step="0.05" value="1.15"></label>
+          <label>Saturation <input id="lrSat" type="range" min="0.0" max="2.0" step="0.05" value="1.2"></label>
+        </div>
+        <div class="btn-row">
+          <button id="imgDemo" class="alt">Load Demo Pattern</button>
+          <button id="imgUpscale">2× Upscale &amp; Auto-Fit</button>
+          <button id="imgDownload" class="ghost">Download PNG</button>
+        </div>
+        <p id="imgMeta" class="note" style="margin-top:8px;">Ready.</p>
+      </section>
+      <section class="card">
+        <h2><span>Live Studio Canvas (Before / Graded 2×)</span></h2>
+        <canvas id="studioCanvas" width="768" height="480" style="height:300px;"></canvas>
       </section>
     </div>
   </div>

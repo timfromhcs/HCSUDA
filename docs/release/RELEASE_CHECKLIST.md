@@ -72,7 +72,7 @@ Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_
 - [x] `cmake --build --preset windows-analyze` — zero warnings.
 - [x] `scripts/check-secrets.ps1` — PASS (150 files); `scripts/check-openapi.ps1` — PASS.
 - [x] Clean out-of-tree build from an empty directory — CV-01, 9 shaders compiled fresh, 96/96.
-- [x] `scripts/check-artifact.ps1` — ART-01, checksum match (`A48C039D5FA434ABAC51A2EDCB3FC60760838CA66BDE69131DE7E5712658FCBB` for `v4.0.0-rc.1`), no secret patterns or forbidden imports.
+- [x] `scripts/check-artifact.ps1` — ART-01, checksum match (`21000B45AF3BA0FBA601AD8369B5D09D5058802D8A627DEE76A2175E24476592` for `v4.0.0-rc.2`), no secret patterns or forbidden imports.
 - [x] `scripts/soak.ps1 -Minutes 60` — PASS, 1418 iterations, 0 failed runs, 0 unverified rows
       (SOAK-02; 1-minute smoke also passed with 24 iterations).
 

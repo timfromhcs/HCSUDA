@@ -1,6 +1,6 @@
 # V1 stable gate status (honest, evidence-linked)
 
-Current identity: product version `4.0.0`, release candidate `v4.0.0-rc.1`.
+Current identity: product version `4.0.0`, release candidate `v4.0.0-rc.2`.
 This document maps every mandatory V1 item in `AGENTS.md` §18 to evidence or an open blocker.
 A stable `v1.0.0` tag is **not** claimed while any external gate is open.
 
