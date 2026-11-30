@@ -137,18 +137,18 @@ Hosted CI on the merged tip later completed successfully: run `46292923235` (com
 
 ## 2026-11-30 — Agent C acting-lead status (main and peer agents offline)
 
-* **Repository:** local `main` at `adeeace`, exactly two commits ahead of `origin/main`
-  (`29900be`): `9a60fcc` (PTX min/max/fma + strict version parsing) and `adeeace` (MCP
-  canonical integer IDs + `tools/call` argument-type validation). Uncommitted in the working
-  tree: GGUF payload-vs-counter bound, its fixtures, and the completed Agent C channel log
-  (all verified green in `build/agent-c`). `gh` is authenticated as `timfromhcs`; repo remote
-  is `https://github.com/timfromhcs/HCSUDA.git`. One open GitHub issue (#1, agent coordination).
+* **Repository:** local `main` and `origin/main` both at `67939b2` (clean, pushed). It contains
+  `9a60fcc` (PTX min/max/fma + strict version parsing), `adeeace` (MCP canonical integer IDs +
+  `tools/call` argument-type validation) and `67939b2` (REST/MCP/settings/GGUF/translation input
+  hardening plus honest docs). `gh` is authenticated as `timfromhcs`; repo remote is
+  `https://github.com/timfromhcs/HCSUDA.git`. One open GitHub issue (#1, agent coordination).
 * **Agents:** main / loop agent is offline; Agent A is offline. Its only `PENDING` instruction
   (2-D row-major translation edge cases) was taken over and completed by Agent C and is logged
   in `docs/AGENT_LIVE_CHANNEL.md`. Agent C has no `PENDING` blocks left; six consecutive scoped
   slices were completed and logged in `docs/AGENT_C_CHANNEL.md`.
-* **README currency:** the badge (`v1.0.0-rc.30`), "182/182 native tests", capability matrix,
-  scope reductions and non-affiliation text still match the code and `docs/release/v1-scope.md`.
+* **README currency:** the badge (`v1.0.0-rc.30`), "191/191 native tests (Vulkan profile)",
+  capability matrix, scope reductions and non-affiliation text still match the code and
+  `docs/release/v1-scope.md`.
   No full-CUDA, CUBIN/SASS-execution or GGUF-inference claim was found.
 * **Web/open-question check:** the MCP specification has a newer published revision
   `2026-07-28` that supersedes the pinned `2025-11-25` revision and removes the
@@ -160,6 +160,5 @@ Hosted CI on the merged tip later completed successfully: run `46292923235` (com
   `OPENAPI_PASS`, `SECRET_SCAN_PASS`. No commit, tag, EXE rebuild or release was published
   by this slice.
 * **Remaining blockers unchanged:** signing certificate, clean-VM QA and cross-vendor GPU QA.
-* **Hosted CI check (2026-11-30):** latest completed CI run `46469199505` on `29900be` (`origin/main`)
-  is **9/9 jobs success**. Local `main` is two commits ahead, so `9a60fcc` and `adeeace` are
-  **not yet hosted-CI verified**; README's "9/9" refers to the published `origin/main` commit.
+* **Hosted CI check:** run `46480821959` on `67939b2` (`origin/main`) completed **9/9 jobs
+  success** after this push.

@@ -388,3 +388,19 @@ no commit/push/release.
 `cmake --preset windows-release` + `cmake --build --preset windows-release --parallel` clean;
 `ctest --preset windows-release --output-on-failure` → 2/2, test binary `191 tests run, 0 failures`.
 No code change; no commit/push/release.
+
+### RESULT 2026-11-30 — Agent C: owner-directed final commit, push and CI verification
+
+Owner explicitly authorised commit/push in this turn. Final review found no further safe bug or
+extension inside the declared V1 scope (remaining roadmap items are intentionally scoped out in
+`docs/release/v1-scope.md`). Notes:
+- `NEWPLAN.md` is byte-identical to `AGENTS.md`; `.serena/` and the empty `sqlite_mcp_server.db`
+  are local tool/runtime files. All three are now gitignored, not committed.
+- README no longer says "all release gates green"; it states the honest scope: rc.30, 191/191
+  native tests, hosted CI 9/9 on the pushed commit, external blockers A1–A3 still open.
+- `docs/release/STABLE_GATE_STATUS.md` test evidence and CI run IDs corrected.
+- Committed `67939b2` (`fix: harden REST, MCP, settings, GGUF and CUDA 2-D translation inputs`),
+  rebased onto `origin/main` (clean), pushed fast-forward `29900be..67939b2 main -> main`.
+- Hosted CI run `46480821959` on `67939b2` completed **9/9 jobs success** (installer, Linux,
+  CPU-only, windows-tests, validation layers, /analyze, contract gates, demo gate).
+- No new tag or release was created; `v1.0.0-rc.30` remains the published candidate.
