@@ -19,8 +19,9 @@ LLM/training/image-studio CLI, cross-platform Python wheels and a browser studio
 > **Status: `v4.0.0-rc.2` — Release Candidate, NOT stable `v4.0.0`.**
 > **Gemessene Gates (2026-11-30):** **211/211** HCS-Tests (`windows-tests`, Vulkan), **211/211** unter
 > `windows-validation` (VK_LAYER_KHRONOS_validation, zero errors), **207/207** CPU-only,
-> **2/2 CTest** in allen Profilen, hosted CI [`46522549795`](https://github.com/timfromhcs/HCSUDA/actions/runs/46522549795)
-> `success`. Wheel `hcsuda-4.0.0a1-py3-none-any.whl` und `WASM_TEST_PASS kernels=21`.
+> **2/2 CTest** in allen Profilen, hosted CI [`46526542600`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542600)
+> `success` (9/9 Jobs) und Wheels [`46526542620`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542620)
+> `success` (3/3) auf `0137462`. Wheel `hcsuda-4.0.0a1-py3-none-any.whl` und `WASM_TEST_PASS kernels=21`.
 > **Offene Blocker für `v4.0.0` stable:** Code-Signatur (A1), Clean-VM-QA (A2), Cross-Vendor-GPU-QA
 > (A3) — Details im [Masterplan](docs/MASTERPLAN_V4_STABLE.md).
 > **Non-affiliation:** HCSUDA ist unabhängig und **nicht** mit NVIDIA verbunden oder unterstützt.

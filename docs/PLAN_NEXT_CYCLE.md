@@ -12,7 +12,7 @@ the old rc.31 numbers. The authoritative path to the next stable major is
 | Cloud | `https://hcsuda-webgpu-demo.vercel.app` production alias (standalone WebGPU/WASM demo, not native runtime) |
 | Windows tests | Vulkan 211/211, CPU-only 207/207, validation 211/211 (zero errors), all `ctest` 2/2 |
 | Analyze/Release | both build clean; Release `ctest` 2/2 |
-| CI | hosted run `46522549795` on `3d9516f`: `success` |
+| CI | hosted runs `46526542600` (CI, 9/9 jobs) and `46526542620` (wheels, 3/3 jobs) on `0137462`: `success` |
 | Git | `main` at `3d9516f` plus this cycle's verified work; no force-push, no fabricated tag |
 
 ## Phase 1 — published artifacts (done for rc.2)

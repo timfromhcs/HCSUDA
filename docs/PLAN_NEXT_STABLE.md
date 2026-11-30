@@ -14,7 +14,7 @@ historical; the current product version is `4.0.0` and the published candidate i
 |---|---|
 | Release | `v4.0.0-rc.2` on GitHub: EXE + SHA-256 + SBOM, unsigned |
 | Tests | 211/211 Vulkan, 207/207 CPU-only, 211/211 validation, `ctest` 2/2 everywhere |
-| CI | hosted run `46522549795` on `3d9516f`: `success` |
+| CI | hosted runs `46526542600` (CI, 9/9) and `46526542620` (wheels, 3/3) on `0137462`: `success` |
 | Gates | secret scan (243 files), OpenAPI (12 paths), doc consistency (`tests=211/211`), artifact scan, WASM (21 kernels) |
 | Cloud | `https://hcsuda-webgpu-demo.vercel.app` (standalone demo, READY) |
 | Git | `main` tracks the rc.2 commit plus verified local work; no fabricated tag |

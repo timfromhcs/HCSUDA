@@ -6,9 +6,10 @@ to real evidence or an open blocker. **Stable `v4.0.0` is not claimed**: A1–A3
 Path to stable: `docs/MASTERPLAN_V4_STABLE.md`.
 
 Measured 2026-11-30: `windows-tests` **211/211**, `windows-cpu-only` **207/207**,
-`windows-validation` **211/211** with zero errors, all `ctest` 2/2, hosted CI run
-[`46522549795`](https://github.com/timfromhcs/HCSUDA/actions/runs/46522549795) `success`
-on `3d9516f`.
+`windows-validation` **211/211** with zero errors, all `ctest` 2/2. Hosted CI runs
+[`46526542600`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542600) (CI, 9/9 jobs) and
+[`46526542620`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542620) (wheels, 3/3 jobs)
+`success` on `0137462`.
 
 ## Runtime and compute
 
@@ -67,7 +68,7 @@ on `3d9516f`.
 | Third-party licenses and notices complete | **Green** | `THIRD_PARTY_NOTICES.md`, `docs/release/sbom.json` |
 | EXE scanned; checksum and SBOM exist | **Green** | SEC-01, artifact import scan, release assets |
 | README and compatibility matrix match build | **Green** | audited 2026-11-30; SOTA table sourced in `docs/design/SOTA_LANDSCAPE_2026.md` |
-| Real CI and test reports linked | **Green** | CI run `46522549795` (`3d9516f`) `success`; older rc.30/rc.31 runs are historical |
+| Real CI and test reports linked | **Green** | CI runs `46526542600` (9/9) and `46526542620` (wheels 3/3) on `0137462`; older rc.30/rc.31/rc.2 runs are historical |
 | No P0/P1 or critical/high security issue | **Green within tested scope** | SEC-01, STR-03 fuzz; clean VM/signing not in scope |
 
 ## Hardware QA

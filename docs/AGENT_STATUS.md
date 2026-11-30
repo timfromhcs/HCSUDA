@@ -29,7 +29,7 @@
 | `windows-cpu-only` | **207/207** HCS tests, `ctest` 2/2 |
 | `windows-validation` | **211/211**, `ctest` 2/2, `VK_LAYER_KHRONOS_validation` enabled, zero errors |
 | `windows-analyze` / `windows-release` | clean builds, `ctest` 2/2 on release |
-| Hosted CI | run `46522549795` on `3d9516f`: `success` |
+| Hosted CI | runs `46526542600` (CI, 9/9 jobs) and `46526542620` (wheels, 3/3) on `0137462`: `success` |
 | Contract gates | `DOC_CONSISTENCY_PASS tests=211/211`, `OPENAPI_PASS (12/8)`, `SECRET_SCAN_PASS (243 files)`, `ARTIFACT_PASS sha256=21000b45…`, `WASM_TEST_PASS kernels=21` |
 | Artifact | `artifacts/HCSUDA-Setup-x64.exe`, 1,718,784 bytes, unsigned, SHA-256 `21000B45AF3BA0FBA601AD8369B5D09D5058802D8A627DEE76A2175E24476592` |
 

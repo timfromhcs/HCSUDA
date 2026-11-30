@@ -9,9 +9,9 @@
 
 | Item | Evidenz |
 |---|---|
-| `main` / `origin/main` | `3d9516f` (`release(v4.0.0-rc.2)`), Working Tree: 4 geänderte Dateien (siehe §3/M1) |
+| `main` / `origin/main` | `0137462` (clean, pushed); previous rc.2 release commit `3d9516f` |
 | Product/Binary-Version | `4.0.0`; veröffentlichter Tag `v4.0.0-rc.2` |
-| Hosted CI | Lauf `46522549795` auf `3d9516f`: `success` |
+| Hosted CI | runs `46526542600` (CI, 9/9 jobs) and `46526542620` (wheels, 3/3) on `0137462`: `success` |
 | `windows-tests` | **209/209** HCS-Tests, `ctest` **2/2** |
 | `windows-cpu-only` | **205/205** HCS-Tests, `ctest` **2/2** |
 | Kontrakte | `DOC_CONSISTENCY_PASS tests=209/209`, `OPENAPI_PASS (12/8)`, `SECRET_SCAN_PASS (243 Dateien)`, `ARTIFACT_PASS`, `WASM_TEST_PASS kernels=21` |
@@ -51,35 +51,36 @@ Bis dahin bleibt jede öffentliche Formulierung **Release Candidate**. Ein falsc
 
 ## 3. Arbeitsphasen (Agent, autonom abarbeitbar)
 
-### M0 — Wahrheit Again: Docs & Pläne (dieser Zyklus)
+### M0 — Wahrheit & Pläne (abgeschlossen 2026-11-30)
 - [x] SOTA-Recherche mit Quellen: `docs/design/SOTA_LANDSCAPE_2026.md`.
 - [x] Masterplan: diese Datei.
-- [ ] README: SOTA-Tabelle mit Quellen, rc.2, ehrliche Stable/Experimental/Roadmap-Trennung,
+- [x] README: SOTA-Tabelle mit Quellen, rc.2, ehrliche Stable/Experimental/Roadmap-Trennung,
   Verweise auf Research/Masterplan, Korrektur `rc.1` → `rc.2`.
-- [ ] `AGENT_STATUS.md`, `TEST_MATRIX.md`, `KNOWN_LIMITATIONS.md`,
+- [x] `AGENT_STATUS.md`, `TEST_MATRIX.md`, `KNOWN_LIMITATIONS.md`,
   `STABLE_GATE_STATUS.md`, `RELEASE_NOTES.md`, `RELEASE_CHECKLIST.md`, `publication.md`,
   `PLAN_NEXT_STABLE.md`, `PLAN_NEXT_CYCLE.md`, `PLAN_V4_UNIFIED.md`, `PLAN_V5_MULTIMODAL.md`,
-  `sbom.json`: rc.31/v1.0.0-Reste entfernen oder explizit als **Historie** markieren.
+  `sbom.json`: rc.31/v1.0.0-Reste entfernt oder explizit als **Historie** markiert.
 
-**Gate M0:** `DOC_CONSISTENCY_PASS`, kein veralteter „aktueller" RC in aktiven Abschnitten.
+**Gate M0:** `DOC_CONSISTENCY_PASS version=4.0.0 tag=v4.0.0-rc.2 tests=211/211` — PASS.
 
-### M1 — In-flight-Arbeit fertigstellen (4 uncommitted Dateien, 2026-11-30)
-- [ ] `tools/hcsinfer/main.cpp`: `agent-bench` ehrlich als **3-Prompt-Smoke-Test (nicht SWE-bench)**
-      bezeichnen; JSON-Ausgabe escapen; Logik in eine testbare Funktion überführen.
-- [ ] `ImageRequest` (init-img, lora-dir, strength, vae-tiling) validieren und
-      `buildImageCommand()` als reine, testbare Funktion bereitstellen; `--strength` nur mit
+### M1 — In-flight-Arbeit fertiggestellt (2026-11-30)
+- [x] `tools/hcsinfer/main.cpp`: `agent-bench` ehrlich als **3-Prompt-Smoke-Test (nicht SWE-bench)**
+      bezeichnet; JSON-Ausgabe escapet; Logik in `runAgentSmoke()` überführt.
+- [x] `ImageRequest` (init-img, lora-dir, strength, vae-tiling) validiert und
+      `buildImageCommand()` als reine, testbare Funktion bereitgestellt; `--strength` nur mit
       `--init-img`, Bereich 0..1.
-- [ ] `.github/workflows/wheels.yml`: glob-basierter `pip install` (Windows-sicher) behalten und
-      im Wheel-Gate verifizieren.
-- [ ] Regressionstests rot→grün in `tests/unit/test_train_and_compat.cpp`.
+- [x] `.github/workflows/wheels.yml`: glob-basierter `pip install` behalten und lokal verifiziert
+      (`WHEEL-01`: 3/3 hosted Wheel-Jobs grün).
+- [x] Zwei Regressionstests in `tests/unit/test_train_and_compat.cpp` (INF-01/INF-02).
 
-**Gate M1:** `windows-tests` ≥ 209/209 (neue Tests inklusive), 2/2 CTest, keine Warnings.
+**Gate M1:** `windows-tests` 211/211, `windows-cpu-only` 207/207, `windows-validation` 211/211,
+alle `ctest` 2/2, Analyze/Release sauber — PASS.
 
 ### M2 — RC-Härtung (regulärer Loop)
 - [ ] Jede echte, sicher testbare Lücke in den eigenen Modulen mit rot→grün-Regression schließen;
       keine Änderung nur „weil es aussieht".
-- [ ] Nach jedem Slice: Build (Debug/Release/CPU-only/Validation/Analyze) + CTest + Kontrakte.
-- [ ] Keine neue Abhängigkeit ohne Lizenz-/SBOM-Prüfung; keine Fake-Metriken, keine Secrets.
+- [x] Nach jedem Slice: Build (Release/CPU-only/Validation/Analyze) + CTest + Kontrakte — 2026-11-30 grün.
+- [x] Keine neue Abhängigkeit ohne Lizenz-/SBOM-Prüfung; keine Fake-Metriken, keine Secrets.
 
 **Gate M2:** alle Profile grün, `git diff --check` sauber, SBOM unverändert oder begründet aktualisiert.
 

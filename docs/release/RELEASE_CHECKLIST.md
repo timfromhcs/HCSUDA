@@ -52,7 +52,8 @@ the exact path is `docs/MASTERPLAN_V4_STABLE.md`.
 - [x] Third-party notices, SBOM, license files — `THIRD_PARTY_NOTICES.md`, `NOTICE`, `docs/release/sbom.json`.
 - [x] EXE scanned, checksum published for `v4.0.0-rc.2` — SHA-256
       `21000B45AF3BA0FBA601AD8369B5D09D5058802D8A627DEE76A2175E24476592`, 1,718,784 bytes.
-- [x] Hosted CI green — run `46522549795` on `3d9516f` (`success`); older rc.30/rc.31 runs are history.
+- [x] Hosted CI green — runs `46526542600` (CI, 9/9 jobs) and `46526542620` (wheels, 3/3 jobs)
+      on `0137462` (`success`); older rc.30/rc.31/rc.2 runs are history.
 - [x] WebGPU/WASM browser demo deployed to Vercel production and public — WEB-01, `webgpu-demo/`.
 - [x] README, compatibility matrix and SOTA research agree with the build — README,
       `docs/design/SOTA_LANDSCAPE_2026.md`, this file.

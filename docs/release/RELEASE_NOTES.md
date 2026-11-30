@@ -41,7 +41,8 @@ twenty-one kernel references — **not** the native runtime).
 * `windows-tests`: **211/211** HCS tests, `ctest` 2/2. `windows-cpu-only`: **207/207**, 2/2.
 * `windows-validation`: **211/211** with `VK_LAYER_KHRONOS_validation` enabled, zero errors.
   `windows-analyze` and `windows-release` build clean; release `ctest` 2/2.
-* Hosted CI run `46522549795` on `3d9516f`: `success`.
+* Hosted CI runs `46526542600` (CI, 9/9 jobs) and `46526542620` (Python Wheels, 3/3 jobs)
+  `success` on `0137462` (the commit containing this truth-alignment slice).
 * Secret scan over 243 tracked files, OpenAPI gate (12 paths / 8 required endpoints), document
   consistency (`tests=211/211`), artifact import scan, 25/25 shader build-list coverage and a
   21-kernel WASM reference gate all pass.
