@@ -24,6 +24,7 @@ void printUsage()
         "  stt --model <bin|gguf> --audio <wav>    run speech-to-text (whisper.cpp Vulkan/CPU)\n"
         "  tts --model <onnx> --text <text>        run text-to-speech (ONNX Runtime Kokoro/Piper)\n"
         "  train [--steps N] [--rank R] [--cpu]    run native HCSUDA LoRA training on Vulkan/CPU\n"
+        "  train-scratch [--steps N] [--seed S]    train from random init + synthetic data (no base model)\n"
         "  stream-quant --file <path> [--ram-mb M] [--chunk-kb K] [--fmt q4_0|q8_0|f16]\n"
         "                                          stream bounded HDD chunks to RAM + live quantize/dequantize\n");
 }
@@ -173,6 +174,23 @@ int main(int argc, char** argv)
         hcs::train::LoraTrainResult tr;
         const hcsResult r = hcs::train::trainNativeLoraSelfTest(cfg, &tr);
         std::printf("{\"ok\":%s,\"backend\":\"%s\",\"device\":\"%s\",\"steps\":%u,\"initial_loss\":%.6f,\"final_loss\":%.6f,\"elapsed_ms\":%.2f,\"checkpoint\":\"%s\"}\n",
+                    tr.ok ? "true" : "false", tr.backend.c_str(), tr.device_name.c_str(),
+                    tr.steps_run, tr.initial_loss, tr.final_loss, tr.elapsed_ms,
+                    tr.checkpoint_path.c_str());
+        return (r == HCS_SUCCESS && tr.ok) ? 0 : 1;
+    }
+
+    if (cmd == "train-scratch") {
+        hcs::train::ScratchTrainConfig cfg;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--steps") == 0) cfg.steps = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--steps")));
+            else if (std::strcmp(argv[i], "--seed") == 0) cfg.seed = std::stoull(nextArg(argc, argv, i, "--seed"));
+            else if (std::strcmp(argv[i], "--checkpoint") == 0) cfg.checkpoint_out = nextArg(argc, argv, i, "--checkpoint");
+            else if (std::strcmp(argv[i], "--cpu") == 0) cfg.prefer_vulkan = false;
+        }
+        hcs::train::LoraTrainResult tr;
+        const hcsResult r = hcs::train::trainFromScratchRandomInit(cfg, &tr);
+        std::printf("{\"ok\":%s,\"mode\":\"from_scratch_synthetic\",\"backend\":\"%s\",\"device\":\"%s\",\"steps\":%u,\"initial_loss\":%.6f,\"final_loss\":%.6f,\"elapsed_ms\":%.2f,\"checkpoint\":\"%s\"}\n",
                     tr.ok ? "true" : "false", tr.backend.c_str(), tr.device_name.c_str(),
                     tr.steps_run, tr.initial_loss, tr.final_loss, tr.elapsed_ms,
                     tr.checkpoint_path.c_str());

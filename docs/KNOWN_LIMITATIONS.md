@@ -160,6 +160,7 @@ upgrade are already verified on the reference machine (INS-03/INS-04). See `docs
 * The UI, REST and MCP tools are installed as binaries but are not started automatically; there
   is no Windows service and no "start with Windows" default.
 
-* GGUF support in V1 is header inspection only (`hcsgguf`, GGUF-01/02). Locally stored LLM/VLM/image/
-  video weights are **not** runnable by HCSUDA; finetuning/training is roadmap-only and no autograd,
-  optimizer or training loop exists.
+* GGUF support in V1 was header inspection only (`hcsgguf`, GGUF-01/02). In `v3.0.0-rc.1`,
+  `hcsgguf --tensors` and `src/inference/gguf_editor` add bounded tensor-table inspection, F32
+  weight editing, and J-Space SAE activation projection; `hcsinfer` provides experimental LLM,
+  train-from-scratch (`train-scratch`), and `stream-quant` support.

@@ -83,3 +83,22 @@ HCS_TEST(runtime_backend_probe_is_truthful)
     const std::string json = hcs::inference::backendsToJson(b);
     CHECK_MSG(json.find("\"compute_backend\"") != std::string::npos, json);
 }
+
+HCS_TEST(train_from_scratch_random_init_converges)
+{
+    hcs::train::ScratchTrainConfig cfg;
+    cfg.batch_size = 16;
+    cfg.in_dim = 16;
+    cfg.hidden_dim = 4;
+    cfg.out_dim = 16;
+    cfg.steps = 30;
+    cfg.seed = 1337;
+    cfg.learning_rate = 0.25f;
+    cfg.prefer_vulkan = true;
+
+    hcs::train::LoraTrainResult res;
+    HCS_REQUIRE_OK(hcs::train::trainFromScratchRandomInit(cfg, &res));
+    CHECK(res.ok);
+    CHECK_EQ(res.steps_run, 30u);
+    CHECK(res.final_loss < res.initial_loss);
+}

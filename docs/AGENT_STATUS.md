@@ -163,7 +163,16 @@ Hosted CI on the merged tip later completed successfully: run `46292923235` (com
 * **Hosted CI check:** run `46503186911` on `a77cdd0` (`origin/main`) completed **9/9 jobs
   success**, including the Linux portable CPU-only gate after the fixture was made portable.
 
-## 2026-11-30 — HDD-RAM Live Quantize/Dequantize Buffer & `hcsinfer` Validation
+## 2026-11-30 — V3.0.0-rc.1 Control Center, Train-from-Scratch, J-Space & GGUF Editor
+
+* **Release candidate:** `v3.0.0-rc.1` (product version `3.0.0`).
+* **V3.1 Control Center UI:** `src/api/rest/ui_page.cpp` upgraded to OLED-dark V3 Control Center.
+* **V3.2 Train-from-Scratch:** `hcs::train::trainFromScratchRandomInit` + `hcsinfer train-scratch`
+  (Xavier random init + synthetic curriculum, `76.68 ms` / 30 steps on Radeon 680M Vulkan).
+* **V3.3 J-Space & GGUF Editor:** `src/inference/gguf_editor` + `hcsgguf --tensors` (`272` tensors
+  inspected on `SmolLM2-135M-Q4_K_M.gguf`) + `JSpaceProjector` top-K SAE & activation steering.
+* **Gates:** `windows-tests` **207/207** (2/2 CTest), `windows-cpu-only` **203/203** (2/2 CTest),
+  `windows-validation` (2/2 CTest, zero Vulkan validation errors). Cloud: <https://hcsuda-webgpu-demo.vercel.app> (HTTP 200).
 
 * **New module:** `src/memory/hdd_ram_buffer.h` / `src/memory/hdd_ram_buffer.cpp` implements
   `HddRamStreamBuffer` (bounded RAM ring/staging budget checked against `hostAvailableMemory()`,

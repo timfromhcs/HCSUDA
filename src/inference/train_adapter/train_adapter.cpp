@@ -6,7 +6,9 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <fstream>
+#include <random>
 #include <vector>
 
 namespace hcs::train {
@@ -409,6 +411,63 @@ hcsResult trainNativeLoraSelfTest(const LoraTrainConfig& cfg, LoraTrainResult* o
     }
 
     return trainNativeLora(cfg, X, W, Y, out);
+}
+
+hcsResult trainFromScratchRandomInit(const ScratchTrainConfig& cfg, LoraTrainResult* out)
+{
+    if (!out) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, "trainFromScratchRandomInit", "out is null");
+    }
+    if (cfg.batch_size == 0 || cfg.in_dim == 0 || cfg.hidden_dim == 0 ||
+        cfg.out_dim == 0 || cfg.steps == 0) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, "trainFromScratchRandomInit",
+                         "dimensions and steps must be positive");
+    }
+
+    std::mt19937_64 rng(cfg.seed);
+    std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
+
+    /* Zero base weights: 100% trained from scratch on synthetic curriculum data */
+    std::vector<float> W_zero(size_t(cfg.in_dim) * cfg.out_dim, 0.0f);
+    std::vector<float> X(size_t(cfg.batch_size) * cfg.in_dim);
+    std::vector<float> Y(size_t(cfg.batch_size) * cfg.out_dim, 0.0f);
+
+    /* Synthetic structured teacher rule (low-rank linear + trig curriculum) */
+    std::vector<float> T1(size_t(cfg.in_dim) * cfg.hidden_dim);
+    std::vector<float> T2(size_t(cfg.hidden_dim) * cfg.out_dim);
+    const float xavier1 = std::sqrt(6.0f / static_cast<float>(cfg.in_dim + cfg.hidden_dim));
+    const float xavier2 = std::sqrt(6.0f / static_cast<float>(cfg.hidden_dim + cfg.out_dim));
+    for (float& v : T1) v = dist(rng) * xavier1;
+    for (float& v : T2) v = dist(rng) * xavier2;
+    for (float& v : X) v = dist(rng) * 0.5f;
+
+    for (uint32_t n = 0; n < cfg.batch_size; ++n) {
+        std::vector<float> h(cfg.hidden_dim, 0.0f);
+        for (uint32_t r = 0; r < cfg.hidden_dim; ++r) {
+            for (uint32_t k = 0; k < cfg.in_dim; ++k) {
+                h[r] += X[n * cfg.in_dim + k] * T1[k * cfg.hidden_dim + r];
+            }
+        }
+        for (uint32_t d = 0; d < cfg.out_dim; ++d) {
+            float s = 0.0f;
+            for (uint32_t r = 0; r < cfg.hidden_dim; ++r) {
+                s += h[r] * T2[r * cfg.out_dim + d];
+            }
+            Y[n * cfg.out_dim + d] = s;
+        }
+    }
+
+    LoraTrainConfig lcfg;
+    lcfg.batch_size = cfg.batch_size;
+    lcfg.in_dim = cfg.in_dim;
+    lcfg.out_dim = cfg.out_dim;
+    lcfg.rank = cfg.hidden_dim;
+    lcfg.steps = cfg.steps;
+    lcfg.alpha = 1.0f;
+    lcfg.learning_rate = cfg.learning_rate;
+    lcfg.prefer_vulkan = cfg.prefer_vulkan;
+    lcfg.checkpoint_out = cfg.checkpoint_out;
+    return trainNativeLora(lcfg, X, W_zero, Y, out);
 }
 
 } // namespace hcs::train

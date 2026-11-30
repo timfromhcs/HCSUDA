@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
-    VERSION 2.0.0
+    VERSION 3.0.0
     DESCRIPTION "HCS Unified Compute Runtime"
     LANGUAGES CXX)
 
@@ -127,6 +127,7 @@ add_library(hcsuda_core STATIC
     src/translation/binary/inspect.cpp
     src/translation/ptx_experimental/ptx_import.cpp
     src/inference/gguf_adapter/gguf_adapter.cpp
+    src/inference/gguf_editor/gguf_editor.cpp
     src/inference/runtime/inference_runtime.cpp
     src/inference/train_adapter/train_adapter.cpp
     src/model_store/sha256.cpp
@@ -298,6 +299,7 @@ if(HCS_BUILD_TESTS)
         tests/unit/test_ptx_import.cpp
         tests/unit/test_gguf_adapter.cpp
         tests/unit/test_train_and_compat.cpp
+        tests/unit/test_v3_jspace_and_gguf_editor.cpp
         tests/unit/test_hdd_ram_quant.cpp
         tests/unit/test_model_vault.cpp
         tests/unit/test_mcp.cpp

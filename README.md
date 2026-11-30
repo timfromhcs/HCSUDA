@@ -3,25 +3,26 @@
 # HCSUDA
 
 [![CI](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml/badge.svg)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
-[![Release: v2.0.0](https://img.shields.io/badge/release-v2.0.0-brightgreen.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v2.0.0)
-[![Cloud demo](https://img.shields.io/badge/cloud-WebGPU%2FWASM%20%2B%20Browser%20AI-brightgreen.svg)](https://webgpu-demo-eta.vercel.app)
+[![Release: v3.0.0-rc.1](https://img.shields.io/badge/release-v3.0.0--rc.1-brightgreen.svg)](https://github.com/timfromhcs/HCSUDA/releases/tag/v3.0.0-rc.1)
+[![Cloud demo](https://img.shields.io/badge/cloud-WebGPU%2FWASM%20%2B%20Browser%20AI-brightgreen.svg)](https://hcsuda-webgpu-demo.vercel.app)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Repository:** <https://github.com/timfromhcs/HCSUDA>
-**Cloud Studio (WebGPU + WASM + Browser LLM):** <https://webgpu-demo-eta.vercel.app>
+**Cloud Studio (WebGPU + WASM + Browser LLM):** <https://hcsuda-webgpu-demo.vercel.app>
 
 **HCS Unified Compute Runtime** — a Vulkan-based, cross-vendor GPU compute runtime with a
 portable C ABI, a CPU reference backend, an expanding CUDA-source migration and opt-in Runtime API
-compatibility layer, a memory-safe HDD-to-RAM live quantize/dequantize streaming buffer, and an
-integrated `hcsinfer` AI inference & LoRA training CLI.
+compatibility layer, a memory-safe HDD-to-RAM live quantize/dequantize streaming buffer, an
+integrated `hcsinfer` AI inference & train-from-scratch CLI, and J-Space SAE + GGUF tensor tools.
 
-> **Status: 2.0.0 release.** Single-file Windows installer (`HCSUDA-Setup-x64.exe`, unsigned),
-> checksum and SBOM on the [`v2.0.0`](https://github.com/timfromhcs/HCSUDA/releases/tag/v2.0.0)
-> GitHub release. Cloud: the upgraded [WebGPU/WASM + Browser AI Studio](https://webgpu-demo-eta.vercel.app)
+> **Status: 3.0.0 release candidate (`v3.0.0-rc.1`).** Single-file Windows installer
+> (`HCSUDA-Setup-x64.exe`, unsigned), checksum and SBOM on the
+> [`v3.0.0-rc.1`](https://github.com/timfromhcs/HCSUDA/releases/tag/v3.0.0-rc.1) GitHub release.
+> Cloud: the upgraded [WebGPU/WASM + Browser AI Studio](https://hcsuda-webgpu-demo.vercel.app)
 > is live on Vercel.
-> Native gates: **204/204** unit tests (Vulkan profile), **200/200** unit tests (CPU-only profile),
-> and **2/2** CTest under `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors) on
-> AMD Ryzen 7 7735HS + Radeon 680M (Vulkan 1.4.315).
+> Native gates: **207/207 tests, 2/2 CTest** (Vulkan profile), **203/203** unit tests (CPU-only
+> profile), and **2/2 CTest** under `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero
+> errors) on AMD Ryzen 7 7735HS + Radeon 680M (Vulkan 1.4.315).
 
 HCSUDA is an independent project. It is **not** affiliated with, endorsed by, or sponsored by
 NVIDIA Corporation. "CUDA" is a trademark of NVIDIA and appears here only to describe

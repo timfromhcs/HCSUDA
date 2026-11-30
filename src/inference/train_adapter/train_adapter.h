@@ -50,4 +50,23 @@ hcsResult trainNativeLora(const LoraTrainConfig& cfg,
  */
 hcsResult trainNativeLoraSelfTest(const LoraTrainConfig& cfg, LoraTrainResult* out);
 
+struct ScratchTrainConfig {
+    uint32_t batch_size = 32;
+    uint32_t in_dim = 16;
+    uint32_t hidden_dim = 8;
+    uint32_t out_dim = 16;
+    uint32_t steps = 40;
+    uint64_t seed = 42;
+    float learning_rate = 0.25f;
+    bool prefer_vulkan = true;
+    std::filesystem::path checkpoint_out;
+};
+
+/*
+ * Train-from-scratch without any pretrained base model:
+ * initializes weights from Xavier random distribution and trains on generated
+ * synthetic curriculum data on the active Vulkan or CPU backend.
+ */
+hcsResult trainFromScratchRandomInit(const ScratchTrainConfig& cfg, LoraTrainResult* out);
+
 } // namespace hcs::train

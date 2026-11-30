@@ -24,60 +24,103 @@ std::string uiPage(const std::string& token)
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HCSUDA — HCS Unified Compute Runtime</title>
+<title>HCSUDA V3 — Control Center</title>
 <style>
-  :root { color-scheme: dark; --bg:#10141b; --panel:#1a212c; --line:#2b3648; --text:#e6edf7; --accent:#5cc8ff; --warn:#ffcc66; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
-  header { padding:18px 28px; border-bottom:1px solid var(--line); }
-  h1 { margin:0; font-size:20px; letter-spacing:.3px; }
-  .tag { color:var(--accent); font-size:12px; }
-  main { max-width:1100px; margin:0 auto; padding:24px; }
-  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:18px; }
-  h2 { margin:0 0 12px; font-size:16px; }
-  table { width:100%; border-collapse:collapse; font-size:14px; }
-  th,td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); }
-  th { color:var(--accent); font-weight:600; }
-  button { background:var(--accent); color:#06202d; border:0; border-radius:6px; padding:8px 14px; font-weight:700; cursor:pointer; }
+  :root {
+    color-scheme: dark;
+    --bg:#080c14; --panel:rgba(18,26,40,0.88); --line:rgba(56,189,248,0.22);
+    --text:#eaf2ff; --muted:#92acc8; --accent:#20d7c8; --blue:#38bdf8; --warn:#fbbf24;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; color:var(--text); font:14px/1.5 "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(800px 420px at 8% -5%, rgba(56,189,248,0.14), transparent 60%),
+      radial-gradient(700px 380px at 92% 0%, rgba(32,215,200,0.12), transparent 60%),
+      var(--bg);
+  }
+  header {
+    padding:16px 28px; border-bottom:1px solid var(--line);
+    background:rgba(8,12,20,0.85); backdrop-filter:blur(10px);
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .badge-mark {
+    width:32px; height:32px; border-radius:8px; display:grid; place-items:center;
+    font-weight:900; color:#04121a; background:linear-gradient(135deg, var(--blue), var(--accent));
+  }
+  h1 { margin:0; font-size:19px; letter-spacing:-.2px; }
+  .tag { color:var(--accent); font-size:12px; font-weight:600; margin-left:6px; }
+  main { max-width:1180px; margin:0 auto; padding:22px 24px 48px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:16px; }
+  section {
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:18px; margin-bottom:16px; box-shadow:0 10px 28px rgba(0,0,0,0.28);
+  }
+  h2 { margin:0 0 12px; font-size:15px; color:#f4f9ff; display:flex; justify-content:space-between; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid rgba(56,189,248,0.14); }
+  th { color:var(--blue); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  button {
+    background:linear-gradient(135deg, var(--blue), var(--accent)); color:#04121a;
+    border:0; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer;
+  }
+  input, select {
+    background:#0c1422; color:var(--text); border:1px solid rgba(56,189,248,0.28);
+    border-radius:6px; padding:5px 8px;
+  }
   code { color:var(--warn); }
-  .note { color:#a9b7cc; font-size:13px; }
+  .note { color:var(--muted); font-size:12.5px; }
   .error { color:#ff8f8f; }
 </style>
 </head>
 <body>
-<header><h1>HCSUDA <span class="tag">HCS Unified Compute Runtime</span></h1>
-<div class="note">Local-only runtime console. Made with love by HCSMedia &amp; timfromhcs.</div></header>
+<header>
+  <div class="brand">
+    <div class="badge-mark">H3</div>
+    <div>
+      <h1>HCSUDA <span class="tag">Control Center · Unified Compute &amp; AI</span></h1>
+      <div class="note">Local-only user-mode runtime console · Made with love by HCSMedia &amp; timfromhcs</div>
+    </div>
+  </div>
+  <div class="note">Vulkan 1.4 · CPU AVX2/FMA · HDD-RAM Quant Buffer · J-Space &amp; GGUF Studio</div>
+</header>
 <main>
  <section>
   <h2>Dashboard</h2>
   <div id="status">Loading…</div>
-  <p><button id="refresh">Refresh</button></p>
+  <p><button id="refresh">Refresh Telemetry</button></p>
   <p class="note">Every value below is queried from the running runtime. Unavailable metrics are
   shown as “Not exposed by this driver/API” — no invented GPU utilization or temperature.</p>
   <p class="error" id="error"></p>
  </section>
- <section><h2>Devices</h2><div id="devices">Loading…</div></section>
- <section><h2>Memory budget</h2><div id="budget">Loading…</div></section>
- <section><h2>Models (local catalog)</h2><div id="models">Loading…</div>
-  <p class="note">HDD is storage, not execution memory. No inference adapter is integrated in V1;
-  only safe catalog metadata is displayed.</p>
+ <div class="grid">
+  <section><h2>Compute Devices</h2><div id="devices">Loading…</div></section>
+  <section><h2>UMA &amp; Memory Budget</h2><div id="budget">Loading…</div></section>
+ </div>
+ <section><h2>Models (local catalog) · HDD Vault</h2><div id="models">Loading…</div>
+  <p class="note">HDD is persistent storage, not execution memory. Active inference and live
+  Q4_0/Q8_0/F16 streaming run via <code>hcsinfer</code> and <code>HddRamStreamBuffer</code>.</p>
  </section>
- <section><h2>Settings (persisted locally)</h2>
+ <section><h2>Runtime &amp; Memory Policy (Persisted Locally)</h2>
   <div id="settings">Loading…</div>
   <p><button id="saveSettings">Save settings</button> <button id="resetSettings">Reset to defaults</button></p>
   <p class="note">Every setting has a default, is validated by the service and can be reset.
   The API token is intentionally not persisted.</p>
  </section>
- <section><h2>About</h2>
-  <p>HCSUDA — HCS Unified Compute Runtime. Made with love by HCSMedia &amp; timfromhcs.</p>
-  <p>Independent project; not affiliated with, endorsed by or sponsored by NVIDIA. “CUDA” is a
-  trademark of NVIDIA and appears here only to describe migration tooling.</p>
-  <p>Runtime version: <code id="aboutVersion">loading…</code></p>
- </section>
- <section><h2>Compatibility notice</h2>
-  <p>HCSUDA is an independent Vulkan compute runtime with CUDA-source migration tooling. It is
-  not affiliated with NVIDIA, does not replace any GPU driver, and cannot execute CUBIN/SASS
-  binaries on AMD hardware.</p>
- </section>
+ <div class="grid">
+  <section><h2>About</h2>
+   <p>HCSUDA — HCS Unified Compute Runtime. Made with love by HCSMedia &amp; timfromhcs.</p>
+   <p>Independent project; not affiliated with, endorsed by or sponsored by NVIDIA. “CUDA” is a
+   trademark of NVIDIA and appears here only to describe migration tooling.</p>
+   <p>Runtime version: <code id="aboutVersion">loading…</code></p>
+  </section>
+  <section><h2>Compatibility &amp; Safety Notice</h2>
+   <p>HCSUDA is an independent Vulkan compute runtime with CUDA-source migration tooling. It is
+   not affiliated with NVIDIA, does not replace any GPU driver, and cannot execute CUBIN/SASS
+   binaries on AMD hardware.</p>
+  </section>
+ </div>
 </main>
 <script>
 const TOKEN = ')HTML" + escapeScript(token) + R"HTML(';
