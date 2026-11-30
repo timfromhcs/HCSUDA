@@ -272,3 +272,29 @@ HCS_TEST(vulkan_dispatch_rejects_more_buffers_than_bindings)
     hcsKernelDestroy(kernel);
     for (hcsBuffer buffer : buffers) hcsBufferDestroy(buffer);
 }
+
+/* Regression: if Vulkan enumerates a usable device, context creation must succeed
+ * rather than silently failing and causing all Vulkan tests to skip. */
+HCS_TEST(vulkan_enumerated_device_opens_context)
+{
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    struct ShutdownGuard {
+        ~ShutdownGuard() { hcsShutdown(); }
+    } shutdown;
+    uint32_t count = 0;
+    HCS_REQUIRE_OK(hcsEnumerateDevices(nullptr, &count));
+    std::vector<hcsDeviceInfo> infos(count);
+    for (auto& info : infos) info.struct_size = sizeof(info);
+    HCS_REQUIRE_OK(hcsEnumerateDevices(infos.data(), &count));
+    for (uint32_t i = 0; i < count; ++i) {
+        if (infos[i].backend != HCS_BACKEND_VULKAN) continue;
+        hcsDevice dev = nullptr;
+        HCS_REQUIRE_OK(hcsGetDevice(i, &dev));
+        hcsContextDesc desc{};
+        desc.struct_size = sizeof(desc);
+        hcsContext ctx = nullptr;
+        HCS_REQUIRE_OK(hcsCreateContext(dev, &desc, &ctx));
+        CHECK(ctx != nullptr);
+        hcsDestroyContext(ctx);
+    }
+}

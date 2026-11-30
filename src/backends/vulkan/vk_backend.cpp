@@ -1259,7 +1259,7 @@ private:
         }
         VkDescriptorSetLayoutCreateInfo layoutInfo{};
         layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-        layoutInfo.bindingCount = 8;
+        layoutInfo.bindingCount = kStorageBindingCount;
         layoutInfo.pBindings = bindings;
         if (g_api.vkCreateDescriptorSetLayout(device_, &layoutInfo, nullptr,
                                               &descriptorLayout_) != VK_SUCCESS) {
