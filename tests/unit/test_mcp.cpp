@@ -118,6 +118,31 @@ HCS_TEST(mcp_list_models_returns_safe_metadata_only)
               "tool must be registered, not rejected");
 }
 
+/* A JSON-RPC 2.0 message must be a single JSON object carrying "jsonrpc":"2.0".
+ * Without this guard a batch was silently dispatched as its first member and requests
+ * with a missing/unknown version were accepted. */
+HCS_TEST(mcp_rejects_batches_and_invalid_jsonrpc_version)
+{
+    const std::string batch = "[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}]";
+    const std::string answer = hcs::mcp::handle(batch);
+    CHECK_MSG(answer.find("\"code\":-32600") != std::string::npos, answer);
+    CHECK_MSG(answer.find("protocolVersion") == std::string::npos,
+              "a batch must not be dispatched as a single request");
+
+    const std::string missing = "{\"id\":7,\"method\":\"initialize\"}";
+    CHECK_MSG(hcs::mcp::handle(missing).find("\"code\":-32600") != std::string::npos,
+              "missing jsonrpc version must be rejected");
+    const std::string wrong = "{\"jsonrpc\":\"1.0\",\"id\":7,\"method\":\"initialize\"}";
+    CHECK_MSG(hcs::mcp::handle(wrong).find("\"code\":-32600") != std::string::npos,
+              "wrong jsonrpc version must be rejected");
+    const std::string trailing =
+        "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"initialize\"} trailing";
+    CHECK_MSG(hcs::mcp::handle(trailing).find("\"code\":-32600") != std::string::npos,
+              "trailing data must be rejected");
+    CHECK_MSG(call("initialize").find("protocolVersion") != std::string::npos,
+              "well-formed requests still work");
+}
+
 HCS_TEST(mcp_rejects_unknown_methods_and_tools)
 {
     CHECK_MSG(call("no/such/method").find("\"code\":-32601") != std::string::npos,

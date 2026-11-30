@@ -86,8 +86,18 @@ hcsResult inspectHeader(const std::filesystem::path& path, GgufInfo* out)
     if (out->version != 2 && out->version != 3) {
         return fail(HCS_E_MODEL_CORRUPT, "gguf.inspect", "unsupported GGUF version");
     }
-    out->tensor_count = readU64(header + 8);
-    out->metadata_count = readU64(header + 16);
+    const uint64_t tensorCount = readU64(header + 8);
+    const uint64_t metadataCount = readU64(header + 16);
+    /* Every metadata key/value pair and every tensor descriptor occupies at least one
+     * byte of the file. A header declaring more entries than the file has bytes is
+     * malformed, no matter how plausible its magic and version look. Compare before
+     * adding so a 64-bit counter cannot wrap the sum. */
+    if (tensorCount > size || metadataCount > size - tensorCount) {
+        return fail(HCS_E_MODEL_CORRUPT, "gguf.inspect",
+                    "GGUF entry counts exceed the bytes available in the file");
+    }
+    out->tensor_count = tensorCount;
+    out->metadata_count = metadataCount;
     out->file_bytes = size;
     return HCS_SUCCESS;
 }

@@ -353,6 +353,10 @@ std::string handle(const std::string& line)
     if (!looksLikeJsonObject(line)) {
         return errorReply("null", -32700, "parse error: message is not a JSON object");
     }
+    if (stringField(line, "jsonrpc") != "2.0") {
+        return errorReply("null", -32600,
+                          "invalid JSON-RPC 2.0 request envelope (single object, version 2.0)");
+    }
     const std::string method = stringField(line, "method");
     const std::string id = idField(line);
     if (method.empty()) {

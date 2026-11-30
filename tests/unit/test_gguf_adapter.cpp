@@ -76,6 +76,42 @@ HCS_TEST(gguf_adapter_rejects_bad_and_missing_files)
     std::filesystem::remove(path);
 }
 
+/* Regression: inspectHeader trusted two 64-bit header counters without comparing them
+ * with the bytes actually present in the file, so a 24-byte file claiming 2^64-1 tensors
+ * was reported as a valid GGUF model. */
+HCS_TEST(gguf_adapter_rejects_implausible_entry_counts)
+{
+    const auto path = tempModel();
+    const char version[4] = {3, 0, 0, 0};
+    const char huge[8] = {static_cast<char>(0xFF), static_cast<char>(0xFF),
+                          static_cast<char>(0xFF), static_cast<char>(0xFF),
+                          static_cast<char>(0xFF), static_cast<char>(0xFF),
+                          static_cast<char>(0xFF), static_cast<char>(0xFF)};
+    const char zero[8] = {};
+    const char one[8] = {1};
+    {
+        std::ofstream file(path, std::ios::binary | std::ios::trunc);
+        file.write("GGUF", 4);
+        file.write(version, 4);
+        file.write(huge, 8);
+        file.write(zero, 8);
+        file.write("payload", 7);
+    }
+    hcs::inference::GgufInfo info;
+    CHECK_EQ(hcs::inference::inspectHeader(path, &info), HCS_E_MODEL_CORRUPT);
+    CHECK_MSG(lastMessage().find("entry counts") != std::string::npos, lastMessage());
+
+    {
+        std::ofstream file(path, std::ios::binary | std::ios::trunc);
+        file.write("GGUF", 4);
+        file.write(version, 4);
+        file.write(one, 8);
+        file.write(huge, 8);
+    }
+    CHECK_EQ(hcs::inference::inspectHeader(path, &info), HCS_E_MODEL_CORRUPT);
+    std::filesystem::remove(path);
+}
+
 HCS_TEST(gguf_adapter_scans_directory_with_checksums)
 {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
