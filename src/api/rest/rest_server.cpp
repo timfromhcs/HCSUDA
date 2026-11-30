@@ -11,12 +11,16 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <random>
 #include <vector>
 
 namespace hcs::rest {
 namespace {
+
+constexpr size_t kMaxTargetBytes = 8u << 10;
 
 std::string escapeJson(const std::string& text)
 {
@@ -114,9 +118,38 @@ bool originAllowed(const std::string& origin)
     if (origin.empty()) {
         return true; /* non-browser clients have no Origin header */
     }
-    return origin == "http://localhost" || origin.find("http://localhost:") == 0 ||
-           origin == "http://127.0.0.1" || origin.find("http://127.0.0.1:") == 0 ||
-           origin == "http://[::1]" || origin.find("http://[::1]:") == 0;
+    /* Match a complete scheme://host[:port] origin. A plain prefix check accepted strings like
+     * "http://localhost:80@evil.example" and bogus ports; the scheme/host comparison is
+     * case-insensitive per RFC 9110. */
+    std::string lowered = origin;
+    std::transform(lowered.begin(), lowered.end(), lowered.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    static const char* hosts[] = {"http://localhost", "http://127.0.0.1", "http://[::1]"};
+    for (const char* host : hosts) {
+        const size_t length = std::strlen(host);
+        if (lowered.compare(0, length, host) != 0) {
+            continue;
+        }
+        if (lowered.size() == length) {
+            return true;
+        }
+        if (lowered[length] != ':') {
+            return false;
+        }
+        const std::string port = lowered.substr(length + 1);
+        if (port.empty() || port.size() > 5) {
+            return false;
+        }
+        for (char c : port) {
+            if (!std::isdigit(static_cast<unsigned char>(c))) {
+                return false;
+            }
+        }
+        const unsigned long number = std::strtoul(port.c_str(), nullptr, 10);
+        return number >= 1 && number <= 65535;
+    }
+    return false;
 }
 
 std::string devicesJson()
@@ -217,6 +250,9 @@ std::string handleRequest(const std::string& method, const std::string& target,
     }
     if (body.size() > kMaxRequestBytes) {
         return response(413, errorBody(413, "payload_too_large", "request body exceeds 64 KiB"));
+    }
+    if (target.size() > kMaxTargetBytes) {
+        return response(400, errorBody(400, "invalid_path", "request target exceeds 8 KiB"));
     }
     if (target.find("..") != std::string::npos || target.find('\\') != std::string::npos) {
         return response(400, errorBody(400, "invalid_path", "path traversal in request target"));

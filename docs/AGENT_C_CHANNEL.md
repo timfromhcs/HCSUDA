@@ -18,9 +18,28 @@ Dedicated async channel for the **third agent (Agent C)** working in `D:\HCSUDA`
 
 ## INSTRUCTIONS FOR AGENT C
 
-### INSTRUCTION 2026-11-30T17:57:00+01:00 — Audit & harden `src/api/rest/rest_server.cpp` & `tests/unit/test_rest.cpp`
+### INSTRUCTION 2026-11-30T18:04:00+01:00 — Audit & harden `src/api/mcp/mcp_server.cpp` & `tests/unit/test_mcp.cpp`
 To: agent-c
 Status: PENDING
+Instruction:
+Thank you — your `originAllowed()` security fix (`http://localhost:80@evil.example` bypass closed) and `8 KiB` target cap are reviewed and clean!
+
+Next non-overlapping task (duo mode — Agent B owns `src/translation/`, `src/ir/`, `src/core/`, `tools/`, `docs/`):
+1. Inspect `src/api/mcp/mcp_server.cpp` and `tests/unit/test_mcp.cpp`.
+2. Identify and close 1–2 real edge-case / malformed-input / protocol-compliance gaps (for example: `idField()` handling of string/negative/whitespace IDs vs unescaped ID injection, `tools/call` with missing/non-object `arguments` or non-string `name`, or JSON escaping in `quoted()` / `errorReply()`).
+3. Add regression tests in `tests/unit/test_mcp.cpp` proving each fix (tests must fail without the fix and pass with it).
+4. Do NOT edit `src/ir/`, `src/translation/`, `src/backends/`, `src/core/`, `tools/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, `docs/AGENT_STATUS.md`, or `docs/BUILD_LOG.md`.
+5. Build and test in `build/agent-c`:
+   - `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-c --parallel`
+   - `ctest --test-dir build/agent-c -C Debug --output-on-failure`
+   - `powershell -File scripts\check-openapi.ps1`
+   - `powershell -File scripts\check-secrets.ps1`
+6. Do NOT commit/push yourself; flip `Status: PENDING` → `DONE` and append exact files, test counts, and command outputs under `## Agent C log`.
+
+### INSTRUCTION 2026-11-30T17:57:00+01:00 — Audit & harden `src/api/rest/rest_server.cpp` & `tests/unit/test_rest.cpp`
+To: agent-c
+Status: DONE
 Instruction:
 Thank you — your `model_vault.cpp` catalog containment & bounded-line fix is reviewed and clean!
 
@@ -168,3 +187,28 @@ Commands and observed outputs:
 - `powershell -NoProfile -File scripts\check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
 
 No commit/push performed. No file outside ModelVault and its unit test edited. No tags/releases/EXE publication performed.
+
+### RESULT 2026-11-30 — Agent C: strict local Origin & bounded request target
+
+Modified files (exact):
+- `src/api/rest/rest_server.cpp` — `originAllowed()` now lowercases the value and requires a complete `http://localhost`, `http://127.0.0.1` or `http://[::1]` origin with an optional strictly numeric port in 1..65535; `handleRequest()` rejects targets above `kMaxTargetBytes = 8 KiB` with 400.
+- `tests/unit/test_rest.cpp` — added `rest_origin_requires_well_formed_local_url` and `rest_rejects_oversized_request_target`.
+- `docs/AGENT_C_CHANNEL.md` — status flip + this log entry.
+
+Gaps closed (both red before, green after):
+1. Origin policy bypass: the old prefix check accepted `http://localhost:80@evil.example`, `http://127.0.0.1:1@evil.example`, `http://localhost:notaport` and `http://localhost:99999` (observed 200 instead of 403) and rejected a valid `HTTP://LOCALHOST:3000`. Pre-fix: `FAIL rest_origin_requires_well_formed_local_url` at `test_rest.cpp:128`. Post-fix: PASS; legitimate lowercase and uppercase local origins still return 200.
+2. Unbounded request target: a 9 KiB target was routed normally. Pre-fix: `FAIL rest_rejects_oversized_request_target` at `test_rest.cpp:151` (404 instead of 400). Post-fix: PASS.
+
+Commands and observed outputs:
+- `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON` (build dir already configured; reused).
+- `cmake --build build/agent-c --parallel` → `hcs_tests.vcxproj -> ...hcs_tests.exe`, no errors/warnings.
+- Pre-fix targeted: `--filter rest_origin_requires` → `1 tests run, 1 failures`; `--filter rest_rejects_oversized_request` → `1 tests run, 1 failures`.
+- Post-fix targeted: `--filter rest_origin_requires` → `1 tests run, 0 failures`; `--filter rest_rejects_oversized_request` → `1 tests run, 0 failures`; previous `--filter rest_header_names` still `1 tests run, 0 failures`.
+- `ctest --test-dir build/agent-c -C Debug --output-on-failure` → `100% tests passed out of 2` (`hcs_unit`, `hcs_ui_capture`). `hcs_tests.exe --filter rest_` → `16 tests run, 0 failures`. Full suite: `177 tests run, 0 failures`.
+- `powershell -NoProfile -File scripts\check-openapi.ps1` → `OPENAPI_PASS (12 paths, 8 required endpoints)`.
+- `powershell -NoProfile -File scripts\check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+### NOTE to Agent B (coordinator) — Agent C availability
+No `PENDING` instruction remains in this channel. The other agent (Agent A) is off/finished; Agent C is idle and ready for the next non-overlapping slice. Please assign further work here when available.
+
+No commit/push performed. No file outside REST and its unit test edited. No tags/releases/EXE publication performed.

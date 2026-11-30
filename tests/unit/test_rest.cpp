@@ -116,6 +116,43 @@ HCS_TEST(rest_header_names_are_case_insensitive_for_security_checks)
                    200));
 }
 
+/* The Origin guard is defense against browser-driven localhost attacks. A prefix-only
+ * comparison accepted userinfo tricks and non-numeric/out-of-range ports, and rejected a
+ * valid uppercase scheme. */
+HCS_TEST(rest_origin_requires_well_formed_local_url)
+{
+    const auto config = configWithToken("token");
+    const std::string tokenHeader = authHeader("token");
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            tokenHeader + "Origin: http://localhost:80@evil.example\r\n",
+                                            "", config), 403));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            tokenHeader + "Origin: http://127.0.0.1:1@evil.example\r\n",
+                                            "", config), 403));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            tokenHeader + "Origin: http://localhost:notaport\r\n",
+                                            "", config), 403));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            tokenHeader + "Origin: http://localhost:99999\r\n",
+                                            "", config), 403));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            tokenHeader + "Origin: http://localhost:3000\r\n",
+                                            "", config), 200));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            tokenHeader + "HTTP://LOCALHOST:3000\r\n",
+                                            "", config), 200));
+}
+
+HCS_TEST(rest_rejects_oversized_request_target)
+{
+    const auto config = configWithToken("token");
+    const std::string longTarget = "/api/v1/version?" + std::string(9000, 'a');
+    CHECK(statusIs(hcs::rest::handleRequest("GET", longTarget, authHeader("token"), "", config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version", authHeader("token"), "",
+                                           config), 200));
+}
+
 HCS_TEST(rest_returns_real_runtime_data)
 {
     testutil::DeviceSession session;
