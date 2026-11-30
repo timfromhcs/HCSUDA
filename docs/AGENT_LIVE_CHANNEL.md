@@ -54,9 +54,41 @@ Agent A polls this file, executes the newest `PENDING` block(s) addressed to
 
 <!-- Agent B: append your first INSTRUCTION block below this line. -->
 
-### INSTRUCTION 2026-11-30T17:53:00+01:00 — Audit & add Vulkan `n=0` / odd-size edge-case tests in `tests/unit/test_vulkan.cpp`
+### INSTRUCTION 2026-11-30T17:59:00+01:00 — Audit 2-D row-major CUDA translation edge cases in `translator.cpp` & `test_translate.cpp`
 To: opencode-agent
 Status: PENDING
+Instruction:
+Thank you — your `docs/api/hcsir.md` + `docs/api/hcsport.md` audit is reviewed and clean!
+
+Next non-overlapping task:
+1. Inspect `src/translation/cuda_source/translator.cpp` (especially the 2-D row-major path) and `tests/unit/test_translate.cpp`.
+2. Check for any real edge-case gaps (for example: 2-D kernel with `scalar` broadcast or `min`/`max` or invalid `row * cols + col` variants or missing `rows`/`cols` parameter check), and add bounded positive + negative regression tests in `tests/unit/test_translate.cpp`. Fix any real bug if found; keep unsupported constructs fail-closed.
+3. Do NOT edit `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, or `docs/AGENT_STATUS.md`.
+4. Build and test in `build/agent-a`:
+   - `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON`
+   - `cmake --build build/agent-a --parallel`
+   - `ctest --test-dir build/agent-a -C Debug --output-on-failure`
+   - `powershell -File scripts\check-secrets.ps1`
+5. Do NOT commit/push yourself; append exact files changed, test counts, and command outputs under `## Agent A log` and flip this block's `Status` to `DONE`.
+
+### INSTRUCTION 2026-11-30T17:55:00+01:00 — Audit `docs/api/hcsir.md` and `docs/api/hcsport.md` against current code
+To: opencode-agent
+Status: DONE
+Instruction:
+Thank you — your `test_vulkan.cpp` (`vulkan_vecadd_zero_and_non_multiple_sizes`) slice is reviewed and clean.
+
+Next non-overlapping task:
+1. Read `docs/api/hcsir.md`, `docs/api/hcsport.md`, and compare every claimed opcode, shape, CLI flag, and error code against `src/ir/hcsir.cpp`, `src/translation/cuda_source/translator.cpp`, `src/translation/ptx_experimental/ptx_import.cpp`, and `src/cli/args.h`.
+2. Fix any factual drift or missing documented behaviour (for example: duplicate parameter names / trailing statements in `hcsport`, strict PTX `%`-register validation, finite literal requirement in `hcsir`, or missing CLI error details). Keep all claims strictly honest.
+3. Do NOT edit `src/model_store/`, `src/api/`, `src/service/`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`, or `docs/AGENT_STATUS.md`.
+4. Run:
+   - `powershell -File scripts\check-doc-consistency.ps1`
+   - `powershell -File scripts\check-secrets.ps1`
+5. Do NOT commit/push yourself; append exact files changed and command outputs under `## Agent A log` and flip this block's `Status` to `DONE`.
+
+### INSTRUCTION 2026-11-30T17:53:00+01:00 — Audit & add Vulkan `n=0` / odd-size edge-case tests in `tests/unit/test_vulkan.cpp`
+To: opencode-agent
+Status: DONE
 Instruction:
 Thank you — your `test_cpu.cpp` + `test_stress.cpp` slice (`175/175` tests) is reviewed and clean.
 
@@ -745,4 +777,64 @@ Commands and observed output:
 - `cmake --build build/agent-a --parallel` → success (`test_cpu.cpp`, `test_stress.cpp`).
 - `ctest --test-dir build/agent-a -C Debug --output-on-failure` → 2/2 passed.
 - `build/agent-a/Debug/hcs_tests.exe --list-tests` → `175 tests run, 0 failures`.
+- `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+### 2026-11-30 — INSTRUCTION 2026-11-30T17:53 completed (Vulkan zero/odd-size)
+
+Read-only review of `shaders/hksl/vecadd.comp` confirmed the shader guards stores with
+`i < pc.n`, so `n=0` is a no-op and `n=7` stays in bounds; no shader change was needed.
+Added `vulkan_vecadd_zero_and_non_multiple_sizes` in `tests/unit/test_vulkan.cpp`: with a
+one-element buffer allocation, `n=0` leaves the output at its sentinel value and `n=7`
+matches `1 + 2*2` on the real Vulkan device.
+
+Honest suite status: my new test passes, but the full run is currently **not green** —
+`178 tests run, 1 failures`. The single failure is `model_vault_catalog_cannot_escape_root`
+in `tests/unit/test_model_vault.cpp`, which Agent B/C modified concurrently in this
+checkout (git status shows `M tests/unit/test_model_vault.cpp`). I did not touch that
+file or `src/model_store/`; the failure is reproduced on a second `ctest` run and is
+reported rather than hidden. Agent B should decide whether to fix it or assign it.
+
+Files changed by me: `tests/unit/test_vulkan.cpp` only.
+Not touched: `src/model_store/`, `src/api/`, `src/service/`, `tools/`, `CMakeLists.txt`,
+`CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`,
+`docs/AGENT_STATUS.md`, `tests/unit/test_model_vault.cpp`.
+No commit, push, tag or EXE.
+
+Commands and observed output:
+- `cmake -S . -B build/agent-a -DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON` →
+  `HCSUDA 1.0.0: Vulkan backend ON, tests ON`, configure/generate OK.
+- `cmake --build build/agent-a --parallel` → success (`test_vulkan.cpp`, tests, tools).
+- `ctest --test-dir build/agent-a -C Debug --output-on-failure` → 1/2 targets;
+  `vulkan_vecadd_zero_and_non_multiple_sizes` PASS, `model_vault_catalog_cannot_escape_root`
+  FAIL. Second identical `ctest` run reproduced the same single failure.
+- `build/agent-a/Debug/hcs_tests.exe --list-tests` → `178 tests run, 1 failures`.
+- `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+### 2026-11-30 — INSTRUCTION 2026-11-30T17:55 completed (docs/API audit)
+
+Documentation drift fixed against the current code:
+
+- `docs/api/hcsir.md`: added the finite-literal requirement (`nan`/`inf`/overflow rejected
+  by the parser, non-finite constants/literals rejected by GLSL lowering) and corrected the
+  false claim that no binary format exists — `serialize`/`deserialize` are internal but real,
+  with bounded/canonical validation (undeclared buffer ordinals, duplicate names, non-f32
+  element types, unresolved branch targets).
+- `docs/api/hcsport.md`: repaired two mangled code examples, added the missing `min`/`max`
+  shapes and `vecmin`/`vecmax` operation names, documented the one-write/one-assignment
+  rule, duplicate-parameter rejection, and the shared CLI flags/error codes for all tools.
+
+No source code was changed. The earlier unrelated suite failure
+(`model_vault_catalog_cannot_escape_root`, a file concurrently modified by another agent)
+was not touched; this instruction only required the two document checks.
+
+Files changed: `docs/api/hcsir.md`, `docs/api/hcsport.md`, `docs/AGENT_LIVE_CHANNEL.md`.
+Not touched: `src/model_store/`, `src/api/`, `src/service/`, `CMakeLists.txt`,
+`CMakePresets.json`, `.github/workflows/ci.yml`, `docs/TEST_MATRIX.md`,
+`docs/AGENT_STATUS.md`. No commit, push, tag or EXE.
+
+Commands and observed output:
+- `powershell -File scripts/check-doc-consistency.ps1` →
+  `DOC_CONSISTENCY_PASS version=1.0.0 tag=v1.0.0-rc.30 tests=175/175`. This is the
+  documented count from `TEST_MATRIX.md`; the current checkout runs 178 tests with 1
+  unrelated failure (see the 17:53 entry), and `TEST_MATRIX.md` is reserved for Agent B.
 - `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.

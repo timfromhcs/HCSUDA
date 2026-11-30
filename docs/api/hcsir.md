@@ -75,10 +75,13 @@ destination.
 | `barrier` | — | Accepted; no-op in the single-threaded interpreter. |
 | `ret` | — | Ends the invocation. |
 
-Operands may be values or numeric literals. Mixed `f32`/`i32` arithmetic is rejected, not
-implicitly converted. Reduction of `f32` arithmetic is done in double precision inside the
-interpreter and narrowed on store; the interpreter is a correctness reference, not a
-performance target.
+Operands may be values or numeric literals. Numeric literals must be finite: `nan`, `inf`,
+`-inf` and overflowing exponents such as `1e400` are rejected with `HCS_E_INVALID_ARGUMENT`
+as an invalid literal; `lowerGlsl` likewise rejects non-finite constants or literals with
+`HCS_E_UNSUPPORTED_FEATURE` before emitting invalid GLSL. Mixed `f32`/`i32` arithmetic is
+rejected, not implicitly converted. Reduction of `f32` arithmetic is done in double precision
+inside the interpreter and narrowed on store; the interpreter is a correctness reference, not
+a performance target.
 
 ## Hard limits
 
@@ -124,4 +127,8 @@ The build lowers `tests/fixtures/ir/vecadd.hcsir` and compiles the generated sha
 * Integer arithmetic opcodes, shifts, bitwise operations.
 * Atomics, subgroup operations, matrix/tile operations.
 * Loops as structured opcodes (`jump`/`branch` only).
-* Serialization of a compiled module (there is no binary or stable transport format yet).
+* A public or stable binary transport format. `hcs::ir::serialize` / `deserialize` do exist
+  (versioned magic `HCSIRB01`, bounded fields, canonical round-trip, corrupt-input tests)
+  but are internal: the deserializer additionally rejects undeclared buffer ordinals,
+  duplicate declaration names, non-f32 buffer element types and unresolved branch targets
+  before a module can reach the interpreter or GLSL lowering.

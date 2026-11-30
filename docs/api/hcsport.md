@@ -7,10 +7,10 @@ aid for source the user has rights to, not a CUDA compiler and not "full CUDA tr
 ## Accepted source shapes
 
 ```cpp
-/* vecadd, vecsub, vecmul, vecdiv — three float* buffers */
+/* vecadd, vecsub, vecmul, vecdiv, vecmin, vecmax — three float* buffers */
 __global__ void name(float* a, float* b, float* c, int n) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
-    ''-' or '*' */
+    if (i < n) { c[i] = a[i] + b[i]; }  /* or -, *, /, min, max */
 }
 
 /* scalar broadcast — two float* buffers and a float scalar */
@@ -40,15 +40,25 @@ Rules:
   constant `1.0` is used.
 * The canonical 1-D index expression must appear verbatim after whitespace removal.
 * The assignment must be exactly one of `c[i] = a[i] + b[i];`, `c[i] = a[i] - b[i];`,
-  `c[i] = a[i] * b[i];`, `c[i] = a[i] / b[i];`, `c[i] = alpha * b[i] + a[i];` or `c[i] = alpha * a[i];`. Division by zero is not portably defined on Vulkan; the caller must keep the denominator non-zero.
+  `c[i] = a[i] * b[i];`, `c[i] = a[i] / b[i];`, `c[i] = min(a[i], b[i]);`,
+  `c[i] = max(a[i], b[i]);`, `c[i] = alpha * b[i] + a[i];`, `c[i] = alpha * a[i];`,
+  `c[i] = alpha * a[i] + beta * b[i];` or one of the five scalar-broadcast forms below.
+  Division by zero is not portably defined on Vulkan; the caller must keep the denominator
+  non-zero.
+* Exactly one buffer write and one assignment statement are accepted. A second write, an
+  extra local statement, or trailing tokens after the assignment are rejected with
+  `HCS_E_TRANSLATION_UNSUPPORTED` rather than silently dropped.
+* Duplicate parameter names (including a scalar sharing a buffer's name) are rejected;
+  otherwise two HCSIR buffers would bind to the same identifier.
 * Scalar-broadcast forms require two `float*` buffers and one `float` scalar; reversed
   `alpha + a[i]` is accepted for addition. Division by zero is not portable.
-* Row-major 2-D kernels using \lockIdx.y\/\lockIdx.x\ and \
-ow*cols+col\ are flattened to the
-  same 1-D HCSIR; the \if (row < rows && col < cols)\ guard is documented but not translated, so
-  the caller must dispatch exactly \ceil(rows*cols/64)\ workgroups.
+* Row-major 2-D kernels using `blockIdx.y * blockDim.y + threadIdx.y` and
+  `blockIdx.x * blockDim.x + threadIdx.x` with `i = row * cols + col` are flattened to the
+  same 1-D HCSIR; the `if (row < rows && col < cols)` guard is documented but not translated,
+  so the caller must dispatch exactly `ceil(rows*cols/64)` workgroups.
 * The machine-readable report includes `"operation"` with one of `vecadd`, `vecsub`, `vecmul`,
-  `vecscale`, `fma`, `axpby`, `vecdiv`, `vecadd_scalar`, `vecsub_scalar`, `vecmul_scalar`, `vecdiv_scalar`. The `index_model` field reports `1d_flat` or `2d_row_major`.
+  `vecdiv`, `vecmin`, `vecmax`, `vecscale`, `fma`, `axpby`, `vecadd_scalar`, `vecsub_scalar`,
+  `vecmul_scalar`, `vecdiv_scalar`, plus `index_model` (`1d_flat` or `2d_row_major`).
 * Any condition that is not a bounds guard (`i < n`, `row < rows`, `col < cols`) is
   rejected with `HCS_E_TRANSLATION_UNSUPPORTED`, so a guard like `if (i <= n)` or
   `if (0)` can never be dropped into a kernel that computes something the source does not.
@@ -56,6 +66,18 @@ ow*cols+col\ are flattened to the
   `ceil(n/64)` workgroups so buffer bounds checks provide the effect.
 * Atomics, `cuda*` API calls, `__shared__`, `__syncthreads`, loops, `malloc`/`new`, cuBLAS and
   cuDNN are rejected.
+
+## CLI arguments and errors
+
+All tool CLIs use the shared bounded parser in `src/cli/args.h`. `hcsport` accepts
+`--scan <file.cu>`, `--convert <file.cu>`, `--inspect <file>`, `--output <path>`,
+`--report <path>`, `--json` and `--help`. A missing value after a value-taking flag,
+an unknown flag, or combining `--scan`/`--convert`/`--inspect` returns exit code 2 with a
+specific message (`missing value for <flag>`, `unknown argument: <flag>`,
+`conflicting mode options`). `--help` short-circuits with the usage text. The same
+missing-value/unknown-flag rules apply to `hcscc` (`--input`, `--output`, `--stats`),
+`hcsdoctor` (`--json`) and `hcsgguf` (`<model.gguf>` or `--dir <directory>`); `hcsgguf`
+also rejects extra positional arguments.
 
 ## Output
 
