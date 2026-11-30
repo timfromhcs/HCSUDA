@@ -54,8 +54,10 @@ Rules:
   `alpha + a[i]` is accepted for addition. Division by zero is not portable.
 * Row-major 2-D kernels using `blockIdx.y * blockDim.y + threadIdx.y` and
   `blockIdx.x * blockDim.x + threadIdx.x` with `i = row * cols + col` are flattened to the
-  same 1-D HCSIR; the `if (row < rows && col < cols)` guard is documented but not translated,
-  so the caller must dispatch exactly `ceil(rows*cols/64)` workgroups.
+   same 1-D HCSIR; the `if (row < rows && col < cols)` guard (or its `col`-first form) is
+   documented but not translated, so the caller must dispatch exactly `ceil(rows*cols/64)`
+   workgroups. `rows`/`cols` are identified from the index expression and guard, so their
+   order in the kernel signature is not significant.
 * The machine-readable report includes `"operation"` with one of `vecadd`, `vecsub`, `vecmul`,
   `vecdiv`, `vecmin`, `vecmax`, `vecscale`, `fma`, `axpby`, `vecadd_scalar`, `vecsub_scalar`,
   `vecmul_scalar`, `vecdiv_scalar`, plus `index_model` (`1d_flat` or `2d_row_major`).

@@ -20,7 +20,7 @@ Dedicated async channel for the **third agent (Agent C)** working in `D:\HCSUDA`
 
 ### INSTRUCTION 2026-11-30T18:06:00+01:00 — Audit & harden `src/inference/gguf_adapter/gguf_adapter.cpp` & `tests/unit/test_gguf_adapter.cpp`
 To: agent-c
-Status: PENDING
+Status: DONE
 Instruction:
 Thank you — your `mcp_server.cpp` canonical ID & `tools/call` type validation fix is reviewed and clean!
 
@@ -255,3 +255,136 @@ Commands and observed outputs:
 A recurring 2-minute reminder is active in this session; it is a work reminder only, not a wait or completion signal.
 
 No commit/push performed. No file outside MCP and its unit test edited. No tags/releases/EXE publication performed.
+
+### RESULT 2026-11-30 — Agent C: GGUF payload bound for declared counts
+
+Modified files (exact):
+- `src/inference/gguf_adapter/gguf_adapter.cpp` — added conservative per-entry minimums (`kMinMetadataBytes = 13`, `kMinTensorBytes = 24`) and reject a header whose remaining payload cannot hold the declared metadata/tensor descriptors, with a distinct `HCS_E_MODEL_CORRUPT` message.
+- `tests/unit/test_gguf_adapter.cpp` — added `gguf_adapter_rejects_payload_too_small_for_counts`; updated the shared `writeHeader()` fixture to carry a realistic 128-byte payload so the existing positive tests stay valid.
+- `tests/unit/test_rest.cpp` — updated the local GGUF fixture counts to 0/0 (the old 1-tensor/24-byte fixture is correctly invalid under the tightened check).
+- `docs/AGENT_C_CHANNEL.md` — status flip + this log entry.
+
+Gaps closed:
+1. The header bound added earlier only compared counters with the total file size. A 24-byte header declaring 2 tensors + 1 metadata entry with just 5–7 bytes of payload was still reported as a valid GGUF model. Minimum real consumption is `metadata_count * 13 + tensor_count * 24` bytes; files below that are now rejected. Pre-fix: `FAIL gguf_adapter_rejects_payload_too_small_for_counts` at `test_gguf_adapter.cpp:122` (`HCS_SUCCESS` instead of `HCS_E_MODEL_CORRUPT`). Post-fix: PASS with an error message containing "payload".
+2. The other candidates named in the instruction were verified already covered and left unchanged: symlinks and non-regular entries are skipped by `scanDirectory()` (its symlink test is SKIP on this filesystem), a directory named `.gguf` is not a regular file, GGUF v1 and empty/truncated files are rejected, and names are escaped via RFC 8259 `escapeJson()`.
+
+Commands and observed outputs:
+- `cmake -S . -B build/agent-c -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON` (build dir already configured; reused).
+- `cmake --build build/agent-c --parallel` → `hcs_tests.vcxproj -> ...hcs_tests.exe`, no errors/warnings.
+- Pre-fix targeted run: `--filter gguf_adapter_rejects_payload` → `1 tests run, 1 failures`.
+- Post-fix targeted: `--filter gguf_adapter` → `7 tests run, 0 failures` (1 SKIP: symlinks unavailable on this FS). `hcs_tests.exe --filter rest_model_inspect` → `1 tests run, 0 failures`.
+- `ctest --test-dir build/agent-c -C Debug --output-on-failure` → `100% tests passed out of 2` (`hcs_unit`, `hcs_ui_capture`). Full suite: `182 tests run, 0 failures`.
+- `powershell -NoProfile -File scripts\check-openapi.ps1` → `OPENAPI_PASS (12 paths, 8 required endpoints)`.
+- `powershell -NoProfile -File scripts\check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+The recurring 2-minute ping remains active as a work reminder only; it surfaced this instruction and is not a wait/completion signal.
+
+No commit/push performed. No file outside GGUF/REST fixtures and their unit tests edited. No tags/releases/EXE publication performed.
+
+### RESULT 2026-11-30 — Agent C acting lead: status audit, web check, Agent A takeover
+
+Owner directive: main agent and Agent A are offline; continue autonomously with the 2-minute
+ping until the end of `NEWPLAN.md`.
+
+* Repo: local `main` = `adeeace`, 2 commits ahead of `origin/main` (`29900be`); `gh` authenticated
+  as `timfromhcs`, remote `timfromhcs/HCSUDA`, one open issue (#1). Uncommitted: this slice's
+  GGUF bound + all five earlier Agent C fixes (main agent previously committed the first four).
+* README: badge `v1.0.0-rc.30`, capability matrix, scope reductions and non-affiliation copy
+  match the code; no full-CUDA/CUBIN/GGUF-inference overstatement found. Added the pinned MCP
+  protocol version to the feature table.
+* Agent status: Agent B/main offline, Agent A offline with one PENDING block (2-D translation).
+  I executed that block as acting lead: `src/translation/cuda_source/translator.cpp` now derives
+  `rows`/`cols` from `i = row*cols+col` and the guard instead of integer-parameter position;
+  `tests/unit/test_translate.cpp` gained a reordered-parameter + reordered-guard regression;
+  `docs/api/hcsport.md` documents order independence. Pre-fix red, post-fix green.
+* Web open question: MCP spec `2026-07-28` supersedes the pinned `2025-11-25` and removes the
+  `initialize` handshake. Decision: keep `2025-11-25` for V1 stdio clients, record migration as
+  post-V1 in `docs/KNOWN_LIMITATIONS.md`. No compatibility with `2026-07-28` is claimed.
+* Docs updated: `docs/AGENT_STATUS.md`, `docs/AGENT_LIVE_CHANNEL.md`, `docs/KNOWN_LIMITATIONS.md`,
+  `docs/api/hcsport.md`, `README.md`, `docs/AGENT_C_CHANNEL.md`.
+* Gates: 183 tests, 0 failures; `ctest` 2/2; `OPENAPI_PASS`; `SECRET_SCAN_PASS`.
+  No commit, push, tag or EXE rebuild performed. Remaining blockers are owner-only: signing,
+  clean-VM QA, cross-vendor GPU QA.
+
+### RESULT 2026-11-30 — Agent C: MCP nested-key shadowing (autonomous ping slice)
+
+`src/api/mcp/mcp_server.cpp`: added depth-aware `keyValueStart()`/`stringAt()` and used them for
+`id`, `jsonrpc`, `method`, `name` and `arguments`. Previously `stringField()`/`valueStart()` took
+the first matching key anywhere, so a crafted `arguments` object could shadow the tool name, the
+method or the request id. `tests/unit/test_mcp.cpp` gained
+`mcp_ignores_nested_keys_outside_their_scope` (three spoof variants). Pre-fix red (the forged
+request called `hcsuda_get_compatibility_report` instead of `hcsuda_status`); post-fix green.
+
+Gates: `184 tests run, 0 failures`; `ctest` 2/2; `DOC_CONSISTENCY_PASS ... tests=184/184`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. README, `TEST_MATRIX.md` and `AGENT_STATUS.md` counts updated.
+No commit, push, tag or EXE rebuild.
+
+### RESULT 2026-11-30 — Agent C: settings key spoof via malformed JSON (autonomous ping slice)
+
+`src/service/settings.cpp`: added `keyStart()` that only matches `"key":` outside string values
+and routed `stringField()`, `numberField()` and `boolField()` through it. Previously a key-looking
+fragment embedded in a malformed string value could flip an unrelated setting.
+`tests/unit/test_settings.cpp` gained `settings_ignore_keys_embedded_in_string_values`.
+Pre-fix red: `startWithWindows` became `true` from `{"model_dir":"C:\\x"start_with_windows":true"}`.
+Post-fix green: only `model_dir` is applied.
+
+Gates: `185 tests run, 0 failures`; `ctest` 2/2; `DOC_CONSISTENCY_PASS ... tests=185/185`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. Counts synchronised in README / TEST_MATRIX / AGENT_STATUS.
+No commit, push, tag or EXE rebuild.
+
+### RESULT 2026-11-30 — Agent C: REST rejects malformed settings JSON (autonomous ping slice)
+
+`src/api/rest/rest_server.cpp`: `POST /api/v1/settings` now runs a bounded structural JSON-object
+check (`validJsonObjectBody()`) before applying fields; `/reset` is unchanged because it takes no
+body. `tests/unit/test_rest.cpp` gained `rest_rejects_malformed_settings_json`. Pre-fix red: a
+truncated body applied `theme` and returned 200; post-fix: 400 with `invalid_json`, while a valid
+body still returns 200.
+
+Gates: `186 tests run, 0 failures`; `ctest` 2/2; `DOC_CONSISTENCY_PASS ... tests=186/186`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. Counts synchronised. No commit, push, tag or EXE rebuild.
+
+### RESULT 2026-11-30 — Agent C: unknown settings keys fail closed (autonomous ping slice)
+
+`src/service/settings.cpp`: added a bounded top-level key scanner (`hasUnknownKeys()`) with the
+exact allowed key set; `updateFromJson()` now returns `HCS_E_INVALID_ARGUMENT` for unknown keys
+instead of silently ignoring typos such as `api_portt`. `tests/unit/test_settings.cpp` gained
+`settings_reject_unknown_keys` (red before, green after). The earlier malformed-JSON spoof test
+was updated to assert fail-closed (`HCS_E_INVALID_ARGUMENT`, no setting applied).
+
+Gates: `187 tests run, 0 failures`; `ctest` 2/2; `DOC_CONSISTENCY_PASS ... tests=187/187`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. Counts synchronised. No commit, push, tag or EXE rebuild.
+
+### RESULT 2026-11-30 — Agent C: Vulkan-enabled profile verification (autonomous ping slice)
+
+Configured `build/agent-c-vk` with `-DHCS_ENABLE_VULKAN=ON -DHCS_BUILD_TESTS=ON`, built all targets
+including `HCSUDA-Setup-x64.exe` with zero errors/warnings, and ran the full suite there:
+`191 tests run, 0 failures`; `ctest -C Debug` 2/2 (`hcs_unit`, `hcs_ui_capture`). This verifies the
+CPU-only work plus the two unpushed local commits on the Vulkan path as well.
+`DOC_CONSISTENCY_PASS ... tests=191/191` after README/TEST_MATRIX/AGENT_STATUS were aligned to the
+Vulkan count (CPU-only profile remains 187/187). No commit, push, tag or EXE publication.
+
+### RESULT 2026-11-30 — Agent C: remaining contract scripts (autonomous ping slice)
+
+`powershell -File scripts\check-artifact.ps1` → `ARTIFACT_PASS sha256=04c3c9672a8afda2
+bytes=6104064 imports_checked=True`. `powershell -File scripts\check-shader-coverage.ps1` →
+`SHADER_COVERAGE_PASS shaders=25 build_list=25`. No code change; no commit/push/release.
+
+### RESULT 2026-11-30 — Agent C: validation-layer profile verification (autonomous ping slice)
+
+`cmake --preset windows-validation`, `cmake --build --preset windows-validation --parallel` and
+`ctest --preset windows-validation --output-on-failure` all clean: `hcs_unit` and `hcs_ui_capture`
+passed (2/2), and the test binary reports `191 tests run, 0 failures` with
+`[hcs] Vulkan validation layer enabled`. No code change; no commit/push/release.
+
+### RESULT 2026-11-30 — Agent C: MSVC static analysis profile (autonomous ping slice)
+
+`cmake --preset windows-analyze` + `cmake --build --preset windows-analyze --parallel` built all
+targets including `HCSUDA-Setup-x64.exe` with no warnings or errors. There is no `windows-analyze`
+CTest preset, so the test binary was run directly: `191 tests run, 0 failures`. No code change;
+no commit/push/release.
+
+### RESULT 2026-11-30 — Agent C: Release profile verification (autonomous ping slice)
+
+`cmake --preset windows-release` + `cmake --build --preset windows-release --parallel` clean;
+`ctest --preset windows-release --output-on-failure` → 2/2, test binary `191 tests run, 0 failures`.
+No code change; no commit/push/release.

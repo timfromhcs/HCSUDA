@@ -22,6 +22,56 @@ namespace {
 
 constexpr size_t kMaxTargetBytes = 8u << 10;
 
+/* Minimal structural check for JSON object request bodies. The settings parser extracts
+ * known fields but does not validate JSON itself, so a truncated body must be rejected
+ * before any field is applied. Never allocates and never recurses. */
+bool validJsonObjectBody(const std::string& text)
+{
+    size_t i = 0;
+    while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i]))) {
+        ++i;
+    }
+    if (i >= text.size() || text[i] != '{') {
+        return false;
+    }
+    int depth = 0;
+    bool inString = false;
+    bool escaped = false;
+    for (; i < text.size(); ++i) {
+        const char c = text[i];
+        if (inString) {
+            if (escaped) {
+                escaped = false;
+            } else if (c == '\\') {
+                escaped = true;
+            } else if (c == '"') {
+                inString = false;
+            } else if (static_cast<unsigned char>(c) < 0x20) {
+                return false;
+            }
+            continue;
+        }
+        if (c == '"') {
+            inString = true;
+        } else if (c == '{' || c == '[') {
+            ++depth;
+        } else if (c == '}' || c == ']') {
+            if (--depth < 0) {
+                return false;
+            }
+            if (depth == 0) {
+                for (size_t rest = i + 1; rest < text.size(); ++rest) {
+                    if (!std::isspace(static_cast<unsigned char>(text[rest]))) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 std::string escapeJson(const std::string& text)
 {
     std::string out;
@@ -310,6 +360,9 @@ std::string handleRequest(const std::string& method, const std::string& target,
                                               ? std::filesystem::path()
                                               : std::filesystem::path(config.settingsDir));
         (void)store.load();
+        if (!path.ends_with("/reset") && !validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "request body is not a JSON object"));
+        }
         const hcsResult result = path.ends_with("/reset") ? store.reset()
                                                           : store.updateFromJson(body);
         if (result != HCS_SUCCESS) {

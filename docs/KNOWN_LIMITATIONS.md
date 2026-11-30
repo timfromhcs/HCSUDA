@@ -127,6 +127,10 @@ upgrade are already verified on the reference machine (INS-03/INS-04). See `docs
 * MCP supports stdio only. There is no Streamable HTTP transport and no remote binding. The seven
   read-only tools include `hcsuda_list_models`, which returns catalog metadata only (id, name,
   format, size, hash flag, `runnable:false`) and no filesystem paths or file contents.
+* The stdio server negotiates MCP protocol version **2025-11-25**. A newer published revision,
+  `2026-07-28`, supersedes it and removes the `initialize`/`notifications/initialized` handshake
+  in favour of per-request `_meta` versioning plus `server/discover`. Migrating would break V1
+  clients, so it is intentionally a post-V1 decision; no `2026-07-28` compatibility is claimed.
 * The REST API is local-only and token-authenticated. An OpenAPI 3.1 contract exists at
   `docs/api/openapi.json`; settings endpoints are implemented and UI-tested (SET-05). A
   process-wide fixed-window limit (120 requests / 10 s, HTTP 429) applies to all endpoints except

@@ -69,32 +69,84 @@ std::string stringField(const std::string& text, const std::string& key)
     return value;
 }
 
-size_t valueStart(const std::string& text, const std::string& key)
+/* Locate a field's value only at the requested brace depth: depth 1 for the JSON-RPC
+ * envelope, depth 2 for `params`. A nested key inside `arguments` must never shadow one
+ * of those fields. */
+size_t keyValueStart(const std::string& text, const std::string& key, int targetDepth)
 {
-    const std::string needle = "\"" + key + "\":";
-    const size_t start = text.find(needle);
-    if (start == std::string::npos) {
-        return std::string::npos;
+    const std::string needle = "\"" + key + "\"";
+    int depth = 0;
+    bool inString = false;
+    bool escaped = false;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (inString) {
+            if (escaped) {
+                escaped = false;
+            } else if (c == '\\') {
+                escaped = true;
+            } else if (c == '"') {
+                inString = false;
+            }
+            continue;
+        }
+        if (c == '"') {
+            if (depth == targetDepth && text.compare(i, needle.size(), needle) == 0) {
+                size_t k = i + needle.size();
+                while (k < text.size() && std::isspace(static_cast<unsigned char>(text[k]))) {
+                    ++k;
+                }
+                if (k < text.size() && text[k] == ':') {
+                    ++k;
+                    while (k < text.size() && std::isspace(static_cast<unsigned char>(text[k]))) {
+                        ++k;
+                    }
+                    return k;
+                }
+            }
+            inString = true;
+            continue;
+        }
+        if (c == '{' || c == '[') {
+            ++depth;
+        } else if (c == '}' || c == ']') {
+            --depth;
+        }
     }
-    size_t i = start + needle.size();
-    while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i]))) {
-        ++i;
+    return std::string::npos;
+}
+
+std::string stringAt(const std::string& text, size_t pos)
+{
+    if (pos == std::string::npos || pos >= text.size() || text[pos] != '"') {
+        return {};
     }
-    return i;
+    ++pos;
+    std::string value;
+    for (; pos < text.size(); ++pos) {
+        if (text[pos] == '\\' && pos + 1 < text.size()) {
+            value.push_back(text[++pos]);
+        } else if (text[pos] == '"') {
+            break;
+        } else {
+            value.push_back(text[pos]);
+        }
+    }
+    return value;
 }
 
 std::string idField(const std::string& text)
 {
-    const size_t start = text.find("\"id\":");
+    const size_t start = keyValueStart(text, "id", 1);
     if (start == std::string::npos) {
         return "null";
     }
-    size_t i = start + 5;
+    size_t i = start;
     while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i]))) {
         ++i;
     }
     if (i < text.size() && text[i] == '"') {
-        return "\"" + escape(stringField(text, "id")) + "\"";
+        return "\"" + escape(stringAt(text, i)) + "\"";
     }
     std::string number;
     for (; i < text.size() && (std::isdigit(static_cast<unsigned char>(text[i])) ||
@@ -388,11 +440,11 @@ std::string handle(const std::string& line)
     if (!looksLikeJsonObject(line)) {
         return errorReply("null", -32700, "parse error: message is not a JSON object");
     }
-    if (stringField(line, "jsonrpc") != "2.0") {
+    if (stringAt(line, keyValueStart(line, "jsonrpc", 1)) != "2.0") {
         return errorReply("null", -32600,
                           "invalid JSON-RPC 2.0 request envelope (single object, version 2.0)");
     }
-    const std::string method = stringField(line, "method");
+    const std::string method = stringAt(line, keyValueStart(line, "method", 1));
     const std::string id = idField(line);
     if (method.empty()) {
         return errorReply(id, -32600, "missing method");
@@ -411,17 +463,17 @@ std::string handle(const std::string& line)
         return reply(id, toolsList());
     }
     if (method == "tools/call") {
-        const size_t nameStart = valueStart(line, "name");
+        const size_t nameStart = keyValueStart(line, "name", 2);
         if (nameStart == std::string::npos || nameStart >= line.size() ||
             line[nameStart] != '"') {
             return errorReply(id, -32602, "tools/call requires a string \"name\"");
         }
-        const size_t argsStart = valueStart(line, "arguments");
+        const size_t argsStart = keyValueStart(line, "arguments", 2);
         if (argsStart != std::string::npos &&
             (argsStart >= line.size() || line[argsStart] != '{')) {
             return errorReply(id, -32602, "tools/call \"arguments\" must be an object");
         }
-        const std::string name = stringField(line, "name");
+        const std::string name = stringAt(line, nameStart);
         std::string payload;
         if (name.empty()) {
             /* JSON-RPC 2.0: a structurally valid request with a missing required

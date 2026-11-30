@@ -13,6 +13,12 @@
 namespace hcs::inference {
 namespace {
 
+/* Minimum bytes consumed by one metadata key/value pair (u64 key length + u32 type +
+ * at least one value byte) and by one tensor descriptor (u64 name length + u32 n_dims +
+ * u32 dtype + u64 offset, allowing zero dims). Conservative lower bounds only. */
+constexpr uint64_t kMinMetadataBytes = 13;
+constexpr uint64_t kMinTensorBytes = 24;
+
 uint32_t readU32(const unsigned char* p)
 {
     return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
@@ -95,6 +101,16 @@ hcsResult inspectHeader(const std::filesystem::path& path, GgufInfo* out)
     if (tensorCount > size || metadataCount > size - tensorCount) {
         return fail(HCS_E_MODEL_CORRUPT, "gguf.inspect",
                     "GGUF entry counts exceed the bytes available in the file");
+    }
+    uint64_t remaining = size - sizeof(header);
+    if (metadataCount > remaining / kMinMetadataBytes) {
+        return fail(HCS_E_MODEL_CORRUPT, "gguf.inspect",
+                    "GGUF payload too small for the declared metadata entries");
+    }
+    remaining -= metadataCount * kMinMetadataBytes;
+    if (tensorCount > remaining / kMinTensorBytes) {
+        return fail(HCS_E_MODEL_CORRUPT, "gguf.inspect",
+                    "GGUF payload too small for the declared tensor descriptors");
     }
     out->tensor_count = tensorCount;
     out->metadata_count = metadataCount;

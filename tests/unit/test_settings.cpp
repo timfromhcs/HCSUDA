@@ -76,6 +76,20 @@ HCS_TEST(settings_reject_invalid_values)
 
 /* numberField returns uint32 but api_port is uint16. A value above 65535 used to be
  * silently truncated into a valid port (70000 -> 4464) instead of being rejected. */
+/* A key inside a string value (escaped quotes) must not be parsed as a real setting. */
+HCS_TEST(settings_ignore_keys_embedded_in_string_values)
+{
+    const fs::path dir = testDir("spoof");
+    fs::remove_all(dir);
+    hcs::service::SettingsStore store(dir);
+    HCS_REQUIRE_OK(store.load());
+    CHECK_EQ(store.get().startWithWindows, false);
+    CHECK_EQ(store.updateFromJson("{\"model_dir\":\"C:\\\\x\"start_with_windows\":true\"}"),
+             HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(store.get().startWithWindows, false);
+    fs::remove_all(dir);
+}
+
 HCS_TEST(settings_reject_port_that_wraps_to_valid_uint16)
 {
     const fs::path dir = testDir("port-wrap");
@@ -93,6 +107,21 @@ HCS_TEST(settings_reject_port_that_wraps_to_valid_uint16)
     hcs::service::SettingsStore reopened(dir);
     CHECK_EQ(reopened.load(), HCS_E_INVALID_ARGUMENT);
     CHECK_EQ(reopened.get().apiPort, 8710u);
+    fs::remove_all(dir);
+}
+
+/* Unknown keys were silently ignored, so a typo like "api_portt" returned 200 without
+ * changing anything. Fail closed instead. */
+HCS_TEST(settings_reject_unknown_keys)
+{
+    const fs::path dir = testDir("unknown-keys");
+    fs::remove_all(dir);
+    hcs::service::SettingsStore store(dir);
+    HCS_REQUIRE_OK(store.load());
+    CHECK_EQ(store.updateFromJson("{\"api_portt\":9999}"), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(store.get().apiPort, 8710u);
+    CHECK_EQ(store.updateFromJson("{\"theme\":\"dark\",\"api_port\":8711}"), HCS_SUCCESS);
+    CHECK_EQ(store.get().apiPort, 8711u);
     fs::remove_all(dir);
 }
 

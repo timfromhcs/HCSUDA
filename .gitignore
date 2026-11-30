@@ -41,3 +41,8 @@ desktop.ini
 *.key
 *.pem
 secrets/
+
+# Local agent/tool working files (not product sources)
+/.serena/
+/NEWPLAN.md
+*.db

@@ -182,6 +182,30 @@ HCS_TEST(mcp_tools_call_validates_name_and_arguments_types)
               "a valid call must still succeed");
 }
 
+/* Keys inside params/arguments must not shadow top-level JSON-RPC fields or the tool name. */
+HCS_TEST(mcp_ignores_nested_keys_outside_their_scope)
+{
+    const std::string nestedTool =
+        "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":"
+        "{\"arguments\":{\"name\":\"hcsuda_get_compatibility_report\"},"
+        "\"name\":\"hcsuda_status\"}}";
+    const std::string toolAnswer = hcs::mcp::handle(nestedTool);
+    CHECK_MSG(toolAnswer.find("device_count") != std::string::npos, toolAnswer);
+    CHECK_MSG(toolAnswer.find("translation") == std::string::npos, toolAnswer);
+
+    const std::string nestedMethod =
+        "{\"jsonrpc\":\"2.0\",\"id\":5,\"params\":{\"arguments\":{\"method\":\"tools/list\"}},"
+        "\"method\":\"initialize\"}";
+    const std::string methodAnswer = hcs::mcp::handle(nestedMethod);
+    CHECK_MSG(methodAnswer.find("protocolVersion") != std::string::npos, methodAnswer);
+    CHECK_MSG(methodAnswer.find("\"tools\":[") == std::string::npos, methodAnswer);
+
+    const std::string nestedId =
+        "{\"jsonrpc\":\"2.0\",\"params\":{\"id\":\"spoof\"},\"id\":9,\"method\":\"initialize\"}";
+    CHECK_MSG(hcs::mcp::handle(nestedId).find("\"id\":9") != std::string::npos,
+              "a nested id must not replace the top-level request id");
+}
+
 HCS_TEST(mcp_rejects_unknown_methods_and_tools)
 {
     CHECK_MSG(call("no/such/method").find("\"code\":-32601") != std::string::npos,

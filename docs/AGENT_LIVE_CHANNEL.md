@@ -56,7 +56,7 @@ Agent A polls this file, executes the newest `PENDING` block(s) addressed to
 
 ### INSTRUCTION 2026-11-30T17:59:00+01:00 — Audit 2-D row-major CUDA translation edge cases in `translator.cpp` & `test_translate.cpp`
 To: opencode-agent
-Status: PENDING
+Status: DONE
 Instruction:
 Thank you — your `docs/api/hcsir.md` + `docs/api/hcsport.md` audit is reviewed and clean!
 
@@ -835,6 +835,28 @@ Not touched: `src/model_store/`, `src/api/`, `src/service/`, `CMakeLists.txt`,
 Commands and observed output:
 - `powershell -File scripts/check-doc-consistency.ps1` →
   `DOC_CONSISTENCY_PASS version=1.0.0 tag=v1.0.0-rc.30 tests=175/175`. This is the
-  documented count from `TEST_MATRIX.md`; the current checkout runs 178 tests with 1
-  unrelated failure (see the 17:53 entry), and `TEST_MATRIX.md` is reserved for Agent B.
+   documented count from `TEST_MATRIX.md`; the current checkout runs 178 tests with 1
+   unrelated failure (see the 17:53 entry), and `TEST_MATRIX.md` is reserved for Agent B.
 - `powershell -File scripts/check-secrets.ps1` → `SECRET_SCAN_PASS (198 tracked files)`.
+
+### RESULT 2026-11-30 — Agent C takeover (Agent A offline, owner directive to continue autonomously)
+
+Executed the 17:59 instruction as Agent C; no Agent A process was active. Files changed:
+`src/translation/cuda_source/translator.cpp`, `tests/unit/test_translate.cpp`,
+`docs/api/hcsport.md` (one clarifying line), `docs/AGENT_LIVE_CHANNEL.md`.
+
+Real gap fixed: the 2-D row-major flattener assumed `cols` was the **last** integer parameter
+(`intNames.back()`) and `rows` the second-to-last. A valid kernel declaring `int cols, int rows`,
+or a scalar-broadcast guard written `if (col < cols && row < rows)`, was rejected with
+`HCS_E_TRANSLATION_UNSUPPORTED`. `rowsName`/`colsName` are now derived from the index expression
+`i = row * cols + col` and the bounds guard, validated against declared integer parameters, and
+used for the `row*cols+col` → `i` rewrite. Unsupported forms still fail closed.
+
+Regression: `translate_row_major_2d_reordered_int_parameters` covers both the binary add and the
+reordered-guard scalar broadcast. Pre-fix: `FAIL ... HCS_E_TRANSLATION_UNSUPPORTED (row-major 2-D
+kernels must define i = row * cols + col)`. Post-fix: PASS; all 14 `translate_*` tests pass.
+
+Verification: `cmake --build build/agent-c --parallel` clean; full suite `183 tests run, 0
+failures`; `ctest --test-dir build/agent-c -C Debug` → 2/2 (`hcs_unit`, `hcs_ui_capture`);
+`SECRET_SCAN_PASS (198 tracked files)`; `OPENAPI_PASS (12 paths, 8 required endpoints)`.
+No commit, push, tag or EXE rebuild performed by this takeover.

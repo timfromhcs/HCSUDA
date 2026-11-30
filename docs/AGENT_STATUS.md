@@ -1,6 +1,6 @@
 # Agent status
 
-Updated: 2026-11-28 (release candidate; Waves 0–13 implemented, only external blockers remain).
+Updated: 2026-11-30 (release candidate; Waves 0–13 implemented, only external blockers remain).
 Limitless Work loop active: `docs/LIMITLESS_WORK_PLAN.md`, continuous build/test via
 `scripts/loop-build-test.ps1`, 2-minute chat pulse.
 
@@ -134,3 +134,32 @@ evidence. The published release remains `v1.0.0-rc.30`: `gh` authentication is i
 tag or GitHub Release was fabricated; Git's credential helper pushed the session branch and the
 branch was fast-forward merged into `main` at `acda97a` after rebasing over the CI loop's commits.
 Hosted CI on the merged tip later completed successfully: run `46292923235` (commit `4af9462`) passed all 9 jobs including the Linux portable CPU-only gate. Next-agent steps are in `docs/HANDOFF_PLAN.md`.
+
+## 2026-11-30 — Agent C acting-lead status (main and peer agents offline)
+
+* **Repository:** local `main` at `adeeace`, exactly two commits ahead of `origin/main`
+  (`29900be`): `9a60fcc` (PTX min/max/fma + strict version parsing) and `adeeace` (MCP
+  canonical integer IDs + `tools/call` argument-type validation). Uncommitted in the working
+  tree: GGUF payload-vs-counter bound, its fixtures, and the completed Agent C channel log
+  (all verified green in `build/agent-c`). `gh` is authenticated as `timfromhcs`; repo remote
+  is `https://github.com/timfromhcs/HCSUDA.git`. One open GitHub issue (#1, agent coordination).
+* **Agents:** main / loop agent is offline; Agent A is offline. Its only `PENDING` instruction
+  (2-D row-major translation edge cases) was taken over and completed by Agent C and is logged
+  in `docs/AGENT_LIVE_CHANNEL.md`. Agent C has no `PENDING` blocks left; six consecutive scoped
+  slices were completed and logged in `docs/AGENT_C_CHANNEL.md`.
+* **README currency:** the badge (`v1.0.0-rc.30`), "182/182 native tests", capability matrix,
+  scope reductions and non-affiliation text still match the code and `docs/release/v1-scope.md`.
+  No full-CUDA, CUBIN/SASS-execution or GGUF-inference claim was found.
+* **Web/open-question check:** the MCP specification has a newer published revision
+  `2026-07-28` that supersedes the pinned `2025-11-25` revision and removes the
+  `initialize` handshake. V1 deliberately keeps `2025-11-25` for stdio client compatibility;
+  the migration is recorded as a post-V1 decision in `docs/KNOWN_LIMITATIONS.md`.
+* **Current local gates:** CPU-only `build/agent-c`, `187 tests run, 0 failures`; Vulkan-enabled
+  `build/agent-c-vk`, `191 tests run, 0 failures`; validation preset `windows-validation`,
+  `191 tests run, 0 failures` with the Vulkan validation layer enabled; all `ctest` 2/2;
+  `OPENAPI_PASS`, `SECRET_SCAN_PASS`. No commit, tag, EXE rebuild or release was published
+  by this slice.
+* **Remaining blockers unchanged:** signing certificate, clean-VM QA and cross-vendor GPU QA.
+* **Hosted CI check (2026-11-30):** latest completed CI run `46469199505` on `29900be` (`origin/main`)
+  is **9/9 jobs success**. Local `main` is two commits ahead, so `9a60fcc` and `adeeace` are
+  **not yet hosted-CI verified**; README's "9/9" refers to the published `origin/main` commit.

@@ -33,7 +33,9 @@ void writeHeader(const std::filesystem::path& path, uint32_t version, const char
         const char byte = static_cast<char>(i == 0 ? 1 : 0);
         file.write(&byte, 1);
     }
-    file.write("payload", 7);
+    /* Realistic minimal payload: 2 tensor descriptors + 1 metadata entry. */
+    static const std::string padding(128, '\0');
+    file.write(padding.data(), static_cast<std::streamsize>(padding.size()));
 }
 
 std::string lastMessage()
@@ -109,6 +111,28 @@ HCS_TEST(gguf_adapter_rejects_implausible_entry_counts)
         file.write(huge, 8);
     }
     CHECK_EQ(hcs::inference::inspectHeader(path, &info), HCS_E_MODEL_CORRUPT);
+    std::filesystem::remove(path);
+}
+
+/* A header whose counters fit in the file but whose payload cannot possibly hold the
+ * declared metadata/tensor descriptors must be rejected, not reported as a valid model. */
+HCS_TEST(gguf_adapter_rejects_payload_too_small_for_counts)
+{
+    const auto path = tempModel();
+    {
+        std::ofstream file(path, std::ios::binary | std::ios::trunc);
+        file.write("GGUF", 4);
+        const char version[4] = {3, 0, 0, 0};
+        const char two[8] = {2};
+        const char one[8] = {1};
+        file.write(version, 4);
+        file.write(two, 8);  /* 2 tensors */
+        file.write(one, 8);  /* 1 metadata entry */
+        file.write("short", 5);
+    }
+    hcs::inference::GgufInfo info;
+    CHECK_EQ(hcs::inference::inspectHeader(path, &info), HCS_E_MODEL_CORRUPT);
+    CHECK_MSG(lastMessage().find("payload") != std::string::npos, lastMessage());
     std::filesystem::remove(path);
 }
 

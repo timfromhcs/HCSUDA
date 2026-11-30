@@ -26,10 +26,40 @@ std::string escape(const std::string& text)
     return out;
 }
 
+/* Find a top-level key only outside string values. The settings parser is deliberately
+ * lightweight, but a key-looking fragment inside a (possibly malformed) string value must
+ * not be applied as a setting. */
+size_t keyStart(const std::string& text, const std::string& key)
+{
+    const std::string needle = "\"" + key + "\":";
+    bool inString = false;
+    bool escaped = false;
+    for (size_t i = 0; i + needle.size() <= text.size(); ++i) {
+        const char c = text[i];
+        if (inString) {
+            if (escaped) {
+                escaped = false;
+            } else if (c == '\\') {
+                escaped = true;
+            } else if (c == '"') {
+                inString = false;
+            }
+            continue;
+        }
+        if (c == '"') {
+            if (text.compare(i, needle.size(), needle) == 0) {
+                return i;
+            }
+            inString = true;
+        }
+    }
+    return std::string::npos;
+}
+
 std::string stringField(const std::string& text, const std::string& key)
 {
     const std::string needle = "\"" + key + "\":";
-    const size_t start = text.find(needle);
+    const size_t start = keyStart(text, key);
     if (start == std::string::npos) {
         return {};
     }
@@ -56,7 +86,7 @@ std::string stringField(const std::string& text, const std::string& key)
 
 uint32_t numberField(const std::string& text, const std::string& key, uint32_t fallback)
 {
-    const size_t start = text.find("\"" + key + "\":");
+    const size_t start = keyStart(text, key);
     if (start == std::string::npos) {
         return fallback;
     }
@@ -73,14 +103,116 @@ uint32_t numberField(const std::string& text, const std::string& key, uint32_t f
 
 bool boolField(const std::string& text, const std::string& key, bool fallback)
 {
-    const size_t start = text.find("\"" + key + "\":true");
-    if (start != std::string::npos) {
+    const size_t start = keyStart(text, key);
+    if (start == std::string::npos) {
+        return fallback;
+    }
+    size_t i = start + key.size() + 3;
+    while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i]))) {
+        ++i;
+    }
+    if (text.compare(i, 4, "true") == 0) {
         return true;
     }
-    if (text.find("\"" + key + "\":false") != std::string::npos) {
+    if (text.compare(i, 5, "false") == 0) {
         return false;
     }
     return fallback;
+}
+
+bool hasUnknownKeys(const std::string& text)
+{
+    static const char* allowed[] = {"backend_policy", "memory_cap_mib", "cpu_threads",
+                                    "api_port",     "log_verbosity",  "model_dir",
+                                    "staging_dir",  "shader_cache_dir", "prefetch_policy",
+                                    "theme",        "start_with_windows", "update_check"};
+    int depth = 0;
+    bool inString = false;
+    bool escaped = false;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (inString) {
+            if (escaped) {
+                escaped = false;
+            } else if (c == '\\') {
+                escaped = true;
+            } else {
+                inString = false;
+            }
+            continue;
+        }
+        if (c == '{' || c == '[') {
+            ++depth;
+            continue;
+        }
+        if (c == '}' || c == ']') {
+            --depth;
+            continue;
+        }
+        if (c != '"') {
+            continue;
+        }
+        if (depth != 1) {
+            inString = true;
+            continue;
+        }
+        size_t end = i + 1;
+        while (end < text.size()) {
+            if (text[end] == '\\' && end + 1 < text.size()) {
+                end += 2;
+                continue;
+            }
+            if (text[end] == '"') {
+                break;
+            }
+            ++end;
+        }
+        if (end >= text.size()) {
+            return true;
+        }
+        const std::string key = text.substr(i + 1, end - i - 1);
+        size_t value = end + 1;
+        while (value < text.size() && std::isspace(static_cast<unsigned char>(text[value]))) {
+            ++value;
+        }
+        if (value >= text.size() || text[value] != ':') {
+            return true;
+        }
+        bool known = false;
+        for (const char* name : allowed) {
+            if (key == name) {
+                known = true;
+                break;
+            }
+        }
+        if (!known) {
+            return true;
+        }
+        ++value;
+        while (value < text.size() && std::isspace(static_cast<unsigned char>(text[value]))) {
+            ++value;
+        }
+        if (value < text.size() && text[value] == '"') {
+            ++value;
+            while (value < text.size()) {
+                if (text[value] == '\\' && value + 1 < text.size()) {
+                    value += 2;
+                    continue;
+                }
+                if (text[value] == '"') {
+                    ++value;
+                    break;
+                }
+                ++value;
+            }
+        } else {
+            while (value < text.size() && text[value] != ',' && text[value] != '}') {
+                ++value;
+            }
+        }
+        i = value > 0 ? value - 1 : end;
+    }
+    return false;
 }
 
 bool validDirectory(const std::string& value)
@@ -192,6 +324,9 @@ hcsResult SettingsStore::updateFromJson(const std::string& json)
 {
     if (json.empty() || json.size() > 16u << 10) {
         return fail(HCS_E_INVALID_ARGUMENT, "settings.update", "settings body is invalid");
+    }
+    if (hasUnknownKeys(json)) {
+        return fail(HCS_E_INVALID_ARGUMENT, "settings.update", "unknown settings key");
     }
     Settings candidate = settings_;
     const std::string backend = stringField(json, "backend_policy");

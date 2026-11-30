@@ -153,6 +153,17 @@ HCS_TEST(rest_rejects_oversized_request_target)
                                            config), 200));
 }
 
+/* A malformed JSON body must be rejected before settings are partially applied. */
+HCS_TEST(rest_rejects_malformed_settings_json)
+{
+    const auto config = configWithToken("token");
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/settings", authHeader("token"),
+                                            "{\"theme\":\"dark\"", config), 400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/settings", authHeader("token"),
+                                            "{\"theme\":\"dark\",\"api_port\":8711}", config),
+                   200));
+}
+
 HCS_TEST(rest_returns_real_runtime_data)
 {
     testutil::DeviceSession session;
@@ -267,7 +278,7 @@ HCS_TEST(rest_model_inspect_is_authenticated_and_path_scoped)
         "{\"model_dir\":\"" + modelDir.generic_string() + "\"}", config);
     CHECK(statusIs(set, 200));
 
-    const char ggufHeader[24] = {'G','G','U','F', 3,0,0,0, 1,0,0,0,0,0,0,0,
+    const char ggufHeader[24] = {'G','G','U','F', 3,0,0,0, 0,0,0,0,0,0,0,0,
                                  0,0,0,0,0,0,0,0};
     { std::ofstream file(modelDir / "test.gguf", std::ios::binary);
       file.write(ggufHeader, sizeof(ggufHeader)); }

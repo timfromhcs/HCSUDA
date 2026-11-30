@@ -206,6 +206,40 @@ HCS_TEST(translate_scalar_broadcast_shapes)
     }
 }
 
+/* The 2-D flattener must derive rows/cols from the index expression and bounds guard, not
+ * from the position of integer parameters in the signature. */
+HCS_TEST(translate_row_major_2d_reordered_int_parameters)
+{
+    const char* source = R"(
+__global__ void mat_add2d_reordered(float* a, float* b, float* c, int cols, int rows) {
+    int row = blockIdx.y * blockDim.y + threadIdx.y;
+    int col = blockIdx.x * blockDim.x + threadIdx.x;
+    if (row < rows && col < cols) {
+        int i = row * cols + col;
+        c[i] = a[i] + b[i];
+    }
+}
+)";
+    std::string hcsir;
+    std::string report;
+    HCS_REQUIRE_OK(hcs::cudatranslate::translate(source, std::strlen(source), &hcsir, &report));
+    CHECK_MSG(hcsir.find("kernel mat_add2d_reordered") != std::string::npos, hcsir);
+    CHECK_MSG(report.find("\"index_model\":\"2d_row_major\"") != std::string::npos, report);
+
+    const char* scalar = R"(
+__global__ void mat_add2d_scalar(float* a, float* c, int cols, int rows, float alpha) {
+    int row = blockIdx.y * blockDim.y + threadIdx.y;
+    int col = blockIdx.x * blockDim.x + threadIdx.x;
+    if (col < cols && row < rows) {
+        int i = row * cols + col;
+        c[i] = a[i] + alpha;
+    }
+}
+)";
+    HCS_REQUIRE_OK(hcs::cudatranslate::translate(scalar, std::strlen(scalar), &hcsir, &report));
+    CHECK_MSG(hcsir.find("sum = add va, alpha") != std::string::npos, hcsir);
+}
+
 HCS_TEST(translate_row_major_2d_kernel_flattens_index)
 {
     const char* source = R"(

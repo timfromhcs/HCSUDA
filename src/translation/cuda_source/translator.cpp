@@ -247,12 +247,59 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
     }
     const bool twoD = flat.find("row=blockIdx.y*blockDim.y+threadIdx.y") != std::string::npos &&
                       flat.find("col=blockIdx.x*blockDim.x+threadIdx.x") != std::string::npos;
+    std::string rowsName;
+    std::string colsName;
     if (twoD) {
         if (intNames.size() < 2) {
             return unsupported("row-major 2-D kernels need separate rows and cols parameters");
         }
-        if (flat.find("i=row*" + intNames.back() + "+col") == std::string::npos) {
+        /* Names must come from the expression and guard, not from parameter order: a
+         * signature ending in `int cols, int rows` is still a valid row-major kernel. */
+        const size_t index = flat.find("i=row*");
+        if (index != std::string::npos) {
+            const size_t plus = flat.find("+col", index + 6);
+            if (plus != std::string::npos) {
+                colsName = flat.substr(index + 6, plus - index - 6);
+            }
+        }
+        if (colsName.empty() ||
+            std::find(intNames.begin(), intNames.end(), colsName) == intNames.end()) {
             return unsupported("row-major 2-D kernels must define i = row * cols + col");
+        }
+        const size_t rowGuard = flat.find("if(row<");
+        if (rowGuard != std::string::npos) {
+            size_t end = rowGuard + 7;
+            while (end < flat.size() && (std::isalnum(static_cast<unsigned char>(flat[end])) ||
+                                         flat[end] == '_')) {
+                ++end;
+            }
+            rowsName = flat.substr(rowGuard + 7, end - rowGuard - 7);
+        }
+        if (rowsName.empty()) {
+            /* `if (col < cols && row < rows)` is equally valid; derive rows from the
+             * remaining integer parameter and let the guard check below verify it. */
+            const size_t colGuard = flat.find("if(col<");
+            if (colGuard != std::string::npos) {
+                size_t end = colGuard + 7;
+                while (end < flat.size() && (std::isalnum(static_cast<unsigned char>(flat[end])) ||
+                                             flat[end] == '_')) {
+                    ++end;
+                }
+                if (flat.substr(colGuard + 7, end - colGuard - 7) != colsName) {
+                    return unsupported("row-major 2-D kernels must define i = row * cols + col");
+                }
+                for (const auto& name : intNames) {
+                    if (name != colsName) {
+                        rowsName = name;
+                        break;
+                    }
+                }
+            }
+        }
+        if (rowsName.empty() ||
+            std::find(intNames.begin(), intNames.end(), rowsName) == intNames.end() ||
+            rowsName == colsName) {
+            return unsupported("row-major 2-D kernels need separate rows and cols parameters");
         }
     } else if (flat.find("blockIdx.x*blockDim.x+threadIdx.x") == std::string::npos) {
         return unsupported("only canonical 1-D or row-major 2-D index expressions are supported");
@@ -264,8 +311,6 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
      * never runs. Guards are documented as untranslated (docs/api/hcsport.md), which is
      * only honest if a guard that changes semantics fails closed instead of being dropped. */
     {
-        const std::string rowsName = twoD ? intNames[intNames.size() - 2] : std::string();
-        const std::string colsName = twoD ? intNames.back() : std::string();
         size_t scan = 0;
         while ((scan = flat.find("if(", scan)) != std::string::npos) {
             const size_t close = flat.find(')', scan);
@@ -284,7 +329,7 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
         }
     }
     if (twoD) {
-        replaceAll(&flat, "row*" + intNames.back() + "+col", "i");
+        replaceAll(&flat, "row*" + colsName + "+col", "i");
     }
 
     /* Identify the destination buffer, then match exactly one supported statement. */
