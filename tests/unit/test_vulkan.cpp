@@ -105,6 +105,44 @@ HCS_TEST(vulkan_vecadd_matches_cpu_reference)
     hcsBufferDestroy(bufC);
 }
 
+HCS_TEST(vulkan_vecadd_zero_and_non_multiple_sizes)
+{
+    DeviceSession session;
+    if (!openVulkan(&session)) {
+        return;
+    }
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "vecadd_f32", &kernel));
+
+    for (uint32_t n : {0u, 7u}) {
+        /* Keep a one-element allocation so n=0 exercises the shader's `i < pc.n`
+         * guard rather than a zero-size Vulkan buffer. */
+        const uint32_t capacity = std::max<uint32_t>(n, 1);
+        std::vector<float> a(capacity, 1.0f), b(capacity, 2.0f), c(capacity, -9.0f);
+        hcsBuffer bufA = upload(session.context, a);
+        hcsBuffer bufB = upload(session.context, b);
+        hcsBuffer bufC = upload(session.context, c);
+        CHECK(bufA && bufB && bufC);
+
+        PushConsts push{n, 2.0f, 0, 0};
+        auto desc = makeDispatch({bufA, bufB, bufC}, 1, &push, sizeof(push));
+        HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+        const std::vector<float> out = download(bufC, capacity);
+        CHECK_EQ(out.size(), static_cast<size_t>(capacity));
+        if (n == 0) {
+            CHECK_EQ(out[0], -9.0f); /* guarded store must not execute */
+        } else {
+            for (uint32_t i = 0; i < n; ++i) {
+                CHECK_NEAR(out[i], 5.0, 1e-5); /* 1 + 2 * 2 */
+            }
+        }
+        hcsBufferDestroy(bufA);
+        hcsBufferDestroy(bufB);
+        hcsBufferDestroy(bufC);
+    }
+    hcsKernelDestroy(kernel);
+}
+
 HCS_TEST(vulkan_reduce_matches_cpu_reference)
 {
     DeviceSession session;
