@@ -25,6 +25,7 @@ void printUsage()
         "  tts --model <onnx> --text <text>        run text-to-speech (ONNX Runtime Kokoro/Piper)\n"
         "  train [--steps N] [--rank R] [--cpu]    run native HCSUDA LoRA training on Vulkan/CPU\n"
         "  train-scratch [--steps N] [--seed S]    train from random init + synthetic data (no base model)\n"
+        "  autoresearch [--trials T] [--steps N]   Karpathy-style synthetic ratchet loop (keeps best loss)\n"
         "  stream-quant --file <path> [--ram-mb M] [--chunk-kb K] [--fmt q4_0|q8_0|f16]\n"
         "                                          stream bounded HDD chunks to RAM + live quantize/dequantize\n");
 }
@@ -195,6 +196,46 @@ int main(int argc, char** argv)
                     tr.steps_run, tr.initial_loss, tr.final_loss, tr.elapsed_ms,
                     tr.checkpoint_path.c_str());
         return (r == HCS_SUCCESS && tr.ok) ? 0 : 1;
+    }
+
+    if (cmd == "autoresearch") {
+        uint32_t trials = 5;
+        uint32_t steps = 25;
+        bool prefer_vulkan = true;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--trials") == 0) trials = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--trials")));
+            else if (std::strcmp(argv[i], "--steps") == 0) steps = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--steps")));
+            else if (std::strcmp(argv[i], "--cpu") == 0) prefer_vulkan = false;
+        }
+        const float lrs[] = {0.10f, 0.20f, 0.35f, 0.50f, 0.25f};
+        const uint32_t ranks[] = {4u, 8u, 6u, 12u, 8u};
+        float best_loss = 1e9f;
+        uint32_t best_trial = 0;
+        uint32_t kept = 0;
+        std::printf("{\"trials\":[");
+        for (uint32_t t = 0; t < trials; ++t) {
+            hcs::train::ScratchTrainConfig cfg;
+            cfg.steps = steps;
+            cfg.hidden_dim = ranks[t % 5];
+            cfg.learning_rate = lrs[t % 5];
+            cfg.seed = 42 + t;
+            cfg.prefer_vulkan = prefer_vulkan;
+            hcs::train::LoraTrainResult tr;
+            const hcsResult r = hcs::train::trainFromScratchRandomInit(cfg, &tr);
+            const bool keep = (r == HCS_SUCCESS && tr.ok && tr.final_loss < best_loss);
+            if (keep) {
+                best_loss = tr.final_loss;
+                best_trial = t;
+                ++kept;
+            }
+            if (t > 0) std::printf(",");
+            std::printf("{\"trial\":%u,\"rank\":%u,\"lr\":%.2f,\"initial_loss\":%.6f,\"final_loss\":%.6f,\"decision\":\"%s\",\"elapsed_ms\":%.2f}",
+                        t, cfg.hidden_dim, cfg.learning_rate, tr.initial_loss, tr.final_loss,
+                        keep ? "KEEP" : "DISCARD", tr.elapsed_ms);
+        }
+        std::printf("],\"best_trial\":%u,\"best_loss\":%.6f,\"kept_count\":%u}\n",
+                    best_trial, best_loss, kept);
+        return 0;
     }
 
     if (cmd == "stream-quant") {

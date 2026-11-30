@@ -34,6 +34,12 @@ All AI capabilities are built and verified **locally first** on reference hardwa
    - **Random Weight Initializer:** Xavier/Kaiming/Normal PRNG initialization directly in `HCSUDA` Vulkan/CPU tensors (creating fresh `.gguf` / `.hcst` checkpoints from scratch without any pretrained weights).
    - **Synthetic Data Generator:** Local teacher-student / rule-based / procedural curriculum generator (TinyStories-style, math/code/logic pairs) streamed via `HddRamStreamBuffer`.
    - **Pretraining & LoRA/QLoRA Finetuning Engine:** Native HCSUDA Vulkan compute kernels (`gemm_f32`, `matmul_f32`, `transpose_f32`, AdamW + cosine LR schedule + gradient checkpointing) scaling from micro-transformers (1M–15M params) to 135M+ models, plus `llama-finetune` integration.
+   - **Karpathy-Style `autoresearch` Synthetic Ratchet Loop (`hcsinfer autoresearch`):** Autonomous propose → train (bounded budget) → evaluate → keep/discard ratchet loop starting from Xavier random weights on synthetic curriculum data, mutating `hidden_dim`, `learning_rate`, and `seed` to monotonically drive down loss without human intervention.
+
+### 2.1 Noob-Friendly Visual Playground & Agent Skills / MCP Easy-Use
+
+- **1-Click Visual Playground (Local + WebGPU Cloud):** Guided presets for CUDA-clone kernels (`vecadd`, `matmul`, `reduce`, `Q4_0`/`Q8_0` dequantize), interactive Chat Benchmark with J-Space token inspection, drag-and-drop ONNX/GGUF tensor inspector, and live Autoresearch loss curve.
+- **Agent Skills & MCP Easy-Use (`docs/skills/hcsuda-agent-skill.md`):** Ready-to-copy MCP stdio (`hcsbridge-mcp`), local REST (`hcsbridge-rest`), and CLI (`hcsinfer`, `hcsport`, `hcsgguf`, `hcsdoctor`) recipes so autonomous agents can discover GPUs, stream HDD models, run `autoresearch`, and inspect J-Space/GGUF tensors in one call.
 
 ---
 
@@ -41,10 +47,11 @@ All AI capabilities are built and verified **locally first** on reference hardwa
 
 Inspired by Anthropic's *Towards Monosemanticity*, Sparse Autoencoders (SAEs), Circuit Tracing, and Neuronpedia:
 
-1. **J-Space Live Token & Activation Visualizer**:
-   - During text generation (or prompt prefill), hooks capture residual-stream / MLP activations per token and project them through a lightweight Sparse Autoencoder (SAE) dictionary.
+1. **J-Space Live Token, Circuit Tracing & Attribution Graph Visualizer**:
+   - During text generation (or prompt prefill), hooks capture residual-stream / MLP activations per token and project them through a Sparse Autoencoder (SAE) / **Cross-Layer Transcoder (CLT)** dictionary.
+   - **Attribution Graphs & Thought Patterns:** Traces directional causal effects across layers (revealing forward planning, entity routing, and hallucination-suppression circuits during live inference) with optional Automated Graph Description (ADAG) / Natural Language Autoencoder (NLA) summaries.
    - **Live UI while writing:** Every generated token is color-coded by top-active monosemantic features; hovering or clicking a token reveals which latent features ("J-space" coordinates), attention heads, and MLP neurons fired in real time.
-   - **Live Feature Steering:** Interactive sliders amplify or suppress specific SAE feature vectors during inference so users can steer model behavior live and watch token probabilities shift immediately.
+   - **Live Feature Steering & Activated LoRA (aLoRA):** Interactive sliders amplify or suppress specific SAE/CLT feature vectors ($\phi_l = \phi_l + v$) in-flight without invalidating the KV cache, alongside KV-cache-friendly **aLoRA** hot-swapping for instant runtime weight adaptation.
 2. **Visual GGUF & Weight Editor (`hcsgguf-studio`)**:
    - **Header & Metadata Editor:** Safely inspect, edit, and re-pack GGUF KV metadata, tokenizer entries, and chat templates with automatic SHA-256 verification.
    - **Tensor & Weight Surgeon:** Browse every layer/tensor (`blk.N.attn_q.weight`, `ffn_gate`, etc.), inspect weight histograms/norms, apply live `F32 ↔ F16 ↔ Q8_0 ↔ Q4_0` re-quantization per-tensor via `HddRamStreamBuffer`, ablate/clamp outlier weights, or bake SAE steering vectors directly into bias/projection tensors and export a valid `.gguf`.

@@ -10,6 +10,10 @@
 
 HCS_TEST(cuda_compat_memory_stream_and_events_work)
 {
+    struct CompatGuard {
+        ~CompatGuard() { hcsCudaShutdownCompat(); }
+    } guard;
+
     int count = 0;
     CHECK_EQ(cudaGetDeviceCount(&count), cudaSuccess);
     CHECK(count >= 1);
@@ -17,7 +21,7 @@ HCS_TEST(cuda_compat_memory_stream_and_events_work)
     cudaDeviceProp prop{};
     CHECK_EQ(cudaGetDeviceProperties(&prop, 0), cudaSuccess);
     CHECK(prop.maxThreadsPerBlock > 0);
-    CHECK(prop.totalGlobalMem > 0);
+    CHECK(prop.name[0] != '\0');
 
     void* d_buf = nullptr;
     const size_t bytes = 1024 * sizeof(float);

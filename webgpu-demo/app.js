@@ -93,7 +93,7 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
     count: o => o.m * o.n2
   },
   fill_f32: {
-    wgsl: `@group(0) @binding(0) var<storage, read_write> outv: array<f32>;
+    wgsl: `@group(0) @binding(2) var<storage, read_write> outv: array<f32>;
 struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
 @group(0) @binding(3) var<uniform> p: P;
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
@@ -106,7 +106,7 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
   },
   copy_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> x: array<f32>;
-@group(0) @binding(1) var<storage, read_write> outv: array<f32>;
+@group(0) @binding(2) var<storage, read_write> outv: array<f32>;
 struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
 @group(0) @binding(3) var<uniform> p: P;
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
@@ -167,7 +167,7 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
   },
   clamp_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> x: array<f32>;
-@group(0) @binding(1) var<storage, read_write> outv: array<f32>;
+@group(0) @binding(2) var<storage, read_write> outv: array<f32>;
 struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
 @group(0) @binding(3) var<uniform> p: P;
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
@@ -182,7 +182,7 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
   },
   reduce_min_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> x: array<f32>;
-@group(0) @binding(1) var<storage, read_write> outv: array<f32>;
+@group(0) @binding(2) var<storage, read_write> outv: array<f32>;
 struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
 @group(0) @binding(3) var<uniform> p: P;
 var<workgroup> scratch: array<f32, 256>;
@@ -212,7 +212,7 @@ var<workgroup> scratch: array<f32, 256>;
   },
   reduce_max_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> x: array<f32>;
-@group(0) @binding(1) var<storage, read_write> outv: array<f32>;
+@group(0) @binding(2) var<storage, read_write> outv: array<f32>;
 struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
 @group(0) @binding(3) var<uniform> p: P;
 var<workgroup> scratch: array<f32, 256>;
@@ -334,7 +334,7 @@ struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
   },
   matscale_f32: {
     wgsl: `@group(0) @binding(0) var<storage, read> a: array<f32>;
-@group(0) @binding(1) var<storage, read_write> c: array<f32>;
+@group(0) @binding(2) var<storage, read_write> c: array<f32>;
 struct P { n:u32, alpha:f32, groups:u32, m:u32, n2:u32, k:u32, p0:u32, p1:u32 }
 @group(0) @binding(3) var<uniform> p: P;
 @compute @workgroup_size(16,16) fn main(@builtin(global_invocation_id) g: vec3<u32>) {
@@ -471,7 +471,8 @@ async function wasmRun(o, data, count) {
   if (pages > currentPages) e.memory.grow(pages - currentPages);
   const mem = new Float32Array(e.memory.buffer);
   const u32 = new Uint32Array(e.memory.buffer);
-  const aOff = 0, cOff = 4096;
+  const aOff = 0;
+  const cOff = (data.a.length + data.b.length) * 4;
   if (KERNELS[o.kernel].u32) u32.set(new Uint32Array(data.a.buffer, 0, o.n), aOff / 4);
   else mem.set(data.a, aOff / 4);
   /* Second input starts directly after A; the WASM callbacks use that same offset. */
