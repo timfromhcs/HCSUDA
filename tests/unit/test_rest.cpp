@@ -89,6 +89,33 @@ HCS_TEST(rest_rejects_cross_origin_oversized_and_traversal)
                    404));
 }
 
+/* HTTP header field names are case-insensitive (RFC 9110). A case-sensitive lookup let a
+ * lowercase "origin:" slip past the cross-origin guard and rejected a valid uppercase
+ * "AUTHORIZATION:" header. */
+HCS_TEST(rest_header_names_are_case_insensitive_for_security_checks)
+{
+    const auto config = configWithToken("token");
+    const std::string tokenHeader = authHeader("token");
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            tokenHeader + "origin: http://evil.example\r\n", "",
+                                            config),
+                   403));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            tokenHeader + "ORIGIN: http://evil.example\r\n", "",
+                                            config),
+                   403));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            "AUTHORIZATION: Bearer token\r\n", "", config),
+                   200));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            "authorization: Bearer token\r\n", "", config),
+                   200));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            tokenHeader + "origin: http://localhost:3000\r\n", "",
+                                            config),
+                   200));
+}
+
 HCS_TEST(rest_returns_real_runtime_data)
 {
     testutil::DeviceSession session;

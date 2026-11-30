@@ -74,6 +74,28 @@ HCS_TEST(settings_reject_invalid_values)
     CHECK_EQ(store.get().apiPort, 8710u); /* failed updates leave state unchanged */
 }
 
+/* numberField returns uint32 but api_port is uint16. A value above 65535 used to be
+ * silently truncated into a valid port (70000 -> 4464) instead of being rejected. */
+HCS_TEST(settings_reject_port_that_wraps_to_valid_uint16)
+{
+    const fs::path dir = testDir("port-wrap");
+    fs::remove_all(dir);
+    hcs::service::SettingsStore store(dir);
+    HCS_REQUIRE_OK(store.load());
+    CHECK_EQ(store.updateFromJson("{\"api_port\":70000}"), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(store.get().apiPort, 8710u);
+
+    fs::create_directories(dir);
+    {
+        std::ofstream file(dir / "settings.json", std::ios::binary | std::ios::trunc);
+        file << "{\"api_port\":70000}";
+    }
+    hcs::service::SettingsStore reopened(dir);
+    CHECK_EQ(reopened.load(), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(reopened.get().apiPort, 8710u);
+    fs::remove_all(dir);
+}
+
 HCS_TEST(settings_recover_from_corrupt_file)
 {
     const fs::path dir = testDir("corrupt");

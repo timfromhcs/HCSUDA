@@ -128,7 +128,8 @@ hcsResult SettingsStore::load()
     parsed.memoryCapMiB = numberField(text, "memory_cap_mib", 0);
     parsed.cpuThreads = numberField(text, "cpu_threads", 0);
     parsed.logVerbosity = numberField(text, "log_verbosity", 1);
-    parsed.apiPort = static_cast<uint16_t>(numberField(text, "api_port", 8710));
+    const uint32_t port = numberField(text, "api_port", 8710);
+    parsed.apiPort = static_cast<uint16_t>(port);
     parsed.modelDir = stringField(text, "model_dir");
     parsed.stagingDir = stringField(text, "staging_dir");
     parsed.shaderCacheDir = stringField(text, "shader_cache_dir");
@@ -137,7 +138,7 @@ hcsResult SettingsStore::load()
     parsed.startWithWindows = boolField(text, "start_with_windows", false);
     parsed.updateCheck = boolField(text, "update_check", false);
     if (parsed.backendPolicy > 2 || parsed.memoryCapMiB > 64u << 10 || parsed.cpuThreads > 256 ||
-        parsed.logVerbosity > 3 || parsed.apiPort < 1024 ||
+        parsed.logVerbosity > 3 || port < 1024 || port > 65535 ||
         !validDirectory(parsed.modelDir) || !validDirectory(parsed.stagingDir) ||
         !validDirectory(parsed.shaderCacheDir) ||
         (parsed.prefetchPolicy != "off" && parsed.prefetchPolicy != "conservative" &&
@@ -219,7 +220,8 @@ hcsResult SettingsStore::updateFromJson(const std::string& json)
     candidate.updateCheck = boolField(json, "update_check", candidate.updateCheck);
 
     if (candidate.backendPolicy > 2 || candidate.memoryCapMiB > (64u << 10) ||
-        candidate.cpuThreads > 256 || candidate.logVerbosity > 3 || candidate.apiPort < 1024 ||
+        candidate.cpuThreads > 256 || candidate.logVerbosity > 3 || port < 1024 ||
+        port > 65535 ||
         !validDirectory(candidate.modelDir) || !validDirectory(candidate.stagingDir) ||
         !validDirectory(candidate.shaderCacheDir) ||
         (candidate.prefetchPolicy != "off" && candidate.prefetchPolicy != "conservative" &&

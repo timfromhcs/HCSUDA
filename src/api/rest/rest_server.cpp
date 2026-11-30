@@ -9,6 +9,7 @@
 #include "inference/gguf_adapter/gguf_adapter.h"
 #include "translation/cuda_source/scanner.h"
 
+#include <algorithm>
 #include <cctype>
 #include <filesystem>
 #include <random>
@@ -72,7 +73,13 @@ std::string htmlResponse(const std::string& body)
 
 std::string headerValue(const std::string& headers, const std::string& name)
 {
-    const std::string needle = name + ":";
+    /* RFC 9110: field names are case-insensitive. A case-sensitive lookup let a lowercase
+     * "origin:" bypass the cross-origin guard and rejected a valid "AUTHORIZATION:". */
+    std::string needle = name;
+    std::transform(needle.begin(), needle.end(), needle.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    needle += ":";
     size_t lineStart = 0;
     while (lineStart < headers.size()) {
         const size_t lineEnd = headers.find("\r\n", lineStart);
@@ -82,7 +89,12 @@ std::string headerValue(const std::string& headers, const std::string& name)
         while (i < line.size() && std::isspace(static_cast<unsigned char>(line[i]))) {
             ++i;
         }
-        if (line.compare(i, needle.size(), needle) == 0) {
+        bool match = i + needle.size() <= line.size();
+        for (size_t k = 0; match && k < needle.size(); ++k) {
+            match = std::tolower(static_cast<unsigned char>(line[i + k])) ==
+                    static_cast<unsigned char>(needle[k]);
+        }
+        if (match) {
             i += needle.size();
             while (i < line.size() && std::isspace(static_cast<unsigned char>(line[i]))) {
                 ++i;
