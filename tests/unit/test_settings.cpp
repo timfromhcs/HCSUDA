@@ -84,8 +84,15 @@ HCS_TEST(settings_accept_dots_inside_directory_name)
     fs::remove_all(dir);
     hcs::service::SettingsStore store(dir);
     HCS_REQUIRE_OK(store.load());
-    CHECK_EQ(store.updateFromJson("{\"model_dir\":\"C:\\\\Models\\\\v2..final\"}"), HCS_SUCCESS);
-    CHECK_EQ(store.get().modelDir, std::string("C:\\Models\\v2..final"));
+    CHECK_EQ(store.load(), HCS_SUCCESS);
+    const std::string directory = (fs::temp_directory_path() / "v2..final").string();
+    std::string escaped;
+    for (char c : directory) {
+        if (c == '\\' || c == '"') escaped.push_back('\\');
+        escaped.push_back(c);
+    }
+    CHECK_EQ(store.updateFromJson("{\"model_dir\":\"" + escaped + "\"}"), HCS_SUCCESS);
+    CHECK_EQ(store.get().modelDir, directory);
     fs::remove_all(dir);
 }
 
