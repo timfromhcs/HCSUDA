@@ -32,7 +32,7 @@ jobs:
         run: python -m pip wheel python/ --no-deps -w dist/
       - name: Install and verify wheel
         run: |
-          python -m pip install --force-reinstall dist/*.whl
+          python -c "import glob, subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--force-reinstall', *glob.glob('dist/*.whl')])"
           python -c "import hcsuda; print(hcsuda.platform_info())"
       - uses: actions/upload-artifact@v4
         with:

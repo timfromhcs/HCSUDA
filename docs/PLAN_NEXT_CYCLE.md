@@ -1,47 +1,50 @@
-# Next cycle plan — completed cycle and verified state
+# Next cycle plan — current state and what remains (2026-11-30)
 
-Created 2026-11-29 after a cycle request (cloud demo, EXE release, README update, main merge,
-Build-Test-Fix loops). Refreshed 2026-11-29 after the portability/gap-closure cycle.
+Created 2026-11-29; rewritten 2026-11-30 to reflect the measured `v4.0.0-rc.2` state instead of
+the old rc.31 numbers. The authoritative path to the next stable major is
+`docs/MASTERPLAN_V4_STABLE.md`; this file is the short cycle view.
 
 ## Current verified state
 
 | Item | Evidence |
 |---|---|
-| Release | `v1.0.0-rc.31`, unsigned single-file EXE with published SHA-256 and SBOM |
-| Cloud | `https://hcsuda-webgpu-demo.vercel.app` production alias (standalone WebGPU/WASM demo) |
-| Windows tests | Vulkan 198/198, CPU-only 194/194, validation 198/198 with zero errors |
-| Portable tests | `linux-cpu` green on the hosted Linux gate (run 46503186911, 9/9 jobs total) |
-| CI | hosted jobs 9/9 green on the rc.31 code commit (run 46503186911) |
-| Git | `origin/main` at the rc.31 release commit; local `main` clean and synced |
+| Release | `v4.0.0-rc.2`, unsigned single-file EXE with published SHA-256 `21000B45…76592` and SBOM |
+| Cloud | `https://hcsuda-webgpu-demo.vercel.app` production alias (standalone WebGPU/WASM demo, not native runtime) |
+| Windows tests | Vulkan 211/211, CPU-only 207/207, validation 211/211 (zero errors), all `ctest` 2/2 |
+| Analyze/Release | both build clean; Release `ctest` 2/2 |
+| CI | hosted run `46522549795` on `3d9516f`: `success` |
+| Git | `main` at `3d9516f` plus this cycle's verified work; no force-push, no fabricated tag |
 
-## Phase 1 — published artifacts (done)
+## Phase 1 — published artifacts (done for rc.2)
 
-- [x] EXE, `.sha256` and `sbom.json` published on the `v1.0.0-rc.31` GitHub Release.
+- [x] EXE, `.sha256` and `sbom.json` published on the `v4.0.0-rc.2` GitHub Release.
 - [x] Release notes, README and status documents reference that identity.
-- [x] Vercel demo deployed and described as a standalone demo, not the native runtime.
+- [x] Vercel demo described as a standalone demo, not the native runtime.
 
-## Phase 2 — README and status alignment (done)
+## Phase 2 — truth alignment (done this cycle)
 
-- [x] Release badge/link/status line point to `v1.0.0-rc.31`.
-- [x] publication.md, RELEASE_CHECKLIST and TEST_MATRIX agree with the tagged build.
-- [x] Stale version literals and escaped `\n` sequences removed from plan/matrix/matrix docs.
+- [x] README badge/status/matrix reflect rc.2, 211/211 and the open A1–A3 blockers.
+- [x] SOTA comparison sourced in `docs/design/SOTA_LANDSCAPE_2026.md`; no SOTA/engine-superiority claim.
+- [x] `MASTERPLAN_V4_STABLE.md` defines the gates from rc.2 to stable `v4.0.0`.
+- [x] publication.md, RELEASE_CHECKLIST, TEST_MATRIX and AGENT_STATUS agree with the tag.
 
-## Phase 3 — Build-Test-Fix loops
+## Phase 3 — Build-Test-Fix loops (continuous)
 
-- [x] Windows gate set re-recorded in `docs/TEST_MATRIX.md` (native, CPU-only, validation, analyze).
-- [x] Security/contract gates: check-secrets, check-openapi, check-artifact, WASM kernel gate.
-- [x] Portable Linux CPU gate implemented and executed locally: configure, build, 117/117 tests.
-- [ ] Hosted `linux-cpu` job first run green — requires a push with valid GitHub credentials.
-- [ ] Hosted Windows CI re-run on the merge commit — same credential constraint.
+- [x] Windows gates re-measured after the `hcsinfer` slice (211/211, 207/207, validation 211/211).
+- [x] Contract gates: secrets (243 files), OpenAPI (12 paths), doc consistency (`tests=211/211`),
+      artifact scan, shader coverage, WASM kernel gate (21).
+- [x] Portable Linux CPU gate exists (`linux-cpu`); last recorded result 136/136 on 2026-11-29,
+      not re-run in this session.
+- [ ] Hosted CI on the **new** commit of this cycle — must be checked after push; no claim before.
 
 ## Phase 4 — honest scope
 
-External owner actions (code signing, clean-VM test, cross-vendor hardware) remain documented in
-`docs/release/EXTERNAL_BLOCKERS.md` and `docs/PLAN_NEXT_STABLE.md`. No stable `v1.0.0` claim is
-made while they are open.
+Owner actions (code signing, clean-VM QA, cross-vendor hardware) stay documented in
+`docs/release/EXTERNAL_BLOCKERS.md` and `docs/MASTERPLAN_V4_STABLE.md`. No stable `v4.0.0`
+claim while they are open. `hcsinfer` and `agent-bench` remain experimental/smoke.
 
 ## Exit
 
-Hosted CI green for both the Windows and `linux-cpu` jobs, README and release notes agree with the
-tagged build, and every remaining item is either internally closed or listed verbatim as an owner
-action. See `docs/HANDOFF_PLAN.md` for the next agent's exact commands.
+Stable `v4.0.0` when M0–M5 of the masterplan are evidenced — including hosted CI green on the
+final commit, signed EXE with regenerated checksum/SBOM, clean-VM QA and cross-vendor QA.
+Until then the honest identity is `v4.0.0-rc.2`.

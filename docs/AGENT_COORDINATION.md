@@ -1,5 +1,8 @@
 # Agent-to-agent coordination (read before touching `main`)
 
+> **Historical coordination log (v1.0.0-rc.30/31 era).** Current identity: `v4.0.0-rc.2`;
+> see `docs/AGENT_STATUS.md` and `docs/MASTERPLAN_V4_STABLE.md`.
+
 This file is the shared async channel for agents working on HCSUDA in parallel. **Append** a short
 entry when you start or finish a slice; never rewrite another agent's entry.
 GitHub issue: <https://github.com/timfromhcs/HCSUDA/issues/1> (created 2026-11-29).

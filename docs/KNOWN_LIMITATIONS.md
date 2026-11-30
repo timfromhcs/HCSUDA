@@ -1,8 +1,11 @@
-# Known limitations (1.0.0 release candidate)
+# Known limitations (v4.0.0 release candidate)
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with
-`docs/AGENT_STATUS.md` and `docs/TEST_MATRIX.md`.
+`docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md` and `docs/MASTERPLAN_V4_STABLE.md`.
+
+Current release identity: **product `4.0.0`, candidate `v4.0.0-rc.2`**. Stable `v4.0.0` is not
+claimed until the owner gates A1 (signing), A2 (clean VM) and A3 (cross-vendor hardware) pass.
 
 ## Runtime and compute
 
@@ -93,9 +96,25 @@ the current truth of the code in this repository. It is kept consistent with
 * The UI is a self-contained local browser page served by REST; there is no Qt/WebView2 shell
   and no automated screenshot evidence (ADR-0003).
 * REST, MCP, model catalog and a single-file installer exist but cover only the V1 scope listed
-  in `docs/release/v1-scope.md`; there is no inference adapter.
+  in `docs/release/v1-scope.md`; there is no **stable** inference adapter.
 * A CycloneDX SBOM exists; the installer is unsigned because no certificate is configured.
 * No telemetry, and none is planned by default.
+
+## Experimental CLI (`hcsinfer`) limitations
+
+* `hcsinfer` depends on externally provided `llama-cli`, `sd-cli`, `whisper-cli` or Python/ONNX
+  tools; it fails closed with an actionable error when a backend binary is missing. Results are
+  not part of the stable C ABI contract.
+* `hcsinfer agent-bench` runs **three hand-written prompts** and checks for a substring in the
+  output. It is a local smoke check, **not SWE-bench**, not a coding-ability benchmark, and its
+  JSON explicitly carries `kind:"3-prompt-local-smoke-not-swe-bench"`. The process exit code is 0
+  when at least one of the three checks passes; for a strict result read `pass_rate` from the JSON.
+* `hcsinfer image` requires `--model` plus a prompt; `--strength` is only accepted together with
+  `--init-img` and must lie in `[0,1]`; `--lora-dir` must be an existing directory; `--vae-tiling`
+  is on by default. Dimensions are snapped to a 16-pixel grid by `autoFitDimensions`.
+* `train`, `train-scratch`, `autoresearch`, `quantize` and `stream-quant` are experimental and were
+  measured only on the reference machine (Ryzen 7 7735HS + Radeon 680M). No cross-vendor or
+  multi-user serving claim is made; see `docs/design/SOTA_LANDSCAPE_2026.md`.
 
 ## Security posture
 
@@ -109,16 +128,19 @@ the current truth of the code in this repository. It is kept consistent with
 ## What would block a final V1 release today
 
 Only external items remain: clean-VM install testing, code signing (no certificate) and
-cross-vendor hardware verification. The current release candidate is `v1.0.0-rc.31`; a stable
-`v1.0.0` is deliberately not claimed while those gates are open. Same-version and cross-version
-upgrade are already verified on the reference machine (INS-03/INS-04). See `docs/AGENT_STATUS.md`.
+cross-vendor hardware verification. The current release candidate is `v4.0.0-rc.2`; a stable
+`v4.0.0` is deliberately not claimed while those gates are open. Same-version and cross-version
+upgrade are already verified on the reference machine (INS-03/INS-04). The exact path to stable
+is `docs/MASTERPLAN_V4_STABLE.md`.
 
 ## Model store (updated Wave 8)
 
-* The catalog indexes and hashes GGUF/ONNX/Safetensors/PyTorch files but **does not run any of
-  them**. `runnable` is always false until a verified adapter exists.
-* GGUF version is checked (2/3), but tensor metadata is not parsed yet; there is no memory
-  estimate and no layer plan.
+* The catalog indexes and hashes GGUF/ONNX/Safetensors/PyTorch files. In the **stable** catalog
+  every model is `runnable:false` — the catalog itself never executes a file. `hcsinfer` is a
+  **separate experimental** CLI that invokes pinned external `llama-cli` / `sd-cli` tools; it is
+  not a stable inference adapter and always reports the real backend used.
+* GGUF v2/v3 headers are checked and `hcsgguf --tensors` inspects a bounded tensor table, but there
+  is no runtime memory estimate or layer plan in the stable API.
 * No resume-capable downloader, no SSD cache tier, and no SSD/HDD performance policy beyond
   the documented warning that HDD is storage, not execution memory.
 

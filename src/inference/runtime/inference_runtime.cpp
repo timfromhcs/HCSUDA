@@ -277,23 +277,64 @@ ExecResult runLlm(const RuntimeBackends& b, const LlmRequest& req)
     return runProcess(cmd.str(), b.llama_cli.parent_path());
 }
 
-ExecResult runImage(const RuntimeBackends& b, const ImageRequest& req)
+bool validateImageRequest(const ImageRequest& req, std::string& error)
 {
-    ExecResult res;
-    if (!b.has_sd) {
-        res.error = "sd-cli backend not found (set HCS_SD_CLI)";
-        return res;
+    if (req.diffusion_model.empty()) {
+        error = "diffusion model is required";
+        return false;
     }
-    if (!std::filesystem::is_regular_file(req.diffusion_model)) {
-        res.error = "diffusion model not found: " + req.diffusion_model.string();
-        return res;
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(req.diffusion_model, ec)) {
+        error = "diffusion model not found: " + req.diffusion_model.string();
+        return false;
     }
+    if (req.prompt.empty()) {
+        error = "prompt is required";
+        return false;
+    }
+    if (req.width == 0 || req.height == 0 || req.steps == 0) {
+        error = "width, height and steps must be positive";
+        return false;
+    }
+    if (!(req.strength >= 0.0f && req.strength <= 1.0f)) {
+        error = "strength must be in [0, 1]";
+        return false;
+    }
+    if (req.init_image.empty() && req.strength != 0.75f) {
+        error = "--strength requires --init-img";
+        return false;
+    }
+    if (!req.init_image.empty()) {
+        ec.clear();
+        if (!std::filesystem::is_regular_file(req.init_image, ec)) {
+            error = "init image not found: " + req.init_image.string();
+            return false;
+        }
+    }
+    if (!req.lora_dir.empty()) {
+        ec.clear();
+        if (!std::filesystem::is_directory(req.lora_dir, ec)) {
+            error = "LoRA directory not found: " + req.lora_dir.string();
+            return false;
+        }
+    }
+    return true;
+}
+
+std::string buildImageCommand(const RuntimeBackends& b, const ImageRequest& req)
+{
     std::ostringstream cmd;
     cmd << quoteArg(b.sd_cli.string())
         << " --diffusion-model " << quoteArg(absPathStr(req.diffusion_model));
     if (!req.llm_encoder.empty()) cmd << " --llm " << quoteArg(absPathStr(req.llm_encoder));
     if (!req.vae.empty()) cmd << " --vae " << quoteArg(absPathStr(req.vae));
+    if (!req.init_image.empty()) {
+        cmd << " --init-img " << quoteArg(absPathStr(req.init_image))
+            << " --strength " << req.strength;
+    }
+    if (!req.lora_dir.empty()) cmd << " --lora-model-dir " << quoteArg(absPathStr(req.lora_dir));
     if (req.offload_to_cpu) cmd << " --offload-to-cpu";
+    if (req.vae_tiling) cmd << " --vae-tiling";
     cmd << " --diffusion-fa"
         << " -p " << quoteArg(req.prompt)
         << " -W " << req.width
@@ -301,7 +342,56 @@ ExecResult runImage(const RuntimeBackends& b, const ImageRequest& req)
         << " --steps " << req.steps
         << " --cfg-scale " << req.cfg_scale
         << " -o " << quoteArg(absPathStr(req.output_path));
-    return runProcess(cmd.str(), b.sd_cli.parent_path());
+    return cmd.str();
+}
+
+AgentSmokeResult runAgentSmoke(const RuntimeBackends& b, const std::filesystem::path& model)
+{
+    struct Task { const char* id; const char* prompt; const char* expect; };
+    const Task tasks[] = {
+        {"swe_cuda_vecadd", "Write only a 1-line CUDA kernel body for c[i] = a[i] + b[i];", "a[i]"},
+        {"swe_hcs_cli", "Reply with the exact HCSUDA CLI tool name that inspects GGUF files:", "hcsgguf"},
+        {"swe_quant_q4", "Which 4-bit block quantization format does HddRamStreamBuffer support (Q4_0 or Q9_9)?", "Q4_0"}
+    };
+    AgentSmokeResult out;
+    out.total = sizeof(tasks) / sizeof(tasks[0]);
+    std::ostringstream json;
+    json << "{\"model\":\"" << escapeJsonString(model.filename().string())
+         << "\",\"kind\":\"3-prompt-local-smoke-not-swe-bench\",\"tasks\":[";
+    for (size_t t = 0; t < out.total; ++t) {
+        LlmRequest lreq;
+        lreq.model = model;
+        lreq.prompt = tasks[t].prompt;
+        lreq.max_tokens = 24;
+        lreq.ctx_size = 512;
+        const auto res = runLlm(b, lreq);
+        out.total_ms += res.elapsed_ms;
+        const bool ok = res.ok && res.stdout_text.find(tasks[t].expect) != std::string::npos;
+        if (ok) ++out.passed;
+        if (t > 0) json << ",";
+        json << "{\"id\":\"" << tasks[t].id << "\",\"passed\":" << (ok ? "true" : "false")
+             << ",\"elapsed_ms\":" << res.elapsed_ms << "}";
+    }
+    json << "],\"passed\":" << out.passed << ",\"total\":" << out.total
+         << ",\"pass_rate\":" << (static_cast<double>(out.passed) / out.total)
+         << ",\"total_ms\":" << out.total_ms << "}";
+    out.json = json.str();
+    return out;
+}
+
+ExecResult runImage(const RuntimeBackends& b, const ImageRequest& req)
+{
+    ExecResult res;
+    if (!b.has_sd) {
+        res.error = "sd-cli backend not found (set HCS_SD_CLI)";
+        return res;
+    }
+    std::string error;
+    if (!validateImageRequest(req, error)) {
+        res.error = error;
+        return res;
+    }
+    return runProcess(buildImageCommand(b, req), b.sd_cli.parent_path());
 }
 
 ExecResult runVideo(const RuntimeBackends& b, const VideoRequest& req)

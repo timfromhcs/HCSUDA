@@ -1,5 +1,8 @@
 # Draft notes for the next release candidate (not published)
 
+> **Historical record (rc.30 → rc.31).** Current identity is `v4.0.0-rc.2`; see
+> `docs/release/RELEASE_NOTES.md` and `docs/MASTERPLAN_V4_STABLE.md`.
+
 Status: **published as `v1.0.0-rc.31`**. This document is the record of what changed between
 `v1.0.0-rc.30` and rc.31; it is no longer a draft. The rc.31 EXE was rebuilt from current `main`
 (SHA-256 `34A4EEFA…`) and hosted CI run `46503186911` was 9/9 green on the code commit. Stable

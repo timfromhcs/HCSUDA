@@ -4,18 +4,18 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 209/209 HCS tests passed** (re-verified 2026-11-30, Vulkan-enabled `windows-tests`). CPU-only `windows-cpu-only`: 205/205, 2/2 CTest targets.
-CPU-only profile: 100/100; validation profile: 100/100 with zero Vulkan validation errors.
-Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): configure + build OK, **136/136 HCS
-tests** (verified in this cycle; the profile excludes the Vulkan-only sources, so the Windows
-number is higher by that set and must be re-read from a real Windows run rather than derived
-(PORT-LX-01). This gate covers non-MSVC portability only, not Vulkan or Windows behaviour.
-The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s and has
-produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
+Last result: **2/2 CTest targets passed; 211/211 HCS tests passed** (re-verified 2026-11-30, Vulkan-enabled `windows-tests`). CPU-only `windows-cpu-only`: 207/207, 2/2 CTest targets.
+Validation profile `windows-validation`: 211/211 with zero Vulkan validation errors, 2/2 CTest targets. Release/Analyze profiles build clean; Release `ctest` 2/2.
+Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): last recorded configure + build + `ctest` = 136/136 HCS tests on 2026-11-29; **not re-run in this session** (PORT-LX-01). The profile excludes Vulkan-only sources, so the Windows number is higher by that set and must be re-read from a real Windows run rather than derived. This gate covers non-MSVC portability only, not Vulkan or Windows behaviour.
+The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s; historical green cycles are in `logs/limitless-loop.log`.
 
 | ID | Test | Backend | Result | What it proves |
 |---|---|---|---|---|
-| API-09 | api_enumerates_builtin_kernels | C ABI | PASS | additive hcsEnumerateKernels reports 25 built-in kernels, struct_size validation and small-buffer failure path |
+| API-09 | api_enumerates_builtin_kernels | C ABI | PASS | additive hcsEnumerateKernels reports 25 built-in kernels (re-verified with `hcsbench --list-kernels`, `total=25`), struct_size validation and small-buffer failure path |
+| INF-01 | image_request_validation_and_command_builder | inference runtime | PASS | `validateImageRequest` rejects strength outside [0,1] and `--strength` without `--init-img`; `buildImageCommand` emits `--init-img/--strength`, `--lora-model-dir`, `--vae-tiling`, `--diffusion-fa` only when requested; new regression, green on all profiles |
+| INF-02 | agent_smoke_result_is_json_safe_and_fails_closed | inference runtime | PASS | 3-task smoke eval fails closed without a backend, escapes a quote in the model filename and labels itself `3-prompt-local-smoke-not-swe-bench`; new regression |
+| DOC-02 | SOTA landscape research + masterplan | docs | PASS | `docs/design/SOTA_LANDSCAPE_2026.md` cites 2026 sources for local runtimes, CUDA portability layers and WebGPU; `docs/MASTERPLAN_V4_STABLE.md` defines the gates to stable `v4.0.0` including owner-only A1–A3 |
+| WHEEL-01 | local wheel build + glob-based install (CI fix) | Python 3.14 / pip 26.2.2 | PASS | `pip wheel python/ --no-deps` built `hcsuda-4.0.0a1-py3-none-any.whl`; the Python-glob install from `.github/workflows/wheels.yml` installed it into an isolated `--target` directory; `import hcsuda; platform_info()` reported `package_version=4.0.0a1, system=Windows, machine=AMD64, native_loaded=False` (pure-Python ctypes build, as documented) |
 | API-01 | version_identity | — | PASS | ABI version, error strings, unknown-code fallback |
 | API-02 | init_requires_once | — | PASS | init/shutdown lifecycle, double-init rejected, idempotent shutdown |
 | API-03 | enumerate_devices_reports_real_hardware | both | PASS | ≥1 device, CPU always present, non-empty names, non-zero ids |
@@ -23,7 +23,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | API-05 | kernel_lookup_is_strict | CPU | PASS | unknown kernel → `HCS_E_KERNEL_NOT_FOUND`, message + correlation id |
 | API-06 | buffer_bounds_are_checked | CPU | PASS | upload/download/clear range validation |
 | API-07 | dispatch_requires_matching_context | CPU | PASS | ABI size check, zero group count rejected, buffer arity |
-| DOC-01 | scripts/check-doc-consistency.ps1 | durable state | PASS | version 1.0.0, tag v1.0.0-rc.31, 198/198 tests and EXE checksum agree across README, AGENT_STATUS, TEST_MATRIX, STABLE_GATE_STATUS, KNOWN_LIMITATIONS, RELEASE_NOTES and RELEASE_CHECKLIST |
+| DOC-01 | scripts/check-doc-consistency.ps1 | durable state | PASS | version 4.0.0, tag v4.0.0-rc.2, 211/211 tests and artifact SHA-256 `21000b45…` agree across README, AGENT_STATUS, TEST_MATRIX, STABLE_GATE_STATUS, KNOWN_LIMITATIONS, RELEASE_NOTES and RELEASE_CHECKLIST |
 | API-08 | scripts/check-openapi.ps1 | API contract | PASS | OpenAPI 3.1.0 parsed, version 1.0.0, 12 paths incl. 8 required endpoints and documented 429 rate-limit behaviour |
 | CV-02 | clean Vulkan out-of-tree build after CMake fixture refactor | full build | PASS | fresh `build/clean-verify-vk` (VS 17 2022 x64, RelWithDebInfo): 25 shaders + 2 HCSIR fixtures compiled by glslc, 2/2 CTest targets, 134/134 HCS tests, installer target built |
 | CV-01 | clean out-of-tree build (re-run 2026-11-29) | full build | PASS | fresh `build/clean-verify` configure + build + `ctest -C Debug`: 25 shaders compiled by glslc, 2/2 CTest targets, 113/113 HCS tests. Build-Test-Fix: MSVC C4456 (shadowed loop variable) in hcsbench was corrected; final build emitted no warnings |
@@ -166,7 +166,7 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | SOAK-01 | 60-minute bounded soak | Vulkan | PASS (stability) | 1610 iterations, 0 failures; all vecadd samples verified. Median vecadd drifted 0.12 ms -> 0.37 ms with outliers to 15.5 ms; cause not diagnosed (thermal/system load), so no performance claim is made |
 | SOAK-02 | `scripts/soak.ps1` reproducible bounded soak | Vulkan | PASS | 1-min smoke: 24 iterations, 0 failures. Full 60-min run: **1418 iterations, 0 failed runs, 0 unverified rows** (`logs/soak-20261128-123740.log`, `.summary.json`). Command: `powershell -File scripts\soak.ps1 -Minutes 60 -Device 0` |
 | SOAK-03 | rc.15 regression soak (2 min, bounded) | Vulkan | PASS | 46 iterations, 0 failed runs, 0 unverified rows on the 21-kernel build (`logs/soak-20261129-104239.log`, `.summary.json`). Command: `powershell -File scripts/soak.ps1 -Minutes 2 -Device 0` |
-| CI-01 | hosted GitHub Actions run 46299971096 (4-binding Vulkan fix) | CI | PASS | `completed success`, 9/9 jobs incl. Linux portable CPU-only gate, validation layers, MSVC analyze, installer/artifact scan, WASM and the new shader coverage gate; URL https://github.com/timfromhcs/HCSUDA/actions/runs/46299971096. Earlier merge run 46292923235 also passed 9/9. |
+| CI-01 | hosted GitHub Actions run 46522549795 (`v4.0.0-rc.2`, commit `3d9516f`) | CI | PASS | `completed success` on the published rc.2 commit. Earlier runs (rc.30/rc.31 era) are historical evidence, not the current identity. URL https://github.com/timfromhcs/HCSUDA/actions/runs/46522549795 |
 | CI-02 | hosted CI for the review cycle (runs 713-736) | CI | PASS | every commit from the portability/Vulkan/REST/MCP/translator review cycle is green on hosted CI, including the Windows x64 matrix, CPU-only, validation layers, installer+artifact scan, contract gates, WASM gate, MSVC /analyze and the Linux portable CPU-only job; verified on the public Actions page, not assumed |
 | SA-01 | windows-analyze preset (MSVC /analyze) | static analysis | PASS | zero warnings in project-owned core code after heap-allocating the SHA-256 file buffer |
 | SET-01 | settings_defaults_are_safe | settings | PASS | safe defaults: auto backend, no cap, port 8710, no telemetry/start-on-login |
@@ -191,15 +191,15 @@ produced only green cycles since 2026-11-28 10:25 (`logs/limitless-loop.log`).
 | Async flows, events and linear HCSGraph DAGs | **tested** (FL-01..05, GR-01..04) | 5 |
 | Scan and transpose | **tested** (KC-01..KC-06) | 6 |
 | CUDA source scan + six-shape elementwise translation incl. 2-D indexing and binary inspection | **tested** (PORT-01..03, TR-01..06, BIN-01..02) | 7 |
-| PTX textual importer | out of V1 scope (not implemented) | — |
-| Model catalog / checksum / path safety | **tested** (MV-01..04); no inference adapter | 8 |
+| PTX textual importer | **Experimental** scalar subset implemented and tested (PTX-01..04); generic PTX and CUBIN/SASS unsupported | 7 |
+| Model catalog / checksum / path safety | **tested** (MV-01..04); `hcsinfer` adapter is experimental (INF-01/02), storage stays `runnable:false` in the stable catalog | 8 |
 | MCP stdio protocol conformance | **tested** (MCP-01..09) | 9 |
 | Browser UI served locally | **tested** (UI-01..05); automated capture exists but needs a browser at runtime | 10 |
 | Installer staged + reference-machine install/uninstall + in-place and cross-version upgrade | **tested** (INS-01..04); clean VM still not tested | 11 |
 | SOAK-04 | rc.29 regression soak (2 min, bounded) | Vulkan | PASS | 37 iterations, 0 failed runs, 0 unverified rows with the 36-row benchmark set (`logs/soak-20261129-140752.log`, `.summary.json`) |
 | Stress/fuzz (2000 CPU, 500 GPU submissions, 200 fuzz inputs) + 60-min soak | **tested** (STR-01..03, SOAK-01) | 12 |
 | Intel/NVIDIA Vulkan hardware | **not verified** | requires hardware |
-| Vulkan validation layers run | **PASS** via `ctest --preset windows-validation --timeout 180` (96/96 tests, `VK_LAYER_KHRONOS_validation` explicitly enabled) | 5 |
+| Vulkan validation layers run | **PASS** via `ctest --preset windows-validation` (211/211 tests, `VK_LAYER_KHRONOS_validation` explicitly enabled, zero errors) | 5 |
 
 ## Benchmark evidence
 
@@ -220,8 +220,7 @@ the reference assumed one update; `beta=0` makes the benchmark idempotent and th
 per-repetition raw samples exist for this build.
 `dot_f32`, `fill_f32` and `copy_f32` were added later; their methodology is in
 `benchmarks/baselines/radeon680m-2026-11-29-dot.json` and
-`radeon680m-2026-11-29-fill-copy.json` and `radeon680m-2026-11-29-clamp.json` and `radeon680m-2026-11-29-binary-vec.json` and `radeon680m-2026-11-29-matrix-elementwise.json`, all rows `verified:true`. The current hcsbench emits 22 rows
-(18 kernels x 2 backends). `--list-kernels` prints the runtime kernel inventory.
+`radeon680m-2026-11-29-fill-copy.json` and `radeon680m-2026-11-29-clamp.json` and `radeon680m-2026-11-29-binary-vec.json` and `radeon680m-2026-11-29-matrix-elementwise.json`, all rows `verified:true`. The current `hcsbench --list-kernels` prints 25 built-in kernels (`total=25`); the exact number of emitted benchmark rows depends on the selected workloads and must be read from the run, not assumed.
 Post-change smoke on 2026-11-28 (`--reps 5 --warmup 2 --json`): all six rows report
 `verified:true`. This required two fixes: a `std::max` float/double deduction error in the new
 verification helper, and an invalid benchmark configuration for `scan_f32` (groups=256 on

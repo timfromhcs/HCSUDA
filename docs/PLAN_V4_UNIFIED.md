@@ -4,6 +4,19 @@
 > **Tagline:** *Made with love by HCSMedia & timfromhcs*  
 > **Core Mandate:** Every capability ships in parallel across **Windows Native (Vulkan 1.4 + CPU AVX2)**, **Cross-Platform Python Wheels (`pip install hcsuda` on Windows x64, Linux x86_64/aarch64, macOS arm64)**, and **Vercel WebGPU/WASM Cloud Studio** — with honest capability reporting, zero kernel-driver replacement, and zero fabricated benchmarks.
 
+## Status 2026-11-30 (measured, not promised)
+
+| Pillar | Status |
+|---|---|
+| V4.1 Python wheels | **Experimental** — `hcsuda-4.0.0a1-py3-none-any.whl` built and CI-tested; no PyPI-GA claim |
+| V4.2 Windows + Vercel parity | Local runtime and standalone cloud demo both real; the 25-kernel WGSL/WASM parity claim is limited to the 21 kernels covered by `test-wasm.mjs` |
+| V4.3 J-Space CLT / aLoRA / tensor surgeon | **Partially implemented** — GGUF tensor table + F32 edit + single-layer SAE exist; multi-layer CLT attribution graphs and aLoRA are not shipped |
+| V4.4 Micro-transformer / multi-layer ratchet | **Experimental** — `train`, `train-scratch`, `autoresearch` run on Vulkan/CPU; no multi-head transformer claim |
+| V4.5 Native Qt/WebView2 shell + GUI installer | **Not shipped** — browser console + single-file unsigned installer per ADR-0003; signing/clean VM remain A1/A2 |
+
+Current release identity is `v4.0.0-rc.2`. Stable `v4.0.0` requires the gates in
+`docs/MASTERPLAN_V4_STABLE.md`; unimplemented items above stay roadmap, not advertised features.
+
 ---
 
 ## 0. Non-Negotiable Contract (`AGENTS.md` Continuity)

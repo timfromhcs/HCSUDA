@@ -52,13 +52,17 @@ struct ImageRequest {
     std::filesystem::path diffusion_model;
     std::filesystem::path llm_encoder;
     std::filesystem::path vae;
+    std::filesystem::path init_image;
+    std::filesystem::path lora_dir;
     std::filesystem::path output_path;
     std::string prompt;
     uint32_t width = 512;
     uint32_t height = 512;
     uint32_t steps = 8;
     float cfg_scale = 1.0f;
+    float strength = 0.75f;
     bool offload_to_cpu = true;
+    bool vae_tiling = true;
 };
 
 struct VideoRequest {
@@ -96,6 +100,18 @@ RuntimeBackends probeBackends(const std::filesystem::path& exe_dir = {});
 std::string backendsToJson(const RuntimeBackends& b);
 
 ExecResult runLlm(const RuntimeBackends& b, const LlmRequest& req);
+
+bool validateImageRequest(const ImageRequest& req, std::string& error);
+std::string buildImageCommand(const RuntimeBackends& b, const ImageRequest& req);
+
+struct AgentSmokeResult {
+    uint32_t passed = 0;
+    uint32_t total = 0;
+    double total_ms = 0.0;
+    std::string json;
+};
+AgentSmokeResult runAgentSmoke(const RuntimeBackends& b, const std::filesystem::path& model);
+
 ExecResult runImage(const RuntimeBackends& b, const ImageRequest& req);
 ExecResult runVideo(const RuntimeBackends& b, const VideoRequest& req);
 ExecResult runStt(const RuntimeBackends& b, const SttRequest& req);

@@ -30,6 +30,7 @@ void printUsage()
         "  quantize --in <gguf> --out <gguf> [--type Q4_0|Q8_0|Q4_K_M]\n"
         "                                          quantize a local GGUF model for UMA budgets\n"
         "  image-studio [--fit WxH] [--proof-dir D] auto-fit dimensions & 2x Lightroom upscale proof\n"
+        "  agent-bench --model <gguf>              local 3-prompt smoke eval (informational; NOT SWE-bench)\n"
         "  stream-quant --file <path> [--ram-mb M] [--chunk-kb K] [--fmt q4_0|q8_0|f16]\n"
         "                                          stream bounded HDD chunks to RAM + live quantize/dequantize\n");
 }
@@ -107,12 +108,23 @@ int main(int argc, char** argv)
             if (std::strcmp(argv[i], "--model") == 0) req.diffusion_model = nextArg(argc, argv, i, "--model");
             else if (std::strcmp(argv[i], "--llm") == 0) req.llm_encoder = nextArg(argc, argv, i, "--llm");
             else if (std::strcmp(argv[i], "--vae") == 0) req.vae = nextArg(argc, argv, i, "--vae");
+            else if (std::strcmp(argv[i], "--init-img") == 0) req.init_image = nextArg(argc, argv, i, "--init-img");
+            else if (std::strcmp(argv[i], "--lora-dir") == 0) req.lora_dir = nextArg(argc, argv, i, "--lora-dir");
+            else if (std::strcmp(argv[i], "--strength") == 0) req.strength = std::stof(nextArg(argc, argv, i, "--strength"));
             else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
             else if (std::strcmp(argv[i], "--output") == 0) req.output_path = nextArg(argc, argv, i, "--output");
             else if (std::strcmp(argv[i], "--width") == 0) req.width = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--width")));
             else if (std::strcmp(argv[i], "--height") == 0) req.height = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--height")));
             else if (std::strcmp(argv[i], "--steps") == 0) req.steps = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--steps")));
             else if (std::strcmp(argv[i], "--cfg") == 0) req.cfg_scale = std::stof(nextArg(argc, argv, i, "--cfg"));
+        }
+        const auto fit = hcs::image::autoFitDimensions(req.width, req.height, 1024, 16);
+        req.width = fit.fit_width;
+        req.height = fit.fit_height;
+        std::string image_error;
+        if (!hcs::inference::validateImageRequest(req, image_error)) {
+            std::fprintf(stderr, "error: %s\n", image_error.c_str());
+            return 2;
         }
         return printExecResult(hcs::inference::runImage(backends, req));
     }
@@ -240,6 +252,20 @@ int main(int argc, char** argv)
         std::printf("],\"best_trial\":%u,\"best_loss\":%.6f,\"kept_count\":%u}\n",
                     best_trial, best_loss, kept);
         return 0;
+    }
+
+    if (cmd == "agent-bench") {
+        std::filesystem::path model_path;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--model") == 0) model_path = nextArg(argc, argv, i, "--model");
+        }
+        if (model_path.empty()) {
+            std::fprintf(stderr, "--model is required\n");
+            return 2;
+        }
+        const auto smoke = hcs::inference::runAgentSmoke(backends, model_path);
+        std::printf("%s\n", smoke.json.c_str());
+        return (smoke.passed > 0) ? 0 : 1;
     }
 
     if (cmd == "image-studio") {

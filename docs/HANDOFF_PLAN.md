@@ -1,5 +1,9 @@
 # HCSUDA handoff plan — next agent / owner
 
+> **Historical document (2026-11-29).** Release identities and test counts below describe that
+> earlier cycle (`v1.0.0-rc.31` era). Current truth: `v4.0.0-rc.2`, 211/211 Vulkan tests,
+> 207/207 CPU-only — see `docs/AGENT_STATUS.md` and `docs/MASTERPLAN_V4_STABLE.md`.
+
 Created 2026-11-29 after the portability and documentation gap-closure cycle.
 Read `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/PLAN_NEXT_STABLE.md` and
 `docs/release/EXTERNAL_BLOCKERS.md` before acting. Never mark an unexecuted gate green.

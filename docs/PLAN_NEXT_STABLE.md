@@ -1,101 +1,61 @@
-# Plan to the next stable version (v1.0.0)
+# Plan to the next stable version (`v4.0.0`)
 
-Current criterion-by-criterion evidence: docs/release/STABLE_GATE_STATUS.md.
+Current criterion-by-criterion evidence: `docs/release/STABLE_GATE_STATUS.md`.
+**Authoritative masterplan:** `docs/MASTERPLAN_V4_STABLE.md`. This file is the compatibility
+shim for the older plan name and points to the current target/identity.
 
-Created 2026-11-28 from the verified `v0.1.0-rc.2` state. This plan is a working contract for the
-endless Build → Test → Fix → Record → Push loop. It does **not** declare v1.0.0 stable early.
+Updated 2026-11-30 from the verified `v4.0.0-rc.2` state. It does **not** declare `v4.0.0`
+stable early. Older text in this repository that names `v1.0.0-rc.30/rc.31` as current is
+historical; the current product version is `4.0.0` and the published candidate is `v4.0.0-rc.2`.
 
-## 0. Starting state (measured)
+## 0. Starting state (measured 2026-11-30)
 
 | Item | Current evidence |
 |---|---|
-| Release | `v0.1.0-rc.2` on GitHub: local EXE + SHA-256 + SBOM |
-| Cloud | `https://hcsuda-webgpu-demo.vercel.app` (standalone WebGPU/WASM demo, READY, public) |
-| Tests | 96/96 HCS tests; 93/93 CPU-only; 96/96 validation layers |
-| CI | 8/8 hosted jobs green (run IDs in `docs/TEST_MATRIX.md`) |
-| Soak | 60 min, 1418 iterations, 0 failures (SOAK-02) |
-| Gates | secret scan (140 files), OpenAPI, artifact checksum/import scan, WASM reference |
-| Repo | `main` == `origin/main`, no open branch diff |
+| Release | `v4.0.0-rc.2` on GitHub: EXE + SHA-256 + SBOM, unsigned |
+| Tests | 211/211 Vulkan, 207/207 CPU-only, 211/211 validation, `ctest` 2/2 everywhere |
+| CI | hosted run `46522549795` on `3d9516f`: `success` |
+| Gates | secret scan (243 files), OpenAPI (12 paths), doc consistency (`tests=211/211`), artifact scan, WASM (21 kernels) |
+| Cloud | `https://hcsuda-webgpu-demo.vercel.app` (standalone demo, READY) |
+| Git | `main` tracks the rc.2 commit plus verified local work; no fabricated tag |
 
 ## 1. Stable-version definition
 
-v1.0.0 may be claimed only when **all** of the following are true and evidenced:
+`v4.0.0` may be claimed only when **all** of the following are true and evidenced:
 
-1. Every V1 release criterion in `AGENTS.md` §18 is either green or explicitly scoped out with a
-   written reason.
-2. The three open external actions in `docs/release/EXTERNAL_BLOCKERS.md` are completed with real
-   evidence (signing, clean VM, cross-vendor hardware).
-3. Signed installer exists, checksum and SBOM are regenerated for the exact signed binary.
-4. A final GitHub Release `v1.0.0` is published with matching README, notes and compatibility copy.
+1. Every criterion in `docs/release/STABLE_GATE_STATUS.md` is green or explicitly scoped out with
+   a written reason.
+2. The three external actions A1 (signing), A2 (clean VM) and A3 (cross-vendor GPU) are completed
+   with real evidence.
+3. A signed installer exists and its checksum/SBOM are regenerated for the **exact** signed binary.
+4. A final GitHub Release `v4.0.0` is published with matching README, notes and compatibility copy.
 5. No P0/P1 bug and no known critical/high security issue remains.
 
-No feature expansion is a precondition for stability. Optional features in §4 stay out of v1.0.0
-unless their own gates pass first.
+No feature expansion is a precondition for stability. Experimental items (`hcsinfer`,
+`agent-bench`, PTX subset, Python wheel, cloud studio) stay labelled as such.
 
-## 2. Phase A — external gates (owner actions, blocking)
+## 2. Phases A–B (owner / agent split)
 
-| # | Gate | Owner action | Evidence required |
-|---|---|---|---|
-| A1 | Code signing | Obtain OV/EV certificate; sign EXE with `signtool sign /sha1 <thumb> /fd SHA256 /tr <RFC3161>`; verify with `signtool verify /pa` | Command output + thumbprint (no private key in repo) |
-| A2 | Clean VM | Disposable Windows 11 x64 VM without dev tools; verify checksum, run EXE, `hcsdoctor --json`, `hcsbench --device 0`, uninstall | VM build, outputs, INS-05 row in TEST_MATRIX |
-| A3 | Cross-vendor | Intel Arc/Iris and NVIDIA devices with current drivers; `hcsdoctor --json`, ctest, hcsbench | Vendor/device IDs, driver versions, VK-07/VK-08 rows |
+* **A — external gates (owner):** A1 signing, A2 clean VM, A3 cross-vendor hardware.
+  Exact commands and refusal rules: `docs/release/EXTERNAL_BLOCKERS.md`.
+* **B — internal hardening (agent):** re-run all gates after each change; fuzz/stress; static
+  analysis; SBOM integrity; documentation consistency; cloud parity for the standalone demo.
+  Full work breakdown with exit criteria: `docs/MASTERPLAN_V4_STABLE.md` §3 (M0–M3, M5).
 
-Exact commands and refusal rules are in `docs/release/EXTERNAL_BLOCKERS.md`. While any of A1–A3
-is open, the product remains a release candidate — no stable claim in README, UI or release notes.
+While any of A1–A3 is open, release copy says **release candidate** — no stable claim in README,
+UI, release notes or installer text.
 
-## 3. Phase B — internal hardening (agent loop, non-blocking but required before tag)
+## 3. Optional roadmap (NOT v4.0.0 preconditions)
 
-1. **Re-run every gate after each change**: `scripts/build-test-once.ps1`, `ctest --preset windows-tests`,
-   `ctest --preset windows-cpu-only`, `ctest --preset windows-validation`, `scripts/check-secrets.ps1`,
-   `scripts/check-openapi.ps1`, `scripts/check-artifact.ps1`, `node webgpu-demo/test-wasm.mjs`.
-2. **Fuzz/stress**: repeat bounded fuzz and soak with the final binary; record raw outputs.
-3. **Static analysis**: `cmake --build --preset windows-analyze --parallel` → zero warnings.
-4. **Dependency/SBOM**: no new dependencies; regenerate SBOM after the signed EXE is final.
-5. **Artifact integrity**: signed EXE checksum published; no secrets/forbidden imports; no driver or
-   loader modification (INS-01..04).
-6. **Documentation consistency**: README, RELEASE_NOTES, TEST_MATRIX, KNOWN_LIMITATIONS,
-   RELEASE_CHECKLIST, v1-scope and compatibility matrix must all agree with the tagged build.
-7. **Cloud parity**: redeploy `webgpu-demo` after any demo change; confirm the stable alias returns
-   200 for index/app.js/kernel.wasm and that the scope disclaimer remains visible.
+Stable GGUF inference adapter, generic PTX coverage, native Qt/WebView2 shell, Streamable HTTP MCP,
+GPU timestamp queries, allocator pooling, IR integer/bitwise opcodes, multi-GPU and V5 multi-modal
+studio. Each needs its own tests before any claim; see `docs/PLAN_V5_MULTIMODAL.md`.
 
-## 4. Optional roadmap (NOT v1.0.0 preconditions)
+## 4. Exit
 
-These remain documented as deferred/out of scope; each needs its own tests before any claim:
-
-* GGUF inference adapter with a tested llama.cpp Vulkan backend and published quantisation support.
-* Broader textual PTX coverage beyond the current experimental scalar subset; CUBIN/SASS stays unsupported.
-* Native Qt/WebView2 shell (ADR-0003 currently selects the local browser console).
-* Streamable HTTP MCP with localhost-only authentication and Origin validation.
-* Additional UI sections: Translate, Benchmarks, Visualizer, API/MCP, Diagnostics.
-* GPU timestamp queries, allocator pooling, IR integer/bitwise opcodes, multi-GPU.
-
-## 5. Loop protocol until stable
-
-Every 2-minute pulse: do not wait. Each cycle:
-
-1. Read this plan, `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `logs/limitless-loop.log`.
-2. Pick the smallest open item from §2/§3 (or a real defect found by a gate).
-3. Implement → build → test → root-cause/fix → update docs → commit → push to `main`.
-4. Re-run hosted CI and record the run ID.
-5. If an item is blocked by owner/hardware, record the exact blocker and move to the next item.
-6. Never mark an item green on inspection alone; evidence or it did not happen.
-
-## 6. Exit
-
-When §1 is fully satisfied, create annotated tag `v1.0.0`, publish the GitHub Release with the
-signed EXE, checksum, SBOM and notes, update README to stable, and record the final evidence in
-`docs/TEST_MATRIX.md` and `docs/release/RELEASE_CHECKLIST.md`. Until then: `v1.0.0-rc.31` is the
+When §1 is fully satisfied, create annotated tag `v4.0.0`, publish the GitHub Release with the
+signed EXE, checksum, SBOM and notes, update README to stable, and record final evidence in
+`docs/TEST_MATRIX.md` and `docs/release/RELEASE_CHECKLIST.md`. Until then: `v4.0.0-rc.2` is the
 honest current release.
 
-Made with love by HCSMedia & timfromhcs.
-
-## Update 2026-11-29
-
-The product version is now `1.0.0` with release tag `v1.0.0-rc.31`. This does **not** satisfy the
-stable criteria above: A1 (signing), A2 (clean VM) and A3 (cross-vendor hardware) are still open.
-No stable `v1.0.0` claim may appear in README, UI or release notes until they pass.
-
-A portable non-MSVC gate was added on 2026-11-29 (`linux-cpu` preset + CI job) after the CPU
-backend was made portable (runtime CPUID for GCC/Clang, aligned host allocation and per-function
-AVX2 target attribute). Evidence: 117/117 native tests on GCC 14/Linux, detail in
-`docs/TEST_MATRIX.md` (PORT-LX-01). Windows/Vulkan evidence is unchanged.
+*Made with love by HCSMedia & timfromhcs.*

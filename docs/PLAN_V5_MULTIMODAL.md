@@ -3,6 +3,15 @@
 > **Target:** HCSUDA `v5.0.0`  
 > **Foundation:** Built on `v4.0.0` (Vulkan 1.4 + CPU AVX2, `HddRamStreamBuffer`, `ImageStudio` Auto-Fit + 2× Upscaler, `hcsinfer` + `autoresearch` + `quantize`, `JSpaceProjector` + GGUF Tensor Editor, Cross-Platform Python Wheels, and Vercel WebGPU/WASM Studio).
 
+## Status 2026-11-30 (measured)
+
+`v5.0.0` is **not released or targeted** by the current masterplan
+(`docs/MASTERPLAN_V4_STABLE.md` targets stable `v4.0.0`). Only V5.1 exists as a real slice:
+`hcs::image::autoFitDimensions`, `generateStudioProofBmp`, a real 512×320 proof image and Vercel
+tab 6. V5.2–V5.5 (tiled ONNX 4× upscaler, Wan 2.2 video pipeline, CLT/aLoRA, signed GUI installer,
+cross-vendor QA) are **planned work with no shipped claim**. `hcsinfer image`/`video` require
+user-supplied model/VAE/text-encoder files and an external `sd-cli`; they are experimental.
+
 ---
 
 ## 1. V5 Multi-Modal Image & Video Engine (`ImageStudio` + `sd-cli` Vulkan)

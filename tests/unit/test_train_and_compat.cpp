@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <vector>
 
 HCS_TEST(cuda_compat_memory_stream_and_events_work)
@@ -122,4 +123,80 @@ HCS_TEST(train_from_scratch_random_init_converges)
     CHECK(res.ok);
     CHECK_EQ(res.steps_run, 30u);
     CHECK(res.final_loss < res.initial_loss);
+}
+
+HCS_TEST(image_request_validation_and_command_builder)
+{
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto dir = std::filesystem::temp_directory_path() /
+                     ("hcsuda-image-" + std::to_string(stamp));
+    std::filesystem::create_directories(dir);
+    const auto model = dir / "model.gguf";
+    const auto init = dir / "init.png";
+    const auto lora = dir / "lora";
+    {
+        std::ofstream f(model, std::ios::binary);
+        f << "gguf";
+    }
+    {
+        std::ofstream f(init, std::ios::binary);
+        f << "png";
+    }
+    std::filesystem::create_directories(lora);
+
+    hcs::inference::ImageRequest req;
+    req.diffusion_model = model;
+    req.prompt = "a cat";
+    req.init_image = init;
+    req.lora_dir = lora;
+    req.strength = 0.4f;
+    req.vae_tiling = true;
+
+    std::string error;
+    CHECK(hcs::inference::validateImageRequest(req, error));
+
+    hcs::inference::RuntimeBackends b;
+    b.sd_cli = dir / "sd-cli.exe";
+    const auto cmd = hcs::inference::buildImageCommand(b, req);
+    CHECK(cmd.find("--init-img") != std::string::npos);
+    CHECK(cmd.find("--strength 0.4") != std::string::npos);
+    CHECK(cmd.find("--lora-model-dir") != std::string::npos);
+    CHECK(cmd.find("--vae-tiling") != std::string::npos);
+    CHECK(cmd.find("--diffusion-fa") != std::string::npos);
+
+    auto plain = req;
+    plain.init_image.clear();
+    plain.lora_dir.clear();
+    plain.strength = 0.75f;
+    plain.vae_tiling = false;
+    CHECK(hcs::inference::validateImageRequest(plain, error));
+    const auto plain_cmd = hcs::inference::buildImageCommand(b, plain);
+    CHECK(plain_cmd.find("--init-img") == std::string::npos);
+    CHECK(plain_cmd.find("--strength") == std::string::npos);
+    CHECK(plain_cmd.find("--lora-model-dir") == std::string::npos);
+    CHECK(plain_cmd.find("--vae-tiling") == std::string::npos);
+
+    auto no_init = plain;
+    no_init.strength = 0.5f;
+    CHECK(!hcs::inference::validateImageRequest(no_init, error));
+    CHECK(error.find("--init-img") != std::string::npos);
+
+    auto bad_strength = req;
+    bad_strength.strength = -0.1f;
+    CHECK(!hcs::inference::validateImageRequest(bad_strength, error));
+    CHECK(error.find("strength") != std::string::npos);
+
+    std::filesystem::remove_all(dir);
+}
+
+HCS_TEST(agent_smoke_result_is_json_safe_and_fails_closed)
+{
+    hcs::inference::RuntimeBackends b;
+    const auto model = std::filesystem::temp_directory_path() / "quote\"model.gguf";
+    const auto out = hcs::inference::runAgentSmoke(b, model);
+    CHECK_EQ(out.total, 3u);
+    CHECK_EQ(out.passed, 0u);
+    CHECK(out.json.find("\"kind\":\"3-prompt-local-smoke-not-swe-bench\"") != std::string::npos);
+    CHECK(out.json.find("\\\"") != std::string::npos);
+    CHECK(out.json.find("\"pass_rate\":0") != std::string::npos);
 }
