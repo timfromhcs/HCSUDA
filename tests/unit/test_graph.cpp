@@ -182,6 +182,46 @@ HCS_TEST(graph_rejects_invalid_dependencies)
     data.destroy();
 }
 
+HCS_TEST(graph_run_requires_currently_compiled_graph)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_CPU)) {
+        hcstest::reportSkip("no CPU device available");
+        return;
+    }
+    GraphCase data;
+    data.context = session.context;
+    CHECK(data.create("graph_run_requires_currently_compiled_graph"));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "vecadd_f32", &kernel));
+    hcsGraph graph = nullptr;
+    HCS_REQUIRE_OK(hcsGraphCreate(session.context, &graph));
+
+    const auto desc = data.dispatch(data.c, data.a, 1.0f);
+    hcsGraphNodeDesc first{};
+    first.struct_size = sizeof(first);
+    first.kernel = kernel;
+    first.dispatch = &desc;
+    HCS_REQUIRE_OK(hcsGraphAddNode(graph, &first));
+    CHECK_EQ(hcsGraphRun(graph, nullptr), HCS_E_INVALID_ARGUMENT); /* not compiled */
+    HCS_REQUIRE_OK(hcsGraphCompile(graph));
+
+    /* Adding a node invalidates the compiled state; replay must be refused. */
+    hcsGraphNodeDesc second{};
+    second.struct_size = sizeof(second);
+    second.kernel = kernel;
+    second.dispatch = &desc;
+    second.dependency_count = 1;
+    second.dependencies[0] = 0;
+    HCS_REQUIRE_OK(hcsGraphAddNode(graph, &second));
+    CHECK_EQ(hcsGraphRun(graph, nullptr), HCS_E_INVALID_ARGUMENT);
+    HCS_REQUIRE_OK(hcsGraphCompile(graph));
+
+    hcsGraphDestroy(graph);
+    hcsKernelDestroy(kernel);
+    data.destroy();
+}
+
 HCS_TEST(graph_add_node_validates_context)
 {
     testutil::DeviceSession session;

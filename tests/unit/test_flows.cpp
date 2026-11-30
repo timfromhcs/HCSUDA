@@ -167,6 +167,28 @@ HCS_TEST(flow_event_timeout_and_validation)
     hcsFlowDestroy(flow);
 }
 
+HCS_TEST(flow_unrecorded_event_and_empty_flow)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_CPU)) {
+        hcstest::reportSkip("no CPU device available");
+        return;
+    }
+    hcsFlow flow = nullptr;
+    HCS_REQUIRE_OK(hcsFlowCreate(session.context, nullptr, &flow));
+    hcsEvent event = nullptr;
+    HCS_REQUIRE_OK(hcsEventCreate(session.context, &event));
+
+    /* A freshly created event has no flow/target; waiting on it must fail closed. */
+    CHECK_EQ(hcsEventWait(event, 0), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(hcsEventWait(event, 1'000'000), HCS_E_INVALID_ARGUMENT);
+    /* An empty flow has no submissions and completes immediately. */
+    HCS_REQUIRE_OK(hcsFlowSynchronize(flow, 0));
+
+    hcsEventDestroy(event);
+    hcsFlowDestroy(flow);
+}
+
 HCS_TEST(flow_cpu_backend_completes_immediately)
 {
     testutil::DeviceSession session;
