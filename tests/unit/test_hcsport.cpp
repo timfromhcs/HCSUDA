@@ -1,6 +1,7 @@
 #include "test_framework.h"
 
 #include "cli/args.h"
+#include "cli/json_escape.h"
 #include "translation/cuda_source/scanner.h"
 
 #include <cstring>
@@ -174,5 +175,44 @@ HCS_TEST(hcsport_cli_accepts_documented_argument_forms)
         const char* argv[] = {"hcsport", "--help"};
         hcs::cli::PortOptions options;
         CHECK_EQ(hcs::cli::parsePortArgs(2, argv, &options), hcs::cli::ParseResult::Help);
+    }
+}
+
+HCS_TEST(hcsdoctor_cli_rejects_unknown_flags)
+{
+    {
+        const char* argv[] = {"hcsdoctor", "--bogus"};
+        hcs::cli::DoctorOptions options;
+        CHECK_EQ(hcs::cli::parseDoctorArgs(2, argv, &options),
+                 hcs::cli::ParseResult::UnknownArgument);
+        CHECK_EQ(std::string(options.problem), "--bogus");
+    }
+    {
+        const char* argv[] = {"hcsdoctor", "--json"};
+        hcs::cli::DoctorOptions options;
+        CHECK_EQ(hcs::cli::parseDoctorArgs(2, argv, &options), hcs::cli::ParseResult::Ok);
+        CHECK(options.json);
+    }
+    {
+        const char* argv[] = {"hcsdoctor", "--help"};
+        hcs::cli::DoctorOptions options;
+        CHECK_EQ(hcs::cli::parseDoctorArgs(2, argv, &options), hcs::cli::ParseResult::Help);
+    }
+}
+
+HCS_TEST(hcs_cli_json_escape_is_ascii_safe)
+{
+    std::string input = "a\"b\\c";
+    input.push_back(static_cast<char>(0x01));
+    input.push_back(static_cast<char>(0x7f));
+    input.push_back(static_cast<char>(0x80));
+    const std::string escaped = hcs::cli::escapeJsonAscii(input);
+    CHECK_MSG(escaped.find("a\\\"b\\\\c") != std::string::npos, escaped);
+    CHECK_MSG(escaped.find("\\u0001") != std::string::npos, escaped);
+    CHECK_MSG(escaped.find("\\u007f") != std::string::npos, escaped);
+    CHECK_MSG(escaped.find("\\u0080") != std::string::npos, escaped);
+    for (char c : escaped) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        CHECK_MSG(u >= 0x20 && u < 0x7f, "escaped report contains a non-printable byte");
     }
 }

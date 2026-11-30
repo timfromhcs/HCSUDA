@@ -3,6 +3,8 @@
  * Exit codes: 0 = at least one device; 1 = runtime error; 2 = no device.
  */
 
+#include "../../src/cli/args.h"
+#include "../../src/cli/json_escape.h"
 #include "hcsuda/hcsuda.h"
 
 #include <cstdio>
@@ -41,23 +43,6 @@ void printCapabilities(uint32_t caps)
     }
 }
 
-std::string escapeJson(const char* text)
-{
-    std::string out;
-    for (const char* p = text; *p; ++p) {
-        const unsigned char c = static_cast<unsigned char>(*p);
-        if (c == '"' || c == '\\') {
-            out.push_back('\\');
-            out.push_back(static_cast<char>(c));
-        } else if (c < 0x20) {
-            out.push_back(' ');
-        } else {
-            out.push_back(static_cast<char>(c));
-        }
-    }
-    return out;
-}
-
 double mib(uint64_t bytes) { return static_cast<double>(bytes) / (1024.0 * 1024.0); }
 
 uint32_t vkMajor(uint32_t v) { return (v >> 22) & 0x7Fu; }
@@ -68,15 +53,17 @@ uint32_t vkPatch(uint32_t v) { return v & 0xFFFu; }
 
 int main(int argc, char** argv)
 {
-    bool json = false;
-    for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--json") == 0) {
-            json = true;
-        } else if (std::strcmp(argv[i], "--help") == 0) {
-            std::printf("usage: hcsdoctor [--json]\n");
-            return 0;
-        }
+    hcs::cli::DoctorOptions options;
+    const hcs::cli::ParseResult parsed = hcs::cli::parseDoctorArgs(argc, argv, &options);
+    if (parsed == hcs::cli::ParseResult::Help) {
+        std::printf("usage: hcsdoctor [--json]\n");
+        return 0;
     }
+    if (parsed != hcs::cli::ParseResult::Ok) {
+        std::fprintf(stderr, "unknown argument: %s\n", options.problem);
+        return 2;
+    }
+    const bool json = options.json;
 
     const hcsResult init = hcsInit(nullptr);
     if (init != HCS_SUCCESS) {
@@ -128,9 +115,9 @@ int main(int argc, char** argv)
                         "\"capabilities\":%u,\"max_workgroup_invocations\":%u,"
                         "\"subgroup_size\":%u,\"heap_bytes\":%llu,\"budget_bytes\":%llu,"
                         "\"usage_bytes\":%llu}",
-                        i == 0 ? "" : ",", i, escapeJson(infos[i].name).c_str(),
+                        i == 0 ? "" : ",", i, hcs::cli::escapeJsonAscii(infos[i].name).c_str(),
                         hcsBackendName(infos[i].backend), hcsDeviceKindName(infos[i].kind),
-                        escapeJson(infos[i].vendor).c_str(), infos[i].vendor_id,
+                        hcs::cli::escapeJsonAscii(infos[i].vendor).c_str(), infos[i].vendor_id,
                         infos[i].device_number, apiText,
                         infos[i].driver_version, caps.capabilities,
                         caps.max_workgroup_invocations, caps.subgroup_size,
@@ -145,7 +132,7 @@ int main(int argc, char** argv)
         hcsEnumerateKernels(kernels.data(), &kernelCount);
         std::printf("],\"kernel_count\":%u,\"kernels\":[", kernelCount);
         for (uint32_t i = 0; i < kernelCount; ++i) {
-            std::printf("%s\"%s\"", i == 0 ? "" : ",", escapeJson(kernels[i].name).c_str());
+            std::printf("%s\"%s\"", i == 0 ? "" : ",", hcs::cli::escapeJsonAscii(kernels[i].name).c_str());
         }
         std::printf("]}\n");
         hcsShutdown();

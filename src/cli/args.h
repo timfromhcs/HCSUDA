@@ -31,6 +31,12 @@ struct CompilerOptions {
     const char* problem = nullptr;
 };
 
+struct DoctorOptions {
+    bool json = false;
+    bool help = false;
+    const char* problem = nullptr;
+};
+
 namespace detail {
 
 inline bool matches(const char* arg, const char* name)
@@ -108,6 +114,25 @@ inline ParseResult parseCompilerArgs(int argc, const char* const* argv, Compiler
             } else {
                 out->output = argv[++i];
             }
+        } else {
+            out->problem = arg;
+            return ParseResult::UnknownArgument;
+        }
+    }
+    return ParseResult::Ok;
+}
+
+inline ParseResult parseDoctorArgs(int argc, const char* const* argv, DoctorOptions* out)
+{
+    if (!out) return ParseResult::UnknownArgument;
+    *out = DoctorOptions{};
+    for (int i = 1; i < argc; ++i) {
+        const char* arg = argv[i];
+        if (detail::matches(arg, "--help")) {
+            out->help = true;
+            return ParseResult::Help;
+        } else if (detail::matches(arg, "--json")) {
+            out->json = true;
         } else {
             out->problem = arg;
             return ParseResult::UnknownArgument;
