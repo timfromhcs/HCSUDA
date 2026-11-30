@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -149,6 +150,41 @@ HCS_TEST(buffer_bounds_are_checked)
     HCS_REQUIRE_OK(hcsBufferUpload(buffer, 32, data, 32));
     CHECK_EQ(hcsBufferDownload(buffer, 0, data, 65), HCS_E_INVALID_ARGUMENT);
     CHECK_EQ(hcsBufferClear(buffer, 60, 8), HCS_E_INVALID_ARGUMENT);
+
+    hcsBufferDestroy(buffer);
+    hcsDestroyContext(context);
+    HCS_REQUIRE_OK(hcsShutdown());
+}
+
+HCS_TEST(buffer_zero_byte_and_overflow_ranges_are_bounded)
+{
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    hcsDevice device = nullptr;
+    HCS_REQUIRE_OK(findDevice(HCS_BACKEND_CPU, &device));
+    hcsContext context = nullptr;
+    hcsContextDesc cdesc{};
+    cdesc.struct_size = sizeof(cdesc);
+    HCS_REQUIRE_OK(hcsCreateContext(device, &cdesc, &context));
+
+    hcsBufferDesc bdesc{};
+    bdesc.struct_size = sizeof(bdesc);
+    bdesc.size = 64;
+    hcsBuffer buffer = nullptr;
+    HCS_REQUIRE_OK(hcsBufferCreate(context, &bdesc, &buffer));
+
+    unsigned char data[64] = {};
+    const uint64_t huge = std::numeric_limits<uint64_t>::max();
+    /* Empty ranges at the end of the buffer are valid no-ops. */
+    HCS_REQUIRE_OK(hcsBufferUpload(buffer, 64, data, 0));
+    HCS_REQUIRE_OK(hcsBufferDownload(buffer, 64, data, 0));
+    HCS_REQUIRE_OK(hcsBufferClear(buffer, 64, 0));
+    /* Neither offset nor size overflow may wrap into a valid range. */
+    CHECK_EQ(hcsBufferUpload(buffer, 8, data, huge), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(hcsBufferUpload(buffer, huge, data, 4), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(hcsBufferDownload(buffer, 8, data, huge - 7), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(hcsBufferDownload(buffer, huge - 2, data, 4), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(hcsBufferClear(buffer, 8, huge), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(hcsBufferClear(buffer, huge, 1), HCS_E_INVALID_ARGUMENT);
 
     hcsBufferDestroy(buffer);
     hcsDestroyContext(context);

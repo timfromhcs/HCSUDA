@@ -618,6 +618,30 @@ HCS_TEST(clamp_matches_reference)
     }
 }
 
+HCS_TEST(clamp_inverted_bounds_single_element)
+{
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) continue;
+        std::vector<float> x{-3.0f}, out(1, 99.0f);
+        hcsBuffer bufX = nullptr, bufOut = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, sizeof(float), x.data(), &bufX));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, sizeof(float), nullptr, &bufOut));
+        hcsKernel kernel = nullptr;
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "clamp_f32", &kernel));
+        /* lo > hi: max(lo, min(hi, x)) must collapse to lo. */
+        struct Push { uint32_t n; float lo, hi; uint32_t pad; } push{1, 3.5f, -2.5f, 0};
+        auto desc = testutil::makeDispatch({bufX, bufOut}, 1, &push, sizeof(push));
+        HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufOut, 0, out.data(), sizeof(float)));
+        CHECK_MSG(out[0] == 3.5f, std::string("clamp inverted bounds backend=") +
+                                      std::to_string(backend) + " got=" + std::to_string(out[0]));
+        hcsKernelDestroy(kernel);
+        hcsBufferDestroy(bufX);
+        hcsBufferDestroy(bufOut);
+    }
+}
+
 HCS_TEST(binary_vec_kernels_match_reference)
 {
     const char* names[] = {"vecsub_f32", "vecmul_f32", "vecdiv_f32"};
