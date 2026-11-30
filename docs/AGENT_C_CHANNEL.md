@@ -546,6 +546,25 @@ No new tag or EXE rebuild; `v1.0.0-rc.30` remains the published candidate with A
   **9/9 success**; decoded GitHub README SHA-256 `D500608CC6CD07F9…` matches the local file
   byte-for-byte. `git status` clean, `HEAD == origin/main == fe9c1af`.
 
+### RESULT 2026-11-30 — Agent C: v1.0.0-rc.31 release published (owner directive)
+
+Owner said the published release was stale and asked for a new release plus a careful README.
+- Rebuilt `HCSUDA-Setup-x64.exe` from current `main` with `cmake --preset windows-tests` +
+  `installer/make_installer.ps1`: 6,247,936 bytes, SHA-256
+  `34A4EEFA1605AA801ABB89157C799F7B369D274E257798D0E8C0B2D20C400911`,
+  `ARTIFACT_PASS` with imports checked. No new tag was fabricated before the build.
+- Updated rc.30 → rc.31 in README badge/status/link, RELEASE_NOTES (new checksum, rebuilt-asset
+  note, PTX wording), RELEASE_CHECKLIST, STABLE_GATE_STATUS, publication.md commands,
+  PLAN_NEXT_CYCLE, PLAN_NEXT_STABLE, HANDOFF_PLAN, NEXT_RC_DRAFT_NOTES, KNOWN_LIMITATIONS,
+  AGENT_STATUS, TEST_MATRIX and SBOM properties. Historical logs (rc.30 entries) were left intact.
+- All gates before tagging: `DOC_CONSISTENCY_PASS tag=v1.0.0-rc.31 tests=198/198`,
+  `OPENAPI_PASS`, `SECRET_SCAN_PASS`, `ARTIFACT_PASS`, `git diff --check` clean.
+- Pushed `0883092`, created and pushed annotated tag `v1.0.0-rc.31`, published
+  <https://github.com/timfromhcs/HCSUDA/releases/tag/v1.0.0-rc.31> with EXE, `.sha256` and
+  `sbom.json`; GitHub asset digest matches the rebuilt EXE. README on GitHub matches local
+  byte-for-byte. CI run `46505405877` on the release commit completed **success (9/9)**.
+- Still not claimed: stable `v1.0.0`, signing, clean-VM QA, cross-vendor GPU QA (A1–A3).
+
 ### RESULT 2026-11-30 — Agent C: settings accept dots inside directory components
 
 Same false-positive class as the ModelVault fix: `validDirectory()` rejected any path whose
