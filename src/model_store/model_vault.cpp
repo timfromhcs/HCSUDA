@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -126,6 +127,17 @@ bool ggufLooksValid(const std::filesystem::path& path)
     return version == 2 || version == 3;
 }
 
+uint64_t fileMtimeNs(const std::filesystem::path& path)
+{
+    std::error_code error;
+    const auto stamp = std::filesystem::last_write_time(path, error);
+    if (error) {
+        return 0;
+    }
+    return static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(stamp.time_since_epoch()).count());
+}
+
 bool insideRoot(const std::filesystem::path& candidate, const std::filesystem::path& root)
 {
     const std::filesystem::path relative = candidate.lexically_relative(root);
@@ -146,6 +158,7 @@ std::string entryLine(const ModelEntry& entry)
     line += "\"quantization\":\"" + escape(entry.quantization) + "\",";
     line += "\"sha256\":\"" + escape(entry.sha256) + "\",";
     line += "\"size_bytes\":\"" + std::to_string(entry.size_bytes) + "\",";
+    line += "\"mtime_ns\":\"" + std::to_string(entry.mtime_ns) + "\",";
     line += "\"hash_verified\":" + std::string(entry.hash_verified ? "true" : "false") + ",";
     line += "\"runnable\":" + std::string(entry.runnable ? "true" : "false") + ",";
     line += "\"note\":\"" + escape(entry.note) + "\"}";
@@ -199,6 +212,8 @@ hcsResult ModelVault::load()
         entry.note = quotedValue(line, "note");
         const std::string size = quotedValue(line, "size_bytes");
         entry.size_bytes = size.empty() ? 0 : std::strtoull(size.c_str(), nullptr, 10);
+        const std::string mtime = quotedValue(line, "mtime_ns");
+        entry.mtime_ns = mtime.empty() ? 0 : std::strtoull(mtime.c_str(), nullptr, 10);
         entry.hash_verified = line.find("\"hash_verified\":true") != std::string::npos;
         entry.runnable = line.find("\"runnable\":true") != std::string::npos;
         if (!entry.id.empty()) {
@@ -255,7 +270,8 @@ hcsResult ModelVault::add(const std::string& userPath, ModelEntry* out)
     }
     std::error_code error;
     const std::filesystem::path input(userPath);
-    if (input.filename().string().find("..") != std::string::npos) {
+    const std::string fileName = input.filename().string();
+    if (fileName == "." || fileName == "..") {
         return fail(HCS_E_SECURITY_POLICY, "models.add", "path traversal in filename");
     }
     const std::filesystem::path canonical = std::filesystem::weakly_canonical(input, error);
@@ -279,6 +295,7 @@ hcsResult ModelVault::add(const std::string& userPath, ModelEntry* out)
     entry.path = canonical.generic_string();
     entry.name = canonical.filename().string();
     entry.size_bytes = size;
+    entry.mtime_ns = fileMtimeNs(canonical);
     entry.sha256 = Sha256::hashFile(entry.path, nullptr);
     if (entry.sha256.size() != 64) {
         return fail(HCS_E_IO, "models.add", "cannot hash model file");
@@ -292,8 +309,11 @@ hcsResult ModelVault::add(const std::string& userPath, ModelEntry* out)
                      ? "GGUF magic present but version is unsupported"
                      : "stored only; no verified inference adapter in V1";
 
+    /* The canonical path identifies the catalogued file. A hash id is not unique: identical
+     * content at two paths must stay as two entries, while re-adding an updated file at the
+     * same path replaces its stale entry. */
     auto existing = std::find_if(entries_.begin(), entries_.end(),
-                                 [&](const ModelEntry& item) { return item.id == entry.id; });
+                                 [&](const ModelEntry& item) { return item.path == entry.path; });
     if (entries_.size() >= kMaxModels && existing == entries_.end()) {
         return fail(HCS_E_SECURITY_POLICY, "models.add", "catalog is full (512 models)");
     }
@@ -318,20 +338,25 @@ hcsResult ModelVault::scan()
          * to another drive would otherwise be hashed here. Treat it as unavailable. */
         if (std::filesystem::is_symlink(entry.path, error) || error) {
             entry.note = "model path is a symbolic link";
+            entry.hash_verified = false;
             continue;
         }
         if (!std::filesystem::is_regular_file(entry.path, error) || error) {
             entry.note = "file missing or not a regular file";
+            entry.hash_verified = false;
             continue;
         }
         const uint64_t size = std::filesystem::file_size(entry.path, error);
-        if (!error && size != entry.size_bytes) {
+        const uint64_t mtime = fileMtimeNs(entry.path);
+        if (!error &&
+            (size != entry.size_bytes || (entry.mtime_ns != 0 && mtime != entry.mtime_ns))) {
             uint64_t hashed = 0;
             const std::string fresh = Sha256::hashFile(entry.path, &hashed);
             if (fresh.size() == 64 && fresh != entry.sha256) {
                 entry.sha256 = fresh;
                 entry.id = fresh.substr(0, 16);
                 entry.size_bytes = hashed;
+                entry.mtime_ns = mtime;
                 entry.hash_verified = true;
                 entry.note = "file changed since import; checksum refreshed";
             }
@@ -351,13 +376,14 @@ hcsResult ModelVault::list(std::vector<ModelEntry>* out) const
 
 hcsResult ModelVault::remove(const std::string& id)
 {
-    const auto before = entries_.size();
-    entries_.erase(std::remove_if(entries_.begin(), entries_.end(),
-                                  [&](const ModelEntry& item) { return item.id == id; }),
-                   entries_.end());
-    if (entries_.size() == before) {
+    /* Hash ids are not unique: identical content at two paths shares one id. Remove a single
+     * catalog entry per call so a UI "remove" cannot silently delete every copy. */
+    const auto found = std::find_if(entries_.begin(), entries_.end(),
+                                    [&](const ModelEntry& item) { return item.id == id; });
+    if (found == entries_.end()) {
         return fail(HCS_E_INVALID_ARGUMENT, "models.remove", "unknown model id");
     }
+    entries_.erase(found);
     return save();
 }
 

@@ -77,6 +77,18 @@ HCS_TEST(settings_reject_invalid_values)
 /* numberField returns uint32 but api_port is uint16. A value above 65535 used to be
  * silently truncated into a valid port (70000 -> 4464) instead of being rejected. */
 /* A key inside a string value (escaped quotes) must not be parsed as a real setting. */
+/* A directory whose component merely contains ".." (e.g. "v2..final") is not a traversal. */
+HCS_TEST(settings_accept_dots_inside_directory_name)
+{
+    const fs::path dir = testDir("dir-dots");
+    fs::remove_all(dir);
+    hcs::service::SettingsStore store(dir);
+    HCS_REQUIRE_OK(store.load());
+    CHECK_EQ(store.updateFromJson("{\"model_dir\":\"C:\\\\Models\\\\v2..final\"}"), HCS_SUCCESS);
+    CHECK_EQ(store.get().modelDir, std::string("C:\\Models\\v2..final"));
+    fs::remove_all(dir);
+}
+
 HCS_TEST(settings_ignore_keys_embedded_in_string_values)
 {
     const fs::path dir = testDir("spoof");

@@ -210,7 +210,7 @@ std::string toolsList()
 std::string compatibilityPayload()
 {
     return "{\"product\":\"HCSUDA\",\"version\":\"" + std::string(hcsGetVersionString()) +
-           "\",\"translation\":{\"status\":\"supported_subset\",\"shapes\":11,"
+            "\",\"translation\":{\"status\":\"supported_subset\",\"shapes\":13,"
            "\"index_models\":[\"1d_flat\",\"2d_row_major\"],"
            "\"binary_inspection\":[\"elf_cubin\",\"fatbin\",\"ptx_text\"],"
            "\"unsupported\":[\"cubin_sass_execution\",\"ptx_import\",\"general_cuda_compilation\","

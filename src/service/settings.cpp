@@ -220,11 +220,20 @@ bool validDirectory(const std::string& value)
     if (value.empty()) {
         return true;
     }
-    if (value.size() > 4096 || value.find("..") != std::string::npos) {
+    if (value.size() > 4096) {
         return false;
     }
     const std::filesystem::path path(value);
-    return path.is_absolute();
+    if (!path.is_absolute()) {
+        return false;
+    }
+    for (const auto& component : path) {
+        const std::string part = component.string();
+        if (part == "." || part == "..") {
+            return false;
+        }
+    }
+    return true;
 }
 
 } // namespace

@@ -34,12 +34,14 @@ kernel references — not the native runtime).
   browser UI with live data.
 * **Packaging:** unsigned single-file native EXE, per-user silent install/uninstall, SHA-256.
 
-## Evidence
+## Evidence (current `main`; the rc.30 asset above is unchanged)
 
-* 119/119 native tests, 100/100 CPU-only tests, 100/100 Vulkan validation-layer tests; hosted CI
-  all eight jobs green (run IDs in `docs/TEST_MATRIX.md`).
-* Secret scan over all tracked files (169 at this tag), OpenAPI 3.1 contract gate (10 paths), artifact import scan,
-  and a twenty-one-kernel WASM reference gate all pass. A verified `dot_f32` benchmark row
+* 198/198 native tests on the Vulkan profile, 194/194 CPU-only tests, 198/198 Vulkan validation-layer
+  tests; hosted CI 9/9 green (latest run IDs in `docs/TEST_MATRIX.md` and
+  `docs/release/STABLE_GATE_STATUS.md`).
+* Secret scan over all tracked files (198), OpenAPI 3.1 contract gate (12 paths), document-consistency
+  gate (`tests=198/198`), artifact import scan, shader build-list coverage (25/25) and a
+  twenty-one-kernel WASM reference gate all pass. A verified `dot_f32` benchmark row
   (1 Mi elements, 256 groups, Vulkan median 0.482 ms / CPU 0.981 ms, both `verified:true`) is
   recorded in `benchmarks/baselines/radeon680m-2026-11-29-dot.json`.
 * `hcsbench` provides `--list-kernels` (25 built-in kernels from the runtime) and verified

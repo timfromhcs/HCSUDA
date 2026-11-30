@@ -56,6 +56,13 @@ HCS_TEST(ptx_import_rejects_unknown_and_malformed)
     const char* unknownVersion = ".version 99.0\nadd.f32 %r0, %r1, %r2;\n";
     CHECK_EQ(hcs::ptx::importText(unknownVersion, std::strlen(unknownVersion), &hcsir, nullptr),
              HCS_E_TRANSLATION_UNSUPPORTED);
+    /* Minor versions are bounded per major; 8.99 is not a published PTX ISA version. */
+    const char* impossibleVersion = ".version 8.99\nadd.f32 %r0, %r1, %r2;\n";
+    CHECK_EQ(hcs::ptx::importText(impossibleVersion, std::strlen(impossibleVersion), &hcsir,
+                                  nullptr),
+             HCS_E_TRANSLATION_UNSUPPORTED);
+    const char* valid7 = ".version 7.8\nadd.f32 %r0, %r1, %r2;\n";
+    CHECK_EQ(hcs::ptx::importText(valid7, std::strlen(valid7), &hcsir, nullptr), HCS_SUCCESS);
     const char* unknownOp = ".version 7.0\nwgmma.mma_async %r0, %r1;\n";
     CHECK_EQ(hcs::ptx::importText(unknownOp, std::strlen(unknownOp), &hcsir, nullptr),
              HCS_E_TRANSLATION_UNSUPPORTED);

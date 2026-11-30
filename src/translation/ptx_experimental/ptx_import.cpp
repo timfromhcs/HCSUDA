@@ -135,8 +135,20 @@ hcsResult importText(const char* text, size_t size, std::string* outHcsir,
     int major = 0;
     int minor = 0;
     char trailing = '\0';
-    if (std::sscanf(version.c_str(), "%d.%d%c", &major, &minor, &trailing) != 2 ||
-        major < 3 || major > 8 || minor < 0 || minor > 99) {
+    if (std::sscanf(version.c_str(), "%d.%d%c", &major, &minor, &trailing) != 2) {
+        return unsupported("unsupported PTX version: " + version);
+    }
+    int maxMinor = -1;
+    switch (major) {
+        case 3: maxMinor = 2; break;
+        case 4: maxMinor = 3; break;
+        case 5: maxMinor = 0; break;
+        case 6: maxMinor = 3; break;
+        case 7: maxMinor = 8; break;
+        case 8: maxMinor = 8; break;
+        default: break;
+    }
+    if (minor < 0 || minor > maxMinor) {
         return unsupported("unsupported PTX version: " + version);
     }
     if (!target.empty() && target != "sm_70" && target != "sm_75" && target != "sm_80" &&

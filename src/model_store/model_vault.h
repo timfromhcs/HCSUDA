@@ -21,6 +21,7 @@ struct ModelEntry {
     std::string quantization;   /* filename hint, e.g. q4_k_m, f16, or empty */
     std::string sha256;
     uint64_t size_bytes = 0;
+    uint64_t mtime_ns = 0;      /* file timestamp at the last verified hash */
     bool hash_verified = false;
     bool runnable = false;      /* no inference adapter is integrated in V1 */
     std::string note;

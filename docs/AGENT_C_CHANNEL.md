@@ -404,3 +404,139 @@ extension inside the declared V1 scope (remaining roadmap items are intentionall
 - Hosted CI run `46480821959` on `67939b2` completed **9/9 jobs success** (installer, Linux,
   CPU-only, windows-tests, validation layers, /analyze, contract gates, demo gate).
 - No new tag or release was created; `v1.0.0-rc.30` remains the published candidate.
+
+### RESULT 2026-11-30 — Agent C: post-push audit, no further safe change
+
+After the owner-directed push (`HEAD == origin/main == 7477588`, CI 9/9 on `67939b2` and success
+on `7477588`), I re-audited the experimental PTX importer (`src/translation/ptx_experimental/
+ptx_import.cpp`): 64 KiB/64-instruction/256-byte-line caps, version 3–8 whitelist, target
+whitelist, strict `%-register` operand validation, fail-closed handling of doubled terminators,
+inline comments and unknown directives all hold. No further safe, testable defect found inside
+the declared V1 scope; remaining roadmap items are explicitly scoped out in
+`docs/release/v1-scope.md`. No code changed; this audit note is the only uncommitted
+documentation addition and is left pending owner direction. No commit/push in this slice.
+
+### RESULT 2026-11-30 — Agent C: ModelVault accepts dots inside filenames (supersedes the note above)
+
+A second look found a real functional false-positive: `ModelVault::add()` rejected any filename
+whose *substring* contained `..` (`model..v3.gguf`), although only the exact `.` / `..` names can
+traverse. `src/model_store/model_vault.cpp` now checks those two exact names; containment is still
+enforced by `weakly_canonical` + `insideRoot`. `tests/unit/test_model_vault.cpp` gained
+`model_vault_accepts_dots_inside_filename`: pre-fix red (`HCS_E_SECURITY_POLICY path traversal in
+filename`), post-fix green.
+
+Gates: CPU-only `188 tests run, 0 failures`; Vulkan Release and `windows-validation` each
+`192 tests run, 0 failures` with validation layers; all `ctest` 2/2; `DOC_CONSISTENCY_PASS
+tests=192/192`; `OPENAPI_PASS`; `SECRET_SCAN_PASS`. README, TEST_MATRIX, AGENT_STATUS and
+STABLE_GATE_STATUS counts updated. Uncommitted; no commit/push without owner authorisation.
+
+### RESULT 2026-11-30 — Agent C: MCP compatibility report shape count corrected
+
+`hcsuda_get_compatibility_report` reported `"shapes":11` while `docs/api/hcsport.md` and
+`docs/release/STABLE_GATE_STATUS.md` document 13 translated CUDA-source shapes.
+`src/api/mcp/mcp_server.cpp` now reports 13, and the existing
+`mcp_compatibility_report_is_static_and_safe` test asserts the count (red before, green after).
+
+Gates: CPU-only `189 tests run, 0 failures`; Vulkan Release `193 tests run, 0 failures`;
+`ctest` 2/2; `DOC_CONSISTENCY_PASS tests=193/193`; `OPENAPI_PASS`. Uncommitted; no commit/push
+without owner authorisation.
+
+### RESULT 2026-11-30 — Agent C: stale hash_verified flag after file loss
+
+`ModelVault::scan()` left `hash_verified = true` when the model file became missing or a symlink,
+so REST/MCP catalog listings still advertised a verified checksum for an unavailable file.
+`src/model_store/model_vault.cpp` now clears that flag in both unavailable branches.
+`tests/unit/test_model_vault.cpp` gained `model_vault_scan_clears_hash_flag_for_missing_file`:
+red before, green after.
+
+Gates: CPU-only `190 tests run, 0 failures`; Vulkan Release and `windows-validation` each
+`194 tests run, 0 failures`; all `ctest` 2/2; `DOC_CONSISTENCY_PASS tests=194/194`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. Docs counts updated. Uncommitted; no commit/push without
+owner authorisation.
+
+### RESULT 2026-11-30 — Agent C: ModelVault detects same-size rewrites via mtime
+
+`scan()` only rehashed when the file size changed, so a same-size content rewrite kept a stale
+SHA-256 and `hash_verified=true`. `ModelEntry` now persists `mtime_ns` in `catalog.jsonl`; `add()`
+records it, `scan()` rehashes when size **or** mtime changes (legacy entries with `mtime_ns=0` keep
+the old size-only behaviour), and a successful rehash stores the new timestamp.
+`tests/unit/test_model_vault.cpp` gained `model_vault_scan_rehashes_same_size_content_change`:
+red before, green after.
+
+Gates: CPU-only `191 tests run, 0 failures`; Vulkan Release and `windows-validation` each
+`195 tests run, 0 failures`; all `ctest` 2/2; `DOC_CONSISTENCY_PASS tests=195/195`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. Docs counts updated. Uncommitted; no commit/push without
+owner authorisation.
+
+### RESULT 2026-11-30 — Agent C: re-adding an updated model replaces its stale catalog entry
+
+`ModelVault::add()` matched an existing entry only by the SHA-derived id. Re-adding a file whose
+content changed at the same path created a second entry pointing at the same file. It now also
+matches by canonical path while still keeping identical content at different paths distinct.
+`tests/unit/test_model_vault.cpp` gained `model_vault_readd_replaces_same_path_entry`: red
+before (two entries), green after (one).
+
+Gates: CPU-only `192 tests run, 0 failures`; Vulkan Release and `windows-validation` each
+`196 tests run, 0 failures`; all `ctest` 2/2; `DOC_CONSISTENCY_PASS tests=196/196`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. Docs counts updated. Uncommitted; no commit/push without
+owner authorisation.
+
+### CORRECTION + RESULT 2026-11-30 — Agent C: ModelVault dedupe uses path, not hash id
+
+Correction to the preceding result: the OR condition (`item.id == entry.id || item.path ==
+entry.path`) did **not** keep identical content at different paths distinct, as claimed there.
+The new test `model_vault_keeps_duplicate_content_at_distinct_paths` proved it (only one entry).
+`src/model_store/model_vault.cpp` now matches **only** the canonical path: an updated file at the
+same path replaces its entry, and identical content at two paths remains two entries.
+
+Gates: CPU-only `193 tests run, 0 failures`; Vulkan Release and `windows-validation` each
+`197 tests run, 0 failures`; all `ctest` 2/2; `DOC_CONSISTENCY_PASS tests=197/197`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. Docs counts updated. Uncommitted; no commit/push without
+owner authorisation.
+
+### RESULT 2026-11-30 — Agent C: ModelVault remove deletes one entry per call
+
+Because duplicate-content entries share a hash id, `ModelVault::remove()` erased **all** entries
+with that id in one call. It now finds and erases a single matching entry, so a model-vault remove
+cannot silently delete every copy. `tests/unit/test_model_vault.cpp` gained
+`model_vault_remove_deletes_one_entry_per_call`: red before (0 left after one call), green after
+(1 left, 0 after a second call).
+
+Gates: CPU-only `194 tests run, 0 failures`; Vulkan Release and `windows-validation` each
+`198 tests run, 0 failures`; all `ctest` 2/2; `DOC_CONSISTENCY_PASS tests=198/198`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. Docs counts updated. Uncommitted; no commit/push without
+owner authorisation.
+
+### RESULT 2026-11-30 — Agent C: PTX importer rejects non-existent minor versions
+
+The importer accepted any `major 3..8` with `minor 0..99`, so fabricated versions such as
+`8.99` were translated. `src/translation/ptx_experimental/ptx_import.cpp` now parses first and
+then bounds the minor per published major (3<=2, 4<=3, 5<=0, 6<=3, 7<=8, 8<=8);
+`tests/unit/test_ptx_import.cpp` asserts `8.99` is rejected and `7.8` still accepted.
+Pre-fix red, post-fix green; no test-count change.
+
+Gates: CPU-only `194 tests run, 0 failures`; Vulkan Release and `windows-validation` each
+`198 tests run, 0 failures`; all `ctest` 2/2; `DOC_CONSISTENCY_PASS tests=198/198`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. Uncommitted; no commit/push without owner authorisation.
+
+### NOTE 2026-11-30 — Agent C: mov-only PTX rejection attempted and reverted
+
+I tried to reject `mov.f32`-only PTX as "no lowered operations". The existing
+`ptx_import_mov_is_a_bit_copy` test intentionally requires mov-only input to import
+successfully (bit-copy semantics, no observable store), so the change broke a documented
+contract. Both the code change and the new assertion were reverted; PTX suite is back to
+9/9 green. No net code change, no commit/push.
+
+### RESULT 2026-11-30 — Agent C: settings accept dots inside directory components
+
+Same false-positive class as the ModelVault fix: `validDirectory()` rejected any path whose
+substring contained `..`, so a normal directory such as `C:\Models\v2..final` was refused.
+`src/service/settings.cpp` now iterates path components and rejects only exact `.` / `..`
+components while still requiring an absolute path and <= 4096 chars.
+`tests/unit/test_settings.cpp` gained `settings_accept_dots_inside_directory_name`: red before,
+green after.
+
+Gates: CPU-only `189 tests run, 0 failures`; Vulkan Release and `windows-validation` each
+`193 tests run, 0 failures`; all `ctest` 2/2; `DOC_CONSISTENCY_PASS tests=193/193`;
+`OPENAPI_PASS`; `SECRET_SCAN_PASS`. README/TEST_MATRIX/AGENT_STATUS/STABLE_GATE_STATUS counts
+updated. Uncommitted; no commit/push without owner authorisation.

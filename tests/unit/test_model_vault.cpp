@@ -3,6 +3,7 @@
 #include "model_store/model_vault.h"
 #include "model_store/sha256.h"
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -125,6 +126,138 @@ HCS_TEST(model_vault_rejects_unsafe_and_corrupt_inputs)
 /* A hand-edited catalog.jsonl must not be able to make the vault hash or expose a file
  * outside the configured model directory. The catalog lives inside the writable model
  * folder, so it is untrusted input. */
+/* A missing/unavailable file must not keep advertising a verified checksum. */
+/* Size alone cannot detect a same-size rewrite; scan must notice the changed mtime. */
+/* Re-adding an updated file at the same path must replace the catalog entry, not leave a
+ * second stale entry with a different hash id. */
+/* Identical content at two different paths is two catalogued files; the hash id alone
+ * must not make one replace the other. */
+/* Duplicate-content entries share a hash id; removing one id must remove one entry, not
+ * silently wipe every copy at once. */
+HCS_TEST(model_vault_remove_deletes_one_entry_per_call)
+{
+    const fs::path root = testRoot("remove-one");
+    fs::remove_all(root);
+    fs::create_directories(root);
+    const std::string bytes = makeGguf(3);
+    writeFile(root / "a.gguf", bytes);
+    writeFile(root / "b.gguf", bytes);
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    hcs::models::ModelEntry entry;
+    HCS_REQUIRE_OK(vault.add((root / "a.gguf").string(), &entry));
+    HCS_REQUIRE_OK(vault.add((root / "b.gguf").string(), &entry));
+    const std::string id = entry.id;
+
+    HCS_REQUIRE_OK(vault.remove(id));
+    std::vector<hcs::models::ModelEntry> listed;
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK_EQ(listed.size(), std::size_t{1});
+    HCS_REQUIRE_OK(vault.remove(id));
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK(listed.empty());
+    fs::remove_all(root);
+}
+
+HCS_TEST(model_vault_keeps_duplicate_content_at_distinct_paths)
+{
+    const fs::path root = testRoot("duplicate-content");
+    fs::remove_all(root);
+    fs::create_directories(root);
+    const std::string bytes = makeGguf(3);
+    writeFile(root / "a.gguf", bytes);
+    writeFile(root / "b.gguf", bytes);
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    hcs::models::ModelEntry entry;
+    HCS_REQUIRE_OK(vault.add((root / "a.gguf").string(), &entry));
+    HCS_REQUIRE_OK(vault.add((root / "b.gguf").string(), &entry));
+
+    std::vector<hcs::models::ModelEntry> listed;
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK_EQ(listed.size(), std::size_t{2});
+    fs::remove_all(root);
+}
+
+HCS_TEST(model_vault_readd_replaces_same_path_entry)
+{
+    const fs::path root = testRoot("readd-same-path");
+    fs::remove_all(root);
+    fs::create_directories(root);
+    const fs::path model = root / "model.gguf";
+    writeFile(model, makeGguf(3));
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    hcs::models::ModelEntry entry;
+    HCS_REQUIRE_OK(vault.add(model.string(), &entry));
+
+    std::string changed = makeGguf(3);
+    changed[4] = 2;
+    writeFile(model, changed);
+    HCS_REQUIRE_OK(vault.add(model.string(), &entry));
+
+    std::vector<hcs::models::ModelEntry> listed;
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK_EQ(listed.size(), std::size_t{1});
+    CHECK_EQ(listed[0].sha256, entry.sha256);
+    fs::remove_all(root);
+}
+
+HCS_TEST(model_vault_scan_rehashes_same_size_content_change)
+{
+    const fs::path root = testRoot("same-size-change");
+    fs::remove_all(root);
+    fs::create_directories(root);
+    const fs::path model = root / "model.gguf";
+    writeFile(model, makeGguf(3));
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    hcs::models::ModelEntry entry;
+    HCS_REQUIRE_OK(vault.add(model.string(), &entry));
+    const std::string original = entry.sha256;
+
+    std::string changed = makeGguf(3);
+    changed[4] = 2; /* different version byte, identical file size */
+    writeFile(model, changed);
+    const auto stamp = fs::last_write_time(model);
+    fs::last_write_time(model, stamp + std::chrono::seconds(2));
+
+    HCS_REQUIRE_OK(vault.scan());
+    std::vector<hcs::models::ModelEntry> listed;
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK_EQ(listed.size(), std::size_t{1});
+    CHECK_MSG(listed[0].sha256 != original, "same-size rewrite must refresh the checksum");
+    CHECK(listed[0].hash_verified);
+    fs::remove_all(root);
+}
+
+HCS_TEST(model_vault_scan_clears_hash_flag_for_missing_file)
+{
+    const fs::path root = testRoot("missing-hash");
+    fs::remove_all(root);
+    fs::create_directories(root);
+    const fs::path model = root / "model.gguf";
+    writeFile(model, makeGguf(3));
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    hcs::models::ModelEntry entry;
+    HCS_REQUIRE_OK(vault.add(model.string(), &entry));
+    CHECK(entry.hash_verified);
+
+    fs::remove(model);
+    HCS_REQUIRE_OK(vault.scan());
+    std::vector<hcs::models::ModelEntry> listed;
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK_EQ(listed.size(), std::size_t{1});
+    CHECK(!listed[0].hash_verified);
+    fs::remove_all(root);
+}
+
 HCS_TEST(model_vault_catalog_cannot_escape_root)
 {
     const fs::path root = testRoot("catalog_escape");
@@ -173,6 +306,24 @@ HCS_TEST(model_vault_rejects_oversized_catalog_line)
 
 /* A model file replaced by a symlink after import must not turn scan() into a reader of
  * arbitrary files outside the vault. */
+/* Only the exact "." / ".." names are traversal risks. A literal ".." inside a filename
+ * (e.g. "model..v3.gguf") is a normal name and must not be rejected. */
+HCS_TEST(model_vault_accepts_dots_inside_filename)
+{
+    const fs::path root = testRoot("dots-in-name");
+    fs::remove_all(root);
+    fs::create_directories(root);
+    const fs::path model = root / "model..v3.gguf";
+    writeFile(model, makeGguf(3));
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    hcs::models::ModelEntry entry;
+    HCS_REQUIRE_OK(vault.add(model.string(), &entry));
+    CHECK_EQ(entry.name, std::string("model..v3.gguf"));
+    fs::remove_all(root);
+}
+
 HCS_TEST(model_vault_scan_refuses_symlinked_model)
 {
     const fs::path root = testRoot("scan_symlink");

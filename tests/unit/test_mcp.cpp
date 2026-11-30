@@ -87,6 +87,8 @@ HCS_TEST(mcp_compatibility_report_is_static_and_safe)
         "{\"name\":\"hcsuda_get_compatibility_report\",\"arguments\":{}}}");
     CHECK_MSG(answer.find("\"isError\":false") != std::string::npos, answer);
     CHECK_MSG(answer.find("supported_subset") != std::string::npos, answer);
+    CHECK_MSG(answer.find("shapes\\\":13") != std::string::npos,
+              "the reported shape count must match the 13 documented CUDA-source shapes");
     CHECK_MSG(answer.find("cubin_sass_execution") != std::string::npos, answer);
     CHECK_MSG(answer.find("not NVIDIA CUDA") != std::string::npos, answer);
     CHECK_MSG(answer.find("\"code\":-32601") == std::string::npos,

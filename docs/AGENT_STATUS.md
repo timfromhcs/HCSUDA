@@ -146,7 +146,7 @@ Hosted CI on the merged tip later completed successfully: run `46292923235` (com
   (2-D row-major translation edge cases) was taken over and completed by Agent C and is logged
   in `docs/AGENT_LIVE_CHANNEL.md`. Agent C has no `PENDING` blocks left; six consecutive scoped
   slices were completed and logged in `docs/AGENT_C_CHANNEL.md`.
-* **README currency:** the badge (`v1.0.0-rc.30`), "191/191 native tests (Vulkan profile)",
+* **README currency:** the badge (`v1.0.0-rc.30`), "198/198 native tests (Vulkan profile)",
   capability matrix, scope reductions and non-affiliation text still match the code and
   `docs/release/v1-scope.md`.
   No full-CUDA, CUBIN/SASS-execution or GGUF-inference claim was found.
@@ -154,9 +154,9 @@ Hosted CI on the merged tip later completed successfully: run `46292923235` (com
   `2026-07-28` that supersedes the pinned `2025-11-25` revision and removes the
   `initialize` handshake. V1 deliberately keeps `2025-11-25` for stdio client compatibility;
   the migration is recorded as a post-V1 decision in `docs/KNOWN_LIMITATIONS.md`.
-* **Current local gates:** CPU-only `build/agent-c`, `187 tests run, 0 failures`; Vulkan-enabled
-  `build/agent-c-vk`, `191 tests run, 0 failures`; validation preset `windows-validation`,
-  `191 tests run, 0 failures` with the Vulkan validation layer enabled; all `ctest` 2/2;
+* **Current local gates:** CPU-only   `build/agent-c`, `194 tests run, 0 failures`; Vulkan-enabled
+  `build/agent-c-vk`, `198 tests run, 0 failures`; validation preset `windows-validation`,
+  `198 tests run, 0 failures` with the Vulkan validation layer enabled; all `ctest` 2/2;
   `OPENAPI_PASS`, `SECRET_SCAN_PASS`. No commit, tag, EXE rebuild or release was published
   by this slice.
 * **Remaining blockers unchanged:** signing certificate, clean-VM QA and cross-vendor GPU QA.
