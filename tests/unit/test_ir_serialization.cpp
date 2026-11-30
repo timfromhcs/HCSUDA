@@ -123,3 +123,44 @@ HCS_TEST(ir_deserialize_fuzz_is_bounded)
         (void)hcs::ir::deserialize(bytes, &module);
     }
 }
+
+/* Serialization writes whatever it is given; deserialization must reject structurally
+ * invalid modules before the interpreter can index an undeclared buffer. */
+HCS_TEST(ir_deserialize_rejects_structurally_corrupt_modules)
+{
+    hcs::ir::Module valid;
+    HCS_REQUIRE_OK(hcs::ir::compile(kModule, std::strlen(kModule), &valid));
+    hcs::ir::Module restored;
+    std::string bytes;
+
+    {
+        hcs::ir::Module bad = valid;
+        bad.buffers.clear(); /* instructions still reference buffer ordinals 0..2 */
+        HCS_REQUIRE_OK(hcs::ir::serialize(bad, &bytes));
+        CHECK_EQ(hcs::ir::deserialize(bytes, &restored), HCS_E_INVALID_ARGUMENT);
+        CHECK_MSG(lastMessage().find("undeclared buffer") != std::string::npos, lastMessage());
+    }
+    {
+        hcs::ir::Module bad = valid;
+        bad.buffers[1].name = bad.buffers[0].name;
+        HCS_REQUIRE_OK(hcs::ir::serialize(bad, &bytes));
+        CHECK_EQ(hcs::ir::deserialize(bytes, &restored), HCS_E_INVALID_ARGUMENT);
+        CHECK_MSG(lastMessage().find("duplicate buffer index or name") != std::string::npos,
+                  lastMessage());
+    }
+    {
+        hcs::ir::Module bad = valid;
+        bad.params[0].name = bad.buffers[0].name;
+        HCS_REQUIRE_OK(hcs::ir::serialize(bad, &bytes));
+        CHECK_EQ(hcs::ir::deserialize(bytes, &restored), HCS_E_INVALID_ARGUMENT);
+        CHECK_MSG(lastMessage().find("duplicate declaration name") != std::string::npos,
+                  lastMessage());
+    }
+    {
+        hcs::ir::Module bad = valid;
+        bad.buffers[0].elemType = hcs::ir::Type::U32;
+        HCS_REQUIRE_OK(hcs::ir::serialize(bad, &bytes));
+        CHECK_EQ(hcs::ir::deserialize(bytes, &restored), HCS_E_UNSUPPORTED_FEATURE);
+        CHECK_MSG(lastMessage().find("only f32") != std::string::npos, lastMessage());
+    }
+}

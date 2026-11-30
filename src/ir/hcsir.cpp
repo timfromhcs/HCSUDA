@@ -90,7 +90,9 @@ bool parseNumber(const std::string& text, double* out, bool* isInteger)
     errno = 0;
     char* end = nullptr;
     const double value = std::strtod(text.c_str(), &end);
-    if (end == text.c_str() || *end != '\0' || errno == ERANGE) {
+    /* Reject nan/inf as well as overflow: HCSIR v1 literals must be finite so that
+     * textual IR and its serialized form stay deterministic across backends. */
+    if (end == text.c_str() || *end != '\0' || errno == ERANGE || !std::isfinite(value)) {
         return false;
     }
     *out = value;
@@ -1304,6 +1306,8 @@ hcsResult deserialize(const std::string& bytes, Module* out)
     if (!reader.u16(&count16) || count16 > kMaxBuffers) {
         return fail(HCS_E_SECURITY_POLICY, "hcsir.deserialize", "invalid buffer count");
     }
+    std::unordered_set<std::string> declaredNames;
+    std::unordered_set<uint32_t> declaredIndices;
     for (uint16_t i = 0; i < count16; ++i) {
         BufferDecl buffer;
         uint32_t type = 0;
@@ -1312,6 +1316,15 @@ hcsResult deserialize(const std::string& bytes, Module* out)
             return fail(HCS_E_INVALID_ARGUMENT, "hcsir.deserialize", "invalid buffer record");
         }
         buffer.elemType = static_cast<Type>(type);
+        if (buffer.elemType != Type::F32) {
+            return fail(HCS_E_UNSUPPORTED_FEATURE, "hcsir.deserialize",
+                        "HCSIR v1 supports only f32 storage buffers");
+        }
+        if (!declaredIndices.insert(buffer.index).second ||
+            !declaredNames.insert(buffer.name).second) {
+            return fail(HCS_E_INVALID_ARGUMENT, "hcsir.deserialize",
+                        "duplicate buffer index or name");
+        }
         module.buffers.push_back(buffer);
     }
 
@@ -1326,6 +1339,9 @@ hcsResult deserialize(const std::string& bytes, Module* out)
             return fail(HCS_E_INVALID_ARGUMENT, "hcsir.deserialize", "invalid parameter record");
         }
         param.type = static_cast<Type>(type);
+        if (!declaredNames.insert(param.name).second) {
+            return fail(HCS_E_INVALID_ARGUMENT, "hcsir.deserialize", "duplicate declaration name");
+        }
         module.params.push_back(param);
     }
 
@@ -1341,6 +1357,9 @@ hcsResult deserialize(const std::string& bytes, Module* out)
             return fail(HCS_E_INVALID_ARGUMENT, "hcsir.deserialize", "invalid constant record");
         }
         constant.type = static_cast<Type>(type);
+        if (!declaredNames.insert(constant.name).second) {
+            return fail(HCS_E_INVALID_ARGUMENT, "hcsir.deserialize", "duplicate declaration name");
+        }
         module.constants.push_back(constant);
     }
 
@@ -1386,6 +1405,19 @@ hcsResult deserialize(const std::string& bytes, Module* out)
                  static_cast<size_t>(instruction.dst) >= module.valueTypes.size()) ||
                 instruction.buffer < -1 || instruction.buffer >= static_cast<int>(kMaxBuffers)) {
                 return fail(HCS_E_INVALID_ARGUMENT, "hcsir.deserialize", "instruction index out of range");
+            }
+            /* The interpreter indexes module.buffers directly, so a corrupt binary with
+             * an undeclared buffer ordinal would read out of bounds at run time. */
+            const bool memoryOp = instruction.op == Op::Load || instruction.op == Op::Store;
+            if (memoryOp) {
+                if (instruction.buffer < 0 ||
+                    static_cast<size_t>(instruction.buffer) >= module.buffers.size()) {
+                    return fail(HCS_E_INVALID_ARGUMENT, "hcsir.deserialize",
+                                "memory instruction references an undeclared buffer");
+                }
+            } else if (instruction.buffer != -1) {
+                return fail(HCS_E_INVALID_ARGUMENT, "hcsir.deserialize",
+                            "non-memory instruction has a buffer index");
             }
             block.code.push_back(instruction);
         }

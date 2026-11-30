@@ -265,3 +265,18 @@ HCS_TEST(ir_min_max_use_ieee_fmin_semantics)
     CHECK_MSG(std::isfinite(c[0]) && c[0] == 1.0f, "min(NaN, 1) must be 1.0 (fmin)");
     CHECK_MSG(std::isfinite(c[1]) && c[1] == 1.0f, "min(1, NaN) must be 1.0 (fmin)");
 }
+
+/* strtod accepts nan/inf with errno == 0; HCSIR v1 requires finite literals so that
+ * text and serialized modules stay deterministic. */
+HCS_TEST(ir_rejects_non_finite_literals)
+{
+    const char* literals[] = {"nan", "inf", "-inf", "1e400"};
+    for (const char* literal : literals) {
+        const std::string source = std::string("hcsir 1\nkernel k\nconst bad : f32 = ") +
+                                   literal + ";\nlocal_size 1\nentry:\n  ret\n";
+        Module module;
+        CHECK_EQ(hcs::ir::compile(source.data(), source.size(), &module), HCS_E_INVALID_ARGUMENT);
+        CHECK_MSG(lastMessage().find("invalid constant literal") != std::string::npos,
+                  lastMessage());
+    }
+}
