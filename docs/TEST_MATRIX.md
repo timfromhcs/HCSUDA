@@ -4,8 +4,8 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 211/211 HCS tests passed** (re-verified 2026-11-30, Vulkan-enabled `windows-tests`). CPU-only `windows-cpu-only`: 207/207, 2/2 CTest targets.
-Validation profile `windows-validation`: 211/211 with zero Vulkan validation errors, 2/2 CTest targets. Release/Analyze profiles build clean; Release `ctest` 2/2.
+Last result: **2/2 CTest targets passed; 212/212 HCS tests passed** (re-verified 2026-11-30, Vulkan-enabled `windows-tests`). CPU-only `windows-cpu-only`: 208/208, 2/2 CTest targets.
+Validation profile `windows-validation`: 212/212 with zero Vulkan validation errors, 2/2 CTest targets. Release/Analyze profiles build clean; Release `ctest` 2/2.
 Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): last recorded configure + build + `ctest` = 136/136 HCS tests on 2026-11-29; **not re-run in this session** (PORT-LX-01). The profile excludes Vulkan-only sources, so the Windows number is higher by that set and must be re-read from a real Windows run rather than derived. This gate covers non-MSVC portability only, not Vulkan or Windows behaviour.
 The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s; historical green cycles are in `logs/limitless-loop.log`.
 
@@ -14,6 +14,7 @@ The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test
 | API-09 | api_enumerates_builtin_kernels | C ABI | PASS | additive hcsEnumerateKernels reports 25 built-in kernels (re-verified with `hcsbench --list-kernels`, `total=25`), struct_size validation and small-buffer failure path |
 | INF-01 | image_request_validation_and_command_builder | inference runtime | PASS | `validateImageRequest` rejects strength outside [0,1] and `--strength` without `--init-img`; `buildImageCommand` emits `--init-img/--strength`, `--lora-model-dir`, `--vae-tiling`, `--diffusion-fa` only when requested; new regression, green on all profiles |
 | INF-02 | agent_smoke_result_is_json_safe_and_fails_closed | inference runtime | PASS | 3-task smoke eval fails closed without a backend, escapes a quote in the model filename and labels itself `3-prompt-local-smoke-not-swe-bench`; new regression |
+| INF-03 | process_argument_quoting_escapes_trailing_backslashes_and_quotes | inference runtime | PASS | Windows command-line quoting doubles backslashes only directly before a `"` and before the closing quote; old naive escaping turned a path ending in `\` (e.g. `C:\`) into an escaped closing quote and broke `llama-cli`/`sd-cli` invocations. Proven red with the old implementation, green with the fix |
 | DOC-02 | SOTA landscape research + masterplan | docs | PASS | `docs/design/SOTA_LANDSCAPE_2026.md` cites 2026 sources for local runtimes, CUDA portability layers and WebGPU; `docs/MASTERPLAN_V4_STABLE.md` defines the gates to stable `v4.0.0` including owner-only A1–A3 |
 | WHEEL-01 | local wheel build + glob-based install (CI fix) | Python 3.14 / pip 26.2.2 | PASS | `pip wheel python/ --no-deps` built `hcsuda-4.0.0a1-py3-none-any.whl`; the Python-glob install from `.github/workflows/wheels.yml` installed it into an isolated `--target` directory; `import hcsuda; platform_info()` reported `package_version=4.0.0a1, system=Windows, machine=AMD64, native_loaded=False` (pure-Python ctypes build, as documented) |
 | API-01 | version_identity | — | PASS | ABI version, error strings, unknown-code fallback |
@@ -23,7 +24,7 @@ The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test
 | API-05 | kernel_lookup_is_strict | CPU | PASS | unknown kernel → `HCS_E_KERNEL_NOT_FOUND`, message + correlation id |
 | API-06 | buffer_bounds_are_checked | CPU | PASS | upload/download/clear range validation |
 | API-07 | dispatch_requires_matching_context | CPU | PASS | ABI size check, zero group count rejected, buffer arity |
-| DOC-01 | scripts/check-doc-consistency.ps1 | durable state | PASS | version 4.0.0, tag v4.0.0-rc.2, 211/211 tests and artifact SHA-256 `21000b45…` agree across README, AGENT_STATUS, TEST_MATRIX, STABLE_GATE_STATUS, KNOWN_LIMITATIONS, RELEASE_NOTES and RELEASE_CHECKLIST |
+| DOC-01 | scripts/check-doc-consistency.ps1 | durable state | PASS | version 4.0.0, tag v4.0.0-rc.2, 212/212 tests and artifact SHA-256 `21000b45…` agree across README, AGENT_STATUS, TEST_MATRIX, STABLE_GATE_STATUS, KNOWN_LIMITATIONS, RELEASE_NOTES and RELEASE_CHECKLIST |
 | API-08 | scripts/check-openapi.ps1 | API contract | PASS | OpenAPI 3.1.0 parsed, version 1.0.0, 12 paths incl. 8 required endpoints and documented 429 rate-limit behaviour |
 | CV-02 | clean Vulkan out-of-tree build after CMake fixture refactor | full build | PASS | fresh `build/clean-verify-vk` (VS 17 2022 x64, RelWithDebInfo): 25 shaders + 2 HCSIR fixtures compiled by glslc, 2/2 CTest targets, 134/134 HCS tests, installer target built |
 | CV-01 | clean out-of-tree build (re-run 2026-11-29) | full build | PASS | fresh `build/clean-verify` configure + build + `ctest -C Debug`: 25 shaders compiled by glslc, 2/2 CTest targets, 113/113 HCS tests. Build-Test-Fix: MSVC C4456 (shadowed loop variable) in hcsbench was corrected; final build emitted no warnings |
@@ -199,7 +200,7 @@ The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test
 | SOAK-04 | rc.29 regression soak (2 min, bounded) | Vulkan | PASS | 37 iterations, 0 failed runs, 0 unverified rows with the 36-row benchmark set (`logs/soak-20261129-140752.log`, `.summary.json`) |
 | Stress/fuzz (2000 CPU, 500 GPU submissions, 200 fuzz inputs) + 60-min soak | **tested** (STR-01..03, SOAK-01) | 12 |
 | Intel/NVIDIA Vulkan hardware | **not verified** | requires hardware |
-| Vulkan validation layers run | **PASS** via `ctest --preset windows-validation` (211/211 tests, `VK_LAYER_KHRONOS_validation` explicitly enabled, zero errors) | 5 |
+| Vulkan validation layers run | **PASS** via `ctest --preset windows-validation` (212/212 tests, `VK_LAYER_KHRONOS_validation` explicitly enabled, zero errors) | 5 |
 
 ## Benchmark evidence
 

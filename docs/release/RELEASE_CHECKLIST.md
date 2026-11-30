@@ -8,7 +8,7 @@ the exact path is `docs/MASTERPLAN_V4_STABLE.md`.
 ## Runtime and compute
 
 - [x] Launches on Windows 11 x64 without developer tools — INS-01/02, native single EXE.
-- [x] CPU fallback without Vulkan — `windows-cpu-only` profile, 207/207 tests.
+- [x] CPU fallback without Vulkan — `windows-cpu-only` profile, 208/208 tests.
 - [x] Vulkan devices discovered and selected by capability — API-03, VK-01..07, `hcsdoctor`.
 - [x] Device/driver/API/memory report is truthful — VK-01, no invented VRAM/utilization/temperature.
 - [x] Memory cap and graceful OOM — VK-05, `HddRamStreamBuffer` budget checks.
@@ -16,7 +16,7 @@ the exact path is `docs/MASTERPLAN_V4_STABLE.md`.
 - [x] Flow/event/graph deterministic tests — FL-01..05, GR-01..04, STR-01..02.
 - [x] No false FP16/BF16/matrix/subgroup claims — capability bits + KNOWN_LIMITATIONS.
 - [x] Pipeline cache survives restart and rejects corruption — VK-06, `hcsbench --cache-dir`.
-- [x] Validation layers clean — `windows-validation`, 211/211, zero errors.
+- [x] Validation layers clean — `windows-validation`, 212/212, zero errors.
 
 ## Translation
 
@@ -72,11 +72,11 @@ the exact path is `docs/MASTERPLAN_V4_STABLE.md`.
 
 ## Stability gates (re-run after every code change)
 
-- [x] `cmake --build --preset windows-tests --parallel` + `ctest --preset windows-tests` — 211/211, 2/2.
-- [x] `ctest --preset windows-cpu-only` — 207/207; `ctest --preset windows-validation` — 211/211.
+- [x] `cmake --build --preset windows-tests --parallel` + `ctest --preset windows-tests` — 212/212, 2/2.
+- [x] `ctest --preset windows-cpu-only` — 208/208; `ctest --preset windows-validation` — 212/212.
 - [x] `cmake --build --preset windows-analyze` — zero warnings; `windows-release` builds clean.
 - [x] `scripts/check-secrets.ps1` — PASS (243 files); `check-openapi.ps1` — PASS (12 paths).
-- [x] `scripts/check-doc-consistency.ps1` — PASS (`tests=211/211`).
+- [x] `scripts/check-doc-consistency.ps1` — PASS (`tests=212/212`).
 - [x] Clean out-of-tree builds — CV-01/CV-02 (historical green runs).
 - [x] `scripts/check-artifact.ps1` — ART-01, current checksum match, no secret patterns or forbidden imports.
 - [x] `scripts/soak.ps1 -Minutes 60` — PASS, 1418 iterations, 0 failed runs, 0 unverified rows (SOAK-02).

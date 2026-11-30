@@ -16,6 +16,30 @@
 #endif
 
 namespace hcs::inference {
+
+std::string quoteProcessArgument(const std::string& arg)
+{
+    std::string out = "\"";
+    size_t backslashes = 0;
+    for (char c : arg) {
+        if (c == '\\') {
+            ++backslashes;
+            continue;
+        }
+        if (c == '"') {
+            out.append(backslashes * 2 + 1, '\\');
+            out.push_back('"');
+        } else {
+            out.append(backslashes, '\\');
+            out.push_back(c);
+        }
+        backslashes = 0;
+    }
+    out.append(backslashes * 2, '\\');
+    out.push_back('"');
+    return out;
+}
+
 namespace {
 
 std::filesystem::path findTool(const char* env_name, const std::vector<std::filesystem::path>& candidates)
@@ -37,13 +61,7 @@ std::filesystem::path findTool(const char* env_name, const std::vector<std::file
 
 std::string quoteArg(const std::string& s)
 {
-    std::string out = "\"";
-    for (char c : s) {
-        if (c == '"') out += "\\\"";
-        else out.push_back(c);
-    }
-    out.push_back('"');
-    return out;
+    return quoteProcessArgument(s);
 }
 
 std::string absPathStr(const std::filesystem::path& p)

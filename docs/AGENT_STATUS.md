@@ -25,12 +25,12 @@
 
 | Profile / gate | Result |
 |---|---|
-| `windows-tests` (Vulkan) | **211/211** HCS tests, `ctest` 2/2 |
-| `windows-cpu-only` | **207/207** HCS tests, `ctest` 2/2 |
-| `windows-validation` | **211/211**, `ctest` 2/2, `VK_LAYER_KHRONOS_validation` enabled, zero errors |
+| `windows-tests` (Vulkan) | **212/212** HCS tests, `ctest` 2/2 |
+| `windows-cpu-only` | **208/208** HCS tests, `ctest` 2/2 |
+| `windows-validation` | **212/212**, `ctest` 2/2, `VK_LAYER_KHRONOS_validation` enabled, zero errors |
 | `windows-analyze` / `windows-release` | clean builds, `ctest` 2/2 on release |
 | Hosted CI | runs `46526542600` (CI, 9/9 jobs) and `46526542620` (wheels, 3/3) on `0137462`: `success` |
-| Contract gates | `DOC_CONSISTENCY_PASS tests=211/211`, `OPENAPI_PASS (12/8)`, `SECRET_SCAN_PASS (243 files)`, `ARTIFACT_PASS sha256=21000b45…`, `WASM_TEST_PASS kernels=21` |
+| Contract gates | `DOC_CONSISTENCY_PASS tests=212/212`, `OPENAPI_PASS (12/8)`, `SECRET_SCAN_PASS (243 files)`, `ARTIFACT_PASS sha256=21000b45…`, `WASM_TEST_PASS kernels=21` |
 | Artifact | `artifacts/HCSUDA-Setup-x64.exe`, 1,718,784 bytes, unsigned, SHA-256 `21000B45AF3BA0FBA601AD8369B5D09D5058802D8A627DEE76A2175E24476592` |
 
 ## Wave status (v1 contract Waves 0–13 + V3/V4/V5 extensions)
@@ -74,6 +74,9 @@
    and `runAgentSmoke()` with JSON escaping; `agent-bench` is explicitly labelled a 3-prompt smoke
    test (not SWE-bench). Two new regression tests, green on all profiles.
 5. Synchronized README, plans, status, release docs and SBOM to the measured truth.
+6. Fixed a real Windows command-line quoting bug in `quoteProcessArgument`: a path ending in `\`
+   escaped the closing quote and broke every external tool invocation; red→green regression INF-03.
+   Gates re-measured: 212/212 Vulkan + validation, 208/208 CPU-only.
 
 ## Remaining blockers (owner only)
 

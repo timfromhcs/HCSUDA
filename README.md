@@ -17,8 +17,8 @@ quantization, CUDA-source migration, a local REST/MCP bridge, an experimental `h
 LLM/training/image-studio CLI, cross-platform Python wheels and a browser studio.
 
 > **Status: `v4.0.0-rc.2` — Release Candidate, NOT stable `v4.0.0`.**
-> **Gemessene Gates (2026-11-30):** **211/211** HCS-Tests (`windows-tests`, Vulkan), **211/211** unter
-> `windows-validation` (VK_LAYER_KHRONOS_validation, zero errors), **207/207** CPU-only,
+> **Gemessene Gates (2026-11-30):** **212/212** HCS-Tests (`windows-tests`, Vulkan), **212/212** unter
+> `windows-validation` (VK_LAYER_KHRONOS_validation, zero errors), **208/208** CPU-only,
 > **2/2 CTest** in allen Profilen, hosted CI [`46526542600`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542600)
 > `success` (9/9 Jobs) und Wheels [`46526542620`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542620)
 > `success` (3/3) auf `0137462`. Wheel `hcsuda-4.0.0a1-py3-none-any.whl` und `WASM_TEST_PASS kernels=21`.
@@ -141,6 +141,7 @@ python -c "import hcsuda; print(hcsuda.platform_info())"
 ```
 
 * **Installer:** `HCSUDA-Setup-x64.exe` (single-file user-mode, unsigniert, SHA-256 auf dem Release).
+* **Release-Readiness (vorbereitet, nicht publiziert):** [`docs/release/V4_STABLE_READINESS.md`](docs/release/V4_STABLE_READINESS.md).
 * **Masterplan & Research:** [`docs/MASTERPLAN_V4_STABLE.md`](docs/MASTERPLAN_V4_STABLE.md) ·
   [`docs/design/SOTA_LANDSCAPE_2026.md`](docs/design/SOTA_LANDSCAPE_2026.md) ·
   [V4-Plan](docs/PLAN_V4_UNIFIED.md) · [V5-Plan](docs/PLAN_V5_MULTIMODAL.md) ·

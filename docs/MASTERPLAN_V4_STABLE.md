@@ -61,7 +61,7 @@ Bis dahin bleibt jede öffentliche Formulierung **Release Candidate**. Ein falsc
   `PLAN_NEXT_STABLE.md`, `PLAN_NEXT_CYCLE.md`, `PLAN_V4_UNIFIED.md`, `PLAN_V5_MULTIMODAL.md`,
   `sbom.json`: rc.31/v1.0.0-Reste entfernt oder explizit als **Historie** markiert.
 
-**Gate M0:** `DOC_CONSISTENCY_PASS version=4.0.0 tag=v4.0.0-rc.2 tests=211/211` — PASS.
+**Gate M0:** `DOC_CONSISTENCY_PASS version=4.0.0 tag=v4.0.0-rc.2 tests=212/212` — PASS.
 
 ### M1 — In-flight-Arbeit fertiggestellt (2026-11-30)
 - [x] `tools/hcsinfer/main.cpp`: `agent-bench` ehrlich als **3-Prompt-Smoke-Test (nicht SWE-bench)**
@@ -73,7 +73,7 @@ Bis dahin bleibt jede öffentliche Formulierung **Release Candidate**. Ein falsc
       (`WHEEL-01`: 3/3 hosted Wheel-Jobs grün).
 - [x] Zwei Regressionstests in `tests/unit/test_train_and_compat.cpp` (INF-01/INF-02).
 
-**Gate M1:** `windows-tests` 211/211, `windows-cpu-only` 207/207, `windows-validation` 211/211,
+**Gate M1:** `windows-tests` 212/212, `windows-cpu-only` 208/208, `windows-validation` 212/212,
 alle `ctest` 2/2, Analyze/Release sauber — PASS.
 
 ### M2 — RC-Härtung (regulärer Loop)
@@ -85,6 +85,9 @@ alle `ctest` 2/2, Analyze/Release sauber — PASS.
 **Gate M2:** alle Profile grün, `git diff --check` sauber, SBOM unverändert oder begründet aktualisiert.
 
 ### M3 — Release-Readiness-Kit vorbereiten (aber **nicht** publizieren)
+
+Vorbereitet: `docs/release/V4_STABLE_READINESS.md` (Kommandos, Reihenfolge, Weigerungsregeln).
+Der finale EXE-Build und die Checksum-Erstellung erfolgen erst nach A1/A2/A3.
 - [ ] Finalen EXE aus dem dann aktuellen `main` bauen, SHA-256 berechnen.
 - [ ] `RELEASE_NOTES.md`, `RELEASE_CHECKLIST.md`, `publication.md`, SBOM-Properties, README-Badge
       auf `v4.0.0` vorbereiten; Commands mit echtem Tag, aber ohne Ausführung dokumentieren.

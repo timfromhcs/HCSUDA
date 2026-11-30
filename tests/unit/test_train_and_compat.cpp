@@ -200,3 +200,12 @@ HCS_TEST(agent_smoke_result_is_json_safe_and_fails_closed)
     CHECK(out.json.find("\\\"") != std::string::npos);
     CHECK(out.json.find("\"pass_rate\":0") != std::string::npos);
 }
+
+HCS_TEST(process_argument_quoting_escapes_trailing_backslashes_and_quotes)
+{
+    CHECK_EQ(hcs::inference::quoteProcessArgument("plain"), std::string("\"plain\""));
+    CHECK_EQ(hcs::inference::quoteProcessArgument("a\"b"), std::string("\"a\\\"b\""));
+    CHECK_EQ(hcs::inference::quoteProcessArgument("C:\\models\\"),
+             std::string("\"C:\\models\\\\\""));
+    CHECK_EQ(hcs::inference::quoteProcessArgument("C:\\"), std::string("\"C:\\\\\""));
+}

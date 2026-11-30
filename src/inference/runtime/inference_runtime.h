@@ -99,6 +99,8 @@ struct TtsRequest {
 RuntimeBackends probeBackends(const std::filesystem::path& exe_dir = {});
 std::string backendsToJson(const RuntimeBackends& b);
 
+std::string quoteProcessArgument(const std::string& arg);
+
 ExecResult runLlm(const RuntimeBackends& b, const LlmRequest& req);
 
 bool validateImageRequest(const ImageRequest& req, std::string& error);

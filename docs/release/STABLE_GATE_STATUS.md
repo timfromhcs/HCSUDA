@@ -5,8 +5,8 @@ This document maps every mandatory V1-style gate in `AGENTS.md` §18, plus the V
 to real evidence or an open blocker. **Stable `v4.0.0` is not claimed**: A1–A3 remain open.
 Path to stable: `docs/MASTERPLAN_V4_STABLE.md`.
 
-Measured 2026-11-30: `windows-tests` **211/211**, `windows-cpu-only` **207/207**,
-`windows-validation` **211/211** with zero errors, all `ctest` 2/2. Hosted CI runs
+Measured 2026-11-30: `windows-tests` **212/212**, `windows-cpu-only` **208/208**,
+`windows-validation` **212/212** with zero errors, all `ctest` 2/2. Hosted CI runs
 [`46526542600`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542600) (CI, 9/9 jobs) and
 [`46526542620`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542620) (wheels, 3/3 jobs)
 `success` on `0137462`.
@@ -16,11 +16,11 @@ Measured 2026-11-30: `windows-tests` **211/211**, `windows-cpu-only` **207/207**
 | Criterion | Status | Evidence |
 |---|---|---|
 | Launches on clean Windows 11 x64 without developer tools | **Partial** | Native single EXE installed on the reference machine (INS-01..04); clean VM not tested (A2) |
-| CPU fallback when Vulkan is unavailable | **Green** | CPU-only 207/207; explicit backend reporting |
+| CPU fallback when Vulkan is unavailable | **Green** | CPU-only 208/208; explicit backend reporting |
 | Vulkan devices discovered and selected by capability | **Green** | VK-01..07; `hcsdoctor --json` reports the real Radeon 680M + CPU |
 | Device/driver/API/memory report accurate | **Green** | driver-reported budget via `VK_EXT_memory_budget`; no invented VRAM size |
 | Memory cap and graceful OOM | **Green** | MEM/VK-05 tests, conservative cap, bounded allocations |
-| Verified kernels on Vulkan and CPU reference | **Green** | KC-01..25, KREG-01, `hcsbench --list-kernels total=25`, 211/211 Vulkan tests |
+| Verified kernels on Vulkan and CPU reference | **Green** | KC-01..25, KREG-01, `hcsbench --list-kernels total=25`, 212/212 Vulkan tests |
 | Streams/events deterministic | **Green** | FL-01..05, repeated async submissions STR-02 |
 | No false FP16/BF16/matrix/subgroup claims | **Green** | capability tiers; GEMM uses plain FP32 dot products |
 | Shader/pipeline cache survives restart, recovers from corruption | **Green** | CACHE/IR/VK-06 tests, versioned device-fingerprinted key |

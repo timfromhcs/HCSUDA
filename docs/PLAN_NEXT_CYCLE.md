@@ -10,7 +10,7 @@ the old rc.31 numbers. The authoritative path to the next stable major is
 |---|---|
 | Release | `v4.0.0-rc.2`, unsigned single-file EXE with published SHA-256 `21000B45…76592` and SBOM |
 | Cloud | `https://hcsuda-webgpu-demo.vercel.app` production alias (standalone WebGPU/WASM demo, not native runtime) |
-| Windows tests | Vulkan 211/211, CPU-only 207/207, validation 211/211 (zero errors), all `ctest` 2/2 |
+| Windows tests | Vulkan 212/212, CPU-only 208/208, validation 212/212 (zero errors), all `ctest` 2/2 |
 | Analyze/Release | both build clean; Release `ctest` 2/2 |
 | CI | hosted runs `46526542600` (CI, 9/9 jobs) and `46526542620` (wheels, 3/3 jobs) on `0137462`: `success` |
 | Git | `main` at `3d9516f` plus this cycle's verified work; no force-push, no fabricated tag |
@@ -23,15 +23,15 @@ the old rc.31 numbers. The authoritative path to the next stable major is
 
 ## Phase 2 — truth alignment (done this cycle)
 
-- [x] README badge/status/matrix reflect rc.2, 211/211 and the open A1–A3 blockers.
+- [x] README badge/status/matrix reflect rc.2, 212/212 and the open A1–A3 blockers.
 - [x] SOTA comparison sourced in `docs/design/SOTA_LANDSCAPE_2026.md`; no SOTA/engine-superiority claim.
 - [x] `MASTERPLAN_V4_STABLE.md` defines the gates from rc.2 to stable `v4.0.0`.
 - [x] publication.md, RELEASE_CHECKLIST, TEST_MATRIX and AGENT_STATUS agree with the tag.
 
 ## Phase 3 — Build-Test-Fix loops (continuous)
 
-- [x] Windows gates re-measured after the `hcsinfer` slice (211/211, 207/207, validation 211/211).
-- [x] Contract gates: secrets (243 files), OpenAPI (12 paths), doc consistency (`tests=211/211`),
+- [x] Windows gates re-measured after the `hcsinfer` slice (212/212, 208/208, validation 212/212).
+- [x] Contract gates: secrets (243 files), OpenAPI (12 paths), doc consistency (`tests=212/212`),
       artifact scan, shader coverage, WASM kernel gate (21).
 - [x] Portable Linux CPU gate exists (`linux-cpu`); last recorded result 136/136 on 2026-11-29,
       not re-run in this session.
