@@ -199,6 +199,18 @@ RuntimeBackends probeBackends(const std::filesystem::path& exe_dir)
     });
     b.has_llama_finetune = !b.llama_finetune.empty();
 
+    b.llama_quantize = findTool("HCS_LLAMA_QUANTIZE", {
+        exe_dir / "llama-quantize.exe",
+        "D:/HCSScratch/bin-llama-vk/llama-quantize.exe",
+    });
+    b.has_llama_quantize = !b.llama_quantize.empty();
+
+    b.llama_server = findTool("HCS_LLAMA_SERVER", {
+        exe_dir / "llama-server.exe",
+        "D:/HCSScratch/bin-llama-vk/llama-server.exe",
+    });
+    b.has_llama_server = !b.llama_server.empty();
+
     b.sd_cli = findTool("HCS_SD_CLI", {
         exe_dir / sdName,
         "D:/HCSScratch/bin-sd-vk/sd-cli.exe",
@@ -370,6 +382,25 @@ ExecResult runTts(const RuntimeBackends& b, const TtsRequest& req,
         cmd << " --extra " << quoteArg(req.config_or_voices.string());
     }
     return runProcess(cmd.str());
+}
+
+ExecResult runQuantize(const RuntimeBackends& b, const QuantizeRequest& req)
+{
+    ExecResult res;
+    if (!b.has_llama_quantize) {
+        res.error = "llama-quantize backend not found (set HCS_LLAMA_QUANTIZE)";
+        return res;
+    }
+    if (!std::filesystem::is_regular_file(req.input_gguf)) {
+        res.error = "input GGUF not found: " + req.input_gguf.string();
+        return res;
+    }
+    std::ostringstream cmd;
+    cmd << quoteArg(b.llama_quantize.string())
+        << " " << quoteArg(absPathStr(req.input_gguf))
+        << " " << quoteArg(absPathStr(req.output_gguf))
+        << " " << quoteArg(req.quant_type);
+    return runProcess(cmd.str(), b.llama_quantize.parent_path());
 }
 
 } // namespace hcs::inference

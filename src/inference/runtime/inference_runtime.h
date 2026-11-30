@@ -15,11 +15,15 @@ struct RuntimeBackends {
     uint64_t default_cap_bytes = 0;
     std::filesystem::path llama_cli;
     std::filesystem::path llama_finetune;
+    std::filesystem::path llama_quantize;
+    std::filesystem::path llama_server;
     std::filesystem::path sd_cli;
     std::filesystem::path whisper_cli;
     std::filesystem::path python_exe;
     bool has_llama = false;
     bool has_llama_finetune = false;
+    bool has_llama_quantize = false;
+    bool has_llama_server = false;
     bool has_sd = false;
     bool has_whisper = false;
     bool has_python_onnx = false;
@@ -97,5 +101,13 @@ ExecResult runVideo(const RuntimeBackends& b, const VideoRequest& req);
 ExecResult runStt(const RuntimeBackends& b, const SttRequest& req);
 ExecResult runTts(const RuntimeBackends& b, const TtsRequest& req,
                   const std::filesystem::path& helper_script);
+
+struct QuantizeRequest {
+    std::filesystem::path input_gguf;
+    std::filesystem::path output_gguf;
+    std::string quant_type = "Q4_0";
+};
+
+ExecResult runQuantize(const RuntimeBackends& b, const QuantizeRequest& req);
 
 } // namespace hcs::inference

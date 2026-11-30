@@ -26,6 +26,8 @@ void printUsage()
         "  train [--steps N] [--rank R] [--cpu]    run native HCSUDA LoRA training on Vulkan/CPU\n"
         "  train-scratch [--steps N] [--seed S]    train from random init + synthetic data (no base model)\n"
         "  autoresearch [--trials T] [--steps N]   Karpathy-style synthetic ratchet loop (keeps best loss)\n"
+        "  quantize --in <gguf> --out <gguf> [--type Q4_0|Q8_0|Q4_K_M]\n"
+        "                                          quantize a local GGUF model for UMA budgets\n"
         "  stream-quant --file <path> [--ram-mb M] [--chunk-kb K] [--fmt q4_0|q8_0|f16]\n"
         "                                          stream bounded HDD chunks to RAM + live quantize/dequantize\n");
 }
@@ -236,6 +238,20 @@ int main(int argc, char** argv)
         std::printf("],\"best_trial\":%u,\"best_loss\":%.6f,\"kept_count\":%u}\n",
                     best_trial, best_loss, kept);
         return 0;
+    }
+
+    if (cmd == "quantize") {
+        hcs::inference::QuantizeRequest req;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--in") == 0) req.input_gguf = nextArg(argc, argv, i, "--in");
+            else if (std::strcmp(argv[i], "--out") == 0) req.output_gguf = nextArg(argc, argv, i, "--out");
+            else if (std::strcmp(argv[i], "--type") == 0) req.quant_type = nextArg(argc, argv, i, "--type");
+        }
+        if (req.input_gguf.empty() || req.output_gguf.empty()) {
+            std::fprintf(stderr, "--in and --out are required\n");
+            return 2;
+        }
+        return printExecResult(hcs::inference::runQuantize(backends, req));
     }
 
     if (cmd == "stream-quant") {
