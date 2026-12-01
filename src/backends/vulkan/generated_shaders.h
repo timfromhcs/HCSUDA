@@ -73,3 +73,6 @@ extern const unsigned int hcs_spv_fill_len;
 
 extern const unsigned char hcs_spv_copy[];
 extern const unsigned int hcs_spv_copy_len;
+
+extern const unsigned char hcs_spv_plasma_rgba[];
+extern const unsigned int hcs_spv_plasma_rgba_len;

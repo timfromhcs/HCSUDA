@@ -865,3 +865,57 @@ HCS_TEST(reduce_and_dot_singleton_and_prime_match_reference)
         }
     }
 }
+
+HCS_TEST(plasma_rgba_matches_reference)
+{
+    testutil::DeviceSession cpu;
+    if (!cpu.open(HCS_BACKEND_CPU)) {
+        hcstest::reportSkip("CPU device unavailable");
+        return;
+    }
+    constexpr uint32_t w = 64u, h = 48u;
+    const uint64_t bytes = static_cast<uint64_t>(w) * h * sizeof(uint32_t);
+    for (uint32_t mode = 0; mode <= 2u; ++mode) {
+        hcsBuffer cBuf = nullptr;
+        hcsKernel cKer = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(cpu.context, bytes, nullptr, &cBuf));
+        HCS_REQUIRE_OK(hcsKernelCreate(cpu.context, "plasma_rgba_u32", &cKer));
+        struct { uint32_t width; uint32_t height; float time_sec; uint32_t mode; } pc{
+            w, h, 1.25f, mode};
+        auto desc = testutil::makeDispatch({cBuf}, (w + 15u) / 16u, &pc, sizeof(pc));
+        desc.group_count_y = (h + 15u) / 16u;
+        HCS_REQUIRE_OK(hcsDispatch(cKer, &desc, nullptr));
+        std::vector<uint32_t> cpuOut(w * h, 0u);
+        HCS_REQUIRE_OK(hcsBufferDownload(cBuf, 0, cpuOut.data(), bytes));
+        uint64_t nonTrivial = 0;
+        for (uint32_t px : cpuOut) {
+            CHECK((px & 0xFF000000u) == 0xFF000000u);
+            if ((px & 0x00FFFFFFu) != 0u) ++nonTrivial;
+        }
+        CHECK(nonTrivial > 100u);
+
+        testutil::DeviceSession vk;
+        if (vk.open(HCS_BACKEND_VULKAN)) {
+            hcsBuffer vBuf = nullptr;
+            hcsKernel vKer = nullptr;
+            HCS_REQUIRE_OK(testutil::makeBuffer(vk.context, bytes, nullptr, &vBuf));
+            HCS_REQUIRE_OK(hcsKernelCreate(vk.context, "plasma_rgba_u32", &vKer));
+            auto vDesc = testutil::makeDispatch({vBuf}, (w + 15u) / 16u, &pc, sizeof(pc));
+            vDesc.group_count_y = (h + 15u) / 16u;
+            HCS_REQUIRE_OK(hcsDispatch(vKer, &vDesc, nullptr));
+            std::vector<uint32_t> vkOut(w * h, 0u);
+            HCS_REQUIRE_OK(hcsBufferDownload(vBuf, 0, vkOut.data(), bytes));
+            for (size_t i = 0; i < cpuOut.size(); ++i) {
+                for (int shift = 0; shift <= 16; shift += 8) {
+                    const int dc = static_cast<int>((cpuOut[i] >> shift) & 0xFFu);
+                    const int dv = static_cast<int>((vkOut[i] >> shift) & 0xFFu);
+                    CHECK(std::abs(dc - dv) <= 3);
+                }
+            }
+            hcsKernelDestroy(vKer);
+            hcsBufferDestroy(vBuf);
+        }
+        hcsKernelDestroy(cKer);
+        hcsBufferDestroy(cBuf);
+    }
+}

@@ -17,6 +17,8 @@
 #include <charconv>
 #include <cctype>
 #include <chrono>
+#include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -901,6 +903,145 @@ std::string handleRequest(const std::string& method, const std::string& target,
         }
         return response(200, "{\"ok\":true,\"op\":\"" + op + "\",\"src\":[64,48],\"dst\":[" +
                                  std::to_string(dst.width) + "," + std::to_string(dst.height) + "]}");
+    }
+    if (method == "POST" && path == "/api/v1/visuals/frame") {
+        if (!body.empty() && !validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        auto parseUintRange = [&](const char* key, uint32_t fallback, uint32_t lo, uint32_t hi,
+                                  bool* validOut) -> uint32_t {
+            const std::string needle = std::string("\"") + key + "\"";
+            const size_t pos = body.find(needle);
+            if (pos == std::string::npos) return fallback;
+            const size_t colon = body.find(':', pos + needle.size());
+            if (colon == std::string::npos) { *validOut = false; return fallback; }
+            size_t cur = colon + 1;
+            while (cur < body.size() && (body[cur] == ' ' || body[cur] == '\t')) ++cur;
+            uint32_t v = 0;
+            const auto r = std::from_chars(body.data() + cur, body.data() + body.size(), v);
+            if (r.ec != std::errc{} || v < lo || v > hi) {
+                *validOut = false;
+                return fallback;
+            }
+            return v;
+        };
+        bool boundsOk = true;
+        const uint32_t w = parseUintRange("width", 256u, 16u, 512u, &boundsOk);
+        const uint32_t h = parseUintRange("height", 144u, 16u, 512u, &boundsOk);
+        const uint32_t mode = parseUintRange("mode", 0u, 0u, 2u, &boundsOk);
+        if (!boundsOk) {
+            return response(400, errorBody(400, "invalid_dimensions",
+                                           "width/height must be 16..512 and mode 0..2"));
+        }
+        float timeSec = 0.0f;
+        {
+            const size_t pos = body.find("\"time\"");
+            if (pos != std::string::npos) {
+                const size_t colon = body.find(':', pos + 6);
+                if (colon != std::string::npos) {
+                    char* endp = nullptr;
+                    const double tv = std::strtod(body.c_str() + colon + 1, &endp);
+                    if (endp != body.c_str() + colon + 1 && std::isfinite(tv)) {
+                        timeSec = static_cast<float>(tv);
+                    }
+                }
+            }
+        }
+        std::string reqBackend = "auto";
+        (void)extractJsonString(body, "backend", reqBackend);
+        if (reqBackend != "auto" && reqBackend != "vulkan" && reqBackend != "cpu") {
+            return response(400, errorBody(400, "invalid_backend",
+                                           "backend must be auto, vulkan, or cpu"));
+        }
+
+        uint32_t wantBackend = HCS_BACKEND_CPU;
+        hcsDeviceInfo chosenInfo{};
+        chosenInfo.struct_size = sizeof(chosenInfo);
+        uint32_t chosenIdx = UINT32_MAX;
+        uint32_t devCount = 0;
+        if (hcsEnumerateDevices(nullptr, &devCount) == HCS_SUCCESS && devCount > 0) {
+            std::vector<hcsDeviceInfo> infos(devCount);
+            for (auto& d : infos) d.struct_size = sizeof(d);
+            if (hcsEnumerateDevices(infos.data(), &devCount) == HCS_SUCCESS) {
+                for (uint32_t i = 0; i < devCount; ++i) {
+                    if (reqBackend == "vulkan" && infos[i].backend == HCS_BACKEND_VULKAN) {
+                        chosenIdx = i; wantBackend = HCS_BACKEND_VULKAN; chosenInfo = infos[i]; break;
+                    }
+                    if (reqBackend == "cpu" && infos[i].backend == HCS_BACKEND_CPU) {
+                        chosenIdx = i; wantBackend = HCS_BACKEND_CPU; chosenInfo = infos[i]; break;
+                    }
+                    if (reqBackend == "auto" && infos[i].backend == HCS_BACKEND_VULKAN) {
+                        chosenIdx = i; wantBackend = HCS_BACKEND_VULKAN; chosenInfo = infos[i]; break;
+                    }
+                    if (reqBackend == "auto" && chosenIdx == UINT32_MAX &&
+                        infos[i].backend == HCS_BACKEND_CPU) {
+                        chosenIdx = i; wantBackend = HCS_BACKEND_CPU; chosenInfo = infos[i];
+                    }
+                }
+            }
+        }
+        hcsDevice dev = nullptr;
+        hcsContext ctx = nullptr;
+        if (chosenIdx == UINT32_MAX || hcsGetDevice(chosenIdx, &dev) != HCS_SUCCESS) {
+            return response(409, errorBody(409, "backend_unavailable",
+                                           "requested compute backend is not enumerated"));
+        }
+        hcsResult rc = hcsCreateContext(dev, nullptr, &ctx);
+        if (rc != HCS_SUCCESS) {
+            return response(500, errorBody(500, "context_failed", "context creation failed"));
+        }
+        const uint64_t bytes = static_cast<uint64_t>(w) * h * sizeof(uint32_t);
+        hcsBufferDesc bd{};
+        bd.struct_size = sizeof(bd);
+        bd.size = bytes;
+        bd.usage = HCS_BUFFER_USAGE_STORAGE | HCS_BUFFER_USAGE_TRANSFER_SRC |
+                   HCS_BUFFER_USAGE_HOST_VISIBLE;
+        hcsBuffer outBuf = nullptr;
+        hcsKernel ker = nullptr;
+        rc = hcsBufferCreate(ctx, &bd, &outBuf);
+        if (rc == HCS_SUCCESS) rc = hcsKernelCreate(ctx, "plasma_rgba_u32", &ker);
+        std::vector<uint8_t> pixels;
+        double dispatchMs = 0.0;
+        if (rc == HCS_SUCCESS) {
+            struct { uint32_t width; uint32_t height; float time_sec; uint32_t mode; } pc{
+                w, h, timeSec, mode};
+            hcsDispatchDesc dd{};
+            dd.struct_size = sizeof(dd);
+            dd.buffer_count = 1;
+            dd.buffers[0] = outBuf;
+            dd.group_count_x = (w + 15u) / 16u;
+            dd.group_count_y = (h + 15u) / 16u;
+            dd.group_count_z = 1;
+            dd.push_constants_size = sizeof(pc);
+            std::memcpy(dd.push_constants, &pc, sizeof(pc));
+            const auto t0 = std::chrono::steady_clock::now();
+            rc = hcsDispatch(ker, &dd, nullptr);
+            const auto t1 = std::chrono::steady_clock::now();
+            dispatchMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
+            if (rc == HCS_SUCCESS) {
+                pixels.resize(static_cast<size_t>(bytes));
+                rc = hcsBufferDownload(outBuf, 0, pixels.data(), bytes);
+            }
+        }
+        if (ker) hcsKernelDestroy(ker);
+        if (outBuf) hcsBufferDestroy(outBuf);
+        hcsDestroyContext(ctx);
+        if (rc != HCS_SUCCESS) {
+            return response(500, errorBody(500, "visual_dispatch_failed",
+                                           "plasma_rgba_u32 dispatch failed"));
+        }
+        const double mpix = (static_cast<double>(w) * h) /
+                            (std::max(dispatchMs, 0.001) * 1000.0);
+        char metricsBuf[160];
+        std::snprintf(metricsBuf, sizeof(metricsBuf),
+                      ",\"dispatch_ms\":%.3f,\"mpixels_per_sec\":%.2f", dispatchMs, mpix);
+        return response(200, "{\"ok\":true,\"width\":" + std::to_string(w) + ",\"height\":" +
+                                 std::to_string(h) + ",\"mode\":" + std::to_string(mode) +
+                                 ",\"backend\":\"" +
+                                 std::string(wantBackend == HCS_BACKEND_VULKAN ? "vulkan" : "cpu") +
+                                 "\",\"device\":\"" + escapeJson(chosenInfo.name) + "\"" +
+                                 std::string(metricsBuf) + ",\"rgba_base64\":\"" +
+                                 base64Encode(pixels) + "\"}");
     }
     if (method == "POST" && path == "/api/v1/qlora/train") {
         if (!body.empty() && !validJsonObjectBody(body)) {

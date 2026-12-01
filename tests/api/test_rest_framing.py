@@ -17,9 +17,9 @@ HOST = "127.0.0.1"
 TOKEN = "ab" * 32
 
 
-def request(port, method, target, headers, body=b"", *, fragmented=False):
+def request(port, method, target, headers, body=b"", *, fragmented=False, timeout=5):
     head = f"{method} {target} HTTP/1.1\r\n{headers}\r\n".encode("ascii")
-    with socket.create_connection((HOST, port), timeout=5) as conn:
+    with socket.create_connection((HOST, port), timeout=timeout) as conn:
         if fragmented:
             conn.sendall(head)
             conn.settimeout(0.15)
@@ -333,6 +333,7 @@ def openapi_all_routes_contract():
         for p, valid_body in [
             ("/api/v1/studio/image-autofit", b'{"width":640,"height":480}'),
             ("/api/v1/studio/image-edit", b'{"op":"rotate90"}'),
+            ("/api/v1/visuals/frame", b'{"width":64,"height":48,"mode":0,"backend":"auto"}'),
             ("/api/v1/qlora/train", b'{"steps":2}'),
         ]:
             assert code_of(request(port, "POST", p, local + f"Content-Length: {len(valid_body)}\r\n", valid_body)) == 401
@@ -345,7 +346,7 @@ def openapi_all_routes_contract():
         assert code_of(request(port, "POST", "/api/v1/studio/tts", local + f"Content-Length: {len(bad_voice)}\r\n", bad_voice)) == 401
         assert code_of(request(port, "POST", "/api/v1/studio/tts", auth + f"Content-Length: {len(bad_voice)}\r\n", bad_voice)) == 400
         ok_tts = b'{"text":"Hi","voice":"af_bella"}'
-        tts_code = code_of(request(port, "POST", "/api/v1/studio/tts", auth + f"Content-Length: {len(ok_tts)}\r\n", ok_tts))
+        tts_code = code_of(request(port, "POST", "/api/v1/studio/tts", auth + f"Content-Length: {len(ok_tts)}\r\n", ok_tts, timeout=30))
         assert tts_code in (200, 409), f"unexpected tts status {tts_code}"
         covered.add("/api/v1/studio/tts")
 

@@ -50,7 +50,8 @@ enum class KernelId : int {
     VecDivF32 = 23,
     FillF32 = 24,
     CopyF32 = 25,
-    Count = 26
+    PlasmaRgbaU32 = 26,
+    Count = 27
 };
 
 struct KernelDef {

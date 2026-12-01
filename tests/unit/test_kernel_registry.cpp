@@ -14,7 +14,8 @@ const char* kAdvertisedKernels[] = {
     "scale_f32", "reduce_sum_f32", "reduce_final_f32", "reduce_max_f32",
     "reduce_max_final_f32", "reduce_min_f32", "reduce_min_final_f32", "clamp_f32",
     "scan_f32", "scan_add_offsets_f32", "transpose_f32", "matmul_f32", "matadd_f32",
-    "matsub_f32", "matscale_f32", "matvec_f32", "gemm_f32", "dot_f32", "histogram_u32"
+    "matsub_f32", "matscale_f32", "matvec_f32", "gemm_f32", "dot_f32", "histogram_u32",
+    "plasma_rgba_u32"
 };
 
 } // namespace
@@ -34,7 +35,7 @@ HCS_TEST(kernel_registry_matches_documented_names)
             hcsKernelDestroy(kernel);
         }
     }
-    static_assert(std::size(kAdvertisedKernels) == 25u, "expected 25 advertised kernels");
+    static_assert(std::size(kAdvertisedKernels) == 26u, "expected 26 advertised kernels");
 }
 
 struct ExpectedManifest {
@@ -71,6 +72,7 @@ const ExpectedManifest kExpectedManifests[] = {
     {"gemm_f32", 16u, "f32", "gemm_matches_reference", "gemm_matches_reference"},
     {"dot_f32", 256u, "f32", "dot_matches_reference", "dot_matches_reference"},
     {"histogram_u32", 256u, "u32", "histogram_cpu_matches_reference", "histogram_vulkan_matches_reference"},
+    {"plasma_rgba_u32", 16u, "u32", "plasma_rgba_matches_reference", "plasma_rgba_matches_reference"},
 };
 
 HCS_TEST(kernel_manifests_match_registry)
@@ -117,5 +119,5 @@ HCS_TEST(kernel_manifests_match_registry)
         }
         CHECK_MSG(found, std::string("registry missing: ") + expected.id);
     }
-    static_assert(std::size(kExpectedManifests) == 25u, "expected 25 manifested kernels");
+    static_assert(std::size(kExpectedManifests) == 26u, "expected 26 manifested kernels");
 }

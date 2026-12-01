@@ -395,3 +395,28 @@ HCS_TEST(rest_studio_tts_validates_auth_and_allowlist)
                                             "{\"text\":\"\"}", config),
                    400));
 }
+
+HCS_TEST(rest_visuals_frame_renders_live_compute_pixels)
+{
+    const auto config = configWithToken("token");
+    const std::string auth = authHeader("token");
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/visuals/frame", "",
+                                            "{\"width\":64,\"height\":64}", config),
+                   401));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/visuals/frame", auth,
+                                            "{\"width\":4096,\"height\":64}", config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/visuals/frame", auth,
+                                            "{\"width\":64,\"height\":64,\"backend\":\"bogus\"}", config),
+                   400));
+
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    const std::string ok = hcs::rest::handleRequest(
+        "POST", "/api/v1/visuals/frame", auth,
+        "{\"width\":64,\"height\":48,\"time\":1.5,\"mode\":1,\"backend\":\"cpu\"}", config);
+    CHECK(statusIs(ok, 200));
+    CHECK_MSG(ok.find("\"backend\":\"cpu\"") != std::string::npos, ok);
+    CHECK_MSG(ok.find("\"rgba_base64\":\"") != std::string::npos, ok);
+    CHECK_MSG(ok.find("\"mpixels_per_sec\":") != std::string::npos, ok);
+    hcsShutdown();
+}

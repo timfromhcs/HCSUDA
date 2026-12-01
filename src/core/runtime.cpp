@@ -69,6 +69,8 @@ const hcs::KernelDef kKernels[] = {
     {"vecdiv_f32", hcs::KernelId::VecDivF32, 64, "c[i] = a[i] / b[i] (caller keeps b non-zero)"},
     {"fill_f32", hcs::KernelId::FillF32, 64, "out[i] = value; use value=0 for clear"},
     {"copy_f32", hcs::KernelId::CopyF32, 64, "out[i] = x[i]"},
+    {"plasma_rgba_u32", hcs::KernelId::PlasmaRgbaU32, 16,
+     "rgba[y*w+x] animated compute shader pixel output"},
 };
 
 constexpr uint32_t kKernelCount = sizeof(kKernels) / sizeof(kKernels[0]);

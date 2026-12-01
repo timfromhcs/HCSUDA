@@ -305,6 +305,16 @@
         }
       }
     },
+    "/api/v1/visuals/frame": {
+      "post": {
+        "summary": "Render live animated RGBA8 frame via plasma_rgba_u32 on Vulkan or CPU",
+        "responses": {
+          "200": { "description": "RGBA frame + dispatch timing telemetry" },
+          "400": { "description": "Validation failed" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
     "/api/v1/qlora/train": {
       "post": {
         "summary": "Run bounded 4-bit QLoRA training step on Vulkan/CPU",
