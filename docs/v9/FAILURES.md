@@ -135,3 +135,18 @@
 - **Classification:** `TEST_ORACLE_DEFECT` (wrong macro name in the new fixture).
 - **Fix:** use `CHECK_MSG(compile(...) == expected, case_name)`.
 - **Regression proof:** fixture PASS; all six profiles green (`231/234` Windows, `200/229` CPU-only, `203/229` Linux); no source change was required.
+
+## V9.5-F-001 — failed model process received a benchmark score
+
+- **Observation:** the inherited local draft and `artifacts/v9.5/benchmarks/v95-usecase-benchmarks.json` report the 4B teacher as `ok: true`, with seven failed keyword tasks. Its seven captured outputs contain backend startup errors. The first reports a failed 1,012,924,416-byte Vulkan KV-cache allocation.
+- **Environment:** Windows 11 x64, Radeon 680M, `feat/v9.5` at `39f4627`, local llama.cpp build.
+- **Expected:** failed or empty completions receive no aggregate score. The report retains exit codes and diagnostics and exits nonzero when a required run fails.
+- **Classification:** `TEST_ORACLE_DEFECT`. The draft discarded process status when grading and scored combined stdout and stderr. The original allocation error is an observed resource limit for that run.
+- **Fix and regression proof:** `python -B tests/inference/test_v95_benchmark_runner.py` exercises failure, timeout, empty output, stdout-only scoring, and missing compute rows. The rerun requests zero GPU layers for all three models.
+
+## V9.5-F-002 — synthetic splits share prompt variants
+
+- **Observation:** read-only comparison of the current local JSONL files on `feat/v9.5` after stripping the leading bracketed variant tag and case-folding the user message found 6 shared prompts between train and validation, 7 between train and test, and 2 between validation and test. The files contain 94, 15, and 15 records, respectively.
+- **Expected:** each prompt family belongs to one split. The model provenance identifies the exact training data.
+- **Classification:** `TEST_ORACLE_DEFECT`. The current generator shuffles records independently within each domain. The local JSONL files postdate the existing exported model, leaving its actual training corpus unverified.
+- **Status:** open. The benchmark labels the existing model run as a keyword smoke test. Next work is a prompt-family grouped split with disjointness checks and fresh, fingerprinted model evidence.

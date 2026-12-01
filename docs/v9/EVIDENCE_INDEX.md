@@ -3,6 +3,8 @@
 Commit-linked evidence uses `artifacts/v9/<commit>/...` per `AGENTS.md` §3.5.
 Statuses distinguish `verified`, `smoke-tested`, `demo/synthetic`, and `externally blocked`.
 
+The [V9.5 benchmark checkpoint](STATUS.md#checkpoint-v95009--benchmark-runner-verification) indexes the local device inventory, CPU/Vulkan compute report, CPU model smoke results, and Windows test log under `artifacts/v9.5/39f4627/`.
+
 | Artifact | Path | Commit / Date | Status |
 |---|---|---|---|
 | Kernel contract manifests (25/25) | `tests/fixtures/kernels/*.manifest.json` | `34f13ac`+ / 2026-12-01 | Verified machine-readable JSON for all 25 built-in kernels; `kernel_manifests_match_registry` ties id/dtype (`f32`/`u32`)/local size/CPU+Vulkan test IDs to `hcsEnumerateKernels` (`V9-060`) |

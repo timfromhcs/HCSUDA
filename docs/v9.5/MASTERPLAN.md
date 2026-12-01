@@ -1,9 +1,11 @@
 # HCSUDA V9.5 SOTA Masterplan — Unified Compute, Live Shaders, SHWTY Mobile & Autonomous RSI
 
-> **Baseline:** `v9.0.0-rc.1` (`feat/v9-hardening` @ `7c4e014`)  
-> **Target Release:** `v9.5.0` (branch `feat/v9.5` -> PR / merge to `main` + GitHub Release)  
-> **Primary Hardware Profile:** Windows 11 x64 — AMD Ryzen 7 7735HS (8C/16T, AVX2/FMA) + AMD Radeon 680M (RDNA 2, UMA, 20 GB RAM, Vulkan 1.4) + Portable Linux CPU + Android SDK 35 (`SHWTY Mobile`)  
+> **Baseline:** `v9.0.0-rc.1` (`feat/v9-hardening` @ `7c4e014`)<br>
+> **Target Release:** `v9.5.0` (branch `feat/v9.5` -> PR / merge to `main` + GitHub Release)<br>
+> **Primary Hardware Profile:** Windows 11 x64 — AMD Ryzen 7 7735HS (8C/16T, AVX2/FMA) + AMD Radeon 680M (RDNA 2, UMA, 20 GB RAM, Vulkan 1.4) + Portable Linux CPU + Android SDK 35 (`SHWTY Mobile`)<br>
 > **Governing Integrity Rules:** Every claim, benchmark, screenshot, training loss, and release binary must be locally reproduced and backed by immutable artifacts under `artifacts/v9.5/`. Unsigned Windows EXEs and debug-signed APKs are disclosed truthfully alongside SHA-256 checksums (`AGENTS.md` §0.1).
+
+The [current verification checkpoint](../v9/STATUS.md) records which parts of this roadmap have evidence and which are still open.
 
 ---
 

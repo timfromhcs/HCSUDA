@@ -1,5 +1,19 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-009` — benchmark runner verification
+
+- **Timestamps:** `2026-12-01T20:25:38Z` / `2026-12-01T21:25:38+01:00` (benchmark report).
+- **Branch and baseline:** `feat/v9.5`, starting HEAD `39f462725c6fea37e05a7097586154c0c0634d69`. Local `main` and the remote-tracking ref were checked against the live remote, all at `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`. The branch started 20 commits ahead with 114 changed files relative to `main`.
+- **Roadmap:** V9 Waves 1–2 end at `7c4e014`. Wave 3 has implementation commits `V9.5-001` through `V9.5-005`. Wave 4 commits extend through `V9.5-008`. The inherited benchmark draft and dataset edits were in the working tree. The untracked V9 RC handoff describes an earlier checkpoint at `d4aae3e`.
+- **Work item:** persist the benchmark draft with explicit local inputs, bounded processes, output validation, and artifact hashes. A failed completion receives no score. CPU and Vulkan compute results must cover the same verified workloads. See `V9.5-F-001` and `V9.5-F-002` in [FAILURES.md](FAILURES.md).
+- **Files:** `scripts/run_v95_benchmarks.py`, `tests/inference/test_v95_benchmark_runner.py`, this checkpoint, the failure log, and the V9.5 roadmap checkpoint link. The existing dataset edits and other local files were preserved.
+- **Environment:** Windows 11 x64 build 26200, MSVC 19.44, Ryzen 7 7735HS, Radeon 680M with Vulkan 1.4.315, and llama.cpp completion build 12128 (`d7b289683`). The benchmark directory contains the device inventory.
+- **Build / tests:** `cmake --build --preset windows-tests --parallel 4 --target hcsbench hcsdoctor hcs_tests hcs_c_abi_smoke hcsbridge-rest` and `ctest --preset windows-tests --output-on-failure` exited 0. CTest passed 7/7. The unit runner passed 242 with 3 skips and 0 failures. The live browser route sweep covered 9 tabs and the E2E suite passed 9 workflows. `python -B tests/inference/test_v95_benchmark_runner.py` passed 3/3. CTest log lives at `artifacts/v9.5/39f4627/tests/windows-tests.log`.
+- **Reproduce the benchmark:** `python -B scripts/run_v95_benchmarks.py --completion $completion --hcsbench $hcsbench --base $baseGguf --shwty $mergedGguf --teacher $teacherGguf --out $newReport`. The five input variables identify the local files. The report stores model and executable hashes, the runner hash, the prompts, flags, and process output.
+- **Benchmark result:** exit 0. `hcsbench` returned 18 verified workloads each on CPU and Vulkan using 5 warm-ups and 30 measured repetitions, with matching shapes and wall-clock submit-and-wait timing. All 21 CPU model completions exited 0. Fully matched keyword tasks were 0/7 for Base, 6/7 for SHWTY, and 0/7 for Teacher. These are synthetic smoke prompts with different model quantizations. The exact model comparisons and timing summaries are in `artifacts/v9.5/39f4627/benchmarks/keyword-smoke-cpu-compute.json`.
+- **Open:** `V9.5-009` still needs defensible held-out model evaluation, tool-call F1, multilingual and JEV metrics, shader frame measurements, and SD-Turbo timings. The current Studio Auto-RSI toggle persists a setting. No invocation of the RSI script from the agent request path was found. `V9.5-010` and Wave 5 remain open. V9 Stable external gates A1–A3 still require Authenticode signing, a clean disposable Windows VM, and physical Intel/NVIDIA runs.
+- **Next single work item:** close `V9.5-F-002` with prompt-family grouped splits and a test for disjointness. Fingerprint the split files before producing fresh model evidence.
+
 ## Checkpoint `V9-065` — bounded TTS/STT child timeouts & full Wave 2 6-profile sweep
 
 - **Timestamps:** `2026-12-01T18:52:00Z` / `2026-12-01T19:52:00+01:00`
