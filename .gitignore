@@ -26,6 +26,8 @@ CMakeUserPresets.json
 *.dmp
 /logs/
 /cache/
+__pycache__/
+*.pyc
 
 # Installer output
 /installer/output/

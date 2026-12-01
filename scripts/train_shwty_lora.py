@@ -8,6 +8,7 @@ Logs train loss curve + held-out validation loss and saves LoRA adapters + merge
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import time
@@ -16,6 +17,12 @@ from pathlib import Path
 import torch
 from peft import LoraConfig, TaskType, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    digest.update(path.read_bytes())
+    return digest.hexdigest()
 
 
 def load_jsonl(path: Path, task_filter: str) -> list[dict]:
@@ -77,6 +84,10 @@ def main() -> int:
     ap.add_argument("--max-len", type=int, default=224)
     ap.add_argument("--threads", type=int, default=8)
     args = ap.parse_args()
+
+    report_path = Path(args.report)
+    if report_path.exists():
+        report_path.unlink()
 
     torch.set_num_threads(max(1, args.threads))
     t0 = time.perf_counter()
@@ -153,10 +164,25 @@ def main() -> int:
     model.save_pretrained(str(out_lora))
     tokenizer.save_pretrained(str(out_lora))
 
+    provenance: dict = {"data_dir": str(data_dir)}
+    for name in ("train.jsonl", "val.jsonl", "split-manifest.json"):
+        candidate = data_dir / name
+        if candidate.exists():
+            provenance[f"sha256_{name}"] = sha256_file(candidate)
+    manifest_path = data_dir / "split-manifest.json"
+    if manifest_path.exists():
+        try:
+            split_meta = json.loads(manifest_path.read_text(encoding="utf-8"))
+            provenance["split_seed"] = split_meta.get("seed")
+            provenance["shared_families"] = split_meta.get("shared_families")
+        except (OSError, json.JSONDecodeError):
+            pass
+
     report = {
         "ok": True,
         "base_model": args.base_model,
         "task": args.task,
+        "provenance": provenance,
         "train_examples": len(train_enc),
         "val_examples": len(val_enc),
         "optimizer_steps": total_opt_steps,

@@ -5,7 +5,9 @@ export merged HF weights, and convert to GGUF Q8_0 for Vulkan llama-server/llama
 from __future__ import annotations
 
 import argparse
+import gc
 import json
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -14,7 +16,7 @@ import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from train_shwty_lora import encode_chatml, evaluate_loss, load_jsonl
+from train_shwty_lora import encode_chatml, evaluate_loss, load_jsonl, sha256_file
 
 CONVERT_HF = Path("D:/AI/work/qvac-fabric/convert_hf_to_gguf.py")
 LLAMA_QUANTIZE = Path("D:/AI/bin/llama-prism-vulkan/llama-quantize.exe")
@@ -120,6 +122,10 @@ def main() -> int:
     ap.add_argument("--report", default="artifacts/v9.5/train/merge-comparison.json")
     args = ap.parse_args()
 
+    report_path = Path(args.report)
+    if report_path.exists():
+        report_path.unlink()
+
     t0 = time.perf_counter()
     tokenizer = AutoTokenizer.from_pretrained(args.base_model)
     val_rows = load_jsonl(Path(args.data_dir) / "val.jsonl", "all")
@@ -133,17 +139,28 @@ def main() -> int:
         "slerp": slerp_merge(w_a, w_b, 0.35),
         "ties_dare": ties_dare_merge(w_a, w_b, 0.65, 0.35, density=0.75),
     }
+    del w_a, w_b
+    gc.collect()
 
-    best_name = None
-    best_loss = 1e9
-    scores = {}
     tmp_dir = Path("logs/tmp-merge-eval")
     tmp_dir.mkdir(parents=True, exist_ok=True)
+    eval_dirs: dict[str, Path] = {}
     for name, weights in candidates.items():
         sub = tmp_dir / name
         sub.mkdir(parents=True, exist_ok=True)
         (sub / "adapter_config.json").write_text(json.dumps(cfg_a, indent=2), encoding="utf-8")
         save_file(weights, str(sub / "adapter_model.safetensors"))
+        eval_dirs[name] = sub
+    # Free the in-memory merge tensors before loading the base model; the host is
+    # memory-constrained and holding three candidate dicts while loading a fresh
+    # float32 base model triggered an allocator abort (V9.5-F-003).
+    del candidates
+    gc.collect()
+
+    best_name = None
+    best_loss = 1e9
+    scores: dict[str, float] = {}
+    for name, sub in eval_dirs.items():
         base = AutoModelForCausalLM.from_pretrained(args.base_model, dtype=torch.float32)
         pm = PeftModel.from_pretrained(base, str(sub))
         vloss = evaluate_loss(pm, val_enc)
@@ -151,11 +168,14 @@ def main() -> int:
         if vloss < best_loss:
             best_loss = vloss
             best_name = name
+        del pm, base
+        gc.collect()
 
     out_lora = Path(args.out_merged_lora)
     out_lora.mkdir(parents=True, exist_ok=True)
     (out_lora / "adapter_config.json").write_text(json.dumps(cfg_a, indent=2), encoding="utf-8")
-    save_file(candidates[best_name], str(out_lora / "adapter_model.safetensors"))
+    shutil.copyfile(eval_dirs[best_name] / "adapter_model.safetensors",
+                    out_lora / "adapter_model.safetensors")
 
     base = AutoModelForCausalLM.from_pretrained(args.base_model, dtype=torch.float32)
     pm = PeftModel.from_pretrained(base, str(out_lora))
@@ -185,6 +205,15 @@ def main() -> int:
         "merged_hf_dir": str(out_hf),
         "merged_gguf": str(gguf_path) if gguf_ok else "",
         "merged_gguf_bytes": gguf_path.stat().st_size if gguf_ok else 0,
+        "provenance": {
+            "data_dir": str(args.data_dir),
+            "sha256_val.jsonl": sha256_file(Path(args.data_dir) / "val.jsonl"),
+            "adapter_a": str(args.adapter_a),
+            "adapter_a_sha256": sha256_file(Path(args.adapter_a) / "adapter_model.safetensors"),
+            "adapter_b": str(args.adapter_b),
+            "adapter_b_sha256": sha256_file(Path(args.adapter_b) / "adapter_model.safetensors"),
+            "merged_gguf_sha256": sha256_file(gguf_path) if gguf_ok else None,
+        },
         "elapsed_sec": round(time.perf_counter() - t0, 2),
     }
     Path(args.report).parent.mkdir(parents=True, exist_ok=True)
