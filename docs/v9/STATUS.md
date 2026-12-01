@@ -1,5 +1,19 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-012` — headless `SHWTY-Mobile-v9.5.0.apk`
+
+- **Timestamps:** `2026-12-01T22:55:38Z` / `2026-12-01T23:55:38+01:00`.
+- **Branch and baseline:** `feat/v9.5` @ starting HEAD `2fe8b1b`; single agent.
+- **Work item:** build `SHWTY Mobile` as a real Android APK without Android Studio/Gradle, so a phone on the LAN can pair with the host and use the agent (roadmap `V9.5-012`).
+- **Files added:** `android/shwty-mobile/AndroidManifest.xml`, `android/shwty-mobile/java/com/hcsuda/shwty/MainActivity.java` (dependency-free: `HttpURLConnection` + `org.json`; off-UI-thread I/O; pairing, status, SSE chat), `scripts/build_android_apk.ps1` (aapt2 → javac → d8 → add `classes.dex` → zipalign → apksigner; picks the first SDK that actually contains build-tools 35.0.1). Evidence: `artifacts/v9.5/android/apk-build.json`, `artifacts/SHWTY-Mobile-v9.5.0.apk(.sha256)`.
+- **Build result:** `APK_BUILD_PASS bytes=12696 sha256=d86d95dc7d7dc7a2…`. Verified with `apksigner verify` (**v2+v3 signed**, 1 signer, debug keystore) and `aapt2 dump badging`: package `com.hcsuda.shwty`, versionCode `95000`, versionName `9.5.0`, minSdk `24`, targetSdk `35`, launchable activity `com.hcsuda.shwty.MainActivity`, permissions `INTERNET` + `ACCESS_NETWORK_STATE`; contents `AndroidManifest.xml`, `resources.arsc`, `classes.dex`, `META-INF/*`.
+- **Tests / tools run:** `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_android_apk.ps1` exit 0; `apksigner verify --print-certs` → Verifies; `apksigner`/`aapt2 dump badging`/`jar --list` inspected. No C++ source changed, so no C++ rebuild was needed for this slice.
+- **Honest caveats:** the APK is **debug-signed**, not release-signed; it implements pairing, status and SSE chat only. **Push-to-talk voice, in-app camera/vision import, and UDP discovery are not implemented.** No physical Android device was tested; the artifact's bytes are not reproducible because zip entry timestamps differ per build. All recorded in `docs/KNOWN_LIMITATIONS.md` and `CLAIMS_LEDGER.md`.
+- **Regressions / unverified:** physical-device pairing/chat is `unverified` (no device). `windows-cpu-only`/`linux-cpu` counts remain from `V9-065` until `V9.5-015`.
+- **Failure IDs:** none added (the first build attempt failed on a stale `ANDROID_SDK_ROOT` and a PowerShell splat bug; both were harness defects fixed before any success claim).
+- **Next single work item:** `V9.5-013` — produce and verify the dual Windows single-file installers (`HCSUDA-v9.5.0-Setup-x64-Vulkan.exe` and `-CPU.exe`) plus the Python wheel, with install/upgrade/uninstall checks.
+- **Blockers:** A1 (Authenticode certificate) keeps the installers unsigned; A2 (clean VM) and A3 (physical Intel/NVIDIA) unchanged.
+
 ## Checkpoint `V9.5-011` — opt-in LAN mode with pairing and mobile endpoints
 
 - **Timestamps:** `2026-12-01T22:51:44Z` / `2026-12-01T23:51:44+01:00`.

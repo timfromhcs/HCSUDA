@@ -207,3 +207,7 @@ is `docs/v9/RELEASE_GATES.md`.
   yet**; only `pair`, `status` and `screen` exist.
 * UDP LAN discovery beacon is **not implemented**; the host address and pairing code are entered
   manually.
+* `SHWTY-Mobile-v9.5.0.apk` is built headlessly (`aapt2`/`javac`/`d8`/`zipalign`/`apksigner`, no
+  Gradle) and is **debug-signed**, not release-signed. It implements LAN pairing, status refresh
+  and SSE chat; **push-to-talk voice and in-app vision import are not implemented**, and no
+  physical Android device has been tested yet.
