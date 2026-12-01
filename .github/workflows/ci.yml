@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   windows:
     name: Windows x64 (${{ matrix.preset }})
@@ -16,7 +19,7 @@ jobs:
         preset: [windows-tests, windows-cpu-only]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Configure
         run: cmake --preset ${{ matrix.preset }}
@@ -28,6 +31,21 @@ jobs:
         run: ctest --preset windows-tests --output-on-failure
         if: matrix.preset == 'windows-tests'
 
+      - name: Test native tool interfaces
+        if: matrix.preset == 'windows-tests'
+        shell: pwsh
+        run: |
+          $bin = 'build/windows-tests/RelWithDebInfo'
+          python tests/api/test_rest_framing.py "$bin/hcsbridge-rest.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/mcp/test_stdio.py "$bin/hcsbridge-mcp.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/inference/test_training_checkpoint.py "$bin/hcsinfer.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/inference/test_image_studio.py "$bin/hcsinfer.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/inference/test_manifest.py
+
       - name: Run hcsdoctor (diagnostics)
         run: |
           $exe = Get-ChildItem -Recurse -Filter hcsdoctor.exe build | Select-Object -First 1
@@ -38,7 +56,7 @@ jobs:
     name: Windows x64 CPU-only tests
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Configure
         run: cmake --preset windows-cpu-only
       - name: Build
@@ -53,7 +71,7 @@ jobs:
     name: Linux portable CPU-only gate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # Portable core + CPU backend + REST/MCP/IR unit suite. This gate never
       # claims Vulkan or Windows coverage; it catches non-MSVC build breakage.
       - name: Install toolchain
@@ -64,6 +82,8 @@ jobs:
         run: cmake --build --preset linux-cpu --parallel
       - name: Test
         run: ctest --preset linux-cpu --output-on-failure
+      - name: Test external process adapter argument, output and deadline bounds
+        run: python3 tests/inference/test_process_adapter.py build/linux-cpu/hcsinfer
       - name: Diagnostics
         run: build/linux-cpu/hcsdoctor --json
 
@@ -71,7 +91,7 @@ jobs:
     name: Windows x64 Vulkan validation layers
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Configure
         run: cmake --preset windows-validation
       - name: Build
@@ -86,7 +106,7 @@ jobs:
     name: Windows x64 single-file installer
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Configure and build
         run: |
           cmake --preset windows-tests
@@ -99,7 +119,7 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\installer\test_installer.ps1
       - name: Test in-place upgrade
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\installer\test_upgrade.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: hcsuda-setup-x64
           path: |
@@ -110,13 +130,15 @@ jobs:
     name: Repository contract gates
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Scan tracked files
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-secrets.ps1
       - name: Validate OpenAPI contract
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-openapi.ps1
       - name: Check durable document consistency
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-doc-consistency.ps1
+      - name: Verify the document gate rejects a stale count
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\release\test_doc_consistency.ps1
       - name: Check shader build-list coverage
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-shader-coverage.ps1
 
@@ -124,8 +146,8 @@ jobs:
     name: WebGPU/WASM demo gate
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Verify WASM reference kernel
@@ -135,7 +157,7 @@ jobs:
     name: Windows x64 MSVC static analysis
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Configure
         run: cmake --preset windows-analyze
       - name: Build with /analyze

@@ -29,6 +29,8 @@ Build and process-level evidence will be recorded before proposing a merge.
 
 The next experimental REST slice adds the internal translation job queue source
 and its deterministic cancellation test to CMake. The queue is disabled by default.
+The CI slice pins the existing GitHub Actions revisions and adds the native process
+fixtures to the Windows and Linux test jobs. The workflow retains its existing profiles.
 
 ### 2026-11-29 — cloud agent (`kilo/cosmic-forge-vzp`)
 
