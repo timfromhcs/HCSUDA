@@ -2,11 +2,15 @@
 
 import base64
 import json
+import os
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 
 HOST = "127.0.0.1"
@@ -39,10 +43,15 @@ def running_server(*flags):
     with socket.socket() as reserve:
         reserve.bind((HOST, 0))
         port = reserve.getsockname()[1]
+    sandbox = tempfile.mkdtemp(prefix="hcsuda-rest-test-")
+    env = os.environ.copy()
+    env["LOCALAPPDATA"] = sandbox
+    env["APPDATA"] = sandbox
     with subprocess.Popen(
         [sys.argv[1], "--port", str(port), "--token", TOKEN, *flags],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        env=env,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     ) as server:
         try:
@@ -59,6 +68,8 @@ def running_server(*flags):
             yield port, local
         finally:
             server.terminate()
+            server.wait(timeout=5)
+            shutil.rmtree(sandbox, ignore_errors=True)
 
 
 def main():
@@ -255,10 +266,120 @@ def mcp_http_sdk_optional():
         print(f"MCP_HTTP_SDK_SKIP {type(exc).__name__}: {detail}")
 
 
+def openapi_all_routes_contract():
+    """Exercise 100% of paths declared in docs/api/openapi.json over live loopback HTTP."""
+    openapi_path = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.json"
+    spec = json.loads(openapi_path.read_text(encoding="utf-8"))
+    expected_paths = set(spec["paths"].keys())
+    covered = set()
+
+    def code_of(resp: bytes) -> int:
+        return int(resp.split(b" ", 2)[1])
+
+    with running_server("--experimental-jobs", "--experimental-mcp-http") as (port, local):
+        auth = local + f"Authorization: Bearer {TOKEN}\r\n"
+
+        # 1. Health (public GET)
+        assert code_of(request(port, "GET", "/api/v1/health", local)) == 200
+        assert code_of(request(port, "POST", "/api/v1/health", auth)) == 404
+        covered.add("/api/v1/health")
+
+        # 2. Authenticated GET endpoints
+        for p in [
+            "/api/v1/version",
+            "/api/v1/devices",
+            "/api/v1/runtime/status",
+            "/api/v1/memory/budget",
+            "/api/v1/compatibility",
+            "/api/v1/infer/probe",
+            "/api/v1/hardware/profile",
+            "/api/v1/models",
+            "/api/v1/settings",
+        ]:
+            assert code_of(request(port, "GET", p, local)) == 401, p
+            assert code_of(request(port, "GET", p, auth)) == 200, p
+            assert code_of(request(port, "GET", p, auth + "Origin: http://evil.invalid\r\n")) == 403, p
+            covered.add(p)
+
+        # 3. Model inspect (409 when model_dir not configured, 401 without token)
+        assert code_of(request(port, "GET", "/api/v1/models/inspect", local)) == 401
+        assert code_of(request(port, "GET", "/api/v1/models/inspect", auth)) == 409
+        covered.add("/api/v1/models/inspect")
+
+        # 4. /ui/ (HTML)
+        ui_resp = request(port, "GET", "/ui/", local)
+        assert code_of(ui_resp) == 200 and b"HCSUDA" in ui_resp
+        covered.add("/ui/")
+
+        # 5. Settings POST + reset
+        bad_cfg = b"{broken"
+        assert code_of(request(port, "POST", "/api/v1/settings",
+                               auth + f"Content-Length: {len(bad_cfg)}\r\n", bad_cfg)) == 400
+        good_cfg = b'{"memory_cap_mib":1024}'
+        assert code_of(request(port, "POST", "/api/v1/settings",
+                               auth + f"Content-Length: {len(good_cfg)}\r\n", good_cfg)) == 200
+        assert code_of(request(port, "POST", "/api/v1/settings/reset", local)) == 401
+        assert code_of(request(port, "POST", "/api/v1/settings/reset", auth)) == 200
+        covered.add("/api/v1/settings/reset")
+
+        # 6. POST compute/translation/studio endpoints
+        cu_src = b"__global__ void k(const float* a, const float* b, float* c, int n){ int i=blockIdx.x*blockDim.x+threadIdx.x; if(i<n) c[i]=a[i]+b[i]; }"
+        for p in ["/api/v1/translation/scan", "/api/v1/translate/scan"]:
+            assert code_of(request(port, "POST", p, local + f"Content-Length: {len(cu_src)}\r\n", cu_src)) == 401
+            assert code_of(request(port, "POST", p, auth)) == 400
+            assert code_of(request(port, "POST", p, auth + f"Content-Length: {len(cu_src)}\r\n", cu_src)) == 200
+            covered.add(p)
+
+        for p, valid_body in [
+            ("/api/v1/studio/image-autofit", b'{"width":640,"height":480}'),
+            ("/api/v1/studio/image-edit", b'{"op":"rotate90"}'),
+            ("/api/v1/qlora/train", b'{"steps":2}'),
+        ]:
+            assert code_of(request(port, "POST", p, local + f"Content-Length: {len(valid_body)}\r\n", valid_body)) == 401
+            assert code_of(request(port, "POST", p, auth + "Content-Length: 2\r\n", b"{x")) == 400
+            assert code_of(request(port, "POST", p, auth + f"Content-Length: {len(valid_body)}\r\n", valid_body)) == 200
+            covered.add(p)
+
+        # /api/v1/studio/tts (accepts 200 when local model configured or 409 when unconfigured; rejects invalid voice/JSON with 400)
+        bad_voice = b'{"voice":"../bad"}'
+        assert code_of(request(port, "POST", "/api/v1/studio/tts", local + f"Content-Length: {len(bad_voice)}\r\n", bad_voice)) == 401
+        assert code_of(request(port, "POST", "/api/v1/studio/tts", auth + f"Content-Length: {len(bad_voice)}\r\n", bad_voice)) == 400
+        ok_tts = b'{"text":"Hi","voice":"af_bella"}'
+        tts_code = code_of(request(port, "POST", "/api/v1/studio/tts", auth + f"Content-Length: {len(ok_tts)}\r\n", ok_tts))
+        assert tts_code in (200, 409), f"unexpected tts status {tts_code}"
+        covered.add("/api/v1/studio/tts")
+
+        # 7. Jobs endpoints
+        job_post = request(port, "POST", "/api/v1/jobs/translation-scan",
+                           auth + f"Content-Length: {len(cu_src)}\r\n", cu_src)
+        assert code_of(job_post) == 202
+        jid = json.loads(job_post.split(b"\r\n\r\n", 1)[1])["id"]
+        assert code_of(request(port, "GET", f"/api/v1/jobs/{jid}", auth)) == 200
+        assert code_of(request(port, "DELETE", f"/api/v1/jobs/{jid}", auth)) in (202, 409)
+        covered.add("/api/v1/jobs/translation-scan")
+        covered.add("/api/v1/jobs/{id}")
+
+        # 8. MCP HTTP endpoint
+        assert code_of(request(port, "GET", "/mcp", auth)) == 405
+        mcp_body = json.dumps({
+            "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+            "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                                 "io.modelcontextprotocol/clientCapabilities": {}}}
+        }).encode("utf-8")
+        mcp_hdr = (auth + f"Content-Type: application/json\r\nContent-Length: {len(mcp_body)}\r\n"
+                   + "MCP-Protocol-Version: 2026-07-28\r\nMcp-Method: server/discover\r\n")
+        assert code_of(request(port, "POST", "/mcp", mcp_hdr, mcp_body)) == 200
+        covered.add("/mcp")
+
+    assert covered == expected_paths, f"missing={expected_paths - covered} extra={covered - expected_paths}"
+    print(f"OPENAPI_LIVE_ROUTES_PASS covered={len(covered)}/{len(expected_paths)}")
+
+
 if __name__ == "__main__":
     main()
     mcp_http()
     mcp_http_local_client()
     translation_jobs()
+    openapi_all_routes_contract()
     if "--with-sdk" in sys.argv[2:]:
         mcp_http_sdk_optional()

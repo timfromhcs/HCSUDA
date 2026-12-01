@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9-064` — live HTTP contract sweep across all 22/22 OpenAPI paths
+
+- **UTC Timestamp:** `2026-12-01T18:42:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T19:42:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `654a748` (Wave 2 item 4 of 5)
+- **Work item / intended behavior:** exercise 100% of paths declared in `docs/api/openapi.json` (22/22) over live loopback sockets in `tests/api/test_rest_framing.py` (with isolated `LOCALAPPDATA`/`APPDATA`), covering auth (401), cross-origin (403), invalid JSON/args (400), wrong method (405), and valid responses, plus re-verify MCP stdio/SDK conformance (Gate G8).
+- **Files changed:** `tests/api/test_rest_framing.py` (isolated `running_server` sandbox + `openapi_all_routes_contract()` asserting `covered == expected_paths`), `docs/TEST_MATRIX.md` (API-13), `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** `python tests/api/test_rest_framing.py build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe --with-sdk` → `REST_HTTP_FRAMING_PASS`, `MCP_HTTP_LOOPBACK_PASS`, `MCP_HTTP_LOCAL_CLIENT_PASS`, `REST_TRANSLATION_JOBS_PASS`, `OPENAPI_LIVE_ROUTES_PASS covered=22/22`, `MCP_HTTP_SDK_SKIP`; `test_stdio.py` → `MCP_STDIO_FRAMING_PASS`, `MCP_MODERN_STDIO_SMOKE_PASS`; `test_sdk.py` → `MCP_SDK_SMOKE_PASS sdk=1.27.2`; `check-doc-consistency.ps1`, `git diff --check` clean.
+- **Failure IDs:** none added.
+- **Regressions / unverified:** official MCP Python SDK over the custom `2026-07-28` local-HTTP transport remains an explicit `SKIP`.
+- **Next single work item:** `V9-065` — add `hcsinfer` adapter lifecycle / fail-closed / process-quoting / memory-cap & TTS/STT argument validation unit tests (Gate G6) and complete the full Wave 2 6-profile verification sweep.
+- **Blockers:** A1–A3 remain owner-only.
+
 ## Checkpoint `V9-063` — REST `/api/v1/studio/tts`, Whisper probe & neural Studio voice UI
 
 - **UTC Timestamp:** `2026-12-01T18:40:00Z`
