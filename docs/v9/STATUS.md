@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9-061` — realistic neural TTS voices (Kokoro IPA + Piper High) & `.venv` isolation
+
+- **UTC Timestamp:** `2026-12-01T18:31:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T19:31:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `9e24434` (Wave 2 item 1 of 5)
+- **Work item / intended behavior:** replace raw-ASCII character fallback in Kokoro-82M TTS with true IPA phonemization (`espeakng-loader` + `phonemizer`), isolate Python TTS dependencies in `.venv` (`scripts/requirements-tts.txt`), auto-discover `.venv` in `inference_runtime.cpp`, and pull realistic Kokoro-82M (`model_quantized.onnx` + 10 voices, Apache-2.0) & Piper High DE/EN voices (MIT) from Hugging Face into `D:\HCSModels\tts\` outside Git.
+- **Files changed:** `.gitignore` (`/.venv/`), `scripts/requirements-tts.txt` (frozen `.venv` pins incl. `onnxruntime==1.24.4` to avoid `1.32.0` `0xC0000005` crash on `model_q8f16.onnx`), `scripts/hcs_tts_onnx.py` (IPA phonemization, sentence chunking `<=480` tokens, `--speed`/`--lang`, peak normalization), `src/inference/runtime/inference_runtime.cpp` (`.venv` `HCS_PYTHON` lookup), `tests/inference/test_tts_helper.py`, `docs/v9/{EVIDENCE_INDEX,STATUS}.md`.
+- **Tests actually run:** `.venv\Scripts\python.exe tests/inference/test_tts_helper.py` → `TTS_HELPER_PASS mode=ipa_espeak`; `hcsinfer.exe tts` with `kokoro\onnx\model_quantized.onnx` (`af_bella`) → `KOKORO_OK ... samples=165720, phonemizer=ipa_espeak` (8.1 s); `hcsinfer.exe tts` with `de_DE-thorsten-high.onnx` → `PIPER_OK ... 188460 bytes` (3.2 s); `check-doc-consistency.ps1`, `check_supply_chain.py`, `git diff --check` clean.
+- **Failure IDs:** none added (diagnosed `model_q8f16.onnx` ORT `0xC0000005` crash and resolved via `model_quantized.onnx` + `onnxruntime==1.24.4`).
+- **Regressions / unverified:** `hcsinfer stt` failed with `whisper-cli backend not found` because `D:\HCSScratch\build-whisper-vk` was only configured, not built; addressed in `V9-062`. Full 6-preset C++ sweep follows Wave 2 (`V9-065`).
+- **Next single work item:** `V9-062` — build `whisper-cli.exe` (or configure local STT backend), pull compact fast Hugging Face STT (`ggml-base-q5_1.bin`, `ggml-small-q8_0.bin`) & small AI models (`SmolLM2-360M-Instruct-GGUF`, `Qwen2.5-0.5B-Instruct-GGUF`) to `D:\HCSModels\`, and verify a live Kokoro TTS → Whisper STT audio round-trip.
+- **Blockers:** A1–A3 remain owner-only.
+
 ## Checkpoint `V9-060` — 25/25 kernel contract manifests, edge-case tests & full Wave 1 preset sweep
 
 - **UTC Timestamp:** `2026-12-01T18:19:00Z`

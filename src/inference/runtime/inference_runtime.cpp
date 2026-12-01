@@ -426,10 +426,17 @@ RuntimeBackends probeBackends(const std::filesystem::path& exe_dir)
 
 #ifdef _WIN32
     b.python_exe = findTool("HCS_PYTHON", {
+        ".venv/Scripts/python.exe",
+        exe_dir / ".venv/Scripts/python.exe",
+        exe_dir / "../../../.venv/Scripts/python.exe",
         "C:/Program Files/Python314/python.exe",
     });
 #else
-    b.python_exe = findTool("HCS_PYTHON", {"/usr/bin/python3"});
+    b.python_exe = findTool("HCS_PYTHON", {
+        ".venv/bin/python",
+        exe_dir / "../../.venv/bin/python",
+        "/usr/bin/python3",
+    });
 #endif
     b.has_python_onnx = !b.python_exe.empty();
 

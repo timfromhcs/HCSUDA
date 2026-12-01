@@ -6,6 +6,7 @@ Statuses distinguish `verified`, `smoke-tested`, `demo/synthetic`, and `external
 | Artifact | Path | Commit / Date | Status |
 |---|---|---|---|
 | Kernel contract manifests (25/25) | `tests/fixtures/kernels/*.manifest.json` | `34f13ac`+ / 2026-12-01 | Verified machine-readable JSON for all 25 built-in kernels; `kernel_manifests_match_registry` ties id/dtype (`f32`/`u32`)/local size/CPU+Vulkan test IDs to `hcsEnumerateKernels` (`V9-060`) |
+| Realistic TTS IPA helper & HF voice inventory | `scripts/hcs_tts_onnx.py`, `scripts/requirements-tts.txt`, `tests/inference/test_tts_helper.py` | `9e24434`+ / 2026-12-01 | Kokoro-82M `model_quantized.onnx` (92.4 MB, Apache-2.0) + 12 voices & Piper High DE/EN (113.9 MB each, MIT) pulled to `D:\HCSModels\tts` (outside Git); `ipa_espeak` phonemization + `hcsinfer tts` verified (`V9-061`) |
 | V9 Windows test log | `artifacts/v9/d4aae3e/tests/windows-tests.log` | `d4aae3e` / 2026-12-01 | Verified: 231 passed, 3 skips, 0 failed (234 selected); ctest 4/4 including `hcs_ui_a11y`; bounded-cap churn test |
 | V9 Vulkan validation log | `artifacts/v9/d4aae3e/tests/windows-validation.log` | `d4aae3e` / 2026-12-01 | Verified on Radeon 680M / Vulkan 1.4.315 with `VK_LAYER_KHRONOS_validation`; 231/234, ctest 4/4, no new validation errors |
 | V9 CPU-only test log | `artifacts/v9/d4aae3e/tests/windows-cpu-only.log` | `d4aae3e` / 2026-12-01 | Verified: ctest 4/4, 200 passed, 29 skips, 0 failed (229 selected), Vulkan backend OFF |
