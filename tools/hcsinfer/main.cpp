@@ -83,6 +83,12 @@ int printTrainingResult(const hcs::train::LoraTrainResult& report, hcsResult res
     return result == HCS_SUCCESS && report.ok ? 0 : 1;
 }
 
+bool parsePositiveU32(std::string_view value, uint32_t& result)
+{
+    const auto parsed = std::from_chars(value.data(), value.data() + value.size(), result);
+    return parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size() && result > 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -123,10 +129,7 @@ int main(int argc, char** argv)
             else if (std::strcmp(argv[i], "--expect-sha256") == 0) req.expected_sha256 = nextArg(argc, argv, i, "--expect-sha256");
             else if (std::strcmp(argv[i], "--timeout-seconds") == 0) {
                 const std::string_view value = nextArg(argc, argv, i, "--timeout-seconds");
-                const auto parsed = std::from_chars(value.data(), value.data() + value.size(),
-                                                    req.timeout_seconds);
-                if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() ||
-                    req.timeout_seconds == 0 || req.timeout_seconds > 86400) {
+                if (!parsePositiveU32(value, req.timeout_seconds) || req.timeout_seconds > 86400) {
                     std::fprintf(stderr, "--timeout-seconds must be an integer from 1 to 86400\n");
                     return 2;
                 }
@@ -302,13 +305,36 @@ int main(int argc, char** argv)
         uint32_t fit_w = 1920, fit_h = 1080;
         std::filesystem::path proof_dir;
         for (int i = 2; i < argc; ++i) {
-            if (std::strcmp(argv[i], "--fit-w") == 0) fit_w = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--fit-w")));
-            else if (std::strcmp(argv[i], "--fit-h") == 0) fit_h = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--fit-h")));
-            else if (std::strcmp(argv[i], "--proof-dir") == 0) proof_dir = nextArg(argc, argv, i, "--proof-dir");
+            const std::string_view option = argv[i];
+            if (option == "--fit") {
+                const std::string_view pair = nextArg(argc, argv, i, "--fit");
+                const size_t split = pair.find_first_of("xX");
+                if (split == std::string_view::npos || !parsePositiveU32(pair.substr(0, split), fit_w) ||
+                    !parsePositiveU32(pair.substr(split + 1), fit_h)) {
+                    std::fprintf(stderr, "--fit requires positive dimensions in WxH format\n");
+                    return 2;
+                }
+            } else if (option == "--fit-w" || option == "--fit-h") {
+                uint32_t& dimension = option == "--fit-w" ? fit_w : fit_h;
+                if (!parsePositiveU32(nextArg(argc, argv, i, option.data()), dimension)) {
+                    std::fprintf(stderr, "%s requires a positive integer\n", option.data());
+                    return 2;
+                }
+            } else if (option == "--proof-dir") {
+                proof_dir = nextArg(argc, argv, i, "--proof-dir");
+            } else {
+                std::fprintf(stderr, "unknown image-studio option: %s\n", option.data());
+                return 2;
+            }
         }
         const auto fd = hcs::image::autoFitDimensions(fit_w, fit_h, 1024, 16);
         if (!proof_dir.empty()) {
-            std::filesystem::create_directories(proof_dir);
+            std::error_code error;
+            std::filesystem::create_directories(proof_dir, error);
+            if (error) {
+                std::fprintf(stderr, "cannot create image-studio proof directory\n");
+                return 1;
+            }
             const auto b = proof_dir / "studio-before.bmp";
             const auto a = proof_dir / "studio-upscale-2x.bmp";
             if (hcs::image::generateStudioProofBmp(b, a) != HCS_SUCCESS) return 1;

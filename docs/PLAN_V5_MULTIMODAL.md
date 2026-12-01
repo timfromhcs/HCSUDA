@@ -20,7 +20,7 @@ user-supplied model/VAE/text-encoder files and an external `sd-cli`; they are ex
 ## 1. V5 Multi-Modal Image & Video Engine (`ImageStudio` + `sd-cli` Vulkan)
 
 1. **Auto-Fit & Multi-Resolution Diffusion Pipeline:**
-   - Any input image resolution (`333×211`, `1920×1080`, `4000×3000`) is automatically snapped to 16px-aligned diffusion grids (`hcs::image::autoFitDimensions`) with zero aspect distortion.
+   - Positive input dimensions (`333×211`, `1920×1080`, `4000×3000`) snap to a 16px-aligned grid within the cap. Rounding approximates the input aspect ratio.
 2. **Full FLUX.2-klein & Wan 2.2 Video Orchestration (HDD-Offloaded):**
    - Automatic discovery and bounded HDD → RAM → Vulkan staging (`HddRamStreamBuffer`) for diffusion transformer + VAE + text encoder (`--vae`, `--llm` / `--t5xxl`, `--diffusion-fa`, `--offload-to-cpu`).
    - Video frame-by-frame VAE decoding with dynamic UMA memory-budget throttling to prevent OOM spikes on 32 GB integrated systems (Radeon 680M).

@@ -21,7 +21,7 @@ struct LightroomGrade {
     float exposure = 0.0f;    /* EV offset [-2.0, +2.0] */
     float contrast = 1.0f;    /* multiplier [0.5, 2.0] */
     float saturation = 1.0f;  /* multiplier [0.0, 2.0] */
-    float sharpen = 0.25f;    /* unsharp mask [0.0, 1.0] */
+    float sharpen = 0.25f;    /* reserved for future detail processing */
 };
 
 struct ImageBuffer {
@@ -32,12 +32,12 @@ struct ImageBuffer {
 
 /*
  * Auto-fits any input image dimensions to a Vulkan/Diffusion-friendly alignment
- * (e.g. multiple of 16) while preserving aspect ratio and respecting max_dim.
+ * (e.g. multiple of 16) while approximating the source ratio and respecting max_dim.
  */
 FitDimensions autoFitDimensions(uint32_t src_w, uint32_t src_h,
                                   uint32_t max_dim = 1024, uint32_t align = 16);
 
-/* Bounded bilinear/bicubic-like 2x upscaler + Lightroom tone grade (zero OOM). */
+/* Bilinear 2x upscale and tone grading, bounded to 4096x4096 inputs. */
 hcsResult upscale2xAndGrade(const ImageBuffer& src, const LightroomGrade& grade,
                             ImageBuffer* out);
 
