@@ -11,6 +11,11 @@ Measured 2026-11-30: `windows-tests` **212/212**, `windows-cpu-only` **208/208**
 [`46526542620`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542620) (wheels, 3/3 jobs)
 `success` on `0137462`.
 
+2026-12-01 follow-up: [CI run 46534137958](https://github.com/timfromhcs/HCSUDA/actions/runs/46534137958)
+completed all nine jobs on `592fe65`. The hosted Windows Vulkan-named profile configured CPU-only.
+The [local evidence](../agent-scratchpad/TEST_EVIDENCE.md) covers the Radeon hardware run and
+isolated installer upgrade/uninstall. A1–A3 remain open.
+
 ## Runtime and compute
 
 | Criterion | Status | Evidence |

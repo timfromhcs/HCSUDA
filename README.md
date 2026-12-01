@@ -17,11 +17,11 @@ quantization, CUDA-source migration, a local REST/MCP bridge, an experimental `h
 LLM/training/image-studio CLI, cross-platform Python wheels and a browser studio.
 
 > **Status: `v4.0.0-rc.2` — Release Candidate, NOT stable `v4.0.0`.**
-> **Gemessene Gates (2026-11-30):** **212/212** HCS-Tests (`windows-tests`, Vulkan), **212/212** unter
-> `windows-validation` (VK_LAYER_KHRONOS_validation, zero errors), **208/208** CPU-only,
-> **2/2 CTest** in allen Profilen, hosted CI [`46526542600`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542600)
-> `success` (9/9 Jobs) und Wheels [`46526542620`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542620)
-> `success` (3/3) auf `0137462`. Wheel `hcsuda-4.0.0a1-py3-none-any.whl` und `WASM_TEST_PASS kernels=21`.
+> **Gemessene Gates (2026-12-01):** **213/213** HCS-Tests auf Radeon 680M in `windows-tests`
+> und `windows-validation`, jeweils 2 Symlink-Tests übersprungen. CPU-only: 183 bestanden,
+> 27 übersprungen. Die lokalen Profile und zugehörigen Commits stehen in der [Testmatrix](docs/TEST_MATRIX.md).
+> GitHub-CI für `592fe65`: 9/9 Jobs, Windows-Runner mit CPU-Fallback.
+> [CI-Lauf](https://github.com/timfromhcs/HCSUDA/actions/runs/46534137958)
 > **Offene Blocker für `v4.0.0` stable:** Code-Signatur (A1), Clean-VM-QA (A2), Cross-Vendor-GPU-QA
 > (A3) — Details im [Masterplan](docs/MASTERPLAN_V4_STABLE.md).
 > **Non-affiliation:** HCSUDA ist unabhängig und **nicht** mit NVIDIA verbunden oder unterstützt.

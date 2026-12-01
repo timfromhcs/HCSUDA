@@ -3050,3 +3050,11 @@ Agent A, `docs/AGENT_C_CHANNEL.md` for Agent C, `docs/AGENT_COORDINATION.md` log
 - Fixed relative path resolution in `src/inference/runtime/inference_runtime.cpp` (`absPathStr`).
 - Verified `windows-tests` (2/2 CTest), `windows-cpu-only` (2/2 CTest), and `windows-validation` (2/2 CTest, Vulkan validation layers ON) with 0 failures.
 - Verified `hcsinfer llm` on Radeon 680M Vulkan: `SmolLM2-135M-Q4_K_M.gguf` (`88.8 t/s` gen) and `Qwen3-1.7B-Q4_K_M.gguf` (`58.8 t/s` gen).
+
+## 2026-12-01 — V5 baseline, runtime hardening and MCP stdio
+
+- Recorded the clean baseline at `592fe65`, confirmed the exact hosted run and distinguished the hosted CPU fallback from local Radeon Vulkan evidence.
+- Fixed SPIR-V intake, Vulkan dispatch limits and synchronization, memory cap accounting, flow event counters and skip reporting in `3d291ba`.
+- Verified the staged V3 upgrade and uninstall in an isolated local profile, repaired the release readiness and documentation checks, and added a bounded build-session runner.
+- Added opt-in modern MCP stdio in `974b3b9`. Native process fixtures and the official Python SDK exercised discovery, listing, calling and legacy fallback.
+- Exact commands, tool versions, test selections, skipped cases and artifact hashes are in [the session evidence](agent-scratchpad/TEST_EVIDENCE.md).

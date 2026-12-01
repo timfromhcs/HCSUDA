@@ -4,10 +4,10 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 212/212 HCS tests passed** (re-verified 2026-11-30, Vulkan-enabled `windows-tests`). CPU-only `windows-cpu-only`: 208/208, 2/2 CTest targets.
-Validation profile `windows-validation`: 212/212 with zero Vulkan validation errors, 2/2 CTest targets. Release/Analyze profiles build clean; Release `ctest` 2/2.
-Portable `linux-cpu` profile (GCC 14, no MSVC/Windows SDK): last recorded configure + build + `ctest` = 136/136 HCS tests on 2026-11-29; **not re-run in this session** (PORT-LX-01). The profile excludes Vulkan-only sources, so the Windows number is higher by that set and must be re-read from a real Windows run rather than derived. This gate covers non-MSVC portability only, not Vulkan or Windows behaviour.
-The background loop (`scripts/loop-build-test.ps1`) repeats configure/build/test every ~60 s; historical green cycles are in `logs/limitless-loop.log`.
+Last result: **2/2 CTest targets passed; 213/213 HCS tests passed** (2026-12-01, `3d291ba`, `windows-tests` on Radeon 680M). The runner selected 215 tests and skipped 2 Windows symlink cases.
+CPU-only: 183 passed and 27 skipped out of 210 selected, CTest 2/2. Validation and Release each had 213 passed and 2 skipped, CTest 2/2. The Vulkan validation layer was enabled and the log reported no validation errors. The Analyze build exited 0.
+The [session evidence](agent-scratchpad/TEST_EVIDENCE.md) records the exact profiles, commands and Linux test results.
+The bounded `scripts/agent-session.ps1` writes two-minute checkpoints and reuses the legacy build lock and stop file.
 
 | ID | Test | Backend | Result | What it proves |
 |---|---|---|---|---|

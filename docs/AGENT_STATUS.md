@@ -1,4 +1,10 @@
-# Agent status — current truth (2026-11-30)
+# Agent status — current truth (2026-12-01)
+
+The V5 foundation branch started from `592fe65`, equal to `origin/main` at inventory.
+[The V5 engineering checkpoint](agent-scratchpad/SESSION.md) maps the current plans, release
+blockers and remaining work. The Radeon reference run for `3d291ba` passed 213 tests and skipped
+2, and the CPU-only run passed 183 and skipped 27. A staged native installer passed the reference
+machine upgrade from `v3.0.0-rc.2`, uninstall and data-retention checks.
 
 > **Release identity:** product `4.0.0`, published candidate `v4.0.0-rc.2` (tag on `3d9516f`).
 > **Stable `v4.0.0` is NOT claimed.** Masterplan: `docs/MASTERPLAN_V4_STABLE.md`.
@@ -21,7 +27,7 @@
 | WebView2 runtime | present |
 | RAM / free disk | 32 GB / 233 GB (D:) |
 
-## Measured gates (this session, 2026-11-30)
+## Previous measured gates (2026-11-30)
 
 | Profile / gate | Result |
 |---|---|

@@ -5,6 +5,9 @@
 
 ## Status 2026-11-30 (measured)
 
+The 2026-12-01 V5 engineering session records the charter waves and their mapping to
+the V5.1–V5.5 milestones in [the session checkpoint](agent-scratchpad/SESSION.md).
+
 `v5.0.0` is **not released or targeted** by the current masterplan
 (`docs/MASTERPLAN_V4_STABLE.md` targets stable `v4.0.0`). Only V5.1 exists as a real slice:
 `hcs::image::autoFitDimensions`, `generateStudioProofBmp`, a real 512×320 proof image and Vercel
