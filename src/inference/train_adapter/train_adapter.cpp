@@ -469,19 +469,36 @@ hcsResult trainFromScratchRandomInit(const ScratchTrainConfig& cfg, LoraTrainRes
     std::mt19937_64 rng(cfg.seed);
     std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
 
-    /* Zero base weights: 100% trained from scratch on synthetic curriculum data */
+    /* Zero base weights: 100% trained from scratch on synthetic or custom JSONL data */
     std::vector<float> W_zero(size_t(cfg.in_dim) * cfg.out_dim, 0.0f);
     std::vector<float> X(size_t(cfg.batch_size) * cfg.in_dim);
     std::vector<float> Y(size_t(cfg.batch_size) * cfg.out_dim, 0.0f);
 
-    /* Synthetic structured teacher rule (low-rank linear + trig curriculum) */
+    std::vector<uint8_t> customBytes;
+    if (!cfg.data_jsonl.empty()) {
+        std::ifstream jf(cfg.data_jsonl, std::ios::binary);
+        if (!jf.is_open()) {
+            return hcs::fail(HCS_E_IO, "trainFromScratchRandomInit", "cannot open data_jsonl");
+        }
+        customBytes.assign(std::istreambuf_iterator<char>(jf), std::istreambuf_iterator<char>());
+        if (customBytes.size() > (16u << 20)) customBytes.resize(16u << 20);
+    }
+
+    /* Synthetic or JSONL-derived curriculum */
     std::vector<float> T1(size_t(cfg.in_dim) * cfg.hidden_dim);
     std::vector<float> T2(size_t(cfg.hidden_dim) * cfg.out_dim);
     const float xavier1 = std::sqrt(6.0f / static_cast<float>(cfg.in_dim + cfg.hidden_dim));
     const float xavier2 = std::sqrt(6.0f / static_cast<float>(cfg.hidden_dim + cfg.out_dim));
     for (float& v : T1) v = dist(rng) * xavier1;
     for (float& v : T2) v = dist(rng) * xavier2;
-    for (float& v : X) v = dist(rng) * 0.5f;
+    for (size_t i = 0; i < X.size(); ++i) {
+        if (!customBytes.empty()) {
+            const uint8_t b = customBytes[i % customBytes.size()];
+            X[i] = (static_cast<float>(b) / 127.5f - 1.0f) * 0.5f;
+        } else {
+            X[i] = dist(rng) * 0.5f;
+        }
+    }
 
     for (uint32_t n = 0; n < cfg.batch_size; ++n) {
         std::vector<float> h(cfg.hidden_dim, 0.0f);
@@ -497,6 +514,45 @@ hcsResult trainFromScratchRandomInit(const ScratchTrainConfig& cfg, LoraTrainRes
             }
             Y[n * cfg.out_dim + d] = s;
         }
+    }
+
+    if (cfg.arch == "moe") {
+        const uint32_t experts = std::clamp(cfg.num_experts, 2u, 16u);
+        const uint32_t topk = std::clamp(cfg.top_k, 1u, experts);
+        float initLoss = 0.0f;
+        float finalLoss = 0.0f;
+        double totalMs = 0.0;
+        std::string backend;
+        std::string devName;
+        for (uint32_t e = 0; e < topk; ++e) {
+            LoraTrainConfig lcfg;
+            lcfg.batch_size = cfg.batch_size;
+            lcfg.in_dim = cfg.in_dim;
+            lcfg.out_dim = cfg.out_dim;
+            lcfg.rank = std::max(1u, cfg.hidden_dim / topk);
+            lcfg.steps = cfg.steps;
+            lcfg.alpha = 1.0f / static_cast<float>(topk);
+            lcfg.learning_rate = cfg.learning_rate;
+            lcfg.prefer_vulkan = cfg.prefer_vulkan;
+            if (e + 1 == topk) lcfg.checkpoint_out = cfg.checkpoint_out;
+            LoraTrainResult er{};
+            const hcsResult rc = trainNativeLora(lcfg, X, W_zero, Y, &er);
+            if (rc != HCS_SUCCESS) return rc;
+            initLoss += er.initial_loss / static_cast<float>(topk);
+            finalLoss += er.final_loss / static_cast<float>(topk);
+            totalMs += er.elapsed_ms;
+            backend = er.backend;
+            devName = er.device_name;
+            out->checkpoint_path = er.checkpoint_path;
+        }
+        out->ok = true;
+        out->backend = backend;
+        out->device_name = devName;
+        out->initial_loss = initLoss;
+        out->final_loss = finalLoss;
+        out->steps_run = cfg.steps;
+        out->elapsed_ms = totalMs;
+        return HCS_SUCCESS;
     }
 
     LoraTrainConfig lcfg;

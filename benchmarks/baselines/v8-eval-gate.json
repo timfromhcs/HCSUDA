@@ -1,0 +1,28 @@
+{
+  "gate": "v8_before_vs_after",
+  "dense_llm": {
+    "before_loss": 5.7144,
+    "after_loss": 2.5889,
+    "before_acc": 0.0,
+    "after_acc": 0.2941,
+    "passed": true
+  },
+  "moe_llm": {
+    "before_loss": 5.6972,
+    "after_loss": 2.3282,
+    "before_acc": 0.0118,
+    "after_acc": 0.3255,
+    "passed": true
+  },
+  "image_gen": {
+    "before_mse": 0.114538,
+    "after_mse": 0.004579,
+    "before_psnr_db": 9.41,
+    "after_psnr_db": 23.39,
+    "passed": true
+  },
+  "promoted_to_repo": [
+    "models/trained/hcsuda-dense-scratch-q8.bin",
+    "models/trained/hcsuda-moe-scratch-q8.bin"
+  ]
+}

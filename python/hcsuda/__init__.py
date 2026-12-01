@@ -15,7 +15,7 @@ import struct
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-__version__ = "7.0.0"
+__version__ = "8.0.0"
 
 
 def _find_shared_lib() -> Optional[Path]:

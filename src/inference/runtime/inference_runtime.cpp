@@ -608,7 +608,10 @@ bool validateImageRequest(const ImageRequest& req, std::string& error)
 
 static ProcessArguments buildImageArguments(const RuntimeBackends& b, const ImageRequest& req)
 {
-    ProcessArguments args{b.sd_cli.string(), "--diffusion-model", absPathStr(req.diffusion_model)};
+    const bool splitDiT = !req.llm_encoder.empty() || !req.vae.empty();
+    ProcessArguments args{b.sd_cli.string(),
+                          splitDiT ? "--diffusion-model" : "-m",
+                          absPathStr(req.diffusion_model)};
     if (!req.llm_encoder.empty()) args.insert(args.end(), {"--llm", absPathStr(req.llm_encoder)});
     if (!req.vae.empty()) args.insert(args.end(), {"--vae", absPathStr(req.vae)});
     if (!req.init_image.empty()) {

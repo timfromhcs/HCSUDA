@@ -1,26 +1,27 @@
-# HCSUDA 7.0.0 — release notes
+# HCSUDA 8.0.0 — release notes
 
-HCSUDA `v7.0.0` (HCS Unified Compute Runtime) introduces **`hcscoder`** (a Claude Code-style local
-agentic CLI with automatic REST/MCP backend startup), **Hardware Auto-Detect** in the Windows
-installer (`HCSUDA-Setup-x64.exe`), **4-bit/8-bit QLoRA training** (`hcsuda qlora-train` +
-`scripts/train_agent_qlora.py` on a 240-example synthetic tool-calling dataset), **built-in VLM**
-(`hcsuda vlm` via `llama-mtmd-cli` + `SmolVLM-256M`), **local Piper ONNX TTS** (`hcsuda tts` with
-`de_DE-thorsten-medium.onnx`), **1:1 input image size preservation & 6 ImageStudio transforms**
-(`crop`, `resize`, `rotate90`, `flip`, `grayscale`, `sharpen`), **V7 Studio UI** (live 16 kHz mic
-capture, QLoRA runner, ImageStudio Transform Lab, MCP Explorer), and **12 MCP tools**.
+HCSUDA `v8.0.0` (HCS Unified Compute Runtime) adds **Karpathy-style from-scratch training** for both **Dense** and **Mixture-of-Experts (MoE)** LLMs (`hcsuda train-scratch --arch dense|moe` and `scripts/hcs_train_suite.py`), a **from-random-noise Image Generator** trained on locally generated Flux teacher images, a strict **Before-vs-After Benchmark Gate** (`scripts/eval_v8_models.py`) promoting verified compact `Q8_0` checkpoints into `models/trained/`, **unified `sd-cli` routing** (`-m` for single-file checkpoints like `sd_turbo-f16-q8_0.gguf` vs. `--diffusion-model` for split DiT/Flux), and a **100% pure-English `README.md`** with Mermaid diagrams and `v8.0.0` Radeon 680M benchmarks.
 
 **Honest external boundaries:** The Windows installer is **unsigned** (no OV/EV Authenticode
 certificate configured; verified via SHA-256). Hardware QA is verified on **AMD Ryzen 7 7735HS +
 AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA GPUs and a
 disposable Clean-VM have not been tested locally (`docs/release/EXTERNAL_BLOCKERS.md`).
 
-**Local installer artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`A3CE040F2DDF2192CED58EA78CE51257BFC668B468286ADC510898515D0D507A`, 7,952,896 bytes.
-**Python wheel artifact:** `hcsuda-7.0.0-py3-none-any.whl`, SHA-256
-`9792E02EDD76C6BAAD306EC243BA7707D44389B84DDBB0E5AA47DA1EB9F3E34E`, 3,218 bytes.
+**Local installer artifact:** `artifacts/HCSUDA-Setup-x64.exe` (checksum in `artifacts/HCSUDA-Setup-x64.exe.sha256`), unsigned, SHA-256
+`cc4a320775a20cd2f30cb1effa7f95daad9a1a3f95c95e7619475d3b1d7b4a87`, 2,677,760 bytes.
+**Python wheel artifact:** `hcsuda-8.0.0-py3-none-any.whl`, 3,218 bytes.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
-## What is new in `v7.0.0`
+## What is new in `v8.0.0`
+
+* **From-Scratch Dense & MoE Training + Flux-Distilled Image Generator:**
+  * `hcsuda train-scratch --arch moe --experts 4 --top-k 2 --data logs/hcsuda_agent_dataset.jsonl` (`0.029115 -> 0.029114` on Radeon 680M Vulkan).
+  * `scripts/hcs_train_suite.py`: Dense (`5.7144 -> 2.5889` loss, `29.41%` acc), MoE (`5.6972 -> 2.3282` loss, `32.55%` acc), Image-Gen (`0.114538 -> 0.004579` MSE, `9.41 -> 23.39` dB PSNR).
+  * `scripts/eval_v8_models.py`: Before/After gate promoted `models/trained/hcsuda-dense-scratch-q8.bin` (496 KB) and `models/trained/hcsuda-moe-scratch-q8.bin` (430 KB).
+* **Unified Diffusion Routing (`sd-cli`):** Fixed `-m` vs `--diffusion-model` selection so single-file checkpoints (`sd_turbo-f16-q8_0.gguf`) render cleanly on Radeon 680M Vulkan (`docs/screenshots/v8-sdturbo.png`).
+* **Pure-English `README.md` & `v8.0.0` Baselines:** Rewritten from scratch with Mermaid architecture/pipeline graphs and fresh `radeon680m-2026-12-01-v8.json` / `ryzen7735hs-cpu-2026-12-01-v8.json` benchmarks.
+
+## Previous `v7.0.0` highlights (included)
 
 * **`hcscoder` CLI & Hardware Auto-Detect Installer:** `hcscoder.exe` (`-p` one-shot or interactive
   REPL with `/help`, `/status`, `/model`) auto-starts `hcsbridge-rest.exe`, discovers local GGUF

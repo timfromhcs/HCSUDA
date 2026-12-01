@@ -1,16 +1,17 @@
-# Stable gate status — honest, evidence-linked (`v7.0.0`)
+# Stable gate status — honest, evidence-linked (`v8.0.0`)
 
-Current identity: product version `7.0.0`, tag `v7.0.0`.
+Current identity: product version `8.0.0`, tag `v8.0.0`.
 This document maps every mandatory gate in `AGENTS.md` / `AGENTSv5stable.md` §20 to real
 evidence or an open external owner boundary (A1–A3 in `docs/release/EXTERNAL_BLOCKERS.md`).
-Masterplan: `docs/MASTERPLAN_V7_STABLE.md`.
+Masterplan: `docs/MASTERPLAN_V8_STABLE.md`.
 
-Measured 2026-12-01 (`7.0.0`): `windows-tests` **222/222** (2 symlink skips), `windows-cpu-only`,
+Measured 2026-12-01 (`8.0.0`): `windows-tests` **223/225** (2 symlink skips), `windows-cpu-only`,
 `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors), and `windows-release` all passed
 `ctest` 2/2; `windows-analyze` exited 0. Native tool tests (`test_rest_framing.py`, `test_stdio.py`,
 `test_sdk.py` with 12 MCP tools, `test_hcsuda_py.py`) and contract gates (`SECRET_SCAN_PASS`,
 `OPENAPI_PASS`, `SHADER_COVERAGE_PASS` 25/25, `WASM_TEST_PASS` 21 kernels, `ARTIFACT_PASS`,
-`INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`, `CROSS_VERSION_UPGRADE_PASS`) all passed.
+`INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`) all passed. V8 Before-vs-After eval gate (`eval_v8_models.py`)
+passed for Dense LLM, MoE LLM, and Flux-distilled Image Generator.
 
 2026-12-01 follow-up: [CI run 46534137958](https://github.com/timfromhcs/HCSUDA/actions/runs/46534137958)
 completed all nine jobs on `592fe65`. The hosted Windows Vulkan-named profile configured CPU-only.

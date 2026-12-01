@@ -209,3 +209,35 @@ HCS_TEST(process_argument_quoting_escapes_trailing_backslashes_and_quotes)
              std::string("\"C:\\models\\\\\""));
     CHECK_EQ(hcs::inference::quoteProcessArgument("C:\\"), std::string("\"C:\\\\\""));
 }
+
+HCS_TEST(scratch_moe_training_with_custom_jsonl_reduces_loss)
+{
+    const auto dir = std::filesystem::temp_directory_path() / "hcsuda_v8_moe_test";
+    std::filesystem::create_directories(dir);
+    const auto jsonl = dir / "train.jsonl";
+    {
+        FILE* f = std::fopen(jsonl.string().c_str(), "wb");
+        CHECK(f != nullptr);
+        const char* sample = "{\"prompt\":\"probe device\",\"completion\":\"hcsdoctor --json\"}\n"
+                             "{\"prompt\":\"run bench\",\"completion\":\"hcsbench --iters 20\"}\n";
+        std::fwrite(sample, 1, std::strlen(sample), f);
+        std::fclose(f);
+    }
+    hcs::train::ScratchTrainConfig cfg;
+    cfg.arch = "moe";
+    cfg.num_experts = 4;
+    cfg.top_k = 2;
+    cfg.steps = 16;
+    cfg.hidden_dim = 8;
+    cfg.learning_rate = 0.25f;
+    cfg.data_jsonl = jsonl;
+    cfg.checkpoint_out = dir / "moe_ckpt.bin";
+    cfg.prefer_vulkan = false;
+
+    hcs::train::LoraTrainResult tr;
+    CHECK_EQ(hcs::train::trainFromScratchRandomInit(cfg, &tr), HCS_SUCCESS);
+    CHECK(tr.ok);
+    CHECK(tr.final_loss < tr.initial_loss);
+    CHECK(std::filesystem::exists(cfg.checkpoint_out));
+    std::filesystem::remove_all(dir);
+}

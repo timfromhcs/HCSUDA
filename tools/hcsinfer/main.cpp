@@ -35,7 +35,8 @@ void printUsage()
         "  train [--steps N] [--rank R] [--cpu]    run native HCSUDA LoRA training on Vulkan/CPU\n"
         "  qlora-train [--steps N] [--rank R] [--bits 4|8] [--checkpoint <path>] [--cpu]\n"
         "                                          run 4-bit/8-bit QLoRA training on Vulkan/CPU\n"
-        "  train-scratch [--steps N] [--seed S]    train from random init + synthetic data (no base model)\n"
+        "  train-scratch [--steps N] [--seed S] [--arch dense|moe] [--experts E] [--top-k K] [--data <jsonl>]\n"
+        "                                          train from random init + synthetic/JSONL data (Dense or MoE)\n"
         "  autoresearch [--trials T] [--steps N]   Karpathy-style synthetic ratchet loop (keeps best loss)\n"
         "  finetune --model <gguf> --file <txt> --lora-out <gguf> [--epochs N] [--ctx N]\n"
         "                                          run LoRA fine-tuning via llama-finetune\n"
@@ -289,12 +290,17 @@ int main(int argc, char** argv)
         for (int i = 2; i < argc; ++i) {
             if (std::strcmp(argv[i], "--steps") == 0) cfg.steps = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--steps")));
             else if (std::strcmp(argv[i], "--seed") == 0) cfg.seed = std::stoull(nextArg(argc, argv, i, "--seed"));
+            else if (std::strcmp(argv[i], "--arch") == 0) cfg.arch = nextArg(argc, argv, i, "--arch");
+            else if (std::strcmp(argv[i], "--experts") == 0) cfg.num_experts = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--experts")));
+            else if (std::strcmp(argv[i], "--top-k") == 0) cfg.top_k = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--top-k")));
+            else if (std::strcmp(argv[i], "--data") == 0) cfg.data_jsonl = nextArg(argc, argv, i, "--data");
             else if (std::strcmp(argv[i], "--checkpoint") == 0) cfg.checkpoint_out = nextArg(argc, argv, i, "--checkpoint");
             else if (std::strcmp(argv[i], "--cpu") == 0) cfg.prefer_vulkan = false;
         }
         hcs::train::LoraTrainResult tr;
         const hcsResult r = hcs::train::trainFromScratchRandomInit(cfg, &tr);
-        return printTrainingResult(tr, r, "from_scratch_synthetic");
+        const char* mode = (cfg.arch == "moe") ? "from_scratch_moe" : "from_scratch_dense";
+        return printTrainingResult(tr, r, mode);
     }
 
     if (cmd == "autoresearch") {

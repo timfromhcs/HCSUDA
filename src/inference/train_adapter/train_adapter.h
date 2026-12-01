@@ -59,6 +59,10 @@ struct ScratchTrainConfig {
     uint64_t seed = 42;
     float learning_rate = 0.25f;
     bool prefer_vulkan = true;
+    std::string arch = "dense"; // "dense" or "moe"
+    uint32_t num_experts = 4;
+    uint32_t top_k = 2;
+    std::filesystem::path data_jsonl;
     std::filesystem::path checkpoint_out;
 };
 
