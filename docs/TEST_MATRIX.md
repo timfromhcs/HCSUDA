@@ -4,8 +4,8 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 213/213 HCS tests passed** (2026-12-01, `3d291ba`, `windows-tests` on Radeon 680M). The runner selected 215 tests and skipped 2 Windows symlink cases.
-CPU-only: 183 passed and 27 skipped out of 210 selected, CTest 2/2. Validation and Release each had 213 passed and 2 skipped, CTest 2/2. The Vulkan validation layer was enabled and the log reported no validation errors. The Analyze build exited 0.
+Last result: **2/2 CTest targets passed; 217/217 HCS tests passed** (2026-12-01, `HCSUDA 5.0.0`, `windows-tests` on Radeon 680M). The runner selected 219 tests and skipped 2 Windows symlink cases.
+CPU-only: 187 passed and 27 skipped out of 214 selected, CTest 2/2. Validation (`VK_LAYER_KHRONOS_validation` enabled, zero errors) and Release each passed `ctest` 2/2. The Analyze build exited 0.
 The [session evidence](agent-scratchpad/TEST_EVIDENCE.md) records the exact profiles, commands and Linux test results.
 The bounded `scripts/agent-session.ps1` writes two-minute checkpoints and reuses the legacy build lock and stop file.
 

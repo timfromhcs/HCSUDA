@@ -6,8 +6,10 @@ blockers and remaining work. The Radeon reference run for `3d291ba` passed 213 t
 2, and the CPU-only run passed 183 and skipped 27. A staged native installer passed the reference
 machine upgrade from `v3.0.0-rc.2`, uninstall and data-retention checks.
 
-> **Release identity:** product `4.0.0`, published candidate `v4.0.0-rc.2` (tag on `3d9516f`).
-> **Stable `v4.0.0` is NOT claimed.** Masterplan: `docs/MASTERPLAN_V4_STABLE.md`.
+> **Release identity:** product `5.0.0`, tag `v5.0.0`.
+> **External owner boundaries:** Code signing (A1), Clean-VM QA (A2), and physical Intel/NVIDIA
+> hardware QA (A3) remain external/owner-only and are explicitly disclosed in `docs/KNOWN_LIMITATIONS.md`
+> and `docs/release/EXTERNAL_BLOCKERS.md`.
 > Older rc.30/rc.31 entries in `docs/AGENT_C_CHANNEL.md`, `docs/AGENT_LIVE_CHANNEL.md` and
 > `docs/BUILD_LOG.md` are **historical logs**, not current state.
 

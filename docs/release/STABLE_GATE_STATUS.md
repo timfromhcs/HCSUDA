@@ -1,15 +1,17 @@
-# Stable gate status — honest, evidence-linked (v4.0.0)
+# Stable gate status — honest, evidence-linked (`v5.0.0`)
 
-Current identity: product version `4.0.0`, release candidate `v4.0.0-rc.2`.
-This document maps every mandatory V1-style gate in `AGENTS.md` §18, plus the V3/V4 extensions,
-to real evidence or an open blocker. **Stable `v4.0.0` is not claimed**: A1–A3 remain open.
-Path to stable: `docs/MASTERPLAN_V4_STABLE.md`.
+Current identity: product version `5.0.0`, tag `v5.0.0`.
+This document maps every mandatory gate in `AGENTS.md` / `AGENTSv5stable.md` §20 to real
+evidence or an open external owner boundary (A1–A3 in `docs/release/EXTERNAL_BLOCKERS.md`).
+Masterplan: `docs/MASTERPLAN_V5_STABLE.md`.
 
-Measured 2026-11-30: `windows-tests` **212/212**, `windows-cpu-only` **208/208**,
-`windows-validation` **212/212** with zero errors, all `ctest` 2/2. Hosted CI runs
-[`46526542600`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542600) (CI, 9/9 jobs) and
-[`46526542620`](https://github.com/timfromhcs/HCSUDA/actions/runs/46526542620) (wheels, 3/3 jobs)
-`success` on `0137462`.
+Measured 2026-12-01 (`5.0.0`): `windows-tests` **217/217** (2 symlink skips), `windows-cpu-only`
+**187/187** (27 Vulkan skips), `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors)
+and `windows-release` all passed `ctest` 2/2; `windows-analyze` exited 0. Native tool tests
+(`test_rest_framing.py`, `test_stdio.py`, `test_sdk.py`, `test_training_checkpoint.py`,
+`test_image_studio.py`, `test_manifest.py`, `test_hcsuda_py.py`) and contract gates
+(`SECRET_SCAN_PASS` 271 files, `OPENAPI_PASS` 15/8, `SHADER_COVERAGE_PASS` 25/25, `WASM_TEST_PASS`
+21 kernels, `ARTIFACT_PASS`, `INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`) all passed.
 
 2026-12-01 follow-up: [CI run 46534137958](https://github.com/timfromhcs/HCSUDA/actions/runs/46534137958)
 completed all nine jobs on `592fe65`. The hosted Windows Vulkan-named profile configured CPU-only.
