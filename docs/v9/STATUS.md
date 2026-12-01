@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9-056` — UI all-route sweep wired into CTest and screenshots inspected
+
+- **UTC Timestamp:** `2026-12-01T17:43:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T18:43:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `ba2d9b9` (Wave 1 item 1 of 5)
+- **Work item / intended behavior:** finish and harden the bounded CDP all-route sweep across all 6 Studio tabs (`tests/ui/check_routes.py`), add a dependency-aware PowerShell wrapper (`tests/ui/check_routes.ps1`), wire `hcs_ui_routes` into `CMakeLists.txt` (`WIN32`), and visually inspect all 6 route screenshots.
+- **Files changed:** `tests/ui/check_routes.py` (live hydration / empty `#error` assertion + configurable output paths), `tests/ui/check_routes.ps1` (new wrapper with `SKIP` exits and temp-dir cleanup), `CMakeLists.txt` (`hcs_ui_routes`, 120 s timeout), `docs/TEST_MATRIX.md` (UI-07), `docs/v9/{UI_TEST_MATRIX,EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** `cmake --preset windows-tests`, `cmake --build --preset windows-tests --parallel 4`, `ctest --preset windows-tests --output-on-failure` → **5/5 CTest targets passed** (`hcs_unit`, `hcs_ui_capture`, `hcs_ui_a11y`, `hcs_ui_keyboard`, `hcs_ui_routes`); `check_routes.ps1` evidence run → `{"failed": [], "result": "PASS", "tabs": 6}` with 6 PNGs saved under `artifacts/v9/d4aae3e/screenshots/routes/`. Visual inspection of all 6 PNGs confirmed clean rendering and caught two real UI defects (`h2` flex-split spacing on `Live Voice / Mic & ... Agent` and `CUDA Source Migration ... )`, plus hardcoded 10 vs 12 MCP tool table in `ui_page.cpp`) queued for `V9-059`.
+- **Failure IDs:** none added.
+- **Regressions / unverified:** other Windows presets (`windows-validation`, `windows-cpu-only`, `windows-release`, `windows-analyze`) will be re-swept at the end of Wave 1 (`V9-060`); interactive UI button workflows and 200% zoom remain open for `V9-059`; A1–A3 unchanged.
+- **Next single work item:** `V9-057` — pure C11 ABI smoke consumer (`hcs_c_abi_smoke`) compiled with strict C compiler flags against `include/hcsuda/*.h` (contract §5.1, gate G2).
+- **Blockers:** A1–A3 remain owner-only.
+
 ## Checkpoint `V9-055` — keyboard check wired into CTest
 
 - **UTC Timestamp:** `2026-12-01T17:22:04Z`
