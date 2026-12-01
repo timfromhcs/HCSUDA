@@ -147,6 +147,18 @@ def main(rest_exe, chrome_exe, out_dir=None):
                              "shader frame render")
         checks["i18n_and_shaders"] = {"de": de_tab, "fr": fr_tab, "backend": vis_dev}
 
+        # 1c. Agent IDE SSE stream + JEV triage
+        click_selector("#tabs .tab-btn[data-tab='ide-tab']")
+        wait_until("!document.querySelector(\"div[data-panel='ide-tab']\").classList.contains('hidden')",
+                   "ide panel visible")
+        click_selector("#ideJevBtn")
+        jev_json = wait_until("(() => { try { const j = JSON.parse(document.getElementById('ideJevOut').textContent); return j.decision ? j : null; } catch { return null; } })()",
+                              "jev triage output")
+        click_selector("#ideRunBtn")
+        sse_out = wait_until("(() => { const t = document.getElementById('ideStreamOut').textContent; return t.includes('SHWTY Mobile') ? t : ''; })()",
+                             "agent sse output")
+        checks["agent_ide_sse"] = {"jev_decision": jev_json["decision"], "stream_ok": True, "reply_len": len(sse_out)}
+
         # 2. AI & Flux Studio workflows
         click_selector("#tabs .tab-btn[data-tab='studio']")
         wait_until("!document.querySelector(\"div[data-panel='studio']\").classList.contains('hidden')",

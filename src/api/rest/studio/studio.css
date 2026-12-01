@@ -18,6 +18,8 @@
 }
 * { box-sizing:border-box; }
 :focus { outline:2px solid var(--accent); outline-offset:2px; }
+html { scroll-padding-top:110px; scroll-padding-bottom:48px; }
+button, input, select, textarea, [tabindex] { scroll-margin-top:110px; scroll-margin-bottom:48px; }
 body {
   margin:0; color:var(--text);
   font:14px/1.55 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;

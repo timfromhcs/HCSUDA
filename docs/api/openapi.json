@@ -325,6 +325,35 @@
         }
       }
     },
+    "/api/v1/ide/tree": {
+      "get": {
+        "summary": "Read-only bounded workspace inventory for the built-in Agent IDE",
+        "responses": {
+          "200": { "description": "Workspace file entries" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/jev/triage": {
+      "post": {
+        "summary": "Local System-One JEV fast classification and safety/UX rubric scoring",
+        "responses": {
+          "200": { "description": "JEV triage decision & latency" },
+          "400": { "description": "Invalid prompt/JSON" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/agent/stream": {
+      "post": {
+        "summary": "Server-Sent Events (SSE) agent pipeline with context, JEV triage, sequential thinking, and tool calls",
+        "responses": {
+          "200": { "description": "text/event-stream SSE agent trajectory" },
+          "400": { "description": "Invalid prompt/JSON" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
     "/api/v1/translate/scan": {
       "post": {
         "summary": "Scan and translate a CUDA source snippet to HCSIR",

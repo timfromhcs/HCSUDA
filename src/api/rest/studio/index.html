@@ -25,6 +25,7 @@
     </div>
     <nav id="tabs">
       <button class="tab-btn active" data-tab="all" aria-pressed="true" data-i18n="tab_all">Overview</button>
+      <button class="tab-btn" data-tab="ide-tab" aria-pressed="false" data-i18n="tab_ide">Agent IDE</button>
       <button class="tab-btn" data-tab="visuals-tab" aria-pressed="false" data-i18n="tab_visuals">Live Shaders &amp; CPU</button>
       <button class="tab-btn" data-tab="studio" aria-pressed="false" data-i18n="tab_studio">AI &amp; Voice Studio</button>
       <button class="tab-btn" data-tab="models" aria-pressed="false" data-i18n="tab_models">Model Vault</button>
@@ -67,6 +68,51 @@
   <div class="grid">
    <section><h2><span data-i18n="dev_title">Compute Devices</span></h2><div id="devices">Loading…</div></section>
    <section><h2><span data-i18n="mem_title">UMA &amp; Memory Budget</span></h2><div id="budget">Loading…</div></section>
+  </div>
+ </div>
+
+ <div data-panel="ide-tab">
+  <div class="grid">
+   <section>
+    <h2><span data-i18n="ide_ws_t">Agent IDE · Workspace &amp; Context Pins</span> <span class="pill pill-blue" id="ideCtxBadge">240 / 8192 tok</span></h2>
+    <div class="row">
+     <label><input type="checkbox" id="pinDevices" checked> Devices</label>
+     <label><input type="checkbox" id="pinMemory" checked> UMA Budget</label>
+     <label><input type="checkbox" id="pinMobile"> SHWTY Mobile LAN</label>
+     <button class="secondary" id="ideRefreshTree">Refresh Tree</button>
+    </div>
+    <div id="ideTree" style="max-height:220px;overflow:auto;">Loading workspace…</div>
+   </section>
+   <section>
+    <h2><span data-i18n="ide_chat_t">SHWTY / hcscoder SSE Stream</span> <span class="pill pill-ok">System-One JEV</span></h2>
+    <div class="row">
+     <label for="ideMode">Mode
+      <select id="ideMode">
+       <option value="shwty">SHWTY Mobile Companion</option>
+       <option value="prompter">SD-Turbo Best-Practices Prompter</option>
+       <option value="migrate">CUDA -&gt; Vulkan Migration</option>
+       <option value="audit">Code &amp; Security Audit</option>
+      </select>
+     </label>
+    </div>
+    <textarea id="idePrompt" aria-label="Agent IDE Prompt" rows="3">Check my Vulkan devices and optimize a crisp dark cyberpunk lab prompt for SD-Turbo</textarea>
+    <div class="row">
+     <button class="primary" id="ideRunBtn" data-i18n="ide_run">Stream Agent (SSE)</button>
+     <button class="secondary" id="ideJevBtn" data-i18n="ide_jev">System-One JEV Triage</button>
+    </div>
+    <pre id="ideJevOut" aria-live="polite">JEV System-1 standing by (&lt;2ms local routing &amp; rubric score).</pre>
+   </section>
+  </div>
+  <div class="grid">
+   <section>
+    <h2><span data-i18n="ide_think_t">Sequential Thinking &amp; Tool Execution</span></h2>
+    <pre id="ideThoughts" aria-live="polite">Sequential steps will stream here cleanly.</pre>
+    <pre id="ideToolsLog" aria-live="polite">Tool calls &amp; results appear here.</pre>
+   </section>
+   <section>
+    <h2><span data-i18n="ide_out_t">Live Token Output</span></h2>
+    <pre id="ideStreamOut" aria-live="polite" style="min-height:180px;">Ready for SSE stream from /api/v1/agent/stream.</pre>
+   </section>
   </div>
  </div>
 

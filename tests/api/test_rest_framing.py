@@ -295,6 +295,7 @@ def openapi_all_routes_contract():
             "/api/v1/hardware/profile",
             "/api/v1/models",
             "/api/v1/settings",
+            "/api/v1/ide/tree",
         ]:
             assert code_of(request(port, "GET", p, local)) == 401, p
             assert code_of(request(port, "GET", p, auth)) == 200, p
@@ -335,11 +336,21 @@ def openapi_all_routes_contract():
             ("/api/v1/studio/image-edit", b'{"op":"rotate90"}'),
             ("/api/v1/visuals/frame", b'{"width":64,"height":48,"mode":0,"backend":"auto"}'),
             ("/api/v1/qlora/train", b'{"steps":2}'),
+            ("/api/v1/jev/triage", b'{"prompt":"Optimize SD-Turbo prompt for glass server","mode":"choice"}'),
         ]:
             assert code_of(request(port, "POST", p, local + f"Content-Length: {len(valid_body)}\r\n", valid_body)) == 401
             assert code_of(request(port, "POST", p, auth + "Content-Length: 2\r\n", b"{x")) == 400
             assert code_of(request(port, "POST", p, auth + f"Content-Length: {len(valid_body)}\r\n", valid_body)) == 200
             covered.add(p)
+
+        # /api/v1/agent/stream (SSE text/event-stream)
+        sse_body = b'{"prompt":"Check SD-Turbo lighting","mode":"prompter","lang":"en"}'
+        assert code_of(request(port, "POST", "/api/v1/agent/stream", local + f"Content-Length: {len(sse_body)}\r\n", sse_body)) == 401
+        assert code_of(request(port, "POST", "/api/v1/agent/stream", auth + "Content-Length: 2\r\n", b"{x")) == 400
+        sse_resp = request(port, "POST", "/api/v1/agent/stream", auth + f"Content-Length: {len(sse_body)}\r\n", sse_body)
+        assert code_of(sse_resp) == 200
+        assert b"text/event-stream" in sse_resp and b"event: thought" in sse_resp and b"event: jev" in sse_resp
+        covered.add("/api/v1/agent/stream")
 
         # /api/v1/studio/tts (accepts 200 when local model configured or 409 when unconfigured; rejects invalid voice/JSON with 400)
         bad_voice = b'{"voice":"../bad"}'

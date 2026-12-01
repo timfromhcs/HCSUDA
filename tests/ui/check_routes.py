@@ -14,7 +14,7 @@ from pathlib import Path
 import websocket
 
 TOKEN = "0123456789abcdef" * 4
-EXPECTED_TABS = ["all", "visuals-tab", "studio", "models", "migrate", "mcp-tab", "settings-tab"]
+EXPECTED_TABS = ["all", "ide-tab", "visuals-tab", "studio", "models", "migrate", "mcp-tab", "settings-tab"]
 
 
 def free_port():

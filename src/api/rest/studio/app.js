@@ -1,8 +1,11 @@
 const I18N = {
   en: {
     tagline: 'Local-first user-mode runtime · Zero-knowledge presets · Made with love by HCSMedia & timfromhcs',
-    tab_all: 'Overview', tab_visuals: 'Live Shaders & CPU', tab_studio: 'AI & Voice Studio',
+    tab_all: 'Overview', tab_ide: 'Agent IDE', tab_visuals: 'Live Shaders & CPU', tab_studio: 'AI & Voice Studio',
     tab_models: 'Model Vault', tab_migrate: 'CUDA Migration', tab_mcp: 'MCP & API', tab_settings: 'Settings & Safety',
+    ide_ws_t: 'Agent IDE · Workspace & Context Pins', ide_chat_t: 'SHWTY / hcscoder SSE Stream',
+    ide_run: 'Stream Agent (SSE)', ide_jev: 'System-One JEV Triage',
+    ide_think_t: 'Sequential Thinking & Tool Execution', ide_out_t: 'Live Token Output',
     preset_voice_t: '1-Click Voice (EN/DE/FR)', preset_voice_d: 'Speak locally with Kokoro-82M & Piper High neural voices',
     preset_shader_t: 'Live Vulkan vs CPU Shader', preset_shader_d: 'Compare animated plasma_rgba_u32 compute on Radeon Vulkan vs AVX2',
     preset_turbo_t: 'SD-Turbo Fast Pipeline', preset_turbo_d: '16px autofit, transforms & CFG 1.0 Turbo workflow',
@@ -23,8 +26,11 @@ const I18N = {
   },
   de: {
     tagline: 'Lokale User-Mode Compute Runtime · Ein-Klick-Presets · Entwickelt von HCSMedia & timfromhcs',
-    tab_all: 'Übersicht', tab_visuals: 'Live-Shader & CPU', tab_studio: 'KI- & Sprach-Studio',
+    tab_all: 'Übersicht', tab_ide: 'Agent-IDE', tab_visuals: 'Live-Shader & CPU', tab_studio: 'KI- & Sprach-Studio',
     tab_models: 'Modell-Vault', tab_migrate: 'CUDA-Migration', tab_mcp: 'MCP & API', tab_settings: 'Einstellungen & Schutz',
+    ide_ws_t: 'Agent-IDE · Workspace & Kontext-Pins', ide_chat_t: 'SHWTY / hcscoder SSE-Stream',
+    ide_run: 'Agent streamen (SSE)', ide_jev: 'System-One JEV Triage',
+    ide_think_t: 'Sequential Thinking & Tool-Aufrufe', ide_out_t: 'Live-Token-Ausgabe',
     preset_voice_t: '1-Klick Sprache (EN/DE/FR)', preset_voice_d: 'Lokal sprechen mit neuronalen Kokoro-82M & Piper Stimmen',
     preset_shader_t: 'Live Vulkan vs CPU Shader', preset_shader_d: 'Animierten plasma_rgba_u32 Shader live auf GPU vs AVX2 testen',
     preset_turbo_t: 'SD-Turbo Schnell-Pipeline', preset_turbo_d: '16px-Autofit, Transformationen & CFG 1.0 Turbo-Workflow',
@@ -45,8 +51,11 @@ const I18N = {
   },
   fr: {
     tagline: 'Runtime locale en mode utilisateur · Préréglages en un clic · HCSMedia & timfromhcs',
-    tab_all: 'Aperçu', tab_visuals: 'Shaders Live & CPU', tab_studio: 'Studio IA & Voix',
+    tab_all: 'Aperçu', tab_ide: 'IDE Agent', tab_visuals: 'Shaders Live & CPU', tab_studio: 'Studio IA & Voix',
     tab_models: 'Coffre Modèles', tab_migrate: 'Migration CUDA', tab_mcp: 'MCP & API', tab_settings: 'Paramètres & Sûreté',
+    ide_ws_t: 'IDE Agent · Workspace & Contexte', ide_chat_t: 'Flux SSE SHWTY / hcscoder',
+    ide_run: 'Lancer Flux (SSE)', ide_jev: 'Triage System-One JEV',
+    ide_think_t: 'Réflexion Séquentielle & Outils', ide_out_t: 'Réponse Streaming Live',
     preset_voice_t: 'Voix en 1 clic (EN/DE/FR)', preset_voice_d: 'Synthèse vocale neuronale locale avec Kokoro-82M & Piper',
     preset_shader_t: 'Shader Live Vulkan vs CPU', preset_shader_d: 'Comparer plasma_rgba_u32 en direct sur GPU Vulkan et CPU AVX2',
     preset_turbo_t: 'Pipeline Rapide SD-Turbo', preset_turbo_d: 'Alignement 16px, retouches et flux CFG 1.0 Turbo',
@@ -416,8 +425,77 @@ document.getElementById('saveSettings').addEventListener('click', () => {
 });
 document.getElementById('resetSettings').addEventListener('click', () =>
   postSettings('/api/v1/settings/reset', ''));
-document.getElementById('refresh').addEventListener('click', () => { refresh(); loadSettings(); });
+document.getElementById('refresh').addEventListener('click', () => { refresh(); loadSettings(); loadIdeTree(); });
+
+async function loadIdeTree() {
+  const box = document.getElementById('ideTree');
+  if (!box) return;
+  try {
+    const t = await get('/api/v1/ide/tree');
+    box.innerHTML = table(t.files, [
+      { key: 'path', label: 'Path' }, { key: 'kind', label: 'Kind' }, { key: 'bytes', label: 'Bytes' }
+    ]);
+  } catch (e) { box.textContent = 'Tree load failed: ' + e.message; }
+}
+const ideRefreshBtn = document.getElementById('ideRefreshTree');
+if (ideRefreshBtn) ideRefreshBtn.addEventListener('click', loadIdeTree);
+
+const ideJevBtn = document.getElementById('ideJevBtn');
+if (ideJevBtn) ideJevBtn.addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/jev/triage', {
+      prompt: document.getElementById('idePrompt').value,
+      mode: 'choice'
+    });
+    document.getElementById('ideJevOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('ideJevOut').textContent = e.message; }
+});
+
+const ideRunBtn = document.getElementById('ideRunBtn');
+if (ideRunBtn) ideRunBtn.addEventListener('click', async () => {
+  const prompt = (document.getElementById('idePrompt').value || '').trim();
+  const mode = document.getElementById('ideMode').value || 'shwty';
+  document.getElementById('ideThoughts').textContent = '';
+  document.getElementById('ideToolsLog').textContent = '';
+  document.getElementById('ideStreamOut').textContent = '';
+  try {
+    const r = await fetch('/api/v1/agent/stream', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, mode, lang: activeLang })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()));
+    const raw = await r.text();
+    const blocks = raw.split(/\n\n/);
+    for (const blk of blocks) {
+      if (!blk.trim()) continue;
+      let ev = 'message', dataStr = '';
+      for (const line of blk.split('\n')) {
+        if (line.startsWith('event: ')) ev = line.slice(7).trim();
+        else if (line.startsWith('data: ')) dataStr = line.slice(6);
+      }
+      if (!dataStr) continue;
+      const obj = JSON.parse(dataStr);
+      if (ev === 'context') {
+        document.getElementById('ideCtxBadge').textContent = obj.used_tokens + ' / ' + obj.max_tokens + ' tok';
+      } else if (ev === 'jev') {
+        document.getElementById('ideJevOut').textContent = JSON.stringify(obj, null, 2);
+      } else if (ev === 'thought') {
+        document.getElementById('ideThoughts').textContent +=
+          '[' + obj.step + '] ' + obj.title + ': ' + obj.detail + '\n';
+      } else if (ev === 'tool_call' || ev === 'tool_result') {
+        document.getElementById('ideToolsLog').textContent += ev + ': ' + JSON.stringify(obj) + '\n';
+      } else if (ev === 'token') {
+        document.getElementById('ideStreamOut').textContent += obj.text;
+      }
+    }
+  } catch (e) {
+    document.getElementById('ideStreamOut').textContent = 'SSE error: ' + e.message;
+  }
+});
+
 refresh();
 loadSettings();
 loadModels();
+loadIdeTree();
 renderShaderFrame();

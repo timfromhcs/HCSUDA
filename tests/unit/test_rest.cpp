@@ -420,3 +420,38 @@ HCS_TEST(rest_visuals_frame_renders_live_compute_pixels)
     CHECK_MSG(ok.find("\"mpixels_per_sec\":") != std::string::npos, ok);
     hcsShutdown();
 }
+
+HCS_TEST(rest_ide_jev_and_agent_stream_contract)
+{
+    const auto config = configWithToken("token");
+    const std::string auth = authHeader("token");
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/ide/tree", "", "", config), 401));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/ide/tree", auth, "", config), 200));
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/jev/triage", "",
+                                            "{\"prompt\":\"hi\"}", config), 401));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/jev/triage", auth,
+                                            "{bad", config), 400));
+    const std::string jev = hcs::rest::handleRequest(
+        "POST", "/api/v1/jev/triage", auth,
+        "{\"prompt\":\"Build SHWTY Mobile Android APK over LAN\",\"mode\":\"choice\"}", config);
+    CHECK(statusIs(jev, 200));
+    CHECK_MSG(jev.find("shwty_mobile_lan_steering") != std::string::npos, jev);
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/agent/stream", "",
+                                            "{\"prompt\":\"hi\"}", config), 401));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/agent/stream", auth,
+                                            "{\"prompt\":\"\"}", config), 400));
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    const std::string sse = hcs::rest::handleRequest(
+        "POST", "/api/v1/agent/stream", auth,
+        "{\"prompt\":\"dark cyberpunk glass rack\",\"mode\":\"prompter\",\"lang\":\"de\"}", config);
+    CHECK(statusIs(sse, 200));
+    CHECK_MSG(sse.find("Content-Type: text/event-stream") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: jev") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: thought") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: tool_call") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: token") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: done") != std::string::npos, sse);
+    hcsShutdown();
+}
