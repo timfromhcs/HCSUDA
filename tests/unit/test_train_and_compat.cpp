@@ -242,3 +242,86 @@ HCS_TEST(scratch_moe_training_with_custom_jsonl_reduces_loss)
     CHECK(std::filesystem::exists(cfg.checkpoint_out));
     std::filesystem::remove_all(dir);
 }
+
+HCS_TEST(inference_adapters_fail_closed_on_missing_backends_and_digests)
+{
+    const auto dir = std::filesystem::temp_directory_path() / "hcsuda_v9_inf_failclosed";
+    std::filesystem::create_directories(dir);
+    const auto dummyFile = dir / "dummy.gguf";
+    {
+        std::ofstream f(dummyFile, std::ios::binary);
+        f << "GGUF_DUMMY";
+    }
+
+    hcs::inference::RuntimeBackends emptyBackends;
+    hcs::inference::LlmRequest lreq;
+    lreq.model = dummyFile;
+    lreq.prompt = "hi";
+    auto lres = hcs::inference::runLlm(emptyBackends, lreq);
+    CHECK(!lres.ok);
+    CHECK(lres.error.find("llama-cli") != std::string::npos);
+
+    hcs::inference::RuntimeBackends withLlama;
+    withLlama.has_llama = true;
+    withLlama.llama_cli = dir / "nonexistent-llama.exe";
+    lreq.expected_sha256 = "not_hex";
+    lres = hcs::inference::runLlm(withLlama, lreq);
+    CHECK(!lres.ok);
+    CHECK(lres.error.find("64 hex") != std::string::npos);
+
+    lreq.expected_sha256 = std::string(64, '0');
+    lres = hcs::inference::runLlm(withLlama, lreq);
+    CHECK(!lres.ok);
+    CHECK(lres.error.find("does not match") != std::string::npos);
+
+    hcs::inference::SttRequest sreq;
+    sreq.model = dummyFile;
+    sreq.audio_wav = dummyFile;
+    auto sres = hcs::inference::runStt(emptyBackends, sreq);
+    CHECK(!sres.ok);
+    CHECK(sres.error.find("whisper-cli") != std::string::npos);
+
+    hcs::inference::RuntimeBackends withWhisper;
+    withWhisper.has_whisper = true;
+    withWhisper.whisper_cli = dir / "whisper-cli";
+    sreq.model = dir / "missing-model.bin";
+    sres = hcs::inference::runStt(withWhisper, sreq);
+    CHECK(!sres.ok);
+    CHECK(sres.error.find("whisper model not found") != std::string::npos);
+
+    hcs::inference::TtsRequest treq;
+    treq.model = dummyFile;
+    treq.text = "hello";
+    auto tres = hcs::inference::runTts(emptyBackends, treq, dir / "missing.py");
+    CHECK(!tres.ok);
+    CHECK(tres.error.find("python") != std::string::npos);
+
+    std::filesystem::remove_all(dir);
+}
+
+HCS_TEST(inference_tts_timeout_kills_slow_child)
+{
+    const auto backends = hcs::inference::probeBackends();
+    if (!backends.has_python_onnx || !std::filesystem::is_regular_file(backends.python_exe)) {
+        hcstest::reportSkip("no Python interpreter available for timeout test");
+        return;
+    }
+    const auto dir = std::filesystem::temp_directory_path() / "hcsuda_v9_inf_timeout";
+    std::filesystem::create_directories(dir);
+    const auto sleepScript = dir / "sleep_forever.py";
+    {
+        std::ofstream f(sleepScript, std::ios::binary);
+        f << "import time\ntime.sleep(15)\n";
+    }
+    hcs::inference::TtsRequest treq;
+    treq.model = dir / "dummy.onnx";
+    treq.text = "timeout check";
+    treq.output_wav = dir / "never.wav";
+    treq.timeout_seconds = 1;
+    const auto res = hcs::inference::runTts(backends, treq, sleepScript);
+    std::filesystem::remove_all(dir);
+
+    CHECK(!res.ok);
+    CHECK(res.error.find("timed out") != std::string::npos);
+    CHECK(res.elapsed_ms < 6000.0);
+}

@@ -787,7 +787,7 @@ ExecResult runStt(const RuntimeBackends& b, const SttRequest& req)
     ProcessArguments args{b.whisper_cli.string(), "-m", absPathStr(req.model),
                           "-f", absPathStr(req.audio_wav), "-l", req.language};
     if (!req.use_vulkan) args.emplace_back("-ng");
-    return runProcess(std::move(args), b.whisper_cli.parent_path());
+    return runProcess(std::move(args), b.whisper_cli.parent_path(), req.timeout_seconds);
 }
 
 ExecResult runTts(const RuntimeBackends& b, const TtsRequest& req,
@@ -808,7 +808,7 @@ ExecResult runTts(const RuntimeBackends& b, const TtsRequest& req,
     if (!req.config_or_voices.empty()) {
         args.insert(args.end(), {"--extra", req.config_or_voices.string()});
     }
-    return runProcess(std::move(args));
+    return runProcess(std::move(args), {}, req.timeout_seconds);
 }
 
 ExecResult runQuantize(const RuntimeBackends& b, const QuantizeRequest& req)

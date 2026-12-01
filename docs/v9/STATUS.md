@@ -1,5 +1,29 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9-065` — bounded TTS/STT child timeouts & full Wave 2 6-profile sweep
+
+- **Timestamps:** `2026-12-01T18:52:00Z` / `2026-12-01T19:52:00+01:00`
+- **Branch / HEAD SHA / Tag baseline:** `feat/v9-hardening` @ working tree atop `8037f67` (`v8.0.0` baseline `c08b537178dcb76253da7220d69b45a45f2c09b8`)
+- **Work item ID & intent:** `V9-065` — harden external STT/TTS adapter invocations with configurable `timeout_seconds` fields (`kDefaultBackendTimeoutSeconds` on `SttRequest`, `300s` on `TtsRequest`) and regression tests (`INF-04` missing backends/digests fail closed, `INF-05` hung TTS child killed cleanly on timeout), then run a complete Wave 2 6-profile verification sweep and reconcile all docs/gates.
+- **Files changed & reason:**
+  - `src/inference/runtime/inference_runtime.h` — added `timeout_seconds` to `SttRequest` and `TtsRequest`.
+  - `src/inference/runtime/inference_runtime.cpp` — forwarded `req.timeout_seconds` to `runProcess` in `runStt` and `runTts`.
+  - `tests/unit/test_train_and_compat.cpp` — added `inference_adapters_fail_closed_on_missing_backends_and_digests` (`INF-04`) and `inference_tts_timeout_kills_slow_child` (`INF-05`).
+  - `README.md`, `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/release/RELEASE_CHECKLIST.md`, `docs/v9/CLAIMS_LEDGER.md`, `docs/v9/RELEASE_GATES.md`, `docs/v9/STATUS.md` — updated observed counts (`238/241` Windows, `207/236` CPU-only, `210/236` Linux CPU) and Wave 2 verification results.
+- **Checks run after final code edit (all exited `0`):**
+  - `windows-tests`: **7/7 CTest** (`hcs_unit`, `hcs_c_abi_smoke`, `hcs_ui_capture`, `hcs_ui_a11y`, `hcs_ui_keyboard`, `hcs_ui_routes`, `hcs_ui_e2e`), `hcs_tests` = **238 passed, 3 skipped, 0 failed (241 selected)**.
+  - `windows-cpu-only`: **7/7 CTest**, `hcs_tests` = **207 passed, 29 skipped, 0 failed (236 selected)**.
+  - `windows-release`: **7/7 CTest**.
+  - `windows-validation` (`hcs_tests`, `hcs_c_abi_smoke`, `hcsbridge-rest` targets): **7/7 CTest**.
+  - `windows-analyze` (`hcs_tests`, `hcs_c_abi_smoke`, `hcsbridge-rest` targets via `ctest -C Debug`): **7/7 CTest**.
+  - `linux-cpu` (Ubuntu WSL, GCC): **2/2 CTest** (`hcs_unit`, `hcs_c_abi_smoke`), `hcs_tests` = **210 passed, 26 skipped, 0 failed (236 selected)**.
+  - `.\.venv\Scripts\python.exe tests/inference/test_tts_helper.py` -> `TTS_HELPER_PASS chunks=12 mode=ipa_espeak`.
+  - `python tests/api/test_rest_framing.py build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe --with-sdk` -> `REST_HTTP_FRAMING_PASS`, `MCP_HTTP_LOOPBACK_PASS`, `MCP_HTTP_LOCAL_CLIENT_PASS`, `REST_TRANSLATION_JOBS_PASS`, `OPENAPI_LIVE_ROUTES_PASS covered=22/22` (`MCP_HTTP_SDK_SKIP` on Windows httpx/anyio TaskGroup).
+  - `python tests/mcp/test_stdio.py` + `tests/mcp/test_sdk.py` -> `MCP_STDIO_FRAMING_PASS`, `MCP_MODERN_STDIO_SMOKE_PASS`, `MCP_SDK_SMOKE_PASS sdk=1.27.2`.
+  - `check-version-manifest.ps1`, `check_bench_table.py`, `check_supply_chain.py`, `check_c_abi_manifest.py`, `check-openapi.ps1` (22 paths), `check-secrets.ps1` (352 files), `check-doc-consistency.ps1` -> all PASS.
+- **Blockers / caveats:** External blockers `A1`–`A3` remain open (unsigned installer, no physical Intel/NVIDIA GPU tested, no clean disposable Windows VM tested). In Debug presets (`windows-validation`, `windows-analyze`), `HCSUDA-Setup-x64` was excluded from the build command due to MSVC `C1060` heap exhaustion on the embedded payload; full `HCSUDA-Setup-x64` builds cleanly in `windows-tests`, `windows-release`, and `windows-cpu-only`.
+- **Next single work item:** `V9-066` (start Wave 3) — await user direction or proceed per plan.
+
 ## Checkpoint `V9-064` — live HTTP contract sweep across all 22/22 OpenAPI paths
 
 - **UTC Timestamp:** `2026-12-01T18:42:00Z`

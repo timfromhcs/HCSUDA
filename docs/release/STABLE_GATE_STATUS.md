@@ -5,7 +5,7 @@ This document maps every mandatory gate in `AGENTSv9.md` §14 to real
 evidence or an open external owner boundary (A1–A3 in `docs/release/EXTERNAL_BLOCKERS.md`).
 Masterplan: `docs/v9/MASTERPLAN.md`.
 
-Measured 2026-12-01 (`9.0.0-rc.1`): `windows-tests` passed **7/7** (**236/239**, 3 skips) after `V9-063`; prior Wave 1 sweep passed **7/7** across all five Windows presets and **2/2** on `linux-cpu` (full Wave 2 re-sweep runs at `V9-065`). Native tool tests (`test_rest_framing.py`, `test_stdio.py`,
+Measured 2026-12-01 (`9.0.0-rc.1`, `V9-065`): `windows-tests` passed **7/7** (**238/241**, 3 skips), `windows-cpu-only` passed **7/7** (**207/236**), `windows-release` passed **7/7**, `windows-validation` passed **7/7**, `windows-analyze` passed **7/7**, and `linux-cpu` passed **2/2** (**210/236**). Native tool tests (`test_rest_framing.py`, `test_stdio.py`,
 `test_sdk.py` with 12 MCP tools, `test_hcsuda_py.py`) and contract gates (`SECRET_SCAN_PASS`,
 `OPENAPI_PASS`, `SHADER_COVERAGE_PASS` 25/25, `WASM_TEST_PASS` 21 kernels, `ARTIFACT_PASS`,
 `INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`) all passed. V8 Before-vs-After eval gate (`eval_v8_models.py`)
