@@ -20,6 +20,13 @@ GitHub issue: <https://github.com/timfromhcs/HCSUDA/issues/1> (created 2026-11-2
 
 ## Log
 
+### 2026-12-01 — V5 foundation branch
+
+The local V5 branch is hardening the release checks and runtime. It will add a scoped
+MSVC linker option to CMake for consumers of `hcsuda_core`: the incremental linker
+kept old MCP response code after both the library and executable timestamps advanced.
+Build and process-level evidence will be recorded before proposing a merge.
+
 ### 2026-11-29 — cloud agent (`kilo/cosmic-forge-vzp`)
 
 Merged portable CPU backend (GCC/Clang CPUID + AVX2/FMA target attributes), Linux `linux-cpu`

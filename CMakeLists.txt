@@ -157,6 +157,8 @@ endif()
 if(MSVC)
     target_compile_definitions(hcsuda_core PRIVATE _CRT_SECURE_NO_WARNINGS)
     target_compile_options(hcsuda_core PRIVATE /W4 /permissive- /utf-8 /EHsc)
+    # MSVC incremental links have retained stale code after this archive changes.
+    target_link_options(hcsuda_core INTERFACE /INCREMENTAL:NO)
     if(HCS_STATIC_ANALYSIS)
         target_compile_options(hcsuda_core PRIVATE /analyze /analyze:WX-)
     endif()
