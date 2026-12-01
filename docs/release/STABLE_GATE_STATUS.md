@@ -1,11 +1,11 @@
-# Stable gate status — honest, evidence-linked (`v8.0.0`)
+# Stable gate status — honest, evidence-linked (`v9.0.0-rc.1`)
 
-Current identity: product version `8.0.0`, tag `v8.0.0`.
-This document maps every mandatory gate in `AGENTS.md` / `AGENTSv5stable.md` §20 to real
+Current identity: product version `9.0.0-rc.1`, tag `v9.0.0-rc.1`.
+This document maps every mandatory gate in `AGENTSv9.md` §14 to real
 evidence or an open external owner boundary (A1–A3 in `docs/release/EXTERNAL_BLOCKERS.md`).
-Masterplan: `docs/MASTERPLAN_V8_STABLE.md`.
+Masterplan: `docs/v9/MASTERPLAN.md`.
 
-Measured 2026-12-01 (`8.0.0`): `windows-tests` **223/225** (2 symlink skips), `windows-cpu-only`,
+Measured 2026-12-01 (`9.0.0-rc.1`): `windows-tests` **226/228** (2 symlink skips), `windows-cpu-only`,
 `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors), and `windows-release` all passed
 `ctest` 2/2; `windows-analyze` exited 0. Native tool tests (`test_rest_framing.py`, `test_stdio.py`,
 `test_sdk.py` with 12 MCP tools, `test_hcsuda_py.py`) and contract gates (`SECRET_SCAN_PASS`,

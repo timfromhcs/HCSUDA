@@ -24,7 +24,7 @@ std::string uiPage(const std::string& token)
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HCSUDA V7 — Unified Compute, Coder &amp; Multimodal AI Studio</title>
+<title>HCSUDA Studio — Unified Compute, Coder &amp; Multimodal AI</title>
 <style>
   :root {
     color-scheme: dark;
@@ -105,9 +105,9 @@ std::string uiPage(const std::string& token)
 <body>
 <header>
   <div class="brand">
-    <div class="badge-mark">H7</div>
+    <div class="badge-mark">HCS</div>
     <div>
-      <h1>HCSUDA <span class="tag">V7 Studio · Unified Compute, hcscoder &amp; Multimodal AI</span></h1>
+      <h1>HCSUDA <span class="tag">Studio · Unified Compute, hcscoder &amp; Multimodal AI</span></h1>
       <div class="note">Local-only user-mode runtime · Made with love by HCSMedia &amp; timfromhcs</div>
     </div>
   </div>
@@ -182,7 +182,7 @@ hcsuda vlm --model models\SmolVLM-256M-Instruct-Q8_0.gguf --mmproj models\mmproj
 hcsuda qlora-train --steps 25 --rank 4 --bits 4 --checkpoint logs\qlora-v7.bin
 hcsuda lora-merge --base base.gguf --lora delta.gguf --out merged.gguf --scale 1.0
 hcsuda image --model D:\HCSModels\diffusion\flux3\flux-3-image-klein-UD-Q4_K_XL.gguf --init-img input.png --strength 0.5
-hcsuda tts --model D:\HCSModels\tts\de_DE-thorsten-medium.onnx --text "Hallo von HCSUDA V7"</pre>
+hcsuda tts --model D:\HCSModels\tts\de_DE-thorsten-medium.onnx --text "Hello from HCSUDA Studio"</pre>
   </section>
  </div>
 
@@ -396,7 +396,7 @@ document.getElementById('micStop').addEventListener('click', () => {
   document.getElementById('voiceOut').textContent = 'Captured 16kHz PCM buffer. Ready for whisper.cpp / hcscoder.';
 });
 document.getElementById('ttsSpeak').addEventListener('click', () => {
-  const txt = document.getElementById('status').textContent || 'HCSUDA V7 Studio ready.';
+  const txt = document.getElementById('status').textContent || 'HCSUDA Studio ready.';
   if ('speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(txt)); }
   document.getElementById('voiceOut').textContent = 'TTS: ' + txt;
 });

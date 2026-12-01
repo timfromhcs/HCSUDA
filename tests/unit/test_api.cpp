@@ -5,6 +5,7 @@
 #include <cstring>
 #include <limits>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace testutil;
@@ -41,7 +42,7 @@ HCS_TEST(api_enumerates_builtin_kernels)
 
 HCS_TEST(version_identity)
 {
-    CHECK_EQ(std::string(hcsGetVersionString()), std::string("8.0.0"));
+    CHECK_EQ(std::string(hcsGetVersionString()), std::string("9.0.0-rc.1"));
     CHECK_EQ(hcsGetApiVersion(), 1u);
     CHECK(std::strcmp(hcsResultString(HCS_SUCCESS), "HCS_SUCCESS") == 0);
     CHECK(std::strcmp(hcsResultString(HCS_E_KERNEL_NOT_FOUND), "HCS_E_KERNEL_NOT_FOUND") == 0);
@@ -219,4 +220,133 @@ HCS_TEST(dispatch_requires_matching_context)
     hcsKernelDestroy(kernel);
     hcsDestroyContext(context);
     HCS_REQUIRE_OK(hcsShutdown());
+}
+
+HCS_TEST(abi_null_handles_and_struct_sizes_fail_closed)
+{
+    /* Null destroys must be safe no-ops even before init. */
+    hcsDestroyContext(nullptr);
+    hcsBufferDestroy(nullptr);
+    hcsFlowDestroy(nullptr);
+    hcsKernelDestroy(nullptr);
+    hcsProgramDestroy(nullptr);
+    hcsGraphDestroy(nullptr);
+    hcsEventDestroy(nullptr);
+
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    hcsDevice device = nullptr;
+    HCS_REQUIRE_OK(findDevice(HCS_BACKEND_CPU, &device));
+
+    hcsDeviceCaps caps{};
+    caps.struct_size = 1;
+    CHECK_EQ(hcsGetDeviceCaps(device, &caps), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(hcsGetDeviceCaps(nullptr, &caps), HCS_E_INVALID_ARGUMENT);
+
+    hcsMemoryBudget budget{};
+    budget.struct_size = 1;
+    CHECK_EQ(hcsGetMemoryBudget(device, &budget), HCS_E_INVALID_ARGUMENT);
+    CHECK_EQ(hcsGetMemoryBudget(nullptr, &budget), HCS_E_INVALID_ARGUMENT);
+
+    hcsContext context = nullptr;
+    hcsContextDesc cdesc{};
+    cdesc.struct_size = 1;
+    CHECK_EQ(hcsCreateContext(device, &cdesc, &context), HCS_E_INVALID_ARGUMENT);
+    cdesc.struct_size = sizeof(cdesc);
+    HCS_REQUIRE_OK(hcsCreateContext(device, &cdesc, &context));
+
+    hcsBufferDesc bdesc{};
+    bdesc.struct_size = 1;
+    bdesc.size = 64;
+    hcsBuffer buf = nullptr;
+    CHECK_EQ(hcsBufferCreate(context, &bdesc, &buf), HCS_E_INVALID_ARGUMENT);
+
+    hcsFlowDesc fdesc{};
+    fdesc.struct_size = 1;
+    hcsFlow flow = nullptr;
+    CHECK_EQ(hcsFlowCreate(context, &fdesc, &flow), HCS_E_INVALID_ARGUMENT);
+
+    hcsGraph graph = nullptr;
+    HCS_REQUIRE_OK(hcsGraphCreate(context, &graph));
+    hcsGraphNodeDesc gnode{};
+    gnode.struct_size = 1;
+    CHECK_EQ(hcsGraphAddNode(graph, &gnode), HCS_E_INVALID_ARGUMENT);
+    hcsGraphDestroy(graph);
+
+    hcsDestroyContext(context);
+    HCS_REQUIRE_OK(hcsShutdown());
+}
+
+HCS_TEST(concurrent_cpu_contexts_and_thread_local_errors_are_isolated)
+{
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    hcsDevice device = nullptr;
+    HCS_REQUIRE_OK(findDevice(HCS_BACKEND_CPU, &device));
+
+    std::vector<std::thread> workers;
+    std::array<bool, 4> ok{};
+    for (size_t tid = 0; tid < 4; ++tid) {
+        workers.emplace_back([&, tid]() {
+            hcsContext ctx = nullptr;
+            hcsContextDesc cdesc{};
+            cdesc.struct_size = sizeof(cdesc);
+            if (hcsCreateContext(device, &cdesc, &ctx) != HCS_SUCCESS) return;
+
+            /* Trigger a thread-local error intentionally and confirm isolation. */
+            hcsKernel bad = nullptr;
+            if (hcsKernelCreate(ctx, "missing_kernel_probe", &bad) != HCS_E_KERNEL_NOT_FOUND) {
+                hcsDestroyContext(ctx);
+                return;
+            }
+            hcsErrorInfo err{};
+            err.struct_size = sizeof(err);
+            if (hcsGetLastError(&err) != HCS_E_KERNEL_NOT_FOUND) {
+                hcsDestroyContext(ctx);
+                return;
+            }
+
+            hcsKernel kernel = nullptr;
+            if (hcsKernelCreate(ctx, "scale_f32", &kernel) != HCS_SUCCESS) {
+                hcsDestroyContext(ctx);
+                return;
+            }
+            const uint32_t count = 64;
+            hcsBufferDesc bdesc{};
+            bdesc.struct_size = sizeof(bdesc);
+            bdesc.size = count * sizeof(float);
+            hcsBuffer inBuf = nullptr;
+            hcsBuffer outBuf = nullptr;
+            if (hcsBufferCreate(ctx, &bdesc, &inBuf) != HCS_SUCCESS ||
+                hcsBufferCreate(ctx, &bdesc, &outBuf) != HCS_SUCCESS) {
+                hcsKernelDestroy(kernel);
+                hcsDestroyContext(ctx);
+                return;
+            }
+            std::vector<float> src(count, static_cast<float>(tid + 1));
+            std::vector<float> dst(count, 0.0f);
+            hcsBufferUpload(inBuf, 0, src.data(), bdesc.size);
+            struct ScalePC { uint32_t count; float alpha; } pc{count, 3.0f};
+            hcsDispatchDesc ddesc{};
+            ddesc.struct_size = sizeof(ddesc);
+            ddesc.group_count_x = 1;
+            ddesc.group_count_y = 1;
+            ddesc.group_count_z = 1;
+            ddesc.buffers[0] = inBuf;
+            ddesc.buffers[1] = outBuf;
+            ddesc.buffer_count = 2;
+            ddesc.push_constants_size = sizeof(pc);
+            std::memcpy(ddesc.push_constants, &pc, sizeof(pc));
+            if (hcsDispatch(kernel, &ddesc, nullptr) == HCS_SUCCESS &&
+                hcsBufferDownload(outBuf, 0, dst.data(), bdesc.size) == HCS_SUCCESS) {
+                ok[tid] = (dst[0] == static_cast<float>((tid + 1) * 3)) &&
+                          (dst[count - 1] == static_cast<float>((tid + 1) * 3));
+            }
+            hcsBufferDestroy(outBuf);
+            hcsBufferDestroy(inBuf);
+            hcsKernelDestroy(kernel);
+            hcsDestroyContext(ctx);
+        });
+    }
+    for (auto& w : workers) w.join();
+    HCS_REQUIRE_OK(hcsShutdown());
+    for (bool pass : ok) CHECK(pass);
 }
