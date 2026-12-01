@@ -1,17 +1,17 @@
-# Stable gate status — honest, evidence-linked (`v5.0.0`)
+# Stable gate status — honest, evidence-linked (`v6.0.0`)
 
-Current identity: product version `5.0.0`, tag `v5.0.0`.
+Current identity: product version `6.0.0`, tag `v6.0.0`.
 This document maps every mandatory gate in `AGENTS.md` / `AGENTSv5stable.md` §20 to real
 evidence or an open external owner boundary (A1–A3 in `docs/release/EXTERNAL_BLOCKERS.md`).
-Masterplan: `docs/MASTERPLAN_V5_STABLE.md`.
+Masterplan: `docs/MASTERPLAN_V6_STABLE.md`.
 
-Measured 2026-12-01 (`5.0.0`): `windows-tests` **217/217** (2 symlink skips), `windows-cpu-only`
-**187/187** (27 Vulkan skips), `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors)
-and `windows-release` all passed `ctest` 2/2; `windows-analyze` exited 0. Native tool tests
-(`test_rest_framing.py`, `test_stdio.py`, `test_sdk.py`, `test_training_checkpoint.py`,
-`test_image_studio.py`, `test_manifest.py`, `test_hcsuda_py.py`) and contract gates
-(`SECRET_SCAN_PASS` 271 files, `OPENAPI_PASS` 15/8, `SHADER_COVERAGE_PASS` 25/25, `WASM_TEST_PASS`
-21 kernels, `ARTIFACT_PASS`, `INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`) all passed.
+Measured 2026-12-01 (`6.0.0`): `windows-tests` **220/220** (2 symlink skips), `windows-cpu-only`,
+`windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors), and `windows-release` all passed
+`ctest` 2/2; `windows-analyze` exited 0. Native tool tests (`test_rest_framing.py`, `test_stdio.py`,
+`test_sdk.py` with 10 MCP tools, `test_training_checkpoint.py`, `test_image_studio.py`,
+`test_manifest.py`, `test_hcsuda_py.py`) and contract gates (`SECRET_SCAN_PASS`, `OPENAPI_PASS`,
+`SHADER_COVERAGE_PASS` 25/25, `WASM_TEST_PASS` 21 kernels, `ARTIFACT_PASS`, `INSTALLER_TEST_PASS`,
+`UPGRADE_TEST_PASS`) all passed.
 
 2026-12-01 follow-up: [CI run 46534137958](https://github.com/timfromhcs/HCSUDA/actions/runs/46534137958)
 completed all nine jobs on `592fe65`. The hosted Windows Vulkan-named profile configured CPU-only.

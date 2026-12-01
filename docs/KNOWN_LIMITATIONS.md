@@ -1,10 +1,10 @@
-# Known limitations (`v5.0.0`)
+# Known limitations (`v6.0.0`)
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with
-`docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md` and `docs/MASTERPLAN_V5_STABLE.md`.
+`docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md` and `docs/MASTERPLAN_V6_STABLE.md`.
 
-Current release identity: **product `5.0.0`, tag `v5.0.0`**. External gates A1 (code signing),
+Current release identity: **product `6.0.0`, tag `v6.0.0`**. External gates A1 (code signing),
 A2 (disposable clean VM) and A3 (physical Intel/NVIDIA hardware) remain owner-only and are
 explicitly disclosed rather than claimed.
 

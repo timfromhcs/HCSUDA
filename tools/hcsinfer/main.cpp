@@ -32,9 +32,15 @@ void printUsage()
         "  train [--steps N] [--rank R] [--cpu]    run native HCSUDA LoRA training on Vulkan/CPU\n"
         "  train-scratch [--steps N] [--seed S]    train from random init + synthetic data (no base model)\n"
         "  autoresearch [--trials T] [--steps N]   Karpathy-style synthetic ratchet loop (keeps best loss)\n"
+        "  finetune --model <gguf> --file <txt> --lora-out <gguf> [--epochs N] [--ctx N]\n"
+        "                                          run LoRA fine-tuning via llama-finetune\n"
+        "  lora-merge --base <gguf> --lora <gguf> --out <gguf> [--scale S]\n"
+        "                                          merge F32 LoRA/delta tensors atomically into a GGUF\n"
         "  quantize --in <gguf> --out <gguf> [--type Q4_0|Q8_0|Q4_K_M]\n"
         "                                          quantize a local GGUF model for UMA budgets\n"
         "  image-studio [--fit WxH] [--proof-dir D] auto-fit dimensions & 2x Lightroom upscale proof\n"
+        "  agent --model <gguf> [--lora <gguf>] --prompt <task> [--max-turns N] [--cpu]\n"
+        "                                          run local tool-calling agent loop\n"
         "  agent-bench --model <gguf>              local 3-prompt smoke eval (informational; NOT SWE-bench)\n"
         "  stream-quant --file <path> [--ram-mb M] [--chunk-kb K] [--fmt q4_0|q8_0|f16]\n"
         "                                          stream bounded HDD chunks to RAM + live quantize/dequantize\n");
@@ -125,6 +131,7 @@ int main(int argc, char** argv)
         hcs::inference::LlmRequest req;
         for (int i = 2; i < argc; ++i) {
             if (std::strcmp(argv[i], "--model") == 0) req.model = nextArg(argc, argv, i, "--model");
+            else if (std::strcmp(argv[i], "--lora") == 0) req.lora_path = nextArg(argc, argv, i, "--lora");
             else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
             else if (std::strcmp(argv[i], "--expect-sha256") == 0) req.expected_sha256 = nextArg(argc, argv, i, "--expect-sha256");
             else if (std::strcmp(argv[i], "--timeout-seconds") == 0) {
@@ -151,6 +158,8 @@ int main(int argc, char** argv)
             else if (std::strcmp(argv[i], "--vae") == 0) req.vae = nextArg(argc, argv, i, "--vae");
             else if (std::strcmp(argv[i], "--init-img") == 0) req.init_image = nextArg(argc, argv, i, "--init-img");
             else if (std::strcmp(argv[i], "--lora-dir") == 0) req.lora_dir = nextArg(argc, argv, i, "--lora-dir");
+            else if (std::strcmp(argv[i], "--lora-apply-mode") == 0) req.lora_apply_mode = nextArg(argc, argv, i, "--lora-apply-mode");
+            else if (std::strcmp(argv[i], "--upscale") == 0) req.upscale_model = nextArg(argc, argv, i, "--upscale");
             else if (std::strcmp(argv[i], "--strength") == 0) req.strength = std::stof(nextArg(argc, argv, i, "--strength"));
             else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
             else if (std::strcmp(argv[i], "--output") == 0) req.output_path = nextArg(argc, argv, i, "--output");
@@ -162,6 +171,7 @@ int main(int argc, char** argv)
         const auto fit = hcs::image::autoFitDimensions(req.width, req.height, 1024, 16);
         req.width = fit.fit_width;
         req.height = fit.fit_height;
+        hcs::inference::applyDiffusionComponents(req);
         std::string image_error;
         if (!hcs::inference::validateImageRequest(req, image_error)) {
             std::fprintf(stderr, "error: %s\n", image_error.c_str());
@@ -176,7 +186,10 @@ int main(int argc, char** argv)
         for (int i = 2; i < argc; ++i) {
             if (std::strcmp(argv[i], "--model") == 0) req.diffusion_model = nextArg(argc, argv, i, "--model");
             else if (std::strcmp(argv[i], "--t5xxl") == 0) req.t5xxl = nextArg(argc, argv, i, "--t5xxl");
+            else if (std::strcmp(argv[i], "--llm") == 0) req.llm_encoder = nextArg(argc, argv, i, "--llm");
             else if (std::strcmp(argv[i], "--vae") == 0) req.vae = nextArg(argc, argv, i, "--vae");
+            else if (std::strcmp(argv[i], "--vae-format") == 0) req.vae_format = nextArg(argc, argv, i, "--vae-format");
+            else if (std::strcmp(argv[i], "--lora-dir") == 0) req.lora_dir = nextArg(argc, argv, i, "--lora-dir");
             else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
             else if (std::strcmp(argv[i], "--output") == 0) req.output_path = nextArg(argc, argv, i, "--output");
             else if (std::strcmp(argv[i], "--width") == 0) req.width = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--width")));
@@ -184,6 +197,11 @@ int main(int argc, char** argv)
             else if (std::strcmp(argv[i], "--frames") == 0) req.frames = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--frames")));
             else if (std::strcmp(argv[i], "--steps") == 0) req.steps = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--steps")));
             else if (std::strcmp(argv[i], "--cfg") == 0) req.cfg_scale = std::stof(nextArg(argc, argv, i, "--cfg"));
+        }
+        std::string video_error;
+        if (!hcs::inference::validateVideoRequest(req, video_error)) {
+            std::fprintf(stderr, "error: %s\n", video_error.c_str());
+            return 2;
         }
         return printExecResult(hcs::inference::runVideo(backends, req));
     }
@@ -356,6 +374,62 @@ int main(int argc, char** argv)
             return 2;
         }
         return printExecResult(hcs::inference::runQuantize(backends, req));
+    }
+
+    if (cmd == "finetune") {
+        hcs::inference::FinetuneRequest req;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--model") == 0) req.base_model = nextArg(argc, argv, i, "--model");
+            else if (std::strcmp(argv[i], "--file") == 0) req.train_file = nextArg(argc, argv, i, "--file");
+            else if (std::strcmp(argv[i], "--lora-out") == 0) req.lora_out = nextArg(argc, argv, i, "--lora-out");
+            else if (std::strcmp(argv[i], "--epochs") == 0) req.epochs = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--epochs")));
+            else if (std::strcmp(argv[i], "--ctx") == 0) req.ctx_size = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--ctx")));
+            else if (std::strcmp(argv[i], "--ngl") == 0) req.gpu_layers = std::stoi(nextArg(argc, argv, i, "--ngl"));
+            else if (std::strcmp(argv[i], "--cpu") == 0) req.use_vulkan = false;
+        }
+        std::string ft_err;
+        if (!hcs::inference::validateFinetuneRequest(req, ft_err)) {
+            std::fprintf(stderr, "error: %s\n", ft_err.c_str());
+            return 2;
+        }
+        return printExecResult(hcs::inference::runFinetune(backends, req));
+    }
+
+    if (cmd == "lora-merge") {
+        hcs::inference::LoraMergeRequest req;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--base") == 0) req.base_gguf = nextArg(argc, argv, i, "--base");
+            else if (std::strcmp(argv[i], "--lora") == 0) req.delta_gguf = nextArg(argc, argv, i, "--lora");
+            else if (std::strcmp(argv[i], "--out") == 0) req.output_gguf = nextArg(argc, argv, i, "--out");
+            else if (std::strcmp(argv[i], "--scale") == 0) req.scale = std::stof(nextArg(argc, argv, i, "--scale"));
+        }
+        const auto res = hcs::inference::mergeGgufLora(req);
+        if (!res.ok) {
+            std::fprintf(stderr, "error: %s\n", res.error.c_str());
+            return 1;
+        }
+        std::printf("%s\n", res.json.c_str());
+        return 0;
+    }
+
+    if (cmd == "agent") {
+        hcs::inference::AgentLoopRequest req;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--model") == 0) req.model = nextArg(argc, argv, i, "--model");
+            else if (std::strcmp(argv[i], "--lora") == 0) req.lora_path = nextArg(argc, argv, i, "--lora");
+            else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
+            else if (std::strcmp(argv[i], "--max-turns") == 0) req.max_turns = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--max-turns")));
+            else if (std::strcmp(argv[i], "--max-tokens") == 0) req.max_tokens = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--max-tokens")));
+            else if (std::strcmp(argv[i], "--ctx") == 0) req.ctx_size = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--ctx")));
+            else if (std::strcmp(argv[i], "--cpu") == 0) req.use_vulkan = false;
+        }
+        if (req.model.empty() || req.prompt.empty()) {
+            std::fprintf(stderr, "--model and --prompt are required\n");
+            return 2;
+        }
+        const auto res = hcs::inference::runAgentLoop(backends, req);
+        std::printf("%s\n", res.json.c_str());
+        return res.ok ? 0 : 1;
     }
 
     if (cmd == "stream-quant") {

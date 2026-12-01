@@ -1,6 +1,7 @@
 #include "test_framework.h"
 
 #include "inference/image_studio/image_studio.h"
+#include "inference/runtime/inference_runtime.h"
 
 #include <chrono>
 #include <filesystem>
@@ -70,4 +71,109 @@ HCS_TEST(image_studio_bmp_writes_full_width_fields)
     }
     std::filesystem::remove(path);
     CHECK_EQ(header[20], 1u);
+}
+
+HCS_TEST(flux_components_manifest_auto_resolves_encoder_and_vae)
+{
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto dir = std::filesystem::temp_directory_path() /
+                     ("hcsuda-flux-comp-" + std::to_string(stamp));
+    std::filesystem::create_directories(dir / "sub");
+    const auto model = dir / "flux-test.gguf";
+    const auto comp = dir / "flux-test.components.json";
+    const auto llm = dir / "sub" / "qwen.gguf";
+    const auto vae = dir / "sub" / "vae.safetensors";
+    { std::ofstream(model) << "gguf"; }
+    { std::ofstream(llm) << "llm"; }
+    { std::ofstream(vae) << "vae"; }
+    { std::ofstream(comp) << "{\"llm\":\"sub/qwen.gguf\",\"vae\":\"sub/vae.safetensors\"}"; }
+
+    hcs::inference::ImageRequest req;
+    req.diffusion_model = model;
+    CHECK(hcs::inference::applyDiffusionComponents(req));
+    CHECK_EQ(req.llm_encoder.filename().string(), std::string("qwen.gguf"));
+    CHECK_EQ(req.vae.filename().string(), std::string("vae.safetensors"));
+
+    std::filesystem::remove_all(dir);
+}
+
+HCS_TEST(wan_video_request_validation_and_command_builder)
+{
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto dir = std::filesystem::temp_directory_path() /
+                     ("hcsuda-wan-" + std::to_string(stamp));
+    std::filesystem::create_directories(dir);
+    const auto model = dir / "wan2.2.gguf";
+    { std::ofstream(model) << "gguf"; }
+
+    hcs::inference::VideoRequest req;
+    req.diffusion_model = model;
+    req.prompt = "Ocean waves";
+    req.frames = 200;
+    std::string err;
+    CHECK(!hcs::inference::validateVideoRequest(req, err));
+
+    req.frames = 17;
+    req.vae_format = "wan";
+    CHECK(hcs::inference::validateVideoRequest(req, err));
+
+    hcs::inference::RuntimeBackends b;
+    b.sd_cli = "C:\\tools\\sd-cli.exe";
+    b.has_sd = true;
+    const auto cmd = hcs::inference::buildVideoCommand(b, req);
+    CHECK(cmd.find("--vae-format") != std::string::npos);
+    CHECK(cmd.find("--video-frames") != std::string::npos);
+
+    std::filesystem::remove_all(dir);
+}
+
+HCS_TEST(gguf_lora_merge_updates_f32_tensors_atomically)
+{
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto dir = std::filesystem::temp_directory_path() /
+                     ("hcsuda-merge-" + std::to_string(stamp));
+    std::filesystem::create_directories(dir);
+
+    auto writeTinyGguf = [](const std::filesystem::path& p, float v0, float v1) {
+        std::ofstream f(p, std::ios::binary);
+        auto writeU32 = [&](uint32_t v) { f.write(reinterpret_cast<const char*>(&v), 4); };
+        auto writeU64 = [&](uint64_t v) { f.write(reinterpret_cast<const char*>(&v), 8); };
+        f.write("GGUF", 4);
+        writeU32(3); // version 3
+        writeU64(1); // tensor_count
+        writeU64(0); // kv_count
+        const std::string name = "w.weight";
+        writeU64(name.size());
+        f.write(name.data(), static_cast<std::streamsize>(name.size()));
+        writeU32(1); // n_dims
+        writeU64(2); // dim0 = 2
+        writeU32(0); // ggml_type = F32
+        writeU64(0); // offset = 0
+        // pad to 32-byte alignment
+        while ((static_cast<uint64_t>(f.tellp()) % 32) != 0) {
+            char z = 0;
+            f.write(&z, 1);
+        }
+        f.write(reinterpret_cast<const char*>(&v0), 4);
+        f.write(reinterpret_cast<const char*>(&v1), 4);
+    };
+
+    const auto base = dir / "base.gguf";
+    const auto delta = dir / "delta.gguf";
+    const auto out = dir / "merged.gguf";
+    writeTinyGguf(base, 1.0f, 2.0f);
+    writeTinyGguf(delta, 4.0f, -2.0f);
+
+    hcs::inference::LoraMergeRequest req;
+    req.base_gguf = base;
+    req.delta_gguf = delta;
+    req.output_gguf = out;
+    req.scale = 0.5f;
+    const auto res = hcs::inference::mergeGgufLora(req);
+    CHECK(res.ok);
+    CHECK_EQ(res.merged_tensors, 1ULL);
+    CHECK(std::filesystem::is_regular_file(out));
+    CHECK(res.l2_after > 3.0 && res.l2_after < 3.5);
+
+    std::filesystem::remove_all(dir);
 }

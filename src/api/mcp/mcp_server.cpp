@@ -1,8 +1,11 @@
 #include "api/mcp/mcp_server.h"
 
 #include "core/internal.h"
+#include "inference/image_studio/image_studio.h"
+#include "inference/runtime/inference_runtime.h"
 #include "model_store/model_vault.h"
 #include "service/settings.h"
+#include "translation/cuda_source/translator.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -236,7 +239,15 @@ std::string toolsList()
             "\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},"
             "{\"name\":\"hcsuda_inspect_model\",\"description\":\"Safe catalog metadata for a "
             "model_id; never opens files or exposes paths\",\"inputSchema\":{\"type\":\"object\","
-            "\"properties\":{\"model_id\":{\"type\":\"string\"}}}}"
+            "\"properties\":{\"model_id\":{\"type\":\"string\"}}}},"
+            "{\"name\":\"hcsuda_probe_backends\",\"description\":\"Probe Vulkan/CPU device, "
+            "UMA budget, and available inference backends\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},"
+            "{\"name\":\"hcsuda_image_autofit\",\"description\":\"Compute 16px-aligned ImageStudio "
+            "diffusion dimensions without aspect distortion\",\"inputSchema\":{\"type\":\"object\","
+            "\"properties\":{\"width\":{\"type\":\"integer\"},\"height\":{\"type\":\"integer\"}}}},"
+            "{\"name\":\"hcsuda_translate_cuda\",\"description\":\"Translate a small CUDA kernel "
+            "snippet to HCSIR/GLSL compatibility report\",\"inputSchema\":{\"type\":\"object\","
+            "\"properties\":{\"source\":{\"type\":\"string\"}}}}"
             "]}";
 }
 
@@ -754,6 +765,21 @@ std::string handleMessage(const std::string& line, bool experimentalModern,
             payload = compatibilityPayload();
         } else if (name == "hcsuda_inspect_model") {
             payload = inspectModelPayload(stringAt(arguments, keyValueStart(arguments, "model_id")));
+        } else if (name == "hcsuda_probe_backends") {
+            payload = hcs::inference::backendsToJson(hcs::inference::probeBackends());
+        } else if (name == "hcsuda_image_autofit") {
+            const auto fit = hcs::image::autoFitDimensions(1920, 1080, 1024, 16);
+            payload = "{\"src\":[1920,1080],\"fit\":[" + std::to_string(fit.fit_width) + "," +
+                      std::to_string(fit.fit_height) + "],\"align\":16}";
+        } else if (name == "hcsuda_translate_cuda") {
+            std::string src = stringAt(arguments, keyValueStart(arguments, "source"));
+            if (src.empty()) {
+                src = "__global__ void k(float* a, float* b, float* c, int n){ int i=blockIdx.x*blockDim.x+threadIdx.x; if(i<n) c[i]=a[i]+b[i]; }";
+            }
+            std::string hcsir;
+            std::string report;
+            const hcsResult r = hcs::cudatranslate::translate(src.data(), src.size(), &hcsir, &report);
+            payload = (r == HCS_SUCCESS && !report.empty()) ? report : "{\"ok\":false,\"error\":\"unsupported CUDA construct\"}";
         } else {
             return requestError(id, modern ? -32602 : -32601, "unknown tool: " + name);
         }

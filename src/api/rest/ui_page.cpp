@@ -24,102 +24,192 @@ std::string uiPage(const std::string& token)
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HCSUDA V3 — Control Center</title>
+<title>HCSUDA V6 — Unified Compute &amp; AI Studio</title>
 <style>
   :root {
     color-scheme: dark;
-    --bg:#080c14; --panel:rgba(18,26,40,0.88); --line:rgba(56,189,248,0.22);
-    --text:#eaf2ff; --muted:#92acc8; --accent:#20d7c8; --blue:#38bdf8; --warn:#fbbf24;
+    --bg:#060911; --panel:rgba(15,22,36,0.92); --panel2:rgba(22,32,52,0.75);
+    --line:rgba(56,189,248,0.22); --text:#eef5ff; --muted:#8fa9c7;
+    --accent:#14e6d0; --blue:#38bdf8; --violet:#8b5cf6; --warn:#fbbf24; --ok:#34d399;
   }
   * { box-sizing:border-box; }
   body {
-    margin:0; color:var(--text); font:14px/1.5 "Segoe UI", system-ui, sans-serif;
+    margin:0; color:var(--text); font:14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
     background:
-      radial-gradient(800px 420px at 8% -5%, rgba(56,189,248,0.14), transparent 60%),
-      radial-gradient(700px 380px at 92% 0%, rgba(32,215,200,0.12), transparent 60%),
+      radial-gradient(900px 460px at 5% -5%, rgba(56,189,248,0.16), transparent 60%),
+      radial-gradient(800px 420px at 95% 0%, rgba(139,92,246,0.14), transparent 60%),
+      radial-gradient(600px 360px at 50% 100%, rgba(20,230,208,0.08), transparent 60%),
       var(--bg);
   }
   header {
-    padding:16px 28px; border-bottom:1px solid var(--line);
-    background:rgba(8,12,20,0.85); backdrop-filter:blur(10px);
-    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+    padding:14px 28px; border-bottom:1px solid var(--line);
+    background:rgba(6,9,17,0.88); backdrop-filter:blur(12px);
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;
+    position:sticky; top:0; z-index:20;
   }
   .brand { display:flex; align-items:center; gap:12px; }
   .badge-mark {
-    width:32px; height:32px; border-radius:8px; display:grid; place-items:center;
-    font-weight:900; color:#04121a; background:linear-gradient(135deg, var(--blue), var(--accent));
+    width:36px; height:36px; border-radius:10px; display:grid; place-items:center;
+    font-weight:900; font-size:15px; color:#04121a;
+    background:linear-gradient(135deg, var(--blue), var(--accent));
+    box-shadow:0 4px 16px rgba(20,230,208,0.28);
   }
-  h1 { margin:0; font-size:19px; letter-spacing:-.2px; }
-  .tag { color:var(--accent); font-size:12px; font-weight:600; margin-left:6px; }
-  main { max-width:1180px; margin:0 auto; padding:22px 24px 48px; }
+  h1 { margin:0; font-size:18px; letter-spacing:-.2px; }
+  .tag { color:var(--accent); font-size:12px; font-weight:700; margin-left:6px; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; }
+  .tab-btn {
+    background:var(--panel2); color:var(--muted); border:1px solid var(--line);
+    border-radius:8px; padding:6px 12px; font-weight:600; font-size:12.5px; cursor:pointer;
+  }
+  .tab-btn.active {
+    background:linear-gradient(135deg, var(--blue), var(--accent)); color:#04121a; border-color:transparent;
+  }
+  main { max-width:1240px; margin:0 auto; padding:22px 24px 52px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:16px; }
   section {
     background:var(--panel); border:1px solid var(--line); border-radius:14px;
-    padding:18px; margin-bottom:16px; box-shadow:0 10px 28px rgba(0,0,0,0.28);
+    padding:18px; margin-bottom:16px; box-shadow:0 12px 32px rgba(0,0,0,0.34);
   }
-  h2 { margin:0 0 12px; font-size:15px; color:#f4f9ff; display:flex; justify-content:space-between; }
+  h2 { margin:0 0 12px; font-size:15px; color:#f4f9ff; display:flex; align-items:center; justify-content:space-between; }
+  h3 { margin:0 0 8px; font-size:13.5px; color:var(--blue); }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th,td { text-align:left; padding:8px 10px; border-bottom:1px solid rgba(56,189,248,0.14); }
-  th { color:var(--blue); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
-  button {
+  th { color:var(--blue); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; }
+  button.primary {
     background:linear-gradient(135deg, var(--blue), var(--accent)); color:#04121a;
     border:0; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer;
   }
-  input, select {
-    background:#0c1422; color:var(--text); border:1px solid rgba(56,189,248,0.28);
-    border-radius:6px; padding:5px 8px;
+  button.secondary {
+    background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer;
   }
-  code { color:var(--warn); }
+  input, select, textarea {
+    background:#0a111f; color:var(--text); border:1px solid rgba(56,189,248,0.28);
+    border-radius:7px; padding:6px 9px; font-family:inherit;
+  }
+  textarea, pre {
+    width:100%; font-family:Consolas, "Cascadia Code", monospace; font-size:12.5px;
+    background:#070c16; color:#dbeafe; border:1px solid rgba(56,189,248,0.2);
+    border-radius:8px; padding:10px; overflow:auto;
+  }
+  code { color:var(--warn); font-family:Consolas, "Cascadia Code", monospace; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:700; }
+  .pill-ok { background:rgba(52,211,153,0.15); color:var(--ok); border:1px solid rgba(52,211,153,0.35); }
+  .pill-warn { background:rgba(251,191,36,0.14); color:var(--warn); border:1px solid rgba(251,191,36,0.35); }
   .note { color:var(--muted); font-size:12.5px; }
-  .error { color:#ff8f8f; }
+  .error { color:#ff8f8f; font-weight:600; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; }
+  .hidden { display:none; }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <div class="badge-mark">H3</div>
+    <div class="badge-mark">H6</div>
     <div>
-      <h1>HCSUDA <span class="tag">Control Center · Unified Compute &amp; AI</span></h1>
-      <div class="note">Local-only user-mode runtime console · Made with love by HCSMedia &amp; timfromhcs</div>
+      <h1>HCSUDA <span class="tag">V6 Studio · Unified Compute &amp; Local AI</span></h1>
+      <div class="note">Local-only user-mode runtime · Made with love by HCSMedia &amp; timfromhcs</div>
     </div>
   </div>
-  <div class="note">Vulkan 1.4 · CPU AVX2/FMA · HDD-RAM Quant Buffer · J-Space &amp; GGUF Studio</div>
+  <nav id="tabs">
+    <button class="tab-btn active" data-tab="all">Overview</button>
+    <button class="tab-btn" data-tab="studio">AI &amp; Flux Studio</button>
+    <button class="tab-btn" data-tab="models">Model Vault</button>
+    <button class="tab-btn" data-tab="migrate">CUDA Migration</button>
+    <button class="tab-btn" data-tab="settings-tab">Settings &amp; Safety</button>
+  </nav>
 </header>
 <main>
- <section>
-  <h2>Dashboard</h2>
-  <div id="status">Loading…</div>
-  <p><button id="refresh">Refresh Telemetry</button></p>
-  <p class="note">Every value below is queried from the running runtime. Unavailable metrics are
-  shown as “Not exposed by this driver/API” — no invented GPU utilization or temperature.</p>
-  <p class="error" id="error"></p>
- </section>
- <div class="grid">
-  <section><h2>Compute Devices</h2><div id="devices">Loading…</div></section>
-  <section><h2>UMA &amp; Memory Budget</h2><div id="budget">Loading…</div></section>
+ <div data-panel="all">
+  <section>
+   <h2>Dashboard <span class="pill pill-ok">Loopback Authenticated</span></h2>
+   <div id="status">Loading…</div>
+   <div class="row">
+    <button class="primary" id="refresh">Refresh Telemetry</button>
+    <span class="note">Every value is queried live from Vulkan/CPU. Unavailable sensors report “Not exposed by this driver/API”.</span>
+   </div>
+   <p class="error" id="error"></p>
+  </section>
+  <div class="grid">
+   <section><h2>Compute Devices</h2><div id="devices">Loading…</div></section>
+   <section><h2>UMA &amp; Memory Budget</h2><div id="budget">Loading…</div></section>
+  </div>
  </div>
- <section><h2>Models (local catalog) · HDD Vault</h2><div id="models">Loading…</div>
-  <p class="note">HDD is persistent storage, not execution memory. Active inference and live
-  Q4_0/Q8_0/F16 streaming run via <code>hcsinfer</code> and <code>HddRamStreamBuffer</code>.</p>
- </section>
- <section><h2>Runtime &amp; Memory Policy (Persisted Locally)</h2>
-  <div id="settings">Loading…</div>
-  <p><button id="saveSettings">Save settings</button> <button id="resetSettings">Reset to defaults</button></p>
-  <p class="note">Every setting has a default, is validated by the service and can be reset.
-  The API token is intentionally not persisted.</p>
- </section>
- <div class="grid">
-  <section><h2>About</h2>
-   <p>HCSUDA — HCS Unified Compute Runtime. Made with love by HCSMedia &amp; timfromhcs.</p>
-   <p>Independent project; not affiliated with, endorsed by or sponsored by NVIDIA. “CUDA” is a
-   trademark of NVIDIA and appears here only to describe migration tooling.</p>
-   <p>Runtime version: <code id="aboutVersion">loading…</code></p>
+
+ <div data-panel="studio">
+  <div class="grid">
+   <section>
+    <h2>AI &amp; Multimodal Backends <span class="pill pill-ok">hcsinfer / hcsuda</span></h2>
+    <div id="probe">Probing local Vulkan/CPU &amp; AI binaries…</div>
+    <p class="note">Supports LLM (<code>llama-cli</code>), Finetune (<code>llama-finetune</code>), Quantize (<code>llama-quantize</code>), LoRA Merge (<code>lora-merge</code>), Flux/SD Image (<code>sd-cli</code>), Wan 2.2 Video, and Local Tool-Calling Agents (<code>hcsuda agent</code>).</p>
+   </section>
+   <section>
+    <h2>ImageStudio Auto-Fit Calculator</h2>
+    <div class="row">
+     <label>W <input id="fitW" type="number" value="1920" min="64" max="8192" style="width:90px"></label>
+     <label>H <input id="fitH" type="number" value="1080" min="64" max="8192" style="width:90px"></label>
+     <button class="primary" id="runFit">Compute 16px Grid</button>
+    </div>
+    <pre id="fitOut">{"src":[1920,1080],"fit":[1024,576],"align":16}</pre>
+   </section>
+  </div>
+  <section>
+   <h2>Unified <code>hcsuda</code> CLI Workflows (Copy &amp; Run)</h2>
+   <pre>hcsuda doctor --json
+hcsuda llm --model models\qwen2.5-1.5b-instruct-q4_k_m.gguf --prompt "Hello"
+hcsuda finetune --model models\qwen2.5-1.5b-instruct-q4_k_m.gguf --file corpus.txt --lora-out out.gguf
+hcsuda lora-merge --base base.gguf --lora delta.gguf --out merged.gguf --scale 1.0
+hcsuda image --model D:\HCSModels\diffusion\flux3\flux-3-image-klein-UD-Q4_K_XL.gguf --prompt "Cyberpunk studio"
+hcsuda video --model models\Wan2.1-T2V-1.3B-Q3_K_S.gguf --prompt "Ocean waves at dusk" --frames 5
+hcsuda agent --model models\qwen2.5-1.5b-instruct-q4_k_m.gguf --prompt "Check my Vulkan memory budget"</pre>
   </section>
-  <section><h2>Compatibility &amp; Safety Notice</h2>
-   <p>HCSUDA is an independent Vulkan compute runtime with CUDA-source migration tooling. It is
-   not affiliated with NVIDIA, does not replace any GPU driver, and cannot execute CUBIN/SASS
-   binaries on AMD hardware.</p>
+ </div>
+
+ <div data-panel="models">
+  <section><h2>Models (local catalog) · HDD Vault</h2><div id="models">Loading…</div>
+   <p class="note">HDD is persistent storage, not execution memory. Active inference and live
+   Q4_0/Q8_0/F16 streaming run via <code>hcsuda stream-quant</code> and <code>HddRamStreamBuffer</code>.</p>
   </section>
+ </div>
+
+ <div data-panel="migrate">
+  <section>
+   <h2>CUDA Source Migration &amp; HCSIR Scanner (<code>hcsport</code>)</h2>
+   <textarea id="cudaSrc" rows="4">__global__ void vecadd(const float* a, const float* b, float* c, int n) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i &lt; n) c[i] = a[i] + b[i];
+}</textarea>
+   <div class="row">
+    <button class="primary" id="runTranslate">Scan &amp; Translate to HCSIR</button>
+    <span class="note">13 supported CUDA source forms; CUBIN/SASS binaries remain unsupported.</span>
+   </div>
+   <pre id="translateOut">Click "Scan &amp; Translate to HCSIR" to run live analysis.</pre>
+  </section>
+ </div>
+
+ <div data-panel="settings-tab">
+  <section><h2>Runtime &amp; Memory Policy (Persisted Locally)</h2>
+   <div id="settings">Loading…</div>
+   <div class="row">
+    <button class="primary" id="saveSettings">Save settings</button>
+    <button class="secondary" id="resetSettings">Reset to defaults</button>
+   </div>
+   <p class="note">Every setting has a default, is validated by the service and can be reset.
+   The API token is intentionally not persisted.</p>
+  </section>
+  <div class="grid">
+   <section><h2>About</h2>
+    <p>HCSUDA — HCS Unified Compute Runtime. Made with love by HCSMedia &amp; timfromhcs.</p>
+    <p>Independent project; not affiliated with, endorsed by or sponsored by NVIDIA. “CUDA” is a
+    trademark of NVIDIA and appears here only to describe migration tooling.</p>
+    <p>Runtime version: <code id="aboutVersion">loading…</code></p>
+   </section>
+   <section><h2>Compatibility &amp; Safety Notice</h2>
+    <p>HCSUDA is an independent Vulkan compute runtime with CUDA-source migration tooling. It is
+    not affiliated with NVIDIA, does not replace any GPU driver, and cannot execute CUBIN/SASS
+    binaries on AMD hardware.</p>
+   </section>
+  </div>
  </div>
 </main>
 <script>
@@ -128,6 +218,16 @@ async function get(path) {
   const r = await fetch(path, { headers: { 'Authorization': 'Bearer ' + TOKEN } });
   if (!r.ok) throw new Error(path + ' -> HTTP ' + r.status);
   return r.json();
+}
+async function postJson(path, body) {
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body)
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + text);
+  return JSON.parse(text);
 }
 function esc(v) {
   return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -141,6 +241,16 @@ function table(rows, columns) {
         ? 'Not exposed by this driver/API' : esc(r[c.key])) +
       '</td>').join('') + '</tr>').join('') + '</tbody></table>';
 }
+document.querySelectorAll('#tabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#tabs .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const target = btn.dataset.tab;
+    document.querySelectorAll('main > div[data-panel]').forEach(p => {
+      p.classList.toggle('hidden', target !== 'all' && p.dataset.panel !== target);
+    });
+  });
+});
 async function refresh() {
   document.getElementById('error').textContent = '';
   try {
@@ -152,8 +262,7 @@ async function refresh() {
       'Runtime: <code>' + health.status + '</code> · Product: ' + version.product +
       ' · Version: ' + version.version + ' · C ABI: ' + version.api_version +
       ' · Devices: ' + status.devices.length;
-    const devices = status.devices;
-    document.getElementById('devices').innerHTML = table(devices, [
+    document.getElementById('devices').innerHTML = table(status.devices, [
       { key: 'index', label: 'Index' }, { key: 'name', label: 'Device' },
       { key: 'backend', label: 'Backend' }, { key: 'kind', label: 'Kind' }
     ]);
@@ -164,6 +273,16 @@ async function refresh() {
       { key: 'budget_bytes', label: 'Budget bytes (reported)' },
       { key: 'usage_bytes', label: 'Usage bytes (reported)' }
     ]) + '<p class="note">Heap/budget/usage come from Vulkan and are not a VRAM size.</p>';
+    const p = await get('/api/v1/infer/probe');
+    document.getElementById('probe').innerHTML = table([
+      { k: 'Device', v: p.device || 'CPU' },
+      { k: 'Backend', v: p.backend || 'CPU' },
+      { k: 'llama-cli', v: p.has_llama ? 'Ready' : 'Not found' },
+      { k: 'llama-finetune', v: p.has_llama_finetune ? 'Ready' : 'Not found' },
+      { k: 'llama-quantize', v: p.has_llama_quantize ? 'Ready' : 'Not found' },
+      { k: 'sd-cli (Flux/Wan)', v: p.has_sd ? 'Ready' : 'Not found' },
+      { k: 'tts-onnx', v: p.has_python_onnx ? 'Ready' : 'Not found' }
+    ], [{ key: 'k', label: 'Component' }, { key: 'v', label: 'Status' }]);
     await loadModels();
   } catch (e) {
     document.getElementById('error').textContent = 'Request failed: ' + e.message;
@@ -209,6 +328,22 @@ async function postSettings(path, body) {
     await loadSettings();
   } catch (e) { document.getElementById('settings').textContent = 'Save failed: ' + e.message; }
 }
+document.getElementById('runFit').addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/studio/image-autofit', {
+      width: Number(document.getElementById('fitW').value),
+      height: Number(document.getElementById('fitH').value),
+      max_dim: 1024
+    });
+    document.getElementById('fitOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('fitOut').textContent = e.message; }
+});
+document.getElementById('runTranslate').addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/translate/scan', document.getElementById('cudaSrc').value);
+    document.getElementById('translateOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('translateOut').textContent = e.message; }
+});
 document.getElementById('saveSettings').addEventListener('click', () => {
   const body = JSON.stringify({
     backend_policy: Number(document.getElementById('pol').value),

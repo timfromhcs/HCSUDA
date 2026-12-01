@@ -14,8 +14,8 @@ $source = Split-Path -Parent $MyInvocation.MyCommand.Path
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 
 $items = @(
-    "hcsdoctor.exe", "hcsbench.exe", "hcscc.exe", "hcsport.exe",
-    "hcsbridge-mcp.exe", "hcsbridge-rest.exe",
+    "hcsuda.exe", "hcsdoctor.exe", "hcsbench.exe", "hcscc.exe", "hcsport.exe",
+    "hcsgguf.exe", "hcsinfer.exe", "hcsbridge-mcp.exe", "hcsbridge-rest.exe",
     "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "README.md"
 )
 foreach ($item in $items) {
@@ -41,6 +41,12 @@ try {
     $shortcut.WorkingDirectory = $InstallDir
     $shortcut.Description = "HCSUDA device and capability report"
     $shortcut.Save()
+
+    $studioShortcut = $wsh.CreateShortcut((Join-Path $startMenu "HCSUDA Studio.lnk"))
+    $studioShortcut.TargetPath = Join-Path $InstallDir "hcsbridge-rest.exe"
+    $studioShortcut.WorkingDirectory = $InstallDir
+    $studioShortcut.Description = "HCSUDA Local Control Center & AI Studio"
+    $studioShortcut.Save()
 } catch {
     if (-not $Quiet) { Write-Warning "could not create Start Menu shortcut: $_" }
 }

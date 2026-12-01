@@ -6,13 +6,13 @@
     "component": {
       "type": "application",
       "name": "HCSUDA",
-      "version": "5.0.0",
+      "version": "6.0.0",
       "description": "HCS Unified Compute Runtime — local-only cross-vendor Vulkan compute runtime with CPU fallback"
     },
     "properties": [
       { "name": "build", "value": "MSVC 19.44, CMake 4.4.0, Windows x64" },
-      { "name": "release", "value": "v5.0.0" },
-      { "name": "artifact_sha256", "value": "2fd40ccab8e199ca941619f1c0b6152512cd2068679571e31b20fba0ca428557" },
+      { "name": "release", "value": "v6.0.0" },
+      { "name": "artifact_sha256", "value": "be9dcd487bc4e9e47579fc67f4f163837ad8d258f9de64cc8081758b279f4509" },
       { "name": "scope", "value": "runtime binaries and scripts shipped in HCSUDA-Setup-x64.exe" }
     ]
   },

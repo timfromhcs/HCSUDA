@@ -1,16 +1,21 @@
 #include "inference/runtime/inference_runtime.h"
 
 #include "inference/gguf_adapter/gguf_adapter.h"
+#include "inference/gguf_editor/gguf_editor.h"
+#include "inference/image_studio/image_studio.h"
 #include "model_store/sha256.h"
+#include "translation/cuda_source/translator.h"
 
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <locale>
 #include <sstream>
 #include <thread>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -466,11 +471,76 @@ ExecResult runLlm(const RuntimeBackends& b, const LlmRequest& req)
             return res;
         }
     }
-    return runProcess({b.llama_cli.string(), "-m", absPathStr(req.model), "-p", req.prompt,
-                       "-n", std::to_string(req.max_tokens), "-c", std::to_string(req.ctx_size),
-                       "-ngl", std::to_string(req.use_vulkan ? req.gpu_layers : 0),
-                       "--no-display-prompt", "--single-turn"},
-                      b.llama_cli.parent_path(), req.timeout_seconds);
+    ProcessArguments args{b.llama_cli.string(), "-m", absPathStr(req.model), "-p", req.prompt,
+                          "-n", std::to_string(req.max_tokens), "-c", std::to_string(req.ctx_size),
+                          "-ngl", std::to_string(req.use_vulkan ? req.gpu_layers : 0),
+                          "--no-display-prompt", "--single-turn"};
+    if (!req.lora_path.empty()) {
+        if (!std::filesystem::is_regular_file(req.lora_path)) {
+            res.error = "LoRA file not found: " + req.lora_path.string();
+            return res;
+        }
+        args.insert(args.end(), {"--lora", absPathStr(req.lora_path)});
+    }
+    return runProcess(std::move(args), b.llama_cli.parent_path(), req.timeout_seconds);
+}
+
+static std::string extractJsonStringField(const std::string& json, const std::string& key)
+{
+    const std::string needle = "\"" + key + "\"";
+    const size_t kpos = json.find(needle);
+    if (kpos == std::string::npos) return {};
+    const size_t colon = json.find(':', kpos + needle.size());
+    if (colon == std::string::npos) return {};
+    const size_t q1 = json.find('"', colon + 1);
+    if (q1 == std::string::npos) return {};
+    std::string out;
+    for (size_t i = q1 + 1; i < json.size(); ++i) {
+        if (json[i] == '\\' && i + 1 < json.size()) {
+            out.push_back(json[++i]);
+        } else if (json[i] == '"') {
+            return out;
+        } else {
+            out.push_back(json[i]);
+        }
+    }
+    return {};
+}
+
+bool applyDiffusionComponents(ImageRequest& req)
+{
+    if (req.diffusion_model.empty()) return false;
+    std::filesystem::path comp = req.diffusion_model;
+    comp.replace_extension(".components.json");
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(comp, ec)) return false;
+    std::ifstream ifs(comp, std::ios::binary);
+    if (!ifs.is_open()) return false;
+    std::string body((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+    if (body.size() > 65536) return false;
+    const auto baseDir = req.diffusion_model.parent_path();
+    bool applied = false;
+    if (req.llm_encoder.empty()) {
+        const std::string llmRel = extractJsonStringField(body, "llm");
+        if (!llmRel.empty()) {
+            const auto p = baseDir / llmRel;
+            if (std::filesystem::is_regular_file(p, ec)) {
+                req.llm_encoder = p;
+                applied = true;
+            }
+        }
+    }
+    if (req.vae.empty()) {
+        const std::string vaeRel = extractJsonStringField(body, "vae");
+        if (!vaeRel.empty()) {
+            const auto p = baseDir / vaeRel;
+            if (std::filesystem::is_regular_file(p, ec)) {
+                req.vae = p;
+                applied = true;
+            }
+        }
+    }
+    return applied;
 }
 
 bool validateImageRequest(const ImageRequest& req, std::string& error)
@@ -529,6 +599,12 @@ static ProcessArguments buildImageArguments(const RuntimeBackends& b, const Imag
     if (!req.lora_dir.empty()) {
         args.insert(args.end(), {"--lora-model-dir", absPathStr(req.lora_dir)});
     }
+    if (!req.lora_apply_mode.empty() && req.lora_apply_mode != "auto") {
+        args.insert(args.end(), {"--lora-apply-mode", req.lora_apply_mode});
+    }
+    if (!req.upscale_model.empty()) {
+        args.insert(args.end(), {"--upscale-model", absPathStr(req.upscale_model)});
+    }
     if (req.offload_to_cpu) args.emplace_back("--offload-to-cpu");
     if (req.vae_tiling) args.emplace_back("--vae-tiling");
     args.insert(args.end(), {"--diffusion-fa", "-p", req.prompt,
@@ -584,12 +660,69 @@ ExecResult runImage(const RuntimeBackends& b, const ImageRequest& req)
         res.error = "sd-cli backend not found (set HCS_SD_CLI)";
         return res;
     }
+    ImageRequest resolved = req;
+    applyDiffusionComponents(resolved);
     std::string error;
-    if (!validateImageRequest(req, error)) {
+    if (!validateImageRequest(resolved, error)) {
         res.error = error;
         return res;
     }
-    return runProcess(buildImageArguments(b, req), b.sd_cli.parent_path());
+    return runProcess(buildImageArguments(b, resolved), b.sd_cli.parent_path());
+}
+
+bool validateVideoRequest(const VideoRequest& req, std::string& error)
+{
+    if (req.diffusion_model.empty()) {
+        error = "video diffusion model is required";
+        return false;
+    }
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(req.diffusion_model, ec)) {
+        error = "video diffusion model not found: " + req.diffusion_model.string();
+        return false;
+    }
+    if (req.prompt.empty()) {
+        error = "prompt is required";
+        return false;
+    }
+    if (req.width == 0 || req.height == 0 || req.frames == 0 || req.steps == 0) {
+        error = "width, height, frames and steps must be positive";
+        return false;
+    }
+    if (req.frames > 129) {
+        error = "frames exceeds bounded V6 local limit (129)";
+        return false;
+    }
+    if (!req.lora_dir.empty() && !std::filesystem::is_directory(req.lora_dir, ec)) {
+        error = "LoRA directory not found: " + req.lora_dir.string();
+        return false;
+    }
+    return true;
+}
+
+static ProcessArguments buildVideoArguments(const RuntimeBackends& b, const VideoRequest& req)
+{
+    ProcessArguments args{b.sd_cli.string(), "-M", "vid_gen",
+                          "--diffusion-model", absPathStr(req.diffusion_model)};
+    if (!req.t5xxl.empty()) args.insert(args.end(), {"--t5xxl", absPathStr(req.t5xxl)});
+    if (!req.llm_encoder.empty()) args.insert(args.end(), {"--llm", absPathStr(req.llm_encoder)});
+    if (!req.vae.empty()) args.insert(args.end(), {"--vae", absPathStr(req.vae)});
+    if (!req.vae_format.empty() && req.vae_format != "auto") {
+        args.insert(args.end(), {"--vae-format", req.vae_format});
+    }
+    if (!req.lora_dir.empty()) args.insert(args.end(), {"--lora-model-dir", absPathStr(req.lora_dir)});
+    if (req.offload_to_cpu) args.emplace_back("--offload-to-cpu");
+    if (req.vae_on_cpu) args.emplace_back("--vae-on-cpu");
+    args.insert(args.end(), {"--diffusion-fa", "-p", req.prompt,
+                             "-W", std::to_string(req.width), "-H", std::to_string(req.height),
+                             "--video-frames", std::to_string(req.frames), "--steps", std::to_string(req.steps),
+                             "--cfg-scale", floatArgument(req.cfg_scale), "-o", absPathStr(req.output_path)});
+    return args;
+}
+
+std::string buildVideoCommand(const RuntimeBackends& b, const VideoRequest& req)
+{
+    return windowsCommandLine(buildVideoArguments(b, req));
 }
 
 ExecResult runVideo(const RuntimeBackends& b, const VideoRequest& req)
@@ -599,21 +732,12 @@ ExecResult runVideo(const RuntimeBackends& b, const VideoRequest& req)
         res.error = "sd-cli backend not found (set HCS_SD_CLI)";
         return res;
     }
-    if (!std::filesystem::is_regular_file(req.diffusion_model)) {
-        res.error = "video diffusion model not found: " + req.diffusion_model.string();
+    std::string error;
+    if (!validateVideoRequest(req, error)) {
+        res.error = error;
         return res;
     }
-    ProcessArguments args{b.sd_cli.string(), "-M", "vid_gen",
-                          "--diffusion-model", absPathStr(req.diffusion_model)};
-    if (!req.t5xxl.empty()) args.insert(args.end(), {"--t5xxl", absPathStr(req.t5xxl)});
-    if (!req.vae.empty()) args.insert(args.end(), {"--vae", absPathStr(req.vae)});
-    if (req.offload_to_cpu) args.emplace_back("--offload-to-cpu");
-    if (req.vae_on_cpu) args.emplace_back("--vae-on-cpu");
-    args.insert(args.end(), {"--diffusion-fa", "-p", req.prompt,
-                             "-W", std::to_string(req.width), "-H", std::to_string(req.height),
-                             "--video-frames", std::to_string(req.frames), "--steps", std::to_string(req.steps),
-                             "--cfg-scale", floatArgument(req.cfg_scale), "-o", absPathStr(req.output_path)});
-    return runProcess(std::move(args), b.sd_cli.parent_path());
+    return runProcess(buildVideoArguments(b, req), b.sd_cli.parent_path());
 }
 
 ExecResult runStt(const RuntimeBackends& b, const SttRequest& req)
@@ -672,6 +796,295 @@ ExecResult runQuantize(const RuntimeBackends& b, const QuantizeRequest& req)
     return runProcess({b.llama_quantize.string(), absPathStr(req.input_gguf),
                        absPathStr(req.output_gguf), req.quant_type},
                       b.llama_quantize.parent_path());
+}
+
+bool validateFinetuneRequest(const FinetuneRequest& req, std::string& error)
+{
+    if (req.base_model.empty() || !std::filesystem::is_regular_file(req.base_model)) {
+        error = "base GGUF model not found";
+        return false;
+    }
+    if (req.train_file.empty() || !std::filesystem::is_regular_file(req.train_file)) {
+        error = "training dataset file not found";
+        return false;
+    }
+    if (req.lora_out.empty()) {
+        error = "output LoRA path is required";
+        return false;
+    }
+    if (req.epochs == 0 || req.epochs > 100) {
+        error = "epochs must be in [1, 100]";
+        return false;
+    }
+    if (req.ctx_size < 64 || req.ctx_size > 32768) {
+        error = "ctx_size must be in [64, 32768]";
+        return false;
+    }
+    return true;
+}
+
+ExecResult runFinetune(const RuntimeBackends& b, const FinetuneRequest& req)
+{
+    ExecResult res;
+    if (!b.has_llama_finetune) {
+        res.error = "llama-finetune backend not found (set HCS_LLAMA_FINETUNE)";
+        return res;
+    }
+    std::string error;
+    if (!validateFinetuneRequest(req, error)) {
+        res.error = error;
+        return res;
+    }
+    ProcessArguments args{
+        b.llama_finetune.string(),
+        "-m", absPathStr(req.base_model),
+        "-f", absPathStr(req.train_file),
+        "-c", std::to_string(req.ctx_size),
+        "-ngl", std::to_string(req.use_vulkan ? req.gpu_layers : 0),
+        "--lora-out", absPathStr(req.lora_out),
+        "--epochs", std::to_string(req.epochs),
+    };
+    return runProcess(std::move(args), b.llama_finetune.parent_path());
+}
+
+static uint64_t tensorElements(const std::vector<uint64_t>& dims)
+{
+    if (dims.empty()) return 0;
+    uint64_t n = 1;
+    for (uint64_t d : dims) {
+        if (d == 0 || n > (UINT64_MAX / d)) return 0;
+        n *= d;
+    }
+    return n;
+}
+
+LoraMergeResult mergeGgufLora(const LoraMergeRequest& req)
+{
+    LoraMergeResult out;
+    if (!std::isfinite(req.scale) || req.output_gguf.empty()) {
+        out.error = "invalid LoRA merge arguments";
+        return out;
+    }
+    GgufTensorMap baseMap;
+    if (inspectGgufTensors(req.base_gguf, &baseMap) != HCS_SUCCESS) {
+        out.error = "failed to inspect base GGUF: " + req.base_gguf.string();
+        return out;
+    }
+    GgufTensorMap deltaMap;
+    if (inspectGgufTensors(req.delta_gguf, &deltaMap) != HCS_SUCCESS) {
+        out.error = "failed to inspect delta/LoRA GGUF: " + req.delta_gguf.string();
+        return out;
+    }
+
+    std::unordered_map<std::string, const GgufTensorInfo*> deltaByName;
+    deltaByName.reserve(deltaMap.tensors.size());
+    for (const auto& t : deltaMap.tensors) {
+        deltaByName.emplace(t.name, &t);
+    }
+
+    std::filesystem::path tmp = req.output_gguf;
+    tmp += ".tmp";
+    std::error_code ec;
+    if (!req.output_gguf.parent_path().empty()) {
+        std::filesystem::create_directories(req.output_gguf.parent_path(), ec);
+    }
+    if (!std::filesystem::copy_file(req.base_gguf, tmp,
+                                    std::filesystem::copy_options::overwrite_existing, ec)) {
+        out.error = "failed to stage output GGUF: " + ec.message();
+        return out;
+    }
+
+    {
+        std::fstream outFs(tmp, std::ios::in | std::ios::out | std::ios::binary);
+        std::ifstream deltaFs(req.delta_gguf, std::ios::binary);
+        if (!outFs.is_open() || !deltaFs.is_open()) {
+            std::filesystem::remove(tmp, ec);
+            out.error = "failed to open GGUF streams for merge";
+            return out;
+        }
+        for (const auto& bt : baseMap.tensors) {
+            auto it = deltaByName.find(bt.name);
+            if (it == deltaByName.end()) {
+                ++out.skipped_tensors;
+                continue;
+            }
+            const auto* dt = it->second;
+            const uint64_t count = tensorElements(bt.dims);
+            if (bt.ggml_type != 0 || dt->ggml_type != 0 || count == 0 ||
+                bt.dims != dt->dims || count > (64ULL * 1024ULL * 1024ULL)) {
+                ++out.skipped_tensors;
+                continue;
+            }
+            const uint64_t byteLen = count * sizeof(float);
+            std::vector<float> baseVec(static_cast<size_t>(count));
+            std::vector<float> deltaVec(static_cast<size_t>(count));
+
+            outFs.seekg(static_cast<std::streamoff>(baseMap.data_offset + bt.offset), std::ios::beg);
+            outFs.read(reinterpret_cast<char*>(baseVec.data()), static_cast<std::streamsize>(byteLen));
+            deltaFs.seekg(static_cast<std::streamoff>(deltaMap.data_offset + dt->offset), std::ios::beg);
+            deltaFs.read(reinterpret_cast<char*>(deltaVec.data()), static_cast<std::streamsize>(byteLen));
+            if (!outFs || !deltaFs) {
+                std::filesystem::remove(tmp, ec);
+                out.error = "corrupt or truncated tensor payload during merge";
+                return out;
+            }
+            for (size_t i = 0; i < baseVec.size(); ++i) {
+                const double bVal = baseVec[i];
+                out.l2_before += bVal * bVal;
+                const float merged = baseVec[i] + req.scale * deltaVec[i];
+                baseVec[i] = merged;
+                out.l2_after += static_cast<double>(merged) * static_cast<double>(merged);
+            }
+            outFs.seekp(static_cast<std::streamoff>(baseMap.data_offset + bt.offset), std::ios::beg);
+            outFs.write(reinterpret_cast<const char*>(baseVec.data()), static_cast<std::streamsize>(byteLen));
+            if (!outFs) {
+                std::filesystem::remove(tmp, ec);
+                out.error = "failed writing merged tensor payload";
+                return out;
+            }
+            ++out.merged_tensors;
+        }
+        outFs.flush();
+    }
+
+    std::filesystem::rename(tmp, req.output_gguf, ec);
+    if (ec) {
+        std::filesystem::remove(tmp, ec);
+        out.error = "failed to finalize merged GGUF";
+        return out;
+    }
+    out.l2_before = std::sqrt(out.l2_before);
+    out.l2_after = std::sqrt(out.l2_after);
+    out.ok = true;
+    std::ostringstream js;
+    js << "{\"ok\":true,\"merged_tensors\":" << out.merged_tensors
+       << ",\"skipped_tensors\":" << out.skipped_tensors
+       << ",\"l2_before\":" << out.l2_before
+       << ",\"l2_after\":" << out.l2_after
+       << ",\"output\":\"" << escapeJsonString(req.output_gguf.string()) << "\"}";
+    out.json = js.str();
+    return out;
+}
+
+static std::string executeSafeAgentTool(const RuntimeBackends& b,
+                                        const std::string& name,
+                                        const std::string& argsJson)
+{
+    if (name == "hcs_status" || name == "hcs_probe_backends") {
+        return backendsToJson(b);
+    }
+    if (name == "hcs_devices" || name == "hcs_memory_budget") {
+        std::ostringstream oss;
+        oss << "{\"device\":\"" << escapeJsonString(b.device_name)
+            << "\",\"backend\":\"" << escapeJsonString(b.active_compute_backend)
+            << "\",\"budget_bytes\":" << b.budget_bytes
+            << ",\"default_cap_bytes\":" << b.default_cap_bytes << "}";
+        return oss.str();
+    }
+    if (name == "hcs_image_autofit") {
+        const auto fit = hcs::image::autoFitDimensions(1920, 1080, 1024, 16);
+        std::ostringstream oss;
+        oss << "{\"src\":[1920,1080],\"fit\":[" << fit.fit_width << "," << fit.fit_height << "],\"align\":16}";
+        return oss.str();
+    }
+    if (name == "hcs_translate_cuda") {
+        std::string src = extractJsonStringField(argsJson, "source");
+        if (src.empty()) src = "__global__ void k(float* a, float* b, float* c, int n) { int i = blockIdx.x * blockDim.x + threadIdx.x; if (i < n) c[i] = a[i] + b[i]; }";
+        std::string hcsir;
+        std::string report;
+        const hcsResult r = hcs::cudatranslate::translate(src.data(), src.size(), &hcsir, &report);
+        return (r == HCS_SUCCESS && !report.empty()) ? report : "{\"ok\":false,\"error\":\"unsupported CUDA construct\"}";
+    }
+    if (name == "hcs_inspect_gguf") {
+        const std::string path = extractJsonStringField(argsJson, "path");
+        GgufTensorMap map;
+        if (path.empty() || inspectGgufTensors(path, &map) != HCS_SUCCESS) {
+            return "{\"ok\":false,\"error\":\"invalid or unreadable GGUF path\"}";
+        }
+        return tensorsToJson(map, 16);
+    }
+    return "{\"ok\":false,\"error\":\"unknown or disallowed tool\"}";
+}
+
+AgentLoopResult runAgentLoop(const RuntimeBackends& b, const AgentLoopRequest& req)
+{
+    AgentLoopResult out;
+    if (!b.has_llama) {
+        out.error = "llama-cli backend not found (set HCS_LLAMA_CLI)";
+        return out;
+    }
+    if (req.prompt.empty() || !std::filesystem::is_regular_file(req.model)) {
+        out.error = "model and prompt are required";
+        return out;
+    }
+    const uint32_t maxTurns = std::clamp(req.max_turns, 1u, 6u);
+    std::string transcript =
+        "You are HCSUDA Local Agent. Available tools: "
+        "hcs_status, hcs_devices, hcs_memory_budget, hcs_image_autofit, hcs_translate_cuda, hcs_inspect_gguf.\n"
+        "To call a tool, output ONLY a tag like: <tool_call>{\"name\":\"hcs_memory_budget\",\"args\":{}}</tool_call>\n"
+        "After receiving <tool_result>, reply with a short final answer.\n"
+        "User task: " + req.prompt + "\n";
+
+    std::ostringstream callsJson;
+    callsJson << "[";
+    bool firstCall = true;
+    const auto t0 = std::chrono::steady_clock::now();
+
+    for (uint32_t turn = 0; turn < maxTurns; ++turn) {
+        ++out.turns;
+        LlmRequest lreq;
+        lreq.model = req.model;
+        lreq.lora_path = req.lora_path;
+        lreq.prompt = transcript;
+        lreq.max_tokens = req.max_tokens;
+        lreq.ctx_size = req.ctx_size;
+        lreq.use_vulkan = req.use_vulkan;
+        const auto res = runLlm(b, lreq);
+        if (!res.ok) {
+            out.error = res.error.empty() ? "agent LLM turn failed" : res.error;
+            break;
+        }
+
+        const size_t tcStart = res.stdout_text.find("<tool_call>");
+        const size_t tcEnd = (tcStart != std::string::npos)
+            ? res.stdout_text.find("</tool_call>", tcStart + 11)
+            : std::string::npos;
+        if (tcStart != std::string::npos && tcEnd != std::string::npos) {
+            const std::string callBody = res.stdout_text.substr(tcStart + 11, tcEnd - (tcStart + 11));
+            const std::string toolName = extractJsonStringField(callBody, "name");
+            const std::string toolOut = executeSafeAgentTool(b, toolName, callBody);
+            ++out.tool_calls;
+            if (!firstCall) callsJson << ",";
+            firstCall = false;
+            callsJson << "{\"turn\":" << out.turns
+                      << ",\"tool\":\"" << escapeJsonString(toolName)
+                      << "\",\"result\":" << toolOut << "}";
+            transcript += "\nAssistant: " + res.stdout_text + "\n<tool_result>" + toolOut + "</tool_result>\nFinal answer:";
+            continue;
+        }
+        out.final_answer = res.stdout_text;
+        out.ok = true;
+        break;
+    }
+    if (!out.ok && out.error.empty() && out.tool_calls > 0) {
+        out.ok = true;
+        out.final_answer = "Completed tool calls within max_turns.";
+    }
+    const auto t1 = std::chrono::steady_clock::now();
+    out.elapsed_ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+    callsJson << "]";
+
+    std::ostringstream js;
+    js << "{\"ok\":" << (out.ok ? "true" : "false")
+       << ",\"model\":\"" << escapeJsonString(req.model.filename().string())
+       << "\",\"backend\":\"" << (req.use_vulkan ? "Vulkan" : "CPU")
+       << "\",\"turns\":" << out.turns
+       << ",\"tool_calls\":" << out.tool_calls
+       << ",\"elapsed_ms\":" << out.elapsed_ms
+       << ",\"calls\":" << callsJson.str()
+       << ",\"final_answer\":\"" << escapeJsonString(out.final_answer) << "\"}";
+    out.json = js.str();
+    return out;
 }
 
 } // namespace hcs::inference

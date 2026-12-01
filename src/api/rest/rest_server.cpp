@@ -8,7 +8,10 @@
 #include "model_store/model_vault.h"
 #include "model_store/sha256.h"
 #include "inference/gguf_adapter/gguf_adapter.h"
+#include "inference/image_studio/image_studio.h"
+#include "inference/runtime/inference_runtime.h"
 #include "translation/cuda_source/scanner.h"
+#include "translation/cuda_source/translator.h"
 
 #include <algorithm>
 #include <charconv>
@@ -685,6 +688,47 @@ std::string handleRequest(const std::string& method, const std::string& target,
         }
         return response(200, json + "]}");
     }
+    if (method == "POST" && path == "/api/v1/studio/image-autofit") {
+        uint32_t w = 1920, h = 1080, maxDim = 1024;
+        auto parseUint = [&](const char* key, uint32_t fallback) -> uint32_t {
+            const std::string needle = std::string("\"") + key + "\"";
+            const size_t pos = body.find(needle);
+            if (pos == std::string::npos) return fallback;
+            const size_t colon = body.find(':', pos + needle.size());
+            if (colon == std::string::npos) return fallback;
+            size_t cur = colon + 1;
+            while (cur < body.size() && (body[cur] == ' ' || body[cur] == '\t')) ++cur;
+            uint32_t v = 0;
+            const auto r = std::from_chars(body.data() + cur, body.data() + body.size(), v);
+            return (r.ec == std::errc{} && v > 0 && v <= 16384) ? v : fallback;
+        };
+        if (!body.empty()) {
+            if (!validJsonObjectBody(body)) {
+                return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+            }
+            w = parseUint("width", 1920);
+            h = parseUint("height", 1080);
+            maxDim = parseUint("max_dim", 1024);
+        }
+        const auto fit = hcs::image::autoFitDimensions(w, h, maxDim, 16);
+        return response(200, "{\"src\":[" + std::to_string(w) + "," + std::to_string(h) +
+                                 "],\"fit\":[" + std::to_string(fit.fit_width) + "," +
+                                 std::to_string(fit.fit_height) + "],\"align\":16}");
+    }
+    if (method == "POST" && path == "/api/v1/translate/scan") {
+        if (body.empty()) {
+            return response(400, errorBody(400, "invalid_source", "CUDA source body is required"));
+        }
+        std::string hcsir;
+        std::string report;
+        const hcsResult tr = hcs::cudatranslate::translate(body.data(), body.size(), &hcsir, &report);
+        hcs::cudascan::Report scanReport;
+        const hcsResult sc = hcs::cudascan::scan(body.data(), body.size(), &scanReport);
+        const std::string scanJson = (sc == HCS_SUCCESS) ? hcs::cudascan::toJson(scanReport) : "null";
+        return response(200, "{\"translated\":" + std::string(tr == HCS_SUCCESS ? "true" : "false") +
+                                 ",\"report\":" + (report.empty() ? "null" : report) +
+                                 ",\"scan\":" + scanJson + "}");
+    }
     if (method != "GET") {
         return response(404, errorBody(404, "not_found",
                                        "no such endpoint; arbitrary code execution is not exposed"));
@@ -709,6 +753,9 @@ std::string handleRequest(const std::string& method, const std::string& target,
                              "\"general_cuda_compilation\",\"cuda_library_abi\"],"
                              "\"note\":\"Cross-vendor Vulkan runtime with a CUDA-source migration "
                              "subset; not NVIDIA CUDA\"}}");
+    }
+    if (path == "/api/v1/infer/probe") {
+        return response(200, hcs::inference::backendsToJson(hcs::inference::probeBackends()));
     }
     return response(404, errorBody(404, "not_found", "unknown endpoint"));
 }

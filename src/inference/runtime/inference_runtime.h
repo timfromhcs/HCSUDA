@@ -43,6 +43,7 @@ struct ExecResult {
 
 struct LlmRequest {
     std::filesystem::path model;
+    std::filesystem::path lora_path;
     std::string prompt;
     std::string expected_sha256;
     uint32_t max_tokens = 64;
@@ -58,8 +59,10 @@ struct ImageRequest {
     std::filesystem::path vae;
     std::filesystem::path init_image;
     std::filesystem::path lora_dir;
+    std::filesystem::path upscale_model;
     std::filesystem::path output_path;
     std::string prompt;
+    std::string lora_apply_mode = "auto";
     uint32_t width = 512;
     uint32_t height = 512;
     uint32_t steps = 8;
@@ -72,9 +75,12 @@ struct ImageRequest {
 struct VideoRequest {
     std::filesystem::path diffusion_model;
     std::filesystem::path t5xxl;
+    std::filesystem::path llm_encoder;
     std::filesystem::path vae;
+    std::filesystem::path lora_dir;
     std::filesystem::path output_path;
     std::string prompt;
+    std::string vae_format = "auto";
     uint32_t width = 416;
     uint32_t height = 240;
     uint32_t frames = 5;
@@ -107,8 +113,12 @@ std::string quoteProcessArgument(const std::string& arg);
 
 ExecResult runLlm(const RuntimeBackends& b, const LlmRequest& req);
 
+bool applyDiffusionComponents(ImageRequest& req);
 bool validateImageRequest(const ImageRequest& req, std::string& error);
 std::string buildImageCommand(const RuntimeBackends& b, const ImageRequest& req);
+
+bool validateVideoRequest(const VideoRequest& req, std::string& error);
+std::string buildVideoCommand(const RuntimeBackends& b, const VideoRequest& req);
 
 struct AgentSmokeResult {
     uint32_t passed = 0;
@@ -117,6 +127,28 @@ struct AgentSmokeResult {
     std::string json;
 };
 AgentSmokeResult runAgentSmoke(const RuntimeBackends& b, const std::filesystem::path& model);
+
+struct AgentLoopRequest {
+    std::filesystem::path model;
+    std::filesystem::path lora_path;
+    std::string prompt;
+    uint32_t max_turns = 4;
+    uint32_t max_tokens = 128;
+    uint32_t ctx_size = 2048;
+    bool use_vulkan = true;
+};
+
+struct AgentLoopResult {
+    bool ok = false;
+    uint32_t turns = 0;
+    uint32_t tool_calls = 0;
+    double elapsed_ms = 0.0;
+    std::string final_answer;
+    std::string error;
+    std::string json;
+};
+
+AgentLoopResult runAgentLoop(const RuntimeBackends& b, const AgentLoopRequest& req);
 
 ExecResult runImage(const RuntimeBackends& b, const ImageRequest& req);
 ExecResult runVideo(const RuntimeBackends& b, const VideoRequest& req);
@@ -131,5 +163,37 @@ struct QuantizeRequest {
 };
 
 ExecResult runQuantize(const RuntimeBackends& b, const QuantizeRequest& req);
+
+struct FinetuneRequest {
+    std::filesystem::path base_model;
+    std::filesystem::path train_file;
+    std::filesystem::path lora_out;
+    uint32_t epochs = 1;
+    uint32_t ctx_size = 512;
+    int32_t gpu_layers = 99;
+    bool use_vulkan = true;
+};
+
+bool validateFinetuneRequest(const FinetuneRequest& req, std::string& error);
+ExecResult runFinetune(const RuntimeBackends& b, const FinetuneRequest& req);
+
+struct LoraMergeRequest {
+    std::filesystem::path base_gguf;
+    std::filesystem::path delta_gguf;
+    std::filesystem::path output_gguf;
+    float scale = 1.0f;
+};
+
+struct LoraMergeResult {
+    bool ok = false;
+    uint64_t merged_tensors = 0;
+    uint64_t skipped_tensors = 0;
+    double l2_before = 0.0;
+    double l2_after = 0.0;
+    std::string error;
+    std::string json;
+};
+
+LoraMergeResult mergeGgufLora(const LoraMergeRequest& req);
 
 } // namespace hcs::inference

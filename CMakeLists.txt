@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
-    VERSION 5.0.0
+    VERSION 6.0.0
     DESCRIPTION "HCS Unified Compute Runtime"
     LANGUAGES CXX)
 
@@ -221,7 +221,10 @@ if(HCS_BUILD_TOOLS)
         target_compile_definitions(hcscc PRIVATE _CRT_SECURE_NO_WARNINGS)
     endif()
 
-    foreach(tool hcsdoctor hcsbench hcscc hcsport hcsgguf hcsinfer hcsbridge-mcp hcsbridge-rest)
+    add_executable(hcsuda tools/hcsuda/main.cpp)
+    target_link_libraries(hcsuda PRIVATE hcsuda_core)
+
+    foreach(tool hcsuda hcsdoctor hcsbench hcscc hcsport hcsgguf hcsinfer hcsbridge-mcp hcsbridge-rest)
         if(TARGET ${tool})
             if(MSVC)
                 target_compile_options(${tool} PRIVATE /W4 /permissive- /utf-8)
@@ -247,7 +250,7 @@ if(WIN32 AND HCS_BUILD_TOOLS AND Python3_Interpreter_FOUND)
     set(HCS_SETUP_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/setup_payload.h")
     file(MAKE_DIRECTORY "${HCS_SETUP_STAGE}" "${CMAKE_CURRENT_BINARY_DIR}/generated")
     set(HCS_SETUP_COPY_COMMANDS)
-    foreach(tool hcsdoctor hcsbench hcscc hcsport hcsgguf hcsinfer hcsbridge-mcp hcsbridge-rest)
+    foreach(tool hcsuda hcsdoctor hcsbench hcscc hcsport hcsgguf hcsinfer hcsbridge-mcp hcsbridge-rest)
         list(APPEND HCS_SETUP_COPY_COMMANDS
             COMMAND "${CMAKE_COMMAND}" -E copy_if_different
                     $<TARGET_FILE:${tool}> "${HCS_SETUP_STAGE}/${tool}.exe")
@@ -267,7 +270,7 @@ if(WIN32 AND HCS_BUILD_TOOLS AND Python3_Interpreter_FOUND)
         ${HCS_SETUP_COPY_COMMANDS}
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/installer/embed_payload.py"
                 --input "${HCS_SETUP_STAGE}" --output "${HCS_SETUP_HEADER}"
-        DEPENDS hcsdoctor hcsbench hcscc hcsport hcsbridge-mcp hcsbridge-rest
+        DEPENDS hcsuda hcsdoctor hcsbench hcscc hcsport hcsgguf hcsinfer hcsbridge-mcp hcsbridge-rest
                 "${CMAKE_CURRENT_SOURCE_DIR}/installer/install.ps1"
                 "${CMAKE_CURRENT_SOURCE_DIR}/installer/uninstall.ps1"
                 "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
