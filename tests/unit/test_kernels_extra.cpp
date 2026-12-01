@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <cstdio>
+#include <limits>
 #include <vector>
 
 namespace {
@@ -745,5 +746,122 @@ HCS_TEST(histogram_rejects_multiple_workgroups)
         hcsKernelDestroy(kernel);
         hcsBufferDestroy(in);
         hcsBufferDestroy(out);
+    }
+}
+
+HCS_TEST(scale_edge_cases_match_reference)
+{
+    constexpr uint32_t n = 1009u; /* prime length > workgroup multiple */
+    std::vector<float> x(n);
+    testutil::fillPattern(x, 1.25f, 97);
+    x[0] = -0.0f;
+    x[1] = 1e-40f; /* subnormal */
+    x[2] = std::numeric_limits<float>::infinity();
+    x[3] = -std::numeric_limits<float>::infinity();
+    const float alpha = -2.5f;
+
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) {
+            continue;
+        }
+        std::vector<float> out(n, 0.0f);
+        hcsBuffer bufX = nullptr, bufY = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), x.data(), &bufX));
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), nullptr, &bufY));
+        hcsKernel kernel = nullptr;
+        HCS_REQUIRE_OK(hcsKernelCreate(session.context, "scale_f32", &kernel));
+        testutil::PushConsts push{};
+        push.u0 = n;
+        push.f0 = alpha;
+        auto desc = testutil::makeDispatch({bufX, bufY}, (n + 63) / 64, &push, sizeof(push));
+        HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+        HCS_REQUIRE_OK(hcsBufferDownload(bufY, 0, out.data(), n * sizeof(float)));
+
+        CHECK(std::signbit(out[0]) == false && out[0] == 0.0f); /* -2.5 * -0.0 == +0.0 */
+        CHECK(std::isinf(out[2]) && out[2] < 0.0f);
+        CHECK(std::isinf(out[3]) && out[3] > 0.0f);
+        for (uint32_t i = 4; i < n; ++i) {
+            const float want = alpha * x[i];
+            CHECK(std::fabs(out[i] - want) <= 1e-5f * std::max(1.0f, std::fabs(want)));
+        }
+        hcsKernelDestroy(kernel);
+        hcsBufferDestroy(bufX);
+        hcsBufferDestroy(bufY);
+    }
+}
+
+HCS_TEST(reduce_and_dot_singleton_and_prime_match_reference)
+{
+    for (uint32_t backend : {HCS_BACKEND_CPU, HCS_BACKEND_VULKAN}) {
+        testutil::DeviceSession session;
+        if (!session.open(backend)) {
+            continue;
+        }
+        for (uint32_t n : {1u, 997u}) {
+            const uint32_t groups = (n == 1u) ? 1u : 4u;
+            std::vector<float> a(n), b(n), partials(groups, 0.0f), finalOut(1, 0.0f);
+            testutil::fillPattern(a, 1.0f, 41);
+            testutil::fillPattern(b, 0.5f, 43);
+            double refDot = 0.0;
+            float refMax = -std::numeric_limits<float>::infinity();
+            float refMin = std::numeric_limits<float>::infinity();
+            for (uint32_t i = 0; i < n; ++i) {
+                refDot += static_cast<double>(a[i]) * static_cast<double>(b[i]);
+                refMax = std::max(refMax, a[i]);
+                refMin = std::min(refMin, a[i]);
+            }
+
+            hcsBuffer bufA = nullptr, bufB = nullptr, bufP = nullptr, bufF = nullptr;
+            HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), a.data(), &bufA));
+            HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), b.data(), &bufB));
+            HCS_REQUIRE_OK(testutil::makeBuffer(session.context, groups * sizeof(float), nullptr, &bufP));
+            HCS_REQUIRE_OK(testutil::makeBuffer(session.context, sizeof(float), nullptr, &bufF));
+
+            hcsKernel kDot = nullptr, kFinal = nullptr, kMax = nullptr, kMaxF = nullptr, kMin = nullptr,
+                      kMinF = nullptr;
+            HCS_REQUIRE_OK(hcsKernelCreate(session.context, "dot_f32", &kDot));
+            HCS_REQUIRE_OK(hcsKernelCreate(session.context, "reduce_final_f32", &kFinal));
+            HCS_REQUIRE_OK(hcsKernelCreate(session.context, "reduce_max_f32", &kMax));
+            HCS_REQUIRE_OK(hcsKernelCreate(session.context, "reduce_max_final_f32", &kMaxF));
+            HCS_REQUIRE_OK(hcsKernelCreate(session.context, "reduce_min_f32", &kMin));
+            HCS_REQUIRE_OK(hcsKernelCreate(session.context, "reduce_min_final_f32", &kMinF));
+
+            testutil::ReducePush pPartial{n, groups, 0, 0};
+            testutil::ReducePush pFinal{groups, 0, 0, 0};
+
+            auto dDot = testutil::makeDispatch({bufA, bufB, bufP}, groups, &pPartial, sizeof(pPartial));
+            auto dFinal = testutil::makeDispatch({bufP, bufF}, 1, &pFinal, sizeof(pFinal));
+            HCS_REQUIRE_OK(hcsDispatch(kDot, &dDot, nullptr));
+            HCS_REQUIRE_OK(hcsDispatch(kFinal, &dFinal, nullptr));
+            HCS_REQUIRE_OK(hcsBufferDownload(bufF, 0, finalOut.data(), sizeof(float)));
+            CHECK(std::fabs(static_cast<double>(finalOut[0]) - refDot) <=
+                  5e-3 * std::max(1.0, std::fabs(refDot)));
+
+            auto dMax = testutil::makeDispatch({bufA, bufP}, groups, &pPartial, sizeof(pPartial));
+            auto dMaxF = testutil::makeDispatch({bufP, bufF}, 1, &pFinal, sizeof(pFinal));
+            HCS_REQUIRE_OK(hcsDispatch(kMax, &dMax, nullptr));
+            HCS_REQUIRE_OK(hcsDispatch(kMaxF, &dMaxF, nullptr));
+            HCS_REQUIRE_OK(hcsBufferDownload(bufF, 0, finalOut.data(), sizeof(float)));
+            CHECK(std::fabs(finalOut[0] - refMax) <= 1e-5f);
+
+            auto dMin = testutil::makeDispatch({bufA, bufP}, groups, &pPartial, sizeof(pPartial));
+            auto dMinF = testutil::makeDispatch({bufP, bufF}, 1, &pFinal, sizeof(pFinal));
+            HCS_REQUIRE_OK(hcsDispatch(kMin, &dMin, nullptr));
+            HCS_REQUIRE_OK(hcsDispatch(kMinF, &dMinF, nullptr));
+            HCS_REQUIRE_OK(hcsBufferDownload(bufF, 0, finalOut.data(), sizeof(float)));
+            CHECK(std::fabs(finalOut[0] - refMin) <= 1e-5f);
+
+            hcsKernelDestroy(kMinF);
+            hcsKernelDestroy(kMin);
+            hcsKernelDestroy(kMaxF);
+            hcsKernelDestroy(kMax);
+            hcsKernelDestroy(kFinal);
+            hcsKernelDestroy(kDot);
+            hcsBufferDestroy(bufF);
+            hcsBufferDestroy(bufP);
+            hcsBufferDestroy(bufB);
+            hcsBufferDestroy(bufA);
+        }
     }
 }

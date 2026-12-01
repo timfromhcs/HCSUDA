@@ -4,8 +4,8 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **7/7 CTest targets passed; 233/236 HCS tests passed** (2026-12-01, `HCSUDA 9.0.0-rc.1`, `windows-tests` on Radeon 680M). The runner selected 236 tests and skipped 3 cases (2 Windows symlink skips plus one filesystem-dependent symlink fixture). Additional CTest targets: `hcs_c_abi_smoke` (strict C11 ABI consumer, 39 functions), `hcs_ui_capture`, `hcs_ui_a11y`, `hcs_ui_keyboard` (40 Tab presses), `hcs_ui_routes` (6 Studio tabs via CDP) and `hcs_ui_e2e` (interactive browser workflows + 200%-zoom reflow).
-`windows-validation` was re-verified at **6/6** with `VK_LAYER_KHRONOS_validation` enabled and zero errors (`233/236`); `windows-release`, `windows-cpu-only` and `windows-analyze` previously passed 4/4 at `231/234` (`200/229` CPU-only) and will be re-swept at the end of Wave 1. Commit-linked baseline logs are in `artifacts/v9/d4aae3e/tests/`.
+Last result: **7/7 CTest targets passed; 235/238 HCS tests passed** (2026-12-01, `HCSUDA 9.0.0-rc.1`, `windows-tests` on Radeon 680M). The runner selected 238 tests and skipped 3 cases (2 Windows symlink skips plus one filesystem-dependent symlink fixture). Additional CTest targets: `hcs_c_abi_smoke` (strict C11 ABI consumer, 39 functions), `hcs_ui_capture`, `hcs_ui_a11y`, `hcs_ui_keyboard` (40 Tab presses), `hcs_ui_routes` (6 Studio tabs via CDP) and `hcs_ui_e2e` (interactive browser workflows + 200%-zoom reflow).
+All five Windows presets (`windows-tests`, `windows-validation` with `VK_LAYER_KHRONOS_validation`, `windows-cpu-only` `204/233`, `windows-release`, `windows-analyze` `/analyze`) passed **7/7** with zero warnings after `V9-060`; `linux-cpu` in Ubuntu WSL passed **2/2** (`207/233`, GCC 15.2.0). Commit-linked baseline logs are in `artifacts/v9/d4aae3e/tests/`.
 The [session evidence](agent-scratchpad/TEST_EVIDENCE.md) records the exact profiles, commands and earlier Linux test results.
 `V9-035` re-ran `linux-cpu` in Ubuntu WSL (CMake 4.2.3, Ninja 1.13.2, GCC 15.2.0): configure/build exit 0 and `ctest --preset linux-cpu` 1/1, 203 passed, 26 skips, 0 failures (229 selected); log in `artifacts/v9/d4aae3e/tests/linux-cpu.log`. The single `-Wparentheses` warning in `src/cli/args.h:78` was made explicit with parentheses and rebuilt with zero warnings.
 `V9-038`/`V9-039` added `tests/fixtures/kernels/{vecadd_f32,reduce_sum_f32,matmul_f32}.manifest.json` (schema v1 with shape, precision, dispatch, backend coverage and limits) and `kernel_manifest_matches_registry`; JSON validity was checked with Python stdlib.
@@ -27,7 +27,7 @@ The bounded `scripts/agent-session.ps1` writes two-minute checkpoints and reuses
 | API-05 | kernel_lookup_is_strict | CPU | PASS | unknown kernel → `HCS_E_KERNEL_NOT_FOUND`, message + correlation id |
 | API-06 | buffer_bounds_are_checked | CPU | PASS | upload/download/clear range validation |
 | API-07 | dispatch_requires_matching_context | CPU | PASS | ABI size check, zero group count rejected, buffer arity |
-| DOC-03 | `scripts/check-doc-consistency.ps1` + `tests/release/test_doc_consistency.ps1` | durable state | PASS | Current gate: `DOC_CONSISTENCY_PASS version=9.0.0-rc.1 tag=v9.0.0-rc.1 tests=233/236` and `DOC_GATE_REGRESSION_PASS`; regex updated to accept any CTest target count |
+| DOC-03 | `scripts/check-doc-consistency.ps1` + `tests/release/test_doc_consistency.ps1` | durable state | PASS | Current gate: `DOC_CONSISTENCY_PASS version=9.0.0-rc.1 tag=v9.0.0-rc.1 tests=235/238` and `DOC_GATE_REGRESSION_PASS`; regex updated to accept any CTest target count |
 | DOC-01 | scripts/check-doc-consistency.ps1 | durable state | PASS (historical) | Historical check: version 4.0.0, tag v4.0.0-rc.2, 212/212 tests and artifact SHA-256 `21000b45…` agree across README, AGENT_STATUS, TEST_MATRIX, STABLE_GATE_STATUS, KNOWN_LIMITATIONS, RELEASE_NOTES and RELEASE_CHECKLIST |
 | API-08 | scripts/check-openapi.ps1 | API contract | PASS | OpenAPI 3.1.0 parsed, version 1.0.0, 21 paths incl. 8 required endpoints and documented 429 rate-limit behaviour |
 | API-13 | tests/api/test_rest_framing.py | loopback HTTP | PASS | HTTP framing, auth, origin/rate limits, experimental loopback MCP and translation jobs; see `artifacts/v9/d4aae3e/api/api-conformance.md` |
@@ -93,6 +93,9 @@ The bounded `scripts/agent-session.ps1` writes two-minute checkpoints and reuses
 | GR-03 | graph_rejects_invalid_dependencies | CPU | PASS | empty graph, future dependency, zero group count, >8 dependencies all rejected |
 | GR-04 | graph_add_node_validates_context | CPU | PASS | null kernel/dispatch and null graph rejected |
 | KREG-01 | kernel_registry_matches_documented_names | CPU | PASS | all 25 advertised built-in kernel names resolve through hcsKernelCreate; guards against stale documentation claims |
+| KREG-02 | kernel_manifests_match_registry | CPU / JSON | PASS | all 25/25 built-in kernels (`tests/fixtures/kernels/*.manifest.json`) match `hcsEnumerateKernels`, dtype (`f32`/`u32`), `local_size_x` and verified CPU/Vulkan test IDs |
+| KC-26 | scale_edge_cases_match_reference | both | PASS | `scale_f32` over prime `n=1009` with `-0.0`, subnormal `1e-40`, `+Inf`, `-Inf` on CPU and Vulkan |
+| KC-27 | reduce_and_dot_singleton_and_prime_match_reference | both | PASS | `dot_f32` + `reduce_final_f32`, `reduce_max_f32`/`final`, `reduce_min_f32`/`final` on `n=1` singleton and prime `n=997` across 4 groups on CPU and Vulkan |
 | KC-01 | scan_cpu_odd_size_matches_reference | CPU | PASS | n=10000, 64 chunks: exclusive prefix per chunk |
 | KC-02 | scan_vulkan_odd_size_matches_reference | Vulkan | PASS | same input/shape on Radeon 680M matches the reference after the lane-mask fix |
 | KC-03 | scan_single_element | both | PASS | n=1, groups=1 |

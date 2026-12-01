@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "matvec_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "y[row] = sum_k a[row*cols+k] * x[k], row major",
+  "inputs": [
+    {
+      "name": "a",
+      "dtype": "f32",
+      "address_space": "storage"
+    },
+    {
+      "name": "x",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "y",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "shape": {
+    "rank": 2,
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32",
+    "absolute_tolerance": 0.0002,
+    "relative_tolerance": 0.0002
+  },
+  "dispatch": {
+    "local_size_x": 64
+  },
+  "backends": [
+    {
+      "backend": "cpu",
+      "status": "verified",
+      "test_id": "matvec_matches_reference"
+    },
+    {
+      "backend": "vulkan",
+      "status": "verified",
+      "test_id": "matvec_matches_reference"
+    }
+  ],
+  "required_vulkan_features": [],
+  "benchmarks": [
+    "benchmarks/baselines/radeon680m-2026-12-01-v9.json",
+    "benchmarks/baselines/ryzen7735hs-cpu-2026-12-01-v9.json"
+  ],
+  "limits": "row-major matrix-vector product",
+  "known_limitations": "V1 uses host-visible coherent buffers; no device-local staging pool claimed"
+}

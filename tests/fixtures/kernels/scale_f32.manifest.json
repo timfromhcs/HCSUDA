@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "scale_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "y[i] = alpha * x[i] for 0 <= i < n",
+  "inputs": [
+    {
+      "name": "x",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "y",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "shape": {
+    "rank": 1,
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32",
+    "absolute_tolerance": 1e-05,
+    "relative_tolerance": 1e-05
+  },
+  "dispatch": {
+    "local_size_x": 64
+  },
+  "backends": [
+    {
+      "backend": "cpu",
+      "status": "verified",
+      "test_id": "cpu_scale_matches_reference"
+    },
+    {
+      "backend": "vulkan",
+      "status": "verified",
+      "test_id": "scale_edge_cases_match_reference"
+    }
+  ],
+  "required_vulkan_features": [],
+  "benchmarks": [
+    "benchmarks/baselines/radeon680m-2026-12-01-v9.json",
+    "benchmarks/baselines/ryzen7735hs-cpu-2026-12-01-v9.json"
+  ],
+  "limits": "n is uint32; alpha passed via push constants",
+  "known_limitations": "V1 uses host-visible coherent buffers; no device-local staging pool claimed"
+}

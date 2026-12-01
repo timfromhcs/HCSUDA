@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9-060` — 25/25 kernel contract manifests, edge-case tests & full Wave 1 preset sweep
+
+- **UTC Timestamp:** `2026-12-01T18:19:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T19:19:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `34f13ac` (Wave 1 item 5 of 5)
+- **Work item / intended behavior:** expand machine-readable kernel contract manifests to all 25 built-in kernels (`tests/fixtures/kernels/*.manifest.json`), add CPU/Vulkan edge-case correctness fixtures (`scale_edge_cases_match_reference` for prime `n=1009`/`-0.0`/subnormal/`±Inf` and `reduce_and_dot_singleton_and_prime_match_reference` for `n=1` and `n=997`), fix CPU-only `DeviceSession` fallback in `device_loss_allows_clean_recreation_and_reinit` (`V9-F-013`), and complete the full 6-profile verification sweep for Wave 1.
+- **Files changed:** 22 new `tests/fixtures/kernels/*.manifest.json` (total 25/25), `tests/unit/test_kernel_registry.cpp` (validates 25/25 against `hcsEnumerateKernels` with `f32`/`u32` and CPU+Vulkan test IDs), `tests/unit/test_kernels_extra.cpp` (`KC-26`, `KC-27`), `tests/unit/test_flows.cpp` (`V9-F-013` `fresh.close()` fix), `README.md`, `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/release/{STABLE_GATE_STATUS,RELEASE_CHECKLIST}.md`, `docs/v9/{CLAIMS_LEDGER,EVIDENCE_INDEX,FAILURES,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** all 6 profiles green with zero warnings after the final code edit — `windows-tests` (7/7, `235/238`), `windows-validation` (`VK_LAYER_KHRONOS_validation`, 7/7), `windows-cpu-only` (7/7, `204/233`), `windows-release` (7/7), `windows-analyze` (7/7 via `ctest -C Debug`), `linux-cpu` in Ubuntu WSL (2/2, `207/233`, GCC 15.2.0); `C_ABI_MANIFEST_PASS` (39 symbols), `VERSION_MANIFEST_PASS`, `BENCH_TABLE_PASS`, `OPENAPI_PASS` (21 paths), `check_supply_chain.py` (`failures: []`), `DOC_CONSISTENCY_PASS tests=235/238`.
+- **Failure IDs:** `V9-F-013` added and resolved (`TEST_ORACLE_DEFECT`).
+- **Regressions / unverified:** `HCSUDA-Setup-x64` was skipped during the Debug `windows-validation`/`windows-analyze` target builds because Debug embeds >12 MB into a single C header (`C1060`), while RelWithDebInfo/Release installers (`windows-tests`, `windows-release`, `windows-cpu-only`) built cleanly; A1–A3 remain owner-only.
+- **Next single work item:** `V9-061` (Wave 2 item 1) — upgrade local neural TTS/STT voice quality (phonemized Kokoro-82M / realistic Hugging Face small TTS & STT models) and wire Studio UI voice synthesis cleanly to the local neural TTS/STT runtime per owner request.
+- **Blockers:** A1–A3 remain owner-only.
+
 ## Checkpoint `V9-059` — Studio UI fixes, interactive browser E2E workflows and 200%-zoom reflow
 
 - **UTC Timestamp:** `2026-12-01T17:59:00Z`

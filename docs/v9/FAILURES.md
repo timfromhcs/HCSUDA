@@ -116,6 +116,16 @@
 - **Fix:** README table replaced with exact generator output from the V9 baselines; generator heading changed to `Speedup (CPU / Vulkan)`; raw links changed from V8 to V9; `scripts/check_bench_table.py` added as a repeatable drift gate.
 - **Regression proof:** `BENCH_TABLE_PASS rows=8`, `DOC_CONSISTENCY_PASS`; generated table stored at `artifacts/v9/d4aae3e/benchmarks/generated-table.md`.
 
+## V9-F-013 — `device_loss_allows_clean_recreation_and_reinit` failed on CPU-only builds
+
+- **Command / observation:** `ctest --preset windows-cpu-only --output-on-failure` and `ctest --preset linux-cpu --output-on-failure` failed `device_loss_allows_clean_recreation_and_reinit` at `tests/unit/test_flows.cpp:460` (`fresh.open(HCS_BACKEND_CPU)`).
+- **Environment:** `windows-cpu-only` (MSVC 19.44) & `linux-cpu` (GCC 15.2.0 in Ubuntu WSL), `feat/v9-hardening` after `V9-058`, 2026-12-01.
+- **Expected:** fall back to `HCS_BACKEND_CPU` cleanly when Vulkan is absent.
+- **Actual:** `fresh.open(HCS_BACKEND_VULKAN)` called `hcsInit(nullptr)` and returned `false` without calling `hcsShutdown()`, so the subsequent `fresh.open(HCS_BACKEND_CPU)` hit `HCS_E_ALREADY_INITIALIZED`.
+- **Classification:** `TEST_ORACLE_DEFECT` (test harness `DeviceSession` lifecycle in the new test).
+- **Fix:** call `fresh.close()` before `fresh.open(HCS_BACKEND_CPU)` when `fresh.open(HCS_BACKEND_VULKAN)` returns `false`.
+- **Regression proof:** all 5 Windows presets (`7/7` CTest, `204/233` CPU-only, `235/238` Vulkan/validation/release/analyze) and `linux-cpu` (`2/2` CTest, `207/233`) now pass with zero warnings.
+
 ## V9-F-012 — HCSIR fixture used a non-existent assertion macro
 
 - **Command / observation:** first `cmake --build --preset windows-tests` after adding `ir_negative_diagnostics_carry_source_lines` → `error C3861: 'CHECK_EQ_MSG': identifier not found`.

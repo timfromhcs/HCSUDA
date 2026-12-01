@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "vecdiv_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "c[i] = a[i] / b[i] for 0 <= i < n (caller keeps b non-zero)",
+  "inputs": [
+    {
+      "name": "a",
+      "dtype": "f32",
+      "address_space": "storage"
+    },
+    {
+      "name": "b",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "c",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "shape": {
+    "rank": 1,
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32",
+    "absolute_tolerance": 1e-05,
+    "relative_tolerance": 1e-05
+  },
+  "dispatch": {
+    "local_size_x": 64
+  },
+  "backends": [
+    {
+      "backend": "cpu",
+      "status": "verified",
+      "test_id": "binary_vec_kernels_match_reference"
+    },
+    {
+      "backend": "vulkan",
+      "status": "verified",
+      "test_id": "binary_vec_kernels_match_reference"
+    }
+  ],
+  "required_vulkan_features": [],
+  "benchmarks": [
+    "benchmarks/baselines/radeon680m-2026-12-01-v9.json",
+    "benchmarks/baselines/ryzen7735hs-cpu-2026-12-01-v9.json"
+  ],
+  "limits": "division by zero is undefined across Vulkan implementations",
+  "known_limitations": "V1 uses host-visible coherent buffers; no device-local staging pool claimed"
+}

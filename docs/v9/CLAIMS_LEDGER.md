@@ -4,7 +4,7 @@ Every externally visible claim must match current source code and reproducible e
 
 | Claim | Status | Accurate Scope / Qualification |
 |---|---|---|
-| Vulkan 1.4 & CPU AVX2/FMA compute runtime | `verified` | Tested on AMD Ryzen 7 7735HS + Radeon 680M (233/236 HCS tests, 3 skips, 6/6 CTest on `windows-tests` & `windows-validation`, 2026-12-01) and `windows-cpu-only`. |
+| Vulkan 1.4 & CPU AVX2/FMA compute runtime | `verified` | Tested on AMD Ryzen 7 7735HS + Radeon 680M (235/238 HCS tests, 3 skips, 7/7 CTest across all 5 Windows presets; `linux-cpu` 2/2 at 207/233, 2026-12-01). |
 | CUDA source migration (`hcsport`) | `verified` (subset) | Supports documented CUDA C++ subset only; CUBIN/SASS & proprietary CUDA libraries (`cuDNN`, `cuBLAS`, etc.) are `unsupported`. |
 | Textual PTX importer | `experimental` | Small scalar subset only; not generic PTX or binary translation. |
 | `hcsbench` kernel timings | `verified` (wall-clock) | Measures host submit+wait wall-clock latency unless Vulkan device timestamps are explicitly enabled; not pure GPU-only shader time. |

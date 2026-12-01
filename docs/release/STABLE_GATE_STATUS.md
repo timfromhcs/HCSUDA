@@ -5,7 +5,7 @@ This document maps every mandatory gate in `AGENTSv9.md` §14 to real
 evidence or an open external owner boundary (A1–A3 in `docs/release/EXTERNAL_BLOCKERS.md`).
 Masterplan: `docs/v9/MASTERPLAN.md`.
 
-Measured 2026-12-01 (`9.0.0-rc.1`): `windows-tests` and `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors) each passed `ctest` **6/6** (`233 passed, 3 skipped, 0 failed (236 selected)`). Earlier in this session `windows-release`, `windows-cpu-only` (`200/229`), `windows-analyze` (`ctest -C Debug`) and `linux-cpu` (`203/229`) passed (`V9-034`/`V9-035`) and will be re-swept at the end of Wave 1. `V9-034` removed the former `C4996` warning; `V9-035` removed the GCC `-Wparentheses` warning in `src/cli/args.h:78`. Native tool tests (`test_rest_framing.py`, `test_stdio.py`,
+Measured 2026-12-01 (`9.0.0-rc.1`): all five Windows presets — `windows-tests` (**235/238**, 3 skips), `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors), `windows-cpu-only` (**204/233**, 29 skips), `windows-release` and `windows-analyze` (`ctest -C Debug`) — each passed `ctest` **7/7** with zero compiler warnings; `linux-cpu` in Ubuntu WSL passed **2/2** (`207/233`, GCC 15.2.0). Native tool tests (`test_rest_framing.py`, `test_stdio.py`,
 `test_sdk.py` with 12 MCP tools, `test_hcsuda_py.py`) and contract gates (`SECRET_SCAN_PASS`,
 `OPENAPI_PASS`, `SHADER_COVERAGE_PASS` 25/25, `WASM_TEST_PASS` 21 kernels, `ARTIFACT_PASS`,
 `INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`) all passed. V8 Before-vs-After eval gate (`eval_v8_models.py`)

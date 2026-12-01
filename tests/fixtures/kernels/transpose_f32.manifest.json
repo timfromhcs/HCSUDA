@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "transpose_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "b[col,row] = a[row,col], row major, 16x16 shared tile",
+  "inputs": [
+    {
+      "name": "a",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "b",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "shape": {
+    "rank": 2,
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32",
+    "absolute_tolerance": 0.0,
+    "relative_tolerance": 0.0
+  },
+  "dispatch": {
+    "local_size_x": 16
+  },
+  "backends": [
+    {
+      "backend": "cpu",
+      "status": "verified",
+      "test_id": "transpose_cpu_odd_dimensions"
+    },
+    {
+      "backend": "vulkan",
+      "status": "verified",
+      "test_id": "transpose_vulkan_odd_dimensions"
+    }
+  ],
+  "required_vulkan_features": [],
+  "benchmarks": [
+    "benchmarks/baselines/radeon680m-2026-12-01-v9.json",
+    "benchmarks/baselines/ryzen7735hs-cpu-2026-12-01-v9.json"
+  ],
+  "limits": "dispatched as 16x16 workgroups over cols x rows",
+  "known_limitations": "V1 uses host-visible coherent buffers; no device-local staging pool claimed"
+}

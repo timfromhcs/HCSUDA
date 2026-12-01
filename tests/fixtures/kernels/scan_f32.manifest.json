@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "scan_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "exclusive prefix sum within contiguous per-group chunks",
+  "inputs": [
+    {
+      "name": "x",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "y",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "shape": {
+    "rank": 1,
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32",
+    "absolute_tolerance": 0.0005,
+    "relative_tolerance": 0.0005
+  },
+  "dispatch": {
+    "local_size_x": 256
+  },
+  "backends": [
+    {
+      "backend": "cpu",
+      "status": "verified",
+      "test_id": "scan_cpu_odd_size_matches_reference"
+    },
+    {
+      "backend": "vulkan",
+      "status": "verified",
+      "test_id": "scan_vulkan_odd_size_matches_reference"
+    }
+  ],
+  "required_vulkan_features": [],
+  "benchmarks": [
+    "benchmarks/baselines/radeon680m-2026-12-01-v9.json",
+    "benchmarks/baselines/ryzen7735hs-cpu-2026-12-01-v9.json"
+  ],
+  "limits": "chunk-local scan; add chunk offsets via scan_add_offsets_f32 for global scan",
+  "known_limitations": "V1 uses host-visible coherent buffers; no device-local staging pool claimed"
+}

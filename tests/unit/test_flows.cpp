@@ -457,6 +457,7 @@ HCS_TEST(device_loss_allows_clean_recreation_and_reinit)
     {
         testutil::DeviceSession fresh;
         if (!fresh.open(HCS_BACKEND_VULKAN)) {
+            fresh.close();
             CHECK(fresh.open(HCS_BACKEND_CPU));
         }
         VecAddCase data;
