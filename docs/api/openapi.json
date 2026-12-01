@@ -294,6 +294,17 @@
         }
       }
     },
+    "/api/v1/studio/tts": {
+      "post": {
+        "summary": "Synthesize local neural speech WAV via allowlisted Kokoro-82M or Piper High voice",
+        "responses": {
+          "200": { "description": "WAV audio payload (base64)" },
+          "400": { "description": "Invalid JSON, text length, or voice outside allowlist" },
+          "401": { "description": "Unauthorized" },
+          "409": { "description": "Local neural TTS model or Python host not configured" }
+        }
+      }
+    },
     "/api/v1/qlora/train": {
       "post": {
         "summary": "Run bounded 4-bit QLoRA training step on Vulkan/CPU",

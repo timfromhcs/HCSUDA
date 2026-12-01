@@ -377,3 +377,21 @@ HCS_TEST(rest_empty_token_fails_closed)
     /* Health stays reachable before the auth gate so monitoring still works. */
     CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/health", "", "", config), 200));
 }
+
+HCS_TEST(rest_studio_tts_validates_auth_and_allowlist)
+{
+    const auto config = configWithToken("token");
+    const std::string auth = authHeader("token");
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/studio/tts", "",
+                                            "{\"text\":\"hi\"}", config),
+                   401));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/studio/tts", auth,
+                                            "{broken", config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/studio/tts", auth,
+                                            "{\"voice\":\"../evil\"}", config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/studio/tts", auth,
+                                            "{\"text\":\"\"}", config),
+                   400));
+}

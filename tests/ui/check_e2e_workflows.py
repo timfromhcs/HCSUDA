@@ -145,14 +145,15 @@ def main(rest_exe, chrome_exe, out_dir=None):
         click_selector("#runQlora")
         qlora_json = wait_until("(() => { try { const j = JSON.parse(document.getElementById('qloraOut').textContent); return j && (j.ok === true || j.steps !== undefined) ? j : null; } catch { return null; } })()",
                                 "qlora response")
+        evaluate("document.getElementById('ttsText').value = 'Studio TTS check.';")
         click_selector("#ttsSpeak")
-        voice_txt = wait_until("document.getElementById('voiceOut').textContent.startsWith('TTS:') ? document.getElementById('voiceOut').textContent : ''",
-                               "tts status")
+        voice_txt = wait_until("(() => { const t = document.getElementById('voiceOut').textContent; return (t.startsWith('Neural TTS (') || t.startsWith('Browser TTS fallback')) ? t : ''; })()",
+                               "tts status", timeout=20.0)
         checks["studio_workflows"] = {
             "autofit": fit_json,
             "image_edit": edit_json,
             "qlora_keys": sorted(qlora_json.keys()),
-            "tts_updated": voice_txt.startswith("TTS:"),
+            "tts_mode": "neural" if voice_txt.startswith("Neural TTS") else "browser_fallback",
         }
 
         # 3. CUDA Migration (positive + async job + fail-closed negative)

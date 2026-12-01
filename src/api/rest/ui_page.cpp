@@ -110,11 +110,11 @@ std::string uiPage(const std::string& token)
     .tab-btn { padding:8px 10px; }
     main { padding:14px 14px 40px; }
     .grid { grid-template-columns:1fr; gap:12px; }
-    section { padding:14px; }
+    section { padding:14px; min-width:0; }
     h2 { flex-wrap:wrap; gap:8px; }
     table { table-layout:fixed; }
     th,td { padding:6px; overflow-wrap:anywhere; }
-    input, select, textarea { max-width:100%; }
+    label, input, select, textarea { max-width:100%; min-width:0; }
   }
 </style>
 </head>
@@ -184,11 +184,26 @@ std::string uiPage(const std::string& token)
    <section>
     <h2><span>Live Voice / Mic &amp; <code>hcscoder</code> Agent</span></h2>
     <div class="row">
+     <label for="ttsVoice">Voice <select id="ttsVoice">
+      <option value="af_bella">Kokoro af_bella (US F)</option>
+      <option value="af_heart">Kokoro af_heart (US F)</option>
+      <option value="af_nicole">Kokoro af_nicole (US F)</option>
+      <option value="af_sarah">Kokoro af_sarah (US F)</option>
+      <option value="am_adam">Kokoro am_adam (US M)</option>
+      <option value="am_michael">Kokoro am_michael (US M)</option>
+      <option value="bf_emma">Kokoro bf_emma (UK F)</option>
+      <option value="bm_george">Kokoro bm_george (UK M)</option>
+      <option value="de_DE-thorsten-high">Piper Thorsten High (DE)</option>
+      <option value="en_US-lessac-high">Piper Lessac High (EN)</option>
+     </select></label>
+     <label for="ttsText">Prompt <input id="ttsText" type="text" value="Hello from HCSUDA Studio. Realistic neural voices are active." style="width:min(280px, 100%)"></label>
+    </div>
+    <div class="row">
      <button class="primary" id="micStart">Start 16kHz Mic</button>
      <button class="secondary" id="micStop" disabled>Stop Mic</button>
-     <button class="secondary" id="ttsSpeak">Speak Status (Browser TTS)</button>
+     <button class="secondary" id="ttsSpeak">Speak Neural Voice (Kokoro/Piper)</button>
     </div>
-     <pre id="voiceOut" aria-live="polite">Mic idle. Local STT (whisper.cpp) &amp; TTS (piper/onnx) ready via hcscoder / hcsuda.</pre>
+     <pre id="voiceOut" aria-live="polite">Mic idle. Local STT (whisper.cpp) &amp; neural TTS (Kokoro-82M IPA / Piper High) ready via hcscoder / hcsuda.</pre>
    </section>
   </div>
   <section>
@@ -330,6 +345,7 @@ async function refresh() {
       { k: 'llama-quantize', v: p.has_llama_quantize ? 'Ready' : 'Not found' },
       { k: 'sd-cli (Flux/Wan)', v: p.has_sd ? 'Ready' : 'Not found' },
       { k: 'llama-mtmd-cli (VLM)', v: p.has_mtmd ? 'Ready' : 'Not found' },
+      { k: 'whisper-cli (STT)', v: p.has_whisper ? 'Ready' : 'Not found' },
       { k: 'tts-onnx (Piper/Kokoro)', v: p.has_python_onnx ? 'Ready' : 'Not found' }
     ], [{ key: 'k', label: 'Component' }, { key: 'v', label: 'Status' }]);
     await loadModels();
@@ -414,10 +430,27 @@ document.getElementById('micStop').addEventListener('click', () => {
   document.getElementById('micStop').disabled = true;
   document.getElementById('voiceOut').textContent = 'Captured 16kHz PCM buffer. Ready for whisper.cpp / hcscoder.';
 });
-document.getElementById('ttsSpeak').addEventListener('click', () => {
-  const txt = document.getElementById('status').textContent || 'HCSUDA Studio ready.';
-  if ('speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(txt)); }
-  document.getElementById('voiceOut').textContent = 'TTS: ' + txt;
+document.getElementById('ttsSpeak').addEventListener('click', async () => {
+  const txt = (document.getElementById('ttsText').value || '').trim() || 'Hello from HCSUDA Studio.';
+  const voice = document.getElementById('ttsVoice').value || 'af_bella';
+  document.getElementById('voiceOut').textContent = 'Synthesizing neural voice (' + voice + ')...';
+  try {
+    const res = await postJson('/api/v1/studio/tts', { text: txt, voice: voice });
+    try {
+      const audio = new Audio('data:' + res.mime + ';base64,' + res.wav_base64);
+      await audio.play();
+    } catch (_) { /* headless browsers may block autoplay without user gesture */ }
+    document.getElementById('voiceOut').textContent =
+      'Neural TTS (' + res.engine + ' / ' + res.voice + ', ' + res.bytes + ' bytes): ' + txt;
+  } catch (e) {
+    if (String(e.message).includes('HTTP 409')) {
+      if ('speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(txt)); }
+      document.getElementById('voiceOut').textContent =
+        'Browser TTS fallback (local neural model not configured): ' + txt;
+    } else {
+      document.getElementById('voiceOut').textContent = 'TTS error: ' + e.message;
+    }
+  }
 });
 document.getElementById('runTranslate').addEventListener('click', async () => {
   try {

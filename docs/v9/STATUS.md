@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9-063` — REST `/api/v1/studio/tts`, Whisper probe & neural Studio voice UI
+
+- **UTC Timestamp:** `2026-12-01T18:40:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T19:40:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `cdae41d` (Wave 2 item 3 of 5)
+- **Work item / intended behavior:** expose a fail-closed, allowlisted local neural TTS synthesis endpoint (`POST /api/v1/studio/tts`), surface `whisper-cli (STT)` and Kokoro-82M / Piper High voice controls in the Studio UI (`ui_page.cpp`), sync `docs/api/openapi.json` (22 paths), and verify both REST unit guards (`REST-13`) and browser E2E (`tts_mode: "neural"`, 200%-zoom reflow `scrollWidth=640`).
+- **Files changed:** `src/api/rest/rest_server.cpp` (`POST /api/v1/studio/tts` with auth/JSON/voice-allowlist/`409` fail-closed + base64 WAV response + temp cleanup), `src/api/rest/ui_page.cpp` (`whisper-cli (STT)` row, `#ttsVoice` + `#ttsText` + neural audio playback + 409 browser fallback + `@media (max-width:640px)` overflow fix), `docs/api/openapi.json` (22 paths), `tests/unit/test_rest.cpp` (`REST-13`), `tests/ui/check_e2e_workflows.py`, `README.md`, `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/release/{STABLE_GATE_STATUS,RELEASE_CHECKLIST}.md`, `docs/v9/{CLAIMS_LEDGER,STATUS}.md`.
+- **Tests actually run:** `windows-tests` build (zero warnings) + `ctest --preset windows-tests --output-on-failure` → **7/7 CTest**, `hcs_tests.exe` → **236 passed, 3 skipped, 0 failed (239 selected)**; `check_routes.ps1` (`6/6` tabs) & `check_e2e_workflows.ps1` (`6` workflows, `"tts_mode": "neural"`, `scrollWidth=640`); `OPENAPI_PASS (22 paths, 8 required endpoints)`; visually inspected `route-studio-1280x800.png` (caught and fixed a 640px CSS overflow `788 > 640` during development before final green).
+- **Failure IDs:** none added (CSS overflow caught & fixed before commit).
+- **Regressions / unverified:** remaining presets (`windows-validation`, `windows-cpu-only`, `windows-release`, `windows-analyze`, `linux-cpu`) will be re-verified at `V9-065`.
+- **Next single work item:** `V9-064` — expand live HTTP contract testing (`tests/api/test_rest_framing.py`) to cover every path in `docs/api/openapi.json` (22/22 routes, auth, wrong-method/invalid-JSON negative checks, Gate G8).
+- **Blockers:** A1–A3 remain owner-only.
+
 ## Checkpoint `V9-062` — Whisper Vulkan STT backend, compact HF STT/LLM pulls & audio round-trip
 
 - **UTC Timestamp:** `2026-12-01T18:36:00Z`

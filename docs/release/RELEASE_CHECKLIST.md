@@ -73,11 +73,11 @@ Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`39c66a18
 
 ## Stability gates (re-run after every code change)
 
-- [x] `cmake --build --preset windows-tests --parallel` + `ctest --preset windows-tests` — 235/238, 7/7 (`V9-046` clean export had 3/3 at that time).
-- [x] `ctest --preset windows-cpu-only` — 204/233, 7/7; `ctest --preset windows-validation` — 235/238, 7/7.
-- [x] `cmake --build --preset windows-analyze` — zero warnings, 7/7; `windows-release` 235/238, 7/7; `linux-cpu` 207/233, 2/2.
-- [x] `scripts/check-secrets.ps1` — PASS (311 files); `check-openapi.ps1` — PASS (21 paths).
-- [x] `scripts/check-doc-consistency.ps1` — PASS (`tests=235/238`).
+- [x] `cmake --build --preset windows-tests --parallel` + `ctest --preset windows-tests` — 236/239, 7/7 (`V9-046` clean export had 3/3 at that time).
+- [x] `ctest --preset windows-cpu-only` — 204/233, 7/7 (Wave 1); `ctest --preset windows-validation` — 235/238, 7/7 (Wave 1; Wave 2 re-sweep at `V9-065`).
+- [x] `cmake --build --preset windows-analyze` — zero warnings, 7/7; `windows-release` 235/238, 7/7; `linux-cpu` 207/233, 2/2 (Wave 1).
+- [x] `scripts/check-secrets.ps1` — PASS (311 files); `check-openapi.ps1` — PASS (22 paths).
+- [x] `scripts/check-doc-consistency.ps1` — PASS (`tests=236/239`).
 - [x] Clean out-of-tree builds — CV-01/CV-02 (historical green runs).
 - [x] `scripts/check-artifact.ps1` — ART-01, current checksum match, no secret patterns or forbidden imports.
 - [x] `scripts/soak.ps1 -Minutes 60` — PASS, 1418 iterations, 0 failed runs, 0 unverified rows (SOAK-02).

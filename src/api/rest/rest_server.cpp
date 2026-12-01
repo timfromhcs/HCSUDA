@@ -16,9 +16,11 @@
 #include <algorithm>
 #include <charconv>
 #include <cctype>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <random>
 #include <vector>
 
@@ -125,6 +127,54 @@ std::string escapeJson(const std::string& text)
         } else {
             out.push_back(c);
         }
+    }
+    return out;
+}
+
+bool extractJsonString(const std::string& json, const char* key, std::string& out)
+{
+    const std::string needle = std::string("\"") + key + "\"";
+    const size_t pos = json.find(needle);
+    if (pos == std::string::npos) return false;
+    const size_t colon = json.find(':', pos + needle.size());
+    if (colon == std::string::npos) return false;
+    size_t i = colon + 1;
+    while (i < json.size() && std::isspace(static_cast<unsigned char>(json[i]))) ++i;
+    if (i >= json.size() || json[i] != '"') return false;
+    ++i;
+    std::string val;
+    for (; i < json.size(); ++i) {
+        if (json[i] == '\\' && i + 1 < json.size()) {
+            const char esc = json[++i];
+            if (esc == 'n') val.push_back('\n');
+            else if (esc == 'r') val.push_back('\r');
+            else if (esc == 't') val.push_back('\t');
+            else val.push_back(esc);
+        } else if (json[i] == '"') {
+            out = std::move(val);
+            return true;
+        } else {
+            val.push_back(json[i]);
+        }
+    }
+    return false;
+}
+
+std::string base64Encode(const std::vector<uint8_t>& data)
+{
+    static constexpr char kTab[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve(((data.size() + 2) / 3) * 4);
+    for (size_t i = 0; i < data.size(); i += 3) {
+        const uint32_t b0 = data[i];
+        const uint32_t b1 = (i + 1 < data.size()) ? data[i + 1] : 0u;
+        const uint32_t b2 = (i + 2 < data.size()) ? data[i + 2] : 0u;
+        const uint32_t triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push_back(kTab[(triple >> 18) & 0x3Fu]);
+        out.push_back(kTab[(triple >> 12) & 0x3Fu]);
+        out.push_back((i + 1 < data.size()) ? kTab[(triple >> 6) & 0x3Fu] : '=');
+        out.push_back((i + 2 < data.size()) ? kTab[triple & 0x3Fu] : '=');
     }
     return out;
 }
@@ -714,6 +764,118 @@ std::string handleRequest(const std::string& method, const std::string& target,
         return response(200, "{\"src\":[" + std::to_string(w) + "," + std::to_string(h) +
                                  "],\"fit\":[" + std::to_string(fit.fit_width) + "," +
                                  std::to_string(fit.fit_height) + "],\"align\":16}");
+    }
+    if (method == "POST" && path == "/api/v1/studio/tts") {
+        if (!validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        std::string text = "Hello from HCSUDA Studio.";
+        (void)extractJsonString(body, "text", text);
+        if (text.empty() || text.size() > 400) {
+            return response(400, errorBody(400, "invalid_text",
+                                           "TTS text must be 1..400 characters"));
+        }
+        std::string voice = "af_bella";
+        (void)extractJsonString(body, "voice", voice);
+        const bool voiceCharsOk = !voice.empty() && voice.size() <= 40 &&
+            std::all_of(voice.begin(), voice.end(), [](unsigned char c) {
+                return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                       (c >= '0' && c <= '9') || c == '_' || c == '-';
+            });
+        const bool isKokoro =
+            voice == "af_heart" || voice == "af_bella" || voice == "af_nicole" ||
+            voice == "af_sarah" || voice == "af_sky" || voice == "am_adam" ||
+            voice == "am_michael" || voice == "am_fenrir" || voice == "bf_emma" ||
+            voice == "bf_isabella" || voice == "bm_george" || voice == "bm_lewis";
+        const bool isPiper =
+            voice == "de_DE-thorsten-high" || voice == "de_DE-thorsten-medium" ||
+            voice == "en_US-lessac-high";
+        if (!voiceCharsOk || (!isKokoro && !isPiper)) {
+            return response(400, errorBody(400, "invalid_voice",
+                                           "voice is not in the allowlisted TTS catalog"));
+        }
+
+        const auto backends = hcs::inference::probeBackends();
+        if (!backends.has_python_onnx) {
+            return response(409, errorBody(409, "tts_not_configured",
+                                           "Python ONNX TTS host is not configured"));
+        }
+        std::filesystem::path helper = "scripts/hcs_tts_onnx.py";
+        if (!std::filesystem::is_regular_file(helper)) {
+            helper = std::filesystem::path("hcs_tts_onnx.py");
+        }
+        if (!std::filesystem::is_regular_file(helper)) {
+            return response(409, errorBody(409, "tts_not_configured",
+                                           "scripts/hcs_tts_onnx.py not found"));
+        }
+
+        std::filesystem::path ttsRoot;
+        if (const char* envRoot = std::getenv("HCS_TTS_DIR")) {
+            const std::string s(envRoot);
+            if (!s.empty() && s.find("..") == std::string::npos &&
+                std::filesystem::is_directory(s)) {
+                ttsRoot = s;
+            }
+        }
+        if (ttsRoot.empty()) {
+            for (const char* candidate : {"D:/HCSModels/tts", "models/tts"}) {
+                if (std::filesystem::is_directory(candidate)) {
+                    ttsRoot = candidate;
+                    break;
+                }
+            }
+        }
+
+        hcs::inference::TtsRequest treq;
+        treq.text = text;
+        treq.voice = voice;
+        if (isKokoro) {
+            treq.engine = "kokoro";
+            treq.model = ttsRoot / "kokoro" / "onnx" / "model_quantized.onnx";
+            treq.config_or_voices = ttsRoot / "kokoro";
+            if (!std::filesystem::is_regular_file(treq.model) ||
+                !std::filesystem::is_regular_file(treq.config_or_voices / "voices" /
+                                                  (voice + ".bin"))) {
+                return response(409, errorBody(409, "tts_not_configured",
+                                               "Kokoro quantized ONNX model or voice missing"));
+            }
+        } else {
+            treq.engine = "piper";
+            treq.model = ttsRoot / (voice + ".onnx");
+            if (!std::filesystem::is_regular_file(treq.model)) {
+                return response(409, errorBody(409, "tts_not_configured",
+                                               "Piper ONNX voice model missing"));
+            }
+        }
+
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        const std::filesystem::path outWav =
+            std::filesystem::temp_directory_path() /
+            ("hcs_rest_tts_" + std::to_string(stamp) + ".wav");
+        treq.output_wav = outWav;
+
+        const auto execRes = hcs::inference::runTts(backends, treq, helper);
+        std::vector<uint8_t> wavBytes;
+        if (execRes.ok && std::filesystem::is_regular_file(outWav)) {
+            const uintmax_t sz = std::filesystem::file_size(outWav);
+            if (sz >= 44 && sz <= (4u << 20)) {
+                std::ifstream ifs(outWav, std::ios::binary);
+                wavBytes.resize(static_cast<size_t>(sz));
+                ifs.read(reinterpret_cast<char*>(wavBytes.data()),
+                         static_cast<std::streamsize>(sz));
+            }
+        }
+        std::error_code rmEc;
+        std::filesystem::remove(outWav, rmEc);
+        if (!execRes.ok || wavBytes.empty()) {
+            return response(500, errorBody(500, "tts_failed",
+                                           execRes.error.empty() ? "TTS synthesis failed"
+                                                                 : escapeJson(execRes.error)));
+        }
+        return response(200, "{\"ok\":true,\"engine\":\"" + treq.engine + "\",\"voice\":\"" +
+                                 voice + "\",\"mime\":\"audio/wav\",\"bytes\":" +
+                                 std::to_string(wavBytes.size()) + ",\"wav_base64\":\"" +
+                                 base64Encode(wavBytes) + "\"}");
     }
     if (method == "POST" && path == "/api/v1/studio/image-edit") {
         if (!body.empty() && !validJsonObjectBody(body)) {
