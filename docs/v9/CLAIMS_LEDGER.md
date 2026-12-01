@@ -19,3 +19,4 @@ Every externally visible claim must match current source code and reproducible e
 | `agent-bench` | `smoke-tested` | 3-prompt local smoke test, **not** SWE-bench. |
 | Physical Intel / NVIDIA GPU support | `externally blocked` | Only AMD Radeon 680M + CPU-only have physical hardware evidence locally (Blocker A3). |
 | Windows installer signing | `externally blocked` | Unsigned user-mode EXE verified by SHA-256 only (Blocker A1). |
+| Dual Windows installers (Vulkan + CPU) & pure-Python wheel | `verified` (sandbox) | Per-user install → doctor → reinstall → uninstall tested in a TEMP sandbox with user data preserved and the system `vulkan-1.dll` unchanged. **Unsigned** (A1); not validated on a clean disposable VM (A2). |

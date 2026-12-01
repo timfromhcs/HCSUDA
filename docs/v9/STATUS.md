@@ -1,5 +1,23 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-013` — dual Windows installers and the 9.5.0 wheel
+
+- **Timestamps:** `2026-12-01T23:02:10Z` / `2026-12-02T00:02:10+01:00`.
+- **Branch and baseline:** `feat/v9.5` @ starting HEAD `de980c5`; single agent.
+- **Work item:** produce and verify the dual single-file Windows installers (Vulkan + CPU) and the Python wheel (roadmap `V9.5-013`, gates G9/G10).
+- **Files added:** `tests/installer/test_setup_exe.ps1` (real EXE install → doctor → reinstall → uninstall sandbox with system-file hash guard). Evidence: `artifacts/v9.5/install/release-artifacts.json`, `artifacts/v9.5/install/setup-exe-tests.log`, `artifacts/v9.5/python/wheel-build.log`, and the staged artifacts under `artifacts/`.
+- **Artifacts produced:**
+  - `HCSUDA-v9.5.0-Setup-x64-Vulkan.exe` — 9,573,376 bytes, SHA-256 `5db76306…` (from `windows-tests`, Vulkan ON).
+  - `HCSUDA-v9.5.0-Setup-x64-CPU.exe` — 2,189,312 bytes, SHA-256 `1a457931…` (from `windows-cpu-only`, Vulkan OFF).
+  - `hcsuda-9.5.0rc1-py3-none-any.whl` — 3,387 bytes, SHA-256 `a990fa17…`.
+  - `SHWTY-Mobile-v9.5.0.apk` — SHA-256 `d86d95dc…` (from `V9.5-012`).
+- **Tests / tools run (all exit 0):** `cmake --build --preset windows-tests --target HCSUDA-Setup-x64`; `cmake --preset windows-cpu-only` + build of the same target; `tests/installer/test_setup_exe.ps1` on both EXEs → `SETUP_EXE_PASS variant=Vulkan … installed_exes=10 user_data_preserved=true system_files_checked=1` and the same for `CPU`; `python -m build --wheel --outdir … python` → `hcsuda-9.5.0rc1-py3-none-any.whl`; isolated `pip install --target` smoke → `WHEEL_SMOKE_PASS version=9.5.0-rc.1 native=n/a`.
+- **Honest caveats:** both EXEs are **unsigned** (A1). The sandbox test is a per-user TEMP environment, **not** a clean disposable VM (A2). The wheel is pure-Python with no native binding, so it performs no device probe or kernel dispatch.
+- **Regressions / unverified:** no C++/source change in this slice, so no rebuild of the test suite was required; the previously green `windows-tests` results still stand. `docs/release/sbom.json` is unchanged and still passes the supply-chain gate.
+- **Failure IDs:** none added.
+- **Next single work item:** `V9.5-014` — capture the versioned screenshot gallery across tabs/resolutions and rewrite `README.md` cleanly for V9.5 + SHWTY Mobile; then `V9.5-010` multimodal/security hardening.
+- **Blockers:** A1 (signing), A2 (clean VM), A3 (Intel/NVIDIA hardware) remain owner-only.
+
 ## Checkpoint `V9.5-012` — headless `SHWTY-Mobile-v9.5.0.apk`
 
 - **Timestamps:** `2026-12-01T22:55:38Z` / `2026-12-01T23:55:38+01:00`.
