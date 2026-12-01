@@ -73,8 +73,8 @@ def main() -> int:
     ap.add_argument("--out-json", type=Path, default=Path("benchmarks/baselines/v8-eval-gate.json"))
     args = ap.parse_args()
 
-    seq = load_jsonl_tokens(args.data, max_len=256)
-    eval_slice = seq[-256:] if len(seq) > 256 else seq
+    seq = load_jsonl_tokens(args.data, max_len=256, split="test")
+    eval_slice = seq[:256]
 
     torch.manual_seed(999)
     dense_before = DenseTinyLLM()

@@ -20,8 +20,19 @@ import torch.nn.functional as F
 from PIL import Image
 
 
-def load_jsonl_tokens(path: Path, max_len: int = 128) -> torch.Tensor:
-    raw = path.read_bytes()[:65536]
+def load_jsonl_tokens(path: Path, max_len: int = 128, split: str = "all") -> torch.Tensor:
+    lines = [ln for ln in path.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.strip()]
+    if split != "all" and len(lines) >= 10:
+        n = len(lines)
+        t_end = max(1, int(n * 0.8))
+        v_end = max(t_end + 1, int(n * 0.9))
+        if split == "train":
+            lines = lines[:t_end]
+        elif split == "val":
+            lines = lines[t_end:v_end]
+        elif split == "test":
+            lines = lines[v_end:]
+    raw = ("\n".join(lines)).encode("utf-8")[:65536]
     if len(raw) < max_len + 2:
         raw = (raw * ((max_len + 2) // max(1, len(raw)) + 1))
     return torch.tensor(list(raw), dtype=torch.long)
@@ -119,7 +130,7 @@ def quantize_state_dict_q8(state: dict[str, torch.Tensor], out_path: Path) -> in
 
 def run_llm_scratch(arch: str, data_path: Path, steps: int, out_dir: Path) -> dict:
     torch.manual_seed(42)
-    tokens = load_jsonl_tokens(data_path)
+    tokens = load_jsonl_tokens(data_path, split="train")
     model = MoeTinyLLM() if arch == "moe" else DenseTinyLLM()
     opt = torch.optim.AdamW(model.parameters(), lr=3e-3)
     seq_len = 64
@@ -142,6 +153,9 @@ def run_llm_scratch(arch: str, data_path: Path, steps: int, out_dir: Path) -> di
     qbytes = quantize_state_dict_q8(model.state_dict(), qpath)
     return {
         "ok": True,
+        "classification": "demo_toy_experiment",
+        "format": "HCSQ8V1_custom_int8_not_gguf_q8_0",
+        "split": "train_80pct_records",
         "arch": arch,
         "params": params,
         "steps": steps,

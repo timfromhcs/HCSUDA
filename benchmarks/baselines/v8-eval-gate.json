@@ -1,17 +1,17 @@
 {
   "gate": "v8_before_vs_after",
   "dense_llm": {
-    "before_loss": 5.7144,
-    "after_loss": 2.5889,
+    "before_loss": 5.7439,
+    "after_loss": 2.1369,
     "before_acc": 0.0,
-    "after_acc": 0.2941,
+    "after_acc": 0.3608,
     "passed": true
   },
   "moe_llm": {
-    "before_loss": 5.6972,
-    "after_loss": 2.3282,
-    "before_acc": 0.0118,
-    "after_acc": 0.3255,
+    "before_loss": 5.6809,
+    "after_loss": 2.388,
+    "before_acc": 0.0039,
+    "after_acc": 0.3294,
     "passed": true
   },
   "image_gen": {
