@@ -841,7 +841,7 @@ ExecResult runFinetune(const RuntimeBackends& b, const FinetuneRequest& req)
         "-f", absPathStr(req.train_file),
         "-c", std::to_string(req.ctx_size),
         "-ngl", std::to_string(req.use_vulkan ? req.gpu_layers : 0),
-        "--lora-out", absPathStr(req.lora_out),
+        "-o", absPathStr(req.lora_out),
         "--epochs", std::to_string(req.epochs),
     };
     return runProcess(std::move(args), b.llama_finetune.parent_path());

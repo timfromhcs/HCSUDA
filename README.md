@@ -129,7 +129,7 @@ pip install artifacts\wheels\hcsuda-6.0.0-py3-none-any.whl
 python -c "import hcsuda; print(hcsuda.platform_info())"
 ```
 
-* **Installer:** `HCSUDA-Setup-x64.exe` (single-file user-mode, alle 9 Binaries, unsigniert, SHA-256 `BE9DCD487BC4E9E47579FC67F4F163837AD8D258F9DE64CC8081758B279F4509`).
+* **Installer:** `HCSUDA-Setup-x64.exe` (single-file user-mode, alle 9 Binaries, unsigniert, SHA-256 `54186944D137DCAD9BA1CFC2429C50E2E5E184B91BB024F8A2C07FEBC96B8D76`).
 * **Masterplan & Research:** [`docs/MASTERPLAN_V6_STABLE.md`](docs/MASTERPLAN_V6_STABLE.md) ·
   [`docs/design/SOTA_LANDSCAPE_2026.md`](docs/design/SOTA_LANDSCAPE_2026.md) ·
   [Release Notes](docs/release/RELEASE_NOTES.md) · [Known Limitations](docs/KNOWN_LIMITATIONS.md).

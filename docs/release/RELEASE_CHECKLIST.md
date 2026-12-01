@@ -50,7 +50,7 @@ See `docs/MASTERPLAN_V6_STABLE.md` and `docs/release/EXTERNAL_BLOCKERS.md` for e
 - [x] No driver/loader/registry modification — INS-01/02, uninstall tests.
 - [x] Third-party notices, SBOM, license files — `THIRD_PARTY_NOTICES.md`, `NOTICE`, `docs/release/sbom.json`.
 - [x] EXE scanned, checksum published for `v6.0.0` — SHA-256
-      `BE9DCD487BC4E9E47579FC67F4F163837AD8D258F9DE64CC8081758B279F4509`, 7,952,384 bytes.
+      `54186944D137DCAD9BA1CFC2429C50E2E5E184B91BB024F8A2C07FEBC96B8D76`, 7,952,896 bytes.
 - [x] Hosted CI green — runs `46526542600` (CI, 9/9 jobs) and `46526542620` (wheels, 3/3 jobs)
       on `0137462` (`success`); older rc.30/rc.31/rc.2 runs are history.
 - [x] WebGPU/WASM browser demo deployed to Vercel production and public — WEB-01, `webgpu-demo/`.

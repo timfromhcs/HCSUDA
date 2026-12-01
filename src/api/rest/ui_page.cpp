@@ -116,6 +116,7 @@ std::string uiPage(const std::string& token)
     <button class="tab-btn" data-tab="studio">AI &amp; Flux Studio</button>
     <button class="tab-btn" data-tab="models">Model Vault</button>
     <button class="tab-btn" data-tab="migrate">CUDA Migration</button>
+    <button class="tab-btn" data-tab="mcp-tab">MCP &amp; API</button>
     <button class="tab-btn" data-tab="settings-tab">Settings &amp; Safety</button>
   </nav>
 </header>
@@ -181,9 +182,18 @@ hcsuda agent --model models\qwen2.5-1.5b-instruct-q4_k_m.gguf --prompt "Check my
 }</textarea>
    <div class="row">
     <button class="primary" id="runTranslate">Scan &amp; Translate to HCSIR</button>
+    <button class="secondary" id="submitJob">Queue Async Translation Job</button>
     <span class="note">13 supported CUDA source forms; CUBIN/SASS binaries remain unsupported.</span>
    </div>
    <pre id="translateOut">Click "Scan &amp; Translate to HCSIR" to run live analysis.</pre>
+  </section>
+ </div>
+
+ <div data-panel="mcp-tab">
+  <section>
+   <h2>MCP Bridge &amp; REST API Explorer <span class="pill pill-ok">2025-11-25 + Loopback HTTP</span></h2>
+   <div id="mcpTools">Loading MCP tools…</div>
+   <p class="note">MCP exposes 10 read-only/compute tools via <code>hcsbridge-mcp</code> (stdio or opt-in loopback HTTP). No arbitrary shell or filesystem write tools.</p>
   </section>
  </div>
 
@@ -344,6 +354,25 @@ document.getElementById('runTranslate').addEventListener('click', async () => {
     document.getElementById('translateOut').textContent = JSON.stringify(res, null, 2);
   } catch (e) { document.getElementById('translateOut').textContent = e.message; }
 });
+document.getElementById('submitJob').addEventListener('click', async () => {
+  try {
+    const sub = await postJson('/api/v1/jobs/translation-scan', document.getElementById('cudaSrc').value);
+    const job = await get('/api/v1/jobs/' + sub.id);
+    document.getElementById('translateOut').textContent = JSON.stringify({ submitted: sub, status: job }, null, 2);
+  } catch (e) { document.getElementById('translateOut').textContent = e.message; }
+});
+document.getElementById('mcpTools').innerHTML = table([
+  { name: 'hcsuda_status', scope: 'Runtime version, device count, active backend' },
+  { name: 'hcsuda_list_devices', scope: 'Vulkan and CPU device inventory + capability tiers' },
+  { name: 'hcsuda_get_memory_budget', scope: 'Driver-reported heap, budget and usage bytes' },
+  { name: 'hcsuda_get_diagnostics', scope: 'Sanitized version and capability report' },
+  { name: 'hcsuda_list_models', scope: 'Safe local model catalog metadata' },
+  { name: 'hcsuda_get_compatibility_report', scope: 'CUDA migration subset & unsupported boundaries' },
+  { name: 'hcsuda_inspect_model', scope: 'Catalog metadata for a model_id' },
+  { name: 'hcsuda_probe_backends', scope: 'Probe Vulkan/CPU and AI inference binaries' },
+  { name: 'hcsuda_image_autofit', scope: '16px-aligned ImageStudio diffusion dimensions' },
+  { name: 'hcsuda_translate_cuda', scope: 'Translate CUDA kernel snippet to HCSIR/GLSL' }
+], [{ key: 'name', label: 'MCP Tool' }, { key: 'scope', label: 'Scope' }]);
 document.getElementById('saveSettings').addEventListener('click', () => {
   const body = JSON.stringify({
     backend_policy: Number(document.getElementById('pol').value),

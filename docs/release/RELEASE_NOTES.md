@@ -13,7 +13,7 @@ AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA 
 disposable Clean-VM have not been tested locally (`docs/release/EXTERNAL_BLOCKERS.md`).
 
 **Local installer artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`BE9DCD487BC4E9E47579FC67F4F163837AD8D258F9DE64CC8081758B279F4509`, 7,952,384 bytes.
+`54186944D137DCAD9BA1CFC2429C50E2E5E184B91BB024F8A2C07FEBC96B8D76`, 7,952,896 bytes.
 **Python wheel artifact:** `hcsuda-6.0.0-py3-none-any.whl`, SHA-256
 `33656541D6339930E5703D0BE2F8D704A1D3E7EA50E6423C0DB3713727588BCA`, 3,219 bytes.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
