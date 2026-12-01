@@ -3,7 +3,11 @@ cmake_minimum_required(VERSION 3.28)
 project(HCSUDA
     VERSION 9.0.0
     DESCRIPTION "HCS Unified Compute Runtime"
-    LANGUAGES CXX)
+    LANGUAGES C CXX)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -353,6 +357,19 @@ if(HCS_BUILD_TESTS)
         endif()
     endif()
     add_test(NAME hcs_unit COMMAND hcs_tests)
+
+    add_executable(hcs_c_abi_smoke tests/unit/c_abi_smoke.c)
+    target_link_libraries(hcs_c_abi_smoke PRIVATE hcsuda_core)
+    target_include_directories(hcs_c_abi_smoke PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    if(MSVC)
+        target_compile_options(hcs_c_abi_smoke PRIVATE /W4 /permissive- /utf-8 /std:c11)
+        if(HCS_WARNINGS_AS_ERRORS)
+            target_compile_options(hcs_c_abi_smoke PRIVATE /WX)
+        endif()
+    else()
+        target_compile_options(hcs_c_abi_smoke PRIVATE -Wall -Wextra -Werror -std=c11)
+    endif()
+    add_test(NAME hcs_c_abi_smoke COMMAND hcs_c_abi_smoke)
     if(WIN32)
         add_test(NAME hcs_ui_capture
             COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass

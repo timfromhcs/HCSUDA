@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9-057` — strict C11 ABI smoke consumer and checked-in symbol manifest
+
+- **UTC Timestamp:** `2026-12-01T17:46:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T18:46:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `9a5cf33` (Wave 1 item 2 of 5)
+- **Work item / intended behavior:** add a strict C11 ABI smoke consumer (`tests/unit/c_abi_smoke.c`) that includes only `include/hcsuda/*.h`, plus a checked-in symbol manifest (`docs/api/c-abi-manifest.json`) and drift checker (`scripts/check_c_abi_manifest.py`) per contract §5.1 / gate G2.
+- **Files changed:** `CMakeLists.txt` (enabled `LANGUAGES C CXX`, C11 standard, `hcs_c_abi_smoke` CTest target), `tests/unit/c_abi_smoke.c` (new C11 consumer exercising all 39 public `hcs*` symbols, `struct_size` checks, CPU dispatch, graph, negative SPIR-V, shutdown/re-init), `docs/api/c-abi-manifest.json`, `scripts/check_c_abi_manifest.py`, `docs/TEST_MATRIX.md` (API-17), `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** `cmake --preset windows-tests`, `cmake --build --preset windows-tests --target hcs_c_abi_smoke`, `ctest --preset windows-tests --output-on-failure` → **6/6 CTest targets passed**; `python scripts/check_c_abi_manifest.py` → `C_ABI_MANIFEST_PASS api_version=1 functions=39`; WSL `linux-cpu` build + `ctest --preset linux-cpu` (`hcs_c_abi_smoke` with `-Wall -Wextra -Werror -std=c11`); `DOC_CONSISTENCY_PASS`, `git diff --check` clean.
+- **Failure IDs:** none added.
+- **Regressions / unverified:** remaining Windows presets will be re-verified at the end of Wave 1 (`V9-060`); A1–A3 unchanged.
+- **Next single work item:** `V9-058` — deterministic `HCS_E_DEVICE_LOST` context invalidation, stale-handle rejection and clean re-creation tests (contract §5.3 & §12.3, gates G2/G3/G12).
+- **Blockers:** A1–A3 remain owner-only.
+
 ## Checkpoint `V9-056` — UI all-route sweep wired into CTest and screenshots inspected
 
 - **UTC Timestamp:** `2026-12-01T17:43:00Z`
