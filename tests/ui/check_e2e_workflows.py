@@ -130,6 +130,23 @@ def main(rest_exe, chrome_exe, out_dir=None):
             raise RuntimeError(f"Overview refresh failed: err={err!r} dev_rows={dev_rows}")
         checks["overview_refresh"] = {"devices": dev_rows, "error": err}
 
+        # 1b. Live Shaders & EN/DE/FR i18n
+        click_selector(".lang-btn[data-lang='de']")
+        de_tab = evaluate("document.querySelector(\"#tabs .tab-btn[data-tab='all']\").textContent.trim()")
+        click_selector(".lang-btn[data-lang='fr']")
+        fr_tab = evaluate("document.querySelector(\"#tabs .tab-btn[data-tab='all']\").textContent.trim()")
+        click_selector(".lang-btn[data-lang='en']")
+        if de_tab != "Übersicht" or fr_tab != "Aperçu":
+            raise RuntimeError(f"i18n switch mismatch: de={de_tab!r} fr={fr_tab!r}")
+        click_selector("#tabs .tab-btn[data-tab='visuals-tab']")
+        wait_until("!document.querySelector(\"div[data-panel='visuals-tab']\").classList.contains('hidden')",
+                   "visuals panel visible")
+        evaluate("document.getElementById('visMode').value = '1';")
+        click_selector("#visStepBtn")
+        vis_dev = wait_until("(() => { const v = document.getElementById('mDev').textContent; return v && v !== '—' ? v : ''; })()",
+                             "shader frame render")
+        checks["i18n_and_shaders"] = {"de": de_tab, "fr": fr_tab, "backend": vis_dev}
+
         # 2. AI & Flux Studio workflows
         click_selector("#tabs .tab-btn[data-tab='studio']")
         wait_until("!document.querySelector(\"div[data-panel='studio']\").classList.contains('hidden')",

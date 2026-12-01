@@ -1,3 +1,101 @@
+const I18N = {
+  en: {
+    tagline: 'Local-first user-mode runtime · Zero-knowledge presets · Made with love by HCSMedia & timfromhcs',
+    tab_all: 'Overview', tab_visuals: 'Live Shaders & CPU', tab_studio: 'AI & Voice Studio',
+    tab_models: 'Model Vault', tab_migrate: 'CUDA Migration', tab_mcp: 'MCP & API', tab_settings: 'Settings & Safety',
+    preset_voice_t: '1-Click Voice (EN/DE/FR)', preset_voice_d: 'Speak locally with Kokoro-82M & Piper High neural voices',
+    preset_shader_t: 'Live Vulkan vs CPU Shader', preset_shader_d: 'Compare animated plasma_rgba_u32 compute on Radeon Vulkan vs AVX2',
+    preset_turbo_t: 'SD-Turbo Fast Pipeline', preset_turbo_d: '16px autofit, transforms & CFG 1.0 Turbo workflow',
+    preset_mig_t: 'CUDA -> Vulkan HCSIR', preset_mig_d: 'Inspect & lower supported CUDA kernels directly in browser',
+    dash_title: 'Live System Cockpit', auth_badge: 'Loopback Authenticated', btn_refresh: 'Refresh Telemetry',
+    dash_note: 'Every value is queried live from Vulkan/CPU. Unavailable sensors report “Not exposed by this driver/API”.',
+    dev_title: 'Compute Devices', mem_title: 'UMA & Memory Budget',
+    vis_title: 'Live Animated Compute Shaders (Vulkan SPIR-V & CPU AVX2)',
+    vis_mode: 'Shader Mode', vis_backend: 'Compute Backend', vis_step: 'Render Compute Frame',
+    vis_play: 'Start Live Animation', vis_stop: 'Pause Live Animation', vis_compare: 'Compare Vulkan vs CPU',
+    m_backend: 'Active Device', m_latency: 'Dispatch Time', m_tp: 'Pixel Throughput', m_fps: 'Live FPS',
+    ai_probe_t: 'AI & Multimodal Backends', img_lab_t: 'ImageStudio 1:1 & Transform Lab',
+    qlora_t: 'QLoRA 4-bit & LoRA Trainer (Vulkan / CPU)', voice_t: 'Live Neural Voice (EN/DE/FR) & Mic',
+    models_t: 'Models (local catalog) · HDD Vault', mig_t: 'CUDA Source Migration & HCSIR Scanner',
+    mcp_t: 'MCP Bridge & REST API Explorer', set_t: 'Runtime & Memory Policy (Persisted Locally)',
+    sample_tts: 'Hello from HCSUDA Studio. Realistic neural voices are active.',
+    default_voice: 'af_bella'
+  },
+  de: {
+    tagline: 'Lokale User-Mode Compute Runtime · Ein-Klick-Presets · Entwickelt von HCSMedia & timfromhcs',
+    tab_all: 'Übersicht', tab_visuals: 'Live-Shader & CPU', tab_studio: 'KI- & Sprach-Studio',
+    tab_models: 'Modell-Vault', tab_migrate: 'CUDA-Migration', tab_mcp: 'MCP & API', tab_settings: 'Einstellungen & Schutz',
+    preset_voice_t: '1-Klick Sprache (EN/DE/FR)', preset_voice_d: 'Lokal sprechen mit neuronalen Kokoro-82M & Piper Stimmen',
+    preset_shader_t: 'Live Vulkan vs CPU Shader', preset_shader_d: 'Animierten plasma_rgba_u32 Shader live auf GPU vs AVX2 testen',
+    preset_turbo_t: 'SD-Turbo Schnell-Pipeline', preset_turbo_d: '16px-Autofit, Transformationen & CFG 1.0 Turbo-Workflow',
+    preset_mig_t: 'CUDA -> Vulkan HCSIR', preset_mig_d: 'Unterstützte CUDA-Kernels direkt im Browser übersetzen',
+    dash_title: 'Live-System-Cockpit', auth_badge: 'Loopback Authentifiziert', btn_refresh: 'Telemetrie aktualisieren',
+    dash_note: 'Alle Werte werden live von Vulkan/CPU gelesen. Nicht verfügbare Sensoren melden „Not exposed by this driver/API“.',
+    dev_title: 'Recheneinheiten (GPU & CPU)', mem_title: 'UMA- & Speicherbudget',
+    vis_title: 'Animierte Compute-Shader (Vulkan SPIR-V & CPU AVX2)',
+    vis_mode: 'Shader-Modus', vis_backend: 'Compute-Backend', vis_step: 'Frame berechnen',
+    vis_play: 'Live-Animation starten', vis_stop: 'Animation pausieren', vis_compare: 'Vulkan vs CPU vergleichen',
+    m_backend: 'Aktives Gerät', m_latency: 'Dispatch-Zeit', m_tp: 'Pixel-Durchsatz', m_fps: 'Live FPS',
+    ai_probe_t: 'KI- & Multimodale Backends', img_lab_t: 'ImageStudio 1:1 & Transform-Labor',
+    qlora_t: 'QLoRA 4-bit & LoRA Trainer (Vulkan / CPU)', voice_t: 'Neuronale Sprache (EN/DE/FR) & Mikrofon',
+    models_t: 'Modelle (Lokalkatalog) · Speicher-Vault', mig_t: 'CUDA-Quellmigration & HCSIR-Scanner',
+    mcp_t: 'MCP-Bridge & REST-API-Explorer', set_t: 'Laufzeit- & Speicherpolitik (Lokal gespeichert)',
+    sample_tts: 'Hallo vom HCSUDA Studio. Die deutsche neuronale Stimme funktioniert lokal.',
+    default_voice: 'de_DE-thorsten-high'
+  },
+  fr: {
+    tagline: 'Runtime locale en mode utilisateur · Préréglages en un clic · HCSMedia & timfromhcs',
+    tab_all: 'Aperçu', tab_visuals: 'Shaders Live & CPU', tab_studio: 'Studio IA & Voix',
+    tab_models: 'Coffre Modèles', tab_migrate: 'Migration CUDA', tab_mcp: 'MCP & API', tab_settings: 'Paramètres & Sûreté',
+    preset_voice_t: 'Voix en 1 clic (EN/DE/FR)', preset_voice_d: 'Synthèse vocale neuronale locale avec Kokoro-82M & Piper',
+    preset_shader_t: 'Shader Live Vulkan vs CPU', preset_shader_d: 'Comparer plasma_rgba_u32 en direct sur GPU Vulkan et CPU AVX2',
+    preset_turbo_t: 'Pipeline Rapide SD-Turbo', preset_turbo_d: 'Alignement 16px, retouches et flux CFG 1.0 Turbo',
+    preset_mig_t: 'CUDA -> Vulkan HCSIR', preset_mig_d: 'Analyser et convertir les noyaux CUDA compatibles',
+    dash_title: 'Cockpit Système Live', auth_badge: 'Authentifié Loopback', btn_refresh: 'Actualiser Télémétrie',
+    dash_note: 'Chaque mesure provient en direct de Vulkan/CPU. Les capteurs absents indiquent « Not exposed by this driver/API ».',
+    dev_title: 'Unités de Calcul', mem_title: 'Budget Mémoire UMA',
+    vis_title: 'Shaders de Calcul Animés (Vulkan SPIR-V & CPU AVX2)',
+    vis_mode: 'Mode Shader', vis_backend: 'Backend Calcul', vis_step: 'Calculer Frame',
+    vis_play: 'Démarrer Animation Live', vis_stop: 'Mettre en pause', vis_compare: 'Comparer Vulkan vs CPU',
+    m_backend: 'Périphérique actif', m_latency: 'Latence Dispatch', m_tp: 'Débit Pixels', m_fps: 'FPS Live',
+    ai_probe_t: 'Backends IA & Multimodaux', img_lab_t: 'Laboratoire ImageStudio 1:1',
+    qlora_t: 'Entraînement QLoRA 4-bit (Vulkan / CPU)', voice_t: 'Voix Neuronale (EN/DE/FR) & Micro',
+    models_t: 'Modèles Locaux · Coffre Disque', mig_t: 'Migration CUDA & Scanner HCSIR',
+    mcp_t: 'Pont MCP & Explorateur REST', set_t: 'Politique Mémoire & Runtime (Locale)',
+    sample_tts: 'Bonjour depuis HCSUDA Studio. Les voix neuronales locales sont actives.',
+    default_voice: 'fr_FR-siwis-medium'
+  }
+};
+
+let activeLang = 'en';
+function applyLang(lang) {
+  if (!I18N[lang]) return;
+  activeLang = lang;
+  const dict = I18N[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.dataset.i18n;
+    if (dict[k]) el.textContent = dict[k];
+  });
+  const ttsEl = document.getElementById('ttsText');
+  if (ttsEl && (!ttsEl.dataset.edited || ttsEl.dataset.edited !== '1')) {
+    ttsEl.value = dict.sample_tts;
+  }
+  const voiceEl = document.getElementById('ttsVoice');
+  if (voiceEl && !voiceEl.dataset.edited) {
+    voiceEl.value = dict.default_voice;
+  }
+}
+
+document.querySelectorAll('.lang-btn').forEach(b => {
+  b.addEventListener('click', () => applyLang(b.dataset.lang));
+});
+const ttsTextInput = document.getElementById('ttsText');
+if (ttsTextInput) ttsTextInput.addEventListener('input', () => { ttsTextInput.dataset.edited = '1'; });
+const ttsVoiceSelect = document.getElementById('ttsVoice');
+if (ttsVoiceSelect) ttsVoiceSelect.addEventListener('change', () => { ttsVoiceSelect.dataset.edited = '1'; });
+
 async function get(path) {
   const r = await fetch(path, { headers: { 'Authorization': 'Bearer ' + TOKEN } });
   if (!r.ok) throw new Error(path + ' -> HTTP ' + r.status);
@@ -25,19 +123,118 @@ function table(rows, columns) {
         ? 'Not exposed by this driver/API' : esc(r[c.key])) +
       '</td>').join('') + '</tr>').join('') + '</tbody></table>';
 }
-document.querySelectorAll('#tabs .tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#tabs .tab-btn').forEach(b => {
-      b.classList.remove('active');
-      b.setAttribute('aria-pressed', String(b === btn));
-    });
-    btn.classList.add('active');
-    const target = btn.dataset.tab;
-    document.querySelectorAll('main > div[data-panel]').forEach(p => {
-      p.classList.toggle('hidden', target !== 'all' && p.dataset.panel !== target);
-    });
+function switchTab(target) {
+  document.querySelectorAll('#tabs .tab-btn').forEach(b => {
+    const active = b.dataset.tab === target;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
   });
+  document.querySelectorAll('main > div[data-panel]').forEach(p => {
+    p.classList.toggle('hidden', target !== 'all' && p.dataset.panel !== target);
+  });
+}
+document.querySelectorAll('#tabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
+
+const pVoice = document.getElementById('presetVoice');
+if (pVoice) pVoice.addEventListener('click', () => switchTab('studio'));
+const pShader = document.getElementById('presetShader');
+if (pShader) pShader.addEventListener('click', () => { switchTab('visuals-tab'); renderShaderFrame(); });
+const pTurbo = document.getElementById('presetTurbo');
+if (pTurbo) pTurbo.addEventListener('click', () => switchTab('studio'));
+const pMigrate = document.getElementById('presetMigrate');
+if (pMigrate) pMigrate.addEventListener('click', () => switchTab('migrate'));
+
+// Live Compute Shader Canvas + Telemetry History Graph
+let visAnimRunning = false;
+let visPhase = 0.0;
+const latencyHistory = [];
+function drawTelemetryChart(lastBackend) {
+  const canvas = document.getElementById('telemetryCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.fillStyle = '#060a14';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(56,189,248,0.14)';
+  ctx.lineWidth = 1;
+  for (let y = 30; y < h; y += 30) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  if (!latencyHistory.length) return;
+  const maxVal = Math.max(2.0, ...latencyHistory.map(x => x.ms));
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = lastBackend === 'vulkan' ? '#2dd4bf' : '#fbbf24';
+  ctx.beginPath();
+  latencyHistory.forEach((pt, i) => {
+    const x = (i / Math.max(1, latencyHistory.length - 1)) * (w - 20) + 10;
+    const y = h - 18 - (pt.ms / maxVal) * (h - 36);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('Live Dispatch History (' + lastBackend.toUpperCase() + ', max ' + maxVal.toFixed(2) + ' ms)', 10, 16);
+}
+
+async function renderShaderFrame(overrideBackend) {
+  const mode = Number(document.getElementById('visMode').value || 0);
+  const backend = overrideBackend || document.getElementById('visBackend').value || 'auto';
+  visPhase += 0.18;
+  try {
+    const t0 = performance.now();
+    const res = await postJson('/api/v1/visuals/frame', {
+      width: 192, height: 108, time: Number(visPhase.toFixed(2)), mode: mode, backend: backend
+    });
+    const rtt = performance.now() - t0;
+    const bin = atob(res.rgba_base64);
+    const bytes = new Uint8ClampedArray(bin.length);
+    for (let i = 0; i < bin.length; ++i) bytes[i] = bin.charCodeAt(i);
+    const canvas = document.getElementById('shaderCanvas');
+    if (canvas) {
+      if (canvas.width !== res.width || canvas.height !== res.height) {
+        canvas.width = res.width; canvas.height = res.height;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.putImageData(new ImageData(bytes, res.width, res.height), 0, 0);
+    }
+    document.getElementById('visBackendPill').textContent = res.backend + ' · ' + res.device;
+    document.getElementById('mDev').textContent = res.backend.toUpperCase();
+    document.getElementById('mMs').textContent = res.dispatch_ms.toFixed(3) + ' ms';
+    document.getElementById('mMpix').textContent = res.mpixels_per_sec.toFixed(2) + ' MP/s';
+    document.getElementById('mFps').textContent = (1000.0 / Math.max(0.5, rtt)).toFixed(1) + ' fps';
+    latencyHistory.push({ ms: res.dispatch_ms, b: res.backend });
+    if (latencyHistory.length > 48) latencyHistory.shift();
+    drawTelemetryChart(res.backend);
+    return res;
+  } catch (e) {
+    document.getElementById('visBackendPill').textContent = 'error: ' + e.message;
+    visAnimRunning = false;
+    return null;
+  }
+}
+
+async function animLoop() {
+  if (!visAnimRunning) return;
+  await renderShaderFrame();
+  if (visAnimRunning) requestAnimationFrame(animLoop);
+}
+
+const visStepBtn = document.getElementById('visStepBtn');
+if (visStepBtn) visStepBtn.addEventListener('click', () => renderShaderFrame());
+const visAnimBtn = document.getElementById('visAnimBtn');
+if (visAnimBtn) visAnimBtn.addEventListener('click', () => {
+  visAnimRunning = !visAnimRunning;
+  visAnimBtn.textContent = visAnimRunning ? I18N[activeLang].vis_stop : I18N[activeLang].vis_play;
+  if (visAnimRunning) animLoop();
+});
+const visBenchBtn = document.getElementById('visBenchBtn');
+if (visBenchBtn) visBenchBtn.addEventListener('click', async () => {
+  await renderShaderFrame('cpu');
+  await renderShaderFrame('auto');
+});
+
 async function refresh() {
   document.getElementById('error').textContent = '';
   try {
@@ -66,10 +263,10 @@ async function refresh() {
       { k: 'Backend', v: p.backend || 'CPU' },
       { k: 'llama-cli', v: p.has_llama ? 'Ready' : 'Not found' },
       { k: 'llama-quantize', v: p.has_llama_quantize ? 'Ready' : 'Not found' },
-      { k: 'sd-cli (Flux/Wan)', v: p.has_sd ? 'Ready' : 'Not found' },
+      { k: 'sd-cli (Flux/SD-Turbo)', v: p.has_sd ? 'Ready' : 'Not found' },
       { k: 'llama-mtmd-cli (VLM)', v: p.has_mtmd ? 'Ready' : 'Not found' },
       { k: 'whisper-cli (STT)', v: p.has_whisper ? 'Ready' : 'Not found' },
-      { k: 'tts-onnx (Piper/Kokoro)', v: p.has_python_onnx ? 'Ready' : 'Not found' }
+      { k: 'tts-onnx (Kokoro/Piper)', v: p.has_python_onnx ? 'Ready' : 'Not found' }
     ], [{ key: 'k', label: 'Component' }, { key: 'v', label: 'Status' }]);
     await loadModels();
   } catch (e) {
@@ -162,7 +359,7 @@ document.getElementById('ttsSpeak').addEventListener('click', async () => {
     try {
       const audio = new Audio('data:' + res.mime + ';base64,' + res.wav_base64);
       await audio.play();
-    } catch (_) { /* headless browsers may block autoplay without user gesture */ }
+    } catch (_) { /* headless browsers may block autoplay */ }
     document.getElementById('voiceOut').textContent =
       'Neural TTS (' + res.engine + ' / ' + res.voice + ', ' + res.bytes + ' bytes): ' + txt;
   } catch (e) {
@@ -223,3 +420,4 @@ document.getElementById('refresh').addEventListener('click', () => { refresh(); 
 refresh();
 loadSettings();
 loadModels();
+renderShaderFrame();

@@ -791,7 +791,7 @@ std::string handleRequest(const std::string& method, const std::string& target,
             voice == "bf_isabella" || voice == "bm_george" || voice == "bm_lewis";
         const bool isPiper =
             voice == "de_DE-thorsten-high" || voice == "de_DE-thorsten-medium" ||
-            voice == "en_US-lessac-high";
+            voice == "en_US-lessac-high" || voice == "fr_FR-siwis-medium";
         if (!voiceCharsOk || (!isKokoro && !isPiper)) {
             return response(400, errorBody(400, "invalid_voice",
                                            "voice is not in the allowlisted TTS catalog"));
@@ -844,6 +844,19 @@ std::string handleRequest(const std::string& method, const std::string& target,
         } else {
             treq.engine = "piper";
             treq.model = ttsRoot / (voice + ".onnx");
+            if (!std::filesystem::is_regular_file(treq.model)) {
+                const std::filesystem::path nested =
+                    voice == "de_DE-thorsten-high"
+                        ? (ttsRoot / "de" / "de_DE" / "thorsten" / "high" / (voice + ".onnx"))
+                    : voice == "en_US-lessac-high"
+                        ? (ttsRoot / "en" / "en_US" / "lessac" / "high" / (voice + ".onnx"))
+                    : voice == "fr_FR-siwis-medium"
+                        ? (ttsRoot / "fr" / "fr_FR" / "siwis" / "medium" / (voice + ".onnx"))
+                        : treq.model;
+                if (std::filesystem::is_regular_file(nested)) {
+                    treq.model = nested;
+                }
+            }
             if (!std::filesystem::is_regular_file(treq.model)) {
                 return response(409, errorBody(409, "tts_not_configured",
                                                "Piper ONNX voice model missing"));

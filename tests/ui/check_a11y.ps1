@@ -64,7 +64,7 @@ try {
 
     $checks = @(
         @{ Name = 'exactly one pressed tab'; Ok = ([regex]::Matches($html, 'aria-pressed="true"').Count -eq 1) },
-        @{ Name = 'five unpressed tabs'; Ok = ([regex]::Matches($html, 'aria-pressed="false"').Count -eq 5) },
+        @{ Name = 'unpressed tabs match tab count'; Ok = (([regex]::Matches($html, 'aria-pressed="false"').Count -eq ([regex]::Matches($html, 'class="tab-btn').Count - 1)) -and ([regex]::Matches($html, 'aria-pressed="false"').Count -ge 5)) },
         @{ Name = 'six polite live regions'; Ok = ([regex]::Matches($html, 'aria-live="polite"').Count -ge 6) },
         @{ Name = 'visible focus rule'; Ok = $html.Contains(':focus { outline:2px solid var(--accent); outline-offset:2px; }') },
         @{ Name = 'operation select label'; Ok = $html.Contains('aria-label="Image transform operation"') },
