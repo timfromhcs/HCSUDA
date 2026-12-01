@@ -1,7 +1,7 @@
 # ModelVault — implemented storage behaviour (Wave 8, first slice)
 
-This describes the code in `src/model_store/` today. There is **no inference engine** in this
-build; every indexed model is `stored_only` (`runnable = false`).
+The catalog in `src/model_store/` indexes local files as `stored_only` (`runnable = false`).
+The separate experimental `hcsinfer` CLI can use a configured external inference adapter.
 
 ## What it does
 
@@ -25,7 +25,7 @@ build; every indexed model is `stored_only` (`runnable = false`).
 
 * No downloads, no update checks, no network calls, no telemetry.
 * No mapping of model bytes into GPU memory and no claim that HDD is execution memory.
-* No model execution. GGUF is stored/indexed only; there is no llama.cpp adapter in V1 yet.
+* The vault performs storage and integrity checks. Model execution belongs to the external adapter.
 * No Blender/PyTorch pickle parsing; `.pt/.pth/.bin` are catalogued as stored-only.
 * No global install paths: the caller chooses the directory, and all paths are validated against
   it.
@@ -43,10 +43,23 @@ vault.scan();                      // integrity recheck
 vault.remove(entry.id);
 ```
 
-The public C ABI and the service layer do not expose this yet; that follows with REST/MCP.
+The stable C ABI does not expose the vault. Authenticated REST and read-only MCP tools expose
+safe catalog metadata.
 
 ## Evidence
 
 `tests/unit/test_model_vault.cpp`: SHA-256 vectors (empty, "abc", split updates), GGUF import
 and catalog persistence, path-traversal/corrupt-file rejection, and change detection on rescan.
-All 59 tests pass in both normal and validation-layer presets.
+The current profile results are in [the test matrix](../TEST_MATRIX.md).
+
+## Experimental model manifests
+
+The [v1 schema](../models/model-manifest.schema.json) records publisher, revision,
+license, file hashes, engine version and tested profiles. The first
+[Qwen GGUF manifest](../models/qwen2.5-1.5b-instruct-q4_k_m.manifest.json) references
+a publisher revision with a verified local copy. Verify it against a selected model root
+with `python scripts/verify_model_manifest.py <manifest.json> --model-root <directory>`.
+
+Pass the recorded digest to `hcsinfer llm --expect-sha256 <hex>` to verify the selected
+model before launching the external adapter. Existing catalog entries retain their
+catalogued status until corresponding manifests and execution evidence are available.

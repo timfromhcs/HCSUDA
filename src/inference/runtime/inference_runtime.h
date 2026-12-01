@@ -42,6 +42,7 @@ struct ExecResult {
 struct LlmRequest {
     std::filesystem::path model;
     std::string prompt;
+    std::string expected_sha256;
     uint32_t max_tokens = 64;
     uint32_t ctx_size = 2048;
     int32_t gpu_layers = 99;

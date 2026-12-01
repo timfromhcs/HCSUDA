@@ -1,11 +1,16 @@
 #include "inference/runtime/inference_runtime.h"
 
 #include "inference/gguf_adapter/gguf_adapter.h"
+#include "model_store/sha256.h"
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
+#include <locale>
 #include <sstream>
+#include <utility>
 #include <vector>
 
 #ifdef _WIN32
@@ -13,6 +18,13 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include <cerrno>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+extern char** environ;
 #endif
 
 namespace hcs::inference {
@@ -59,9 +71,28 @@ std::filesystem::path findTool(const char* env_name, const std::vector<std::file
     return {};
 }
 
-std::string quoteArg(const std::string& s)
+using ProcessArguments = std::vector<std::string>;
+
+std::string windowsCommandLine(const ProcessArguments& args)
 {
-    return quoteProcessArgument(s);
+    std::string command;
+    for (const auto& arg : args) {
+        const bool quote = command.empty() || arg.empty() ||
+                           arg.find_first_of(" \t\r\n\"") != std::string::npos;
+        if (!command.empty()) {
+            command += ' ';
+        }
+        command += quote ? quoteProcessArgument(arg) : arg;
+    }
+    return command;
+}
+
+std::string floatArgument(float value)
+{
+    std::ostringstream text;
+    text.imbue(std::locale::classic());
+    text << value;
+    return text.str();
 }
 
 std::string absPathStr(const std::filesystem::path& p)
@@ -72,11 +103,26 @@ std::string absPathStr(const std::filesystem::path& p)
     return ec ? p.string() : abs.string();
 }
 
-ExecResult runProcess(const std::string& cmd, const std::filesystem::path& working_dir = {})
+ExecResult runProcess(ProcessArguments args, const std::filesystem::path& working_dir = {})
 {
     ExecResult res;
-    res.command = cmd;
+    if (args.empty() || args.front().empty() ||
+        std::any_of(args.begin(), args.end(), [](const std::string& arg) {
+            return arg.find('\0') != std::string::npos;
+        })) {
+        res.error = "invalid backend process arguments";
+        return res;
+    }
+    args.front() = absPathStr(args.front());
+    res.command = std::filesystem::path(args.front()).filename().string();
     const auto t0 = std::chrono::steady_clock::now();
+    constexpr size_t outputLimit = 2u << 20;
+    bool outputTruncated = false;
+    const auto append = [&](const char* data, size_t count) {
+        const size_t available = outputLimit - res.stdout_text.size();
+        res.stdout_text.append(data, std::min(count, available));
+        outputTruncated = outputTruncated || count > available;
+    };
 
 #ifdef _WIN32
     SECURITY_ATTRIBUTES sa{};
@@ -98,11 +144,11 @@ ExecResult runProcess(const std::string& cmd, const std::filesystem::path& worki
     si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
 
     PROCESS_INFORMATION pi{};
-    std::string cmdCopy = cmd;
-    std::string cwdStr = working_dir.empty() ? std::string() : working_dir.string();
+    std::string cmdCopy = windowsCommandLine(args);
+    std::string cwdStr = absPathStr(working_dir);
     const char* cwdPtr = cwdStr.empty() ? nullptr : cwdStr.c_str();
 
-    BOOL ok = CreateProcessA(nullptr, cmdCopy.data(), nullptr, nullptr, TRUE,
+    BOOL ok = CreateProcessA(args.front().c_str(), cmdCopy.data(), nullptr, nullptr, TRUE,
                              CREATE_NO_WINDOW, nullptr, cwdPtr, &si, &pi);
     CloseHandle(outWrite);
     if (!ok) {
@@ -114,7 +160,7 @@ ExecResult runProcess(const std::string& cmd, const std::filesystem::path& worki
     char buf[4096];
     DWORD bytesRead = 0;
     while (ReadFile(outRead, buf, sizeof(buf), &bytesRead, nullptr) && bytesRead > 0) {
-        res.stdout_text.append(buf, bytesRead);
+        append(buf, bytesRead);
     }
     CloseHandle(outRead);
 
@@ -127,20 +173,70 @@ ExecResult runProcess(const std::string& cmd, const std::filesystem::path& worki
     res.exit_code = static_cast<int>(exitCode);
     res.ok = (exitCode == 0);
 #else
-    FILE* pipe = popen((cmd + " 2>&1").c_str(), "r");
-    if (!pipe) {
-        res.error = "popen failed";
+    int fds[2];
+    if (pipe(fds) != 0) {
+        res.error = "backend output pipe creation failed";
+        return res;
+    }
+    posix_spawn_file_actions_t actions;
+    int spawnError = posix_spawn_file_actions_init(&actions);
+    pid_t child = 0;
+    if (spawnError == 0) {
+        spawnError = posix_spawn_file_actions_addclose(&actions, fds[0]);
+        if (spawnError == 0) spawnError = posix_spawn_file_actions_adddup2(&actions, fds[1], STDOUT_FILENO);
+        if (spawnError == 0) spawnError = posix_spawn_file_actions_adddup2(&actions, fds[1], STDERR_FILENO);
+        if (spawnError == 0 && fds[1] != STDOUT_FILENO && fds[1] != STDERR_FILENO) {
+            spawnError = posix_spawn_file_actions_addclose(&actions, fds[1]);
+        }
+        if (spawnError == 0) {
+            std::vector<char*> argv;
+            argv.reserve(args.size() + 1);
+            for (auto& arg : args) {
+                argv.push_back(arg.data());
+            }
+            argv.push_back(nullptr);
+            spawnError = posix_spawn(&child, argv.front(), &actions, nullptr, argv.data(), environ);
+        }
+        posix_spawn_file_actions_destroy(&actions);
+    }
+    close(fds[1]);
+    if (spawnError != 0) {
+        close(fds[0]);
+        res.error = "backend process launch failed (POSIX " + std::to_string(spawnError) + ")";
         return res;
     }
     char buf[4096];
-    while (std::fgets(buf, sizeof(buf), pipe) != nullptr) {
-        res.stdout_text += buf;
+    for (;;) {
+        const auto count = read(fds[0], buf, sizeof(buf));
+        if (count > 0) {
+            append(buf, static_cast<size_t>(count));
+        } else if (count == 0 || errno != EINTR) {
+            if (count < 0) {
+                res.error = "reading backend output failed";
+            }
+            break;
+        }
     }
-    const int rc = pclose(pipe);
-    res.exit_code = rc;
-    res.ok = (rc == 0);
+    close(fds[0]);
+    int status = 0;
+    pid_t waited = 0;
+    do {
+        waited = waitpid(child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    if (waited < 0) {
+        res.error = "waiting for backend process failed";
+    } else if (WIFEXITED(status)) {
+        res.exit_code = WEXITSTATUS(status);
+    } else if (WIFSIGNALED(status)) {
+        res.exit_code = 128 + WTERMSIG(status);
+    }
+    res.ok = (res.exit_code == 0 && res.error.empty());
     (void)working_dir;
 #endif
+    if (outputTruncated) {
+        res.ok = false;
+        res.error = "backend output exceeded 2 MiB";
+    }
 
     const auto t1 = std::chrono::steady_clock::now();
     res.elapsed_ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
@@ -284,15 +380,27 @@ ExecResult runLlm(const RuntimeBackends& b, const LlmRequest& req)
         res.error = "model file not found: " + req.model.string();
         return res;
     }
-    std::ostringstream cmd;
-    cmd << quoteArg(b.llama_cli.string())
-        << " -m " << quoteArg(absPathStr(req.model))
-        << " -p " << quoteArg(req.prompt)
-        << " -n " << req.max_tokens
-        << " -c " << req.ctx_size
-        << " -ngl " << (req.use_vulkan ? req.gpu_layers : 0)
-        << " --no-display-prompt --single-turn";
-    return runProcess(cmd.str(), b.llama_cli.parent_path());
+    if (!req.expected_sha256.empty()) {
+        std::string expected = req.expected_sha256;
+        if (expected.size() != 64 || !std::all_of(expected.begin(), expected.end(),
+                [](unsigned char digit) { return std::isxdigit(digit) != 0; })) {
+            res.error = "expected model SHA-256 must contain 64 hex characters";
+            return res;
+        }
+        std::transform(expected.begin(), expected.end(), expected.begin(),
+                       [](unsigned char digit) { return static_cast<char>(std::tolower(digit)); });
+        const auto actual = models::Sha256::hashFile(absPathStr(req.model), nullptr);
+        if (actual != expected) {
+            res.error = actual.empty() ? "model SHA-256 could not be calculated"
+                                       : "model SHA-256 does not match the expected digest";
+            return res;
+        }
+    }
+    return runProcess({b.llama_cli.string(), "-m", absPathStr(req.model), "-p", req.prompt,
+                       "-n", std::to_string(req.max_tokens), "-c", std::to_string(req.ctx_size),
+                       "-ngl", std::to_string(req.use_vulkan ? req.gpu_layers : 0),
+                       "--no-display-prompt", "--single-turn"},
+                      b.llama_cli.parent_path());
 }
 
 bool validateImageRequest(const ImageRequest& req, std::string& error)
@@ -339,28 +447,30 @@ bool validateImageRequest(const ImageRequest& req, std::string& error)
     return true;
 }
 
+static ProcessArguments buildImageArguments(const RuntimeBackends& b, const ImageRequest& req)
+{
+    ProcessArguments args{b.sd_cli.string(), "--diffusion-model", absPathStr(req.diffusion_model)};
+    if (!req.llm_encoder.empty()) args.insert(args.end(), {"--llm", absPathStr(req.llm_encoder)});
+    if (!req.vae.empty()) args.insert(args.end(), {"--vae", absPathStr(req.vae)});
+    if (!req.init_image.empty()) {
+        args.insert(args.end(), {"--init-img", absPathStr(req.init_image),
+                                 "--strength", floatArgument(req.strength)});
+    }
+    if (!req.lora_dir.empty()) {
+        args.insert(args.end(), {"--lora-model-dir", absPathStr(req.lora_dir)});
+    }
+    if (req.offload_to_cpu) args.emplace_back("--offload-to-cpu");
+    if (req.vae_tiling) args.emplace_back("--vae-tiling");
+    args.insert(args.end(), {"--diffusion-fa", "-p", req.prompt,
+                             "-W", std::to_string(req.width), "-H", std::to_string(req.height),
+                             "--steps", std::to_string(req.steps), "--cfg-scale", floatArgument(req.cfg_scale),
+                             "-o", absPathStr(req.output_path)});
+    return args;
+}
+
 std::string buildImageCommand(const RuntimeBackends& b, const ImageRequest& req)
 {
-    std::ostringstream cmd;
-    cmd << quoteArg(b.sd_cli.string())
-        << " --diffusion-model " << quoteArg(absPathStr(req.diffusion_model));
-    if (!req.llm_encoder.empty()) cmd << " --llm " << quoteArg(absPathStr(req.llm_encoder));
-    if (!req.vae.empty()) cmd << " --vae " << quoteArg(absPathStr(req.vae));
-    if (!req.init_image.empty()) {
-        cmd << " --init-img " << quoteArg(absPathStr(req.init_image))
-            << " --strength " << req.strength;
-    }
-    if (!req.lora_dir.empty()) cmd << " --lora-model-dir " << quoteArg(absPathStr(req.lora_dir));
-    if (req.offload_to_cpu) cmd << " --offload-to-cpu";
-    if (req.vae_tiling) cmd << " --vae-tiling";
-    cmd << " --diffusion-fa"
-        << " -p " << quoteArg(req.prompt)
-        << " -W " << req.width
-        << " -H " << req.height
-        << " --steps " << req.steps
-        << " --cfg-scale " << req.cfg_scale
-        << " -o " << quoteArg(absPathStr(req.output_path));
-    return cmd.str();
+    return windowsCommandLine(buildImageArguments(b, req));
 }
 
 AgentSmokeResult runAgentSmoke(const RuntimeBackends& b, const std::filesystem::path& model)
@@ -409,7 +519,7 @@ ExecResult runImage(const RuntimeBackends& b, const ImageRequest& req)
         res.error = error;
         return res;
     }
-    return runProcess(buildImageCommand(b, req), b.sd_cli.parent_path());
+    return runProcess(buildImageArguments(b, req), b.sd_cli.parent_path());
 }
 
 ExecResult runVideo(const RuntimeBackends& b, const VideoRequest& req)
@@ -423,23 +533,17 @@ ExecResult runVideo(const RuntimeBackends& b, const VideoRequest& req)
         res.error = "video diffusion model not found: " + req.diffusion_model.string();
         return res;
     }
-    std::ostringstream cmd;
-    cmd << quoteArg(b.sd_cli.string())
-        << " -M vid_gen"
-        << " --diffusion-model " << quoteArg(absPathStr(req.diffusion_model));
-    if (!req.t5xxl.empty()) cmd << " --t5xxl " << quoteArg(absPathStr(req.t5xxl));
-    if (!req.vae.empty()) cmd << " --vae " << quoteArg(absPathStr(req.vae));
-    if (req.offload_to_cpu) cmd << " --offload-to-cpu";
-    if (req.vae_on_cpu) cmd << " --vae-on-cpu";
-    cmd << " --diffusion-fa"
-        << " -p " << quoteArg(req.prompt)
-        << " -W " << req.width
-        << " -H " << req.height
-        << " --video-frames " << req.frames
-        << " --steps " << req.steps
-        << " --cfg-scale " << req.cfg_scale
-        << " -o " << quoteArg(absPathStr(req.output_path));
-    return runProcess(cmd.str(), b.sd_cli.parent_path());
+    ProcessArguments args{b.sd_cli.string(), "-M", "vid_gen",
+                          "--diffusion-model", absPathStr(req.diffusion_model)};
+    if (!req.t5xxl.empty()) args.insert(args.end(), {"--t5xxl", absPathStr(req.t5xxl)});
+    if (!req.vae.empty()) args.insert(args.end(), {"--vae", absPathStr(req.vae)});
+    if (req.offload_to_cpu) args.emplace_back("--offload-to-cpu");
+    if (req.vae_on_cpu) args.emplace_back("--vae-on-cpu");
+    args.insert(args.end(), {"--diffusion-fa", "-p", req.prompt,
+                             "-W", std::to_string(req.width), "-H", std::to_string(req.height),
+                             "--video-frames", std::to_string(req.frames), "--steps", std::to_string(req.steps),
+                             "--cfg-scale", floatArgument(req.cfg_scale), "-o", absPathStr(req.output_path)});
+    return runProcess(std::move(args), b.sd_cli.parent_path());
 }
 
 ExecResult runStt(const RuntimeBackends& b, const SttRequest& req)
@@ -457,13 +561,10 @@ ExecResult runStt(const RuntimeBackends& b, const SttRequest& req)
         res.error = "audio file not found: " + req.audio_wav.string();
         return res;
     }
-    std::ostringstream cmd;
-    cmd << quoteArg(b.whisper_cli.string())
-        << " -m " << quoteArg(absPathStr(req.model))
-        << " -f " << quoteArg(absPathStr(req.audio_wav))
-        << " -l " << quoteArg(req.language);
-    if (!req.use_vulkan) cmd << " -ng";
-    return runProcess(cmd.str(), b.whisper_cli.parent_path());
+    ProcessArguments args{b.whisper_cli.string(), "-m", absPathStr(req.model),
+                          "-f", absPathStr(req.audio_wav), "-l", req.language};
+    if (!req.use_vulkan) args.emplace_back("-ng");
+    return runProcess(std::move(args), b.whisper_cli.parent_path());
 }
 
 ExecResult runTts(const RuntimeBackends& b, const TtsRequest& req,
@@ -478,18 +579,13 @@ ExecResult runTts(const RuntimeBackends& b, const TtsRequest& req,
         res.error = "TTS helper script not found: " + helper_script.string();
         return res;
     }
-    std::ostringstream cmd;
-    cmd << quoteArg(b.python_exe.string())
-        << " " << quoteArg(helper_script.string())
-        << " --engine " << quoteArg(req.engine)
-        << " --model " << quoteArg(req.model.string())
-        << " --text " << quoteArg(req.text)
-        << " --voice " << quoteArg(req.voice)
-        << " --output " << quoteArg(req.output_wav.string());
+    ProcessArguments args{b.python_exe.string(), helper_script.string(), "--engine", req.engine,
+                          "--model", req.model.string(), "--text", req.text,
+                          "--voice", req.voice, "--output", req.output_wav.string()};
     if (!req.config_or_voices.empty()) {
-        cmd << " --extra " << quoteArg(req.config_or_voices.string());
+        args.insert(args.end(), {"--extra", req.config_or_voices.string()});
     }
-    return runProcess(cmd.str());
+    return runProcess(std::move(args));
 }
 
 ExecResult runQuantize(const RuntimeBackends& b, const QuantizeRequest& req)
@@ -503,12 +599,9 @@ ExecResult runQuantize(const RuntimeBackends& b, const QuantizeRequest& req)
         res.error = "input GGUF not found: " + req.input_gguf.string();
         return res;
     }
-    std::ostringstream cmd;
-    cmd << quoteArg(b.llama_quantize.string())
-        << " " << quoteArg(absPathStr(req.input_gguf))
-        << " " << quoteArg(absPathStr(req.output_gguf))
-        << " " << quoteArg(req.quant_type);
-    return runProcess(cmd.str(), b.llama_quantize.parent_path());
+    return runProcess({b.llama_quantize.string(), absPathStr(req.input_gguf),
+                       absPathStr(req.output_gguf), req.quant_type},
+                      b.llama_quantize.parent_path());
 }
 
 } // namespace hcs::inference

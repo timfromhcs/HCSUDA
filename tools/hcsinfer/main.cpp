@@ -20,6 +20,7 @@ void printUsage()
         "commands:\n"
         "  probe [--json]                          probe Vulkan/CPU device and inference backends\n"
         "  llm --model <gguf> --prompt <text>      run LLM inference (llama.cpp Vulkan/CPU)\n"
+        "      [--expect-sha256 <hex>]             verify a recorded model digest before launch\n"
         "  image --model <gguf> --prompt <text>    run image generation (stable-diffusion.cpp Vulkan)\n"
         "  video --model <gguf> --prompt <text>    run video generation (stable-diffusion.cpp Vulkan)\n"
         "  stt --model <bin|gguf> --audio <wav>    run speech-to-text (whisper.cpp Vulkan/CPU)\n"
@@ -93,6 +94,7 @@ int main(int argc, char** argv)
         for (int i = 2; i < argc; ++i) {
             if (std::strcmp(argv[i], "--model") == 0) req.model = nextArg(argc, argv, i, "--model");
             else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
+            else if (std::strcmp(argv[i], "--expect-sha256") == 0) req.expected_sha256 = nextArg(argc, argv, i, "--expect-sha256");
             else if (std::strcmp(argv[i], "--max-tokens") == 0) req.max_tokens = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--max-tokens")));
             else if (std::strcmp(argv[i], "--ctx") == 0) req.ctx_size = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--ctx")));
             else if (std::strcmp(argv[i], "--ngl") == 0) req.gpu_layers = std::stoi(nextArg(argc, argv, i, "--ngl"));

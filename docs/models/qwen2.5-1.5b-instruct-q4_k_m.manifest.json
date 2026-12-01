@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "id": "qwen/qwen2.5-1.5b-instruct-gguf-q4_k_m",
+  "display_name": "Qwen2.5 1.5B Instruct GGUF Q4_K_M",
+  "publisher": "Qwen",
+  "upstream": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+  "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+  "license": {
+    "id": "Apache-2.0",
+    "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/blob/91cad51170dc346986eccefdc2dd33a9da36ead9/LICENSE",
+    "attribution": "Qwen Team, Alibaba Cloud",
+    "redistribution": "Consult the upstream Apache-2.0 license and preserve applicable notices."
+  },
+  "model": {
+    "architecture": "qwen2",
+    "task": "text-generation",
+    "input": ["text"],
+    "output": ["text"],
+    "format": "gguf",
+    "quantization": "Q4_K_M",
+    "dependencies": ["Tokenizer and chat template embedded in GGUF"],
+    "limitations": ["One arithmetic smoke prompt; no quality, memory peak or long-context qualification."]
+  },
+  "files": [
+    {
+      "path": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "bytes": 1117320736,
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+    }
+  ],
+  "profiles": [
+    {
+      "hcsuda_commit": "56a3e7410313a9d86c0379d2b8e0777a838a4329",
+      "engine": "llama.cpp 0.7.0-dev build 12128",
+      "engine_revision": "d7b28968306207fd176e7ff10796ccb6be607865",
+      "hardware": "Windows 11 Pro 26200, Ryzen 7 7735HS, Radeon 680M with Windows driver 32.0.21043.12001",
+      "backend_request": "cpu",
+      "tier": "smoke-tested",
+      "context": 256,
+      "peak_memory_bytes": null,
+      "notes": "The external adapter exited 0 and returned 4 for one arithmetic prompt with --cpu and a 12-token limit."
+    },
+    {
+      "hcsuda_commit": "56a3e7410313a9d86c0379d2b8e0777a838a4329",
+      "engine": "llama.cpp 0.7.0-dev build 12128",
+      "engine_revision": "d7b28968306207fd176e7ff10796ccb6be607865",
+      "hardware": "Windows 11 Pro 26200, Ryzen 7 7735HS, Radeon 680M with Windows driver 32.0.21043.12001",
+      "backend_request": "vulkan",
+      "tier": "smoke-tested",
+      "context": 256,
+      "peak_memory_bytes": null,
+      "notes": "The external adapter exited 0 and returned 4 with --ngl 99 and a 12-token limit. Actual layer offload was not measured."
+    }
+  ]
+}
