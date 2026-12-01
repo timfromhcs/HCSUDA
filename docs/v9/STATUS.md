@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9-059` — Studio UI fixes, interactive browser E2E workflows and 200%-zoom reflow
+
+- **UTC Timestamp:** `2026-12-01T17:59:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T18:59:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `2bc4c57` (Wave 1 item 4 of 5)
+- **Work item / intended behavior:** fix the visual/UX defects identified in `V9-056` and during E2E testing (`h2` flex-split headings, stale 10 vs 12 MCP tools list, stale `qlora-v7.bin` example, and actionable `--experimental-jobs` label/error on `#submitJob`), add an interactive browser E2E + 200%-zoom reflow CTest target (`hcs_ui_e2e`), and inspect refreshed screenshots.
+- **Files changed:** `src/api/rest/ui_page.cpp` (`<span>` wrappers inside `h2`, 12 MCP tools matching `mcp_server.cpp`, `qlora-v9.bin`, `#submitJob` label and HTTP 404 actionable message), `tests/ui/check_e2e_workflows.py` (new isolated-APPDATA CDP E2E + 640x400@2x zoom harness), `tests/ui/check_e2e_workflows.ps1`, `CMakeLists.txt` (`hcs_ui_e2e`), `README.md`, `docs/TEST_MATRIX.md` (UI-08), `docs/v9/{UI_TEST_MATRIX,EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** `windows-tests` build (zero warnings) + `ctest --preset windows-tests --output-on-failure` → **7/7 CTest targets passed**; refreshed `check_routes.ps1` (`6/6` tabs PASS) and `check_e2e_workflows.ps1` (`6` workflows PASS, `innerWidth=640`, `scrollWidth=640`); visually inspected `route-studio-1280x800.png`, `route-migrate-1280x800.png`, `route-mcp-tab-1280x800.png`, `studio-200pct-zoom-640x400.png`, and `e2e-workflows.json`. First E2E run caught that `#submitJob` returned HTTP 404 without `--experimental-jobs`; fixed both UI disclosure and harness flag.
+- **Failure IDs:** none added (caught & fixed inline during `V9-059`).
+- **Regressions / unverified:** live screen-reader traversal and sub-500px browser layout remain unverified; full 5-preset Windows + Linux re-sweep runs in `V9-060`; A1–A3 unchanged.
+- **Next single work item:** `V9-060` — expand machine-readable kernel contract manifests + CPU/Vulkan edge-case correctness tests (Contract §7.1–7.2, Gates G2/G3/G5) and complete the Wave 1 multi-preset verification sweep.
+- **Blockers:** A1–A3 remain owner-only.
+
 ## Checkpoint `V9-058` — `HCS_E_DEVICE_LOST` context invalidation, stale-handle rejection and clean recovery
 
 - **UTC Timestamp:** `2026-12-01T17:54:00Z`

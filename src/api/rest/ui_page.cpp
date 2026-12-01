@@ -182,7 +182,7 @@ std::string uiPage(const std::string& token)
      <pre id="qloraOut" aria-live="polite">Click "Run 4-bit QLoRA Step" to train locally on Vulkan/CPU.</pre>
    </section>
    <section>
-    <h2>Live Voice / Mic &amp; <code>hcscoder</code> Agent</h2>
+    <h2><span>Live Voice / Mic &amp; <code>hcscoder</code> Agent</span></h2>
     <div class="row">
      <button class="primary" id="micStart">Start 16kHz Mic</button>
      <button class="secondary" id="micStop" disabled>Stop Mic</button>
@@ -192,10 +192,10 @@ std::string uiPage(const std::string& token)
    </section>
   </div>
   <section>
-   <h2>Unified <code>hcsuda</code> &amp; <code>hcscoder</code> CLI Workflows (Copy &amp; Run)</h2>
+   <h2><span>Unified <code>hcsuda</code> &amp; <code>hcscoder</code> CLI Workflows (Copy &amp; Run)</span></h2>
    <pre>hcscoder -p "Check my Vulkan memory budget and inspect local models"
 hcsuda vlm --model models\SmolVLM-256M-Instruct-Q8_0.gguf --mmproj models\mmproj-SmolVLM-256M-Instruct-Q8_0.gguf --image docs\screenshots\flux-generated.png
-hcsuda qlora-train --steps 25 --rank 4 --bits 4 --checkpoint logs\qlora-v7.bin
+hcsuda qlora-train --steps 25 --rank 4 --bits 4 --checkpoint logs\qlora-v9.bin
 hcsuda lora-merge --base base.gguf --lora delta.gguf --out merged.gguf --scale 1.0
 hcsuda image --model D:\HCSModels\diffusion\flux3\flux-3-image-klein-UD-Q4_K_XL.gguf --init-img input.png --strength 0.5
 hcsuda tts --model D:\HCSModels\tts\de_DE-thorsten-medium.onnx --text "Hello from HCSUDA Studio"</pre>
@@ -211,14 +211,14 @@ hcsuda tts --model D:\HCSModels\tts\de_DE-thorsten-medium.onnx --text "Hello fro
 
  <div data-panel="migrate">
   <section>
-   <h2>CUDA Source Migration &amp; HCSIR Scanner (<code>hcsport</code>)</h2>
+   <h2><span>CUDA Source Migration &amp; HCSIR Scanner (<code>hcsport</code>)</span></h2>
     <textarea id="cudaSrc" aria-label="CUDA source to migrate" rows="4">__global__ void vecadd(const float* a, const float* b, float* c, int n) {
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i &lt; n) c[i] = a[i] + b[i];
 }</textarea>
    <div class="row">
     <button class="primary" id="runTranslate">Scan &amp; Translate to HCSIR</button>
-    <button class="secondary" id="submitJob">Queue Async Translation Job</button>
+    <button class="secondary" id="submitJob">Queue Async Job (requires --experimental-jobs)</button>
     <span class="note">13 supported CUDA source forms; CUBIN/SASS binaries remain unsupported.</span>
    </div>
     <pre id="translateOut" aria-live="polite">Click "Scan &amp; Translate to HCSIR" to run live analysis.</pre>
@@ -229,7 +229,7 @@ hcsuda tts --model D:\HCSModels\tts\de_DE-thorsten-medium.onnx --text "Hello fro
   <section>
    <h2>MCP Bridge &amp; REST API Explorer <span class="pill pill-ok">2025-11-25 + Loopback HTTP</span></h2>
    <div id="mcpTools">Loading MCP tools…</div>
-   <p class="note">MCP exposes 10 read-only/compute tools via <code>hcsbridge-mcp</code> (stdio or opt-in loopback HTTP). No arbitrary shell or filesystem write tools.</p>
+   <p class="note">MCP exposes 12 read-only/compute tools via <code>hcsbridge-mcp</code> (stdio or opt-in loopback HTTP). No arbitrary shell or filesystem write tools.</p>
   </section>
  </div>
 
@@ -430,7 +430,12 @@ document.getElementById('submitJob').addEventListener('click', async () => {
     const sub = await postJson('/api/v1/jobs/translation-scan', document.getElementById('cudaSrc').value);
     const job = await get('/api/v1/jobs/' + sub.id);
     document.getElementById('translateOut').textContent = JSON.stringify({ submitted: sub, status: job }, null, 2);
-  } catch (e) { document.getElementById('translateOut').textContent = e.message; }
+  } catch (e) {
+    document.getElementById('translateOut').textContent =
+      String(e.message).includes('HTTP 404')
+        ? 'Unavailable: async translation jobs require starting hcsbridge-rest with --experimental-jobs.'
+        : e.message;
+  }
 });
 document.getElementById('mcpTools').innerHTML = table([
   { name: 'hcsuda_status', scope: 'Runtime version, device count, active backend' },
@@ -442,7 +447,9 @@ document.getElementById('mcpTools').innerHTML = table([
   { name: 'hcsuda_inspect_model', scope: 'Catalog metadata for a model_id' },
   { name: 'hcsuda_probe_backends', scope: 'Probe Vulkan/CPU and AI inference binaries' },
   { name: 'hcsuda_image_autofit', scope: '16px-aligned ImageStudio diffusion dimensions' },
-  { name: 'hcsuda_translate_cuda', scope: 'Translate CUDA kernel snippet to HCSIR/GLSL' }
+  { name: 'hcsuda_translate_cuda', scope: 'Translate CUDA kernel snippet to HCSIR/GLSL' },
+  { name: 'hcsuda_vlm_capabilities', scope: 'Report Vision-Language Model multimodal capabilities' },
+  { name: 'hcsuda_qlora_status', scope: 'Report 4-bit/8-bit QLoRA and LoRA adapter support' }
 ], [{ key: 'name', label: 'MCP Tool' }, { key: 'scope', label: 'Scope' }]);
 document.getElementById('saveSettings').addEventListener('click', () => {
   const body = JSON.stringify({

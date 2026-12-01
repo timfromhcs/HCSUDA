@@ -391,6 +391,11 @@ if(HCS_BUILD_TESTS)
                     -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_routes.ps1"
                     -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
         set_tests_properties(hcs_ui_routes PROPERTIES TIMEOUT 120)
+        add_test(NAME hcs_ui_e2e
+            COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+                    -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_e2e_workflows.ps1"
+                    -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
+        set_tests_properties(hcs_ui_e2e PROPERTIES TIMEOUT 120)
     endif()
 endif()
 
