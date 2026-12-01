@@ -136,20 +136,51 @@ bool saveLoraCheckpoint(const std::filesystem::path& path, const LoraTrainConfig
                         const std::vector<float>& A, const std::vector<float>& B)
 {
     std::error_code ec;
-    if (path.has_parent_path()) {
-        std::filesystem::create_directories(path.parent_path(), ec);
+    const auto parent = path.has_parent_path() ? path.parent_path() : std::filesystem::path(".");
+    std::filesystem::create_directories(parent, ec);
+    if (ec) {
+        return false;
     }
-    std::ofstream f(path, std::ios::binary | std::ios::trunc);
-    if (!f) return false;
-    const char magic[8] = {'H', 'C', 'S', 'L', 'O', 'R', 'A', '1'};
-    f.write(magic, 8);
-    f.write(reinterpret_cast<const char*>(&cfg.in_dim), sizeof(uint32_t));
-    f.write(reinterpret_cast<const char*>(&cfg.out_dim), sizeof(uint32_t));
-    f.write(reinterpret_cast<const char*>(&cfg.rank), sizeof(uint32_t));
-    f.write(reinterpret_cast<const char*>(&cfg.alpha), sizeof(float));
-    f.write(reinterpret_cast<const char*>(A.data()), static_cast<std::streamsize>(A.size() * sizeof(float)));
-    f.write(reinterpret_cast<const char*>(B.data()), static_cast<std::streamsize>(B.size() * sizeof(float)));
-    return f.good();
+    const auto tick = std::chrono::steady_clock::now().time_since_epoch().count();
+    std::filesystem::path staging;
+    for (unsigned attempt = 0; attempt < 8; ++attempt) {
+        const auto candidate = parent / (".hcsuda-checkpoint-" + std::to_string(tick) +
+                                         "-" + std::to_string(attempt));
+        if (std::filesystem::create_directory(candidate, ec)) {
+            staging = candidate;
+            break;
+        }
+        if (ec) {
+            return false;
+        }
+    }
+    if (staging.empty()) {
+        return false;
+    }
+    const auto temporary = staging / "checkpoint";
+    bool written = false;
+    {
+        std::ofstream f(temporary, std::ios::binary | std::ios::trunc);
+        if (f) {
+            const char magic[8] = {'H', 'C', 'S', 'L', 'O', 'R', 'A', '1'};
+            f.write(magic, 8);
+            f.write(reinterpret_cast<const char*>(&cfg.in_dim), sizeof(uint32_t));
+            f.write(reinterpret_cast<const char*>(&cfg.out_dim), sizeof(uint32_t));
+            f.write(reinterpret_cast<const char*>(&cfg.rank), sizeof(uint32_t));
+            f.write(reinterpret_cast<const char*>(&cfg.alpha), sizeof(float));
+            f.write(reinterpret_cast<const char*>(A.data()), static_cast<std::streamsize>(A.size() * sizeof(float)));
+            f.write(reinterpret_cast<const char*>(B.data()), static_cast<std::streamsize>(B.size() * sizeof(float)));
+            f.close();
+            written = !f.fail();
+        }
+    }
+    if (written) {
+        std::filesystem::rename(temporary, path, ec);
+        written = !ec;
+    }
+    std::filesystem::remove(temporary, ec);
+    std::filesystem::remove(staging, ec);
+    return written;
 }
 
 } // namespace
@@ -361,11 +392,22 @@ hcsResult trainNativeLora(const LoraTrainConfig& cfg,
     }
 
     if (!cfg.checkpoint_out.empty()) {
-        hcsBufferDownload(bufA, 0, hostA.data(), szA);
-        hcsBufferDownload(bufB, 0, hostB.data(), szB);
-        if (saveLoraCheckpoint(cfg.checkpoint_out, cfg, hostA, hostB)) {
-            out->checkpoint_path = cfg.checkpoint_out.string();
+        hcsResult download = hcsBufferDownload(bufA, 0, hostA.data(), szA);
+        if (download == HCS_SUCCESS) {
+            download = hcsBufferDownload(bufB, 0, hostB.data(), szB);
         }
+        if (download != HCS_SUCCESS) {
+            out->error = "cannot read training checkpoint weights";
+            releaseAll();
+            return fail(download, "train.checkpoint", out->error);
+        }
+        if (!saveLoraCheckpoint(cfg.checkpoint_out, cfg, hostA, hostB)) {
+            out->error = "cannot publish training checkpoint";
+            releaseAll();
+            return fail(HCS_E_IO, "train.checkpoint", out->error);
+        }
+        const auto utf8 = cfg.checkpoint_out.u8string();
+        out->checkpoint_path.assign(reinterpret_cast<const char*>(utf8.data()), utf8.size());
     }
 
     const auto t1 = std::chrono::steady_clock::now();

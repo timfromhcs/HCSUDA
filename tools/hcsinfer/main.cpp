@@ -1,3 +1,4 @@
+#include "inference/gguf_adapter/gguf_adapter.h"
 #include "inference/image_studio/image_studio.h"
 #include "inference/runtime/inference_runtime.h"
 #include "inference/train_adapter/train_adapter.h"
@@ -58,6 +59,28 @@ int printExecResult(const hcs::inference::ExecResult& r)
     }
     std::fprintf(stderr, "[hcsinfer] exit=%d elapsed_ms=%.1f\n", r.exit_code, r.elapsed_ms);
     return r.ok ? 0 : 1;
+}
+
+int printTrainingResult(const hcs::train::LoraTrainResult& report, hcsResult result,
+                        const char* mode = nullptr)
+{
+    using hcs::inference::escapeJsonString;
+    std::printf("{\"ok\":%s", report.ok ? "true" : "false");
+    if (mode) {
+        std::printf(",\"mode\":\"%s\"", mode);
+    }
+    std::printf(",\"backend\":\"%s\",\"device\":\"%s\",\"steps\":%u,"
+                "\"initial_loss\":%.6f,\"final_loss\":%.6f,\"elapsed_ms\":%.2f,"
+                "\"checkpoint\":\"%s\"",
+                escapeJsonString(report.backend).c_str(), escapeJsonString(report.device_name).c_str(),
+                report.steps_run, report.initial_loss, report.final_loss, report.elapsed_ms,
+                escapeJsonString(report.checkpoint_path).c_str());
+    if (result != HCS_SUCCESS) {
+        std::printf(",\"error\":{\"code\":\"%s\",\"message\":\"%s\"}", hcsResultString(result),
+                    escapeJsonString(report.error).c_str());
+    }
+    std::puts("}");
+    return result == HCS_SUCCESS && report.ok ? 0 : 1;
 }
 
 } // namespace
@@ -205,11 +228,7 @@ int main(int argc, char** argv)
         }
         hcs::train::LoraTrainResult tr;
         const hcsResult r = hcs::train::trainNativeLoraSelfTest(cfg, &tr);
-        std::printf("{\"ok\":%s,\"backend\":\"%s\",\"device\":\"%s\",\"steps\":%u,\"initial_loss\":%.6f,\"final_loss\":%.6f,\"elapsed_ms\":%.2f,\"checkpoint\":\"%s\"}\n",
-                    tr.ok ? "true" : "false", tr.backend.c_str(), tr.device_name.c_str(),
-                    tr.steps_run, tr.initial_loss, tr.final_loss, tr.elapsed_ms,
-                    tr.checkpoint_path.c_str());
-        return (r == HCS_SUCCESS && tr.ok) ? 0 : 1;
+        return printTrainingResult(tr, r);
     }
 
     if (cmd == "train-scratch") {
@@ -222,11 +241,7 @@ int main(int argc, char** argv)
         }
         hcs::train::LoraTrainResult tr;
         const hcsResult r = hcs::train::trainFromScratchRandomInit(cfg, &tr);
-        std::printf("{\"ok\":%s,\"mode\":\"from_scratch_synthetic\",\"backend\":\"%s\",\"device\":\"%s\",\"steps\":%u,\"initial_loss\":%.6f,\"final_loss\":%.6f,\"elapsed_ms\":%.2f,\"checkpoint\":\"%s\"}\n",
-                    tr.ok ? "true" : "false", tr.backend.c_str(), tr.device_name.c_str(),
-                    tr.steps_run, tr.initial_loss, tr.final_loss, tr.elapsed_ms,
-                    tr.checkpoint_path.c_str());
-        return (r == HCS_SUCCESS && tr.ok) ? 0 : 1;
+        return printTrainingResult(tr, r, "from_scratch_synthetic");
     }
 
     if (cmd == "autoresearch") {

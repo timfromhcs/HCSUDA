@@ -6,6 +6,14 @@ HCSUDA itself trains or runs a model.
 
 ## What is real on `main` now
 
+The 2026-12-01 experimental training slice verifies the synthetic native path on CPU
+and Radeon Vulkan. Checkpoints use the existing `HCSLORA1` layout and are published
+only after a complete write. The CLI reports a failed checkpoint publication as
+`HCS_E_IO`. Run `tests/inference/test_training_checkpoint.py` with the built
+`hcsinfer` executable to exercise both paths. This evidence covers synthetic
+training and checkpoint publication. The Transformer and checkpoint-resume work
+remain in the V5 roadmap.
+
 | Layer | Reality | Evidence |
 |---|---|---|
 | Storage | 9 local GGUF/weight sets on D:, all git-ignored; Apache-2.0 sources verified via HF API | `docs/models/LOCAL_WEIGHTS_INVENTORY.md` |
