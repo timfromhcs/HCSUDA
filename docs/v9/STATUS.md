@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-014` — V9.5 screenshot gallery and clean README
+
+- **Timestamps:** `2026-12-01T23:05:46Z` / `2026-12-02T00:05:46+01:00`.
+- **Branch and baseline:** `feat/v9.5` @ starting HEAD `23f52f3`; single agent.
+- **Work item:** capture the versioned Studio screenshot gallery across every tab and rewrite `README.md` cleanly for V9.5 + SHWTY Mobile with zero stale V1–V8 numbers (roadmap `V9.5-014`; gates G7/G13).
+- **Files changed:** `README.md` (full V9.5 rewrite: dual installers, APK, LAN mode, honest held-out AI table, benchmark block preserved), `docs/screenshots/v9.5/*.png` (4 tracked gallery images), `tests/ui/check_routes.py` (evidence commit now read from `git rev-parse HEAD`), `docs/v9/{FAILURES,STATUS,EVIDENCE_INDEX}.md`.
+- **Screenshot evidence:** `tests/ui/check_routes.ps1` → `{"failed": [], "result": "PASS", "tabs": 9}` at 1280×800, 9 tab PNGs under `artifacts/v9.5/screenshots/routes/`, sweep metadata `artifacts/v9.5/screenshots/route-sweep.json` (now recording `commit 23f52f3…`, the run's real HEAD). I **viewed** `route-all-1280x800.png` (Overview: runtime `ok`, version `9.5.0-rc.1`, 2 devices, UMA budget table) and `route-train-tab-1280x800.png` (SD-Turbo/VLM pipeline, Auto-RSI toggle `OFF`, TIES-DARE selector, RSI loss chart) and confirmed they render correctly.
+- **Gates (all exit 0):** `check-doc-consistency.ps1` → `DOC_CONSISTENCY_PASS version=9.5.0-rc.1 tag=v9.5.0-rc.1 tests=244/247`; `check_bench_table.py` → `BENCH_TABLE_PASS rows=8`; `git diff --check` clean.
+- **Failure IDs:** `V9.5-F-005` added and resolved (route-sweep evidence hard-coded a stale commit).
+- **Regressions / unverified:** EN/DE/FR switching is covered by the `hcs_ui_e2e` assertions rather than separate screenshots; sub-500px widths remain unverified (headless Chrome floors at 500px). A full screen-reader pass is still not performed.
+- **Next single work item:** `V9.5-015` — run the full 6-preset sweep, merge `feat/v9.5` → `main`, push, and publish the `v9.5.0-rc.1` GitHub release with the installers, APK, wheel, SBOM and SHA-256 digests.
+- **Blockers:** A1/A2/A3 remain owner-only; the release candidate is publishable with them disclosed.
+
 ## Checkpoint `V9.5-013` — dual Windows installers and the 9.5.0 wheel
 
 - **Timestamps:** `2026-12-01T23:02:10Z` / `2026-12-02T00:02:10+01:00`.

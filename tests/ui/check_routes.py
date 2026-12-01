@@ -150,8 +150,16 @@ def main(rest_exe, chrome_exe, screenshot_dir):
             })
 
         failing = [item for item in routes if item["failures"]]
+        try:
+            commit = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"],
+                cwd=str(Path(__file__).resolve().parents[2]),
+                text=True, timeout=10,
+            ).strip()
+        except Exception:
+            commit = "unknown"
         evidence = {
-            "commit": "ba2d9b9",
+            "commit": commit,
             "date": time.strftime("%Y-%m-%d", time.gmtime()),
             "viewport": "1280x800",
             "tabs": len(routes),

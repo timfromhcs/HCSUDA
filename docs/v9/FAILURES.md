@@ -171,3 +171,12 @@
 - **Classification:** `SOURCE_REGRESSION` (misleading API claim plus dead UI control).
 - **Fix:** `/api/v1/rsi/cycle` derives `promoted` from `final_loss < initial_loss`, returns `initial_loss`/`final_loss`/`loss_gain` and `scope: bounded_synthetic_qlora_cycle`, and no longer fabricates `jev_score`; `/api/v1/agent/stream` loads the settings and emits an `event: rsi` carrying the real bounded-cycle result (`enabled`, `cycle_ok`, `promoted`, losses) or `"enabled":false` when off.
 - **Regression proof:** `tests/unit/test_rest.cpp` — `rest_sd_turbo_vlm_sort_and_rsi_contract` (asserts scope/losses and absence of `jev_score`) and `rest_auto_rsi_toggle_drives_agent_stream` (off → `enabled:false`; after `POST /api/v1/settings {"auto_rsi_after_task":true}` → `enabled:true`, `cycle_ok:true`); `hcs_tests.exe` 243 passed, 3 skipped, 0 failed (246 selected); `ctest --preset windows-tests` 7/7 including `hcs_ui_e2e`.
+
+## V9.5-F-005 — UI route-sweep evidence hard-coded a stale commit
+
+- **Observation:** `tests/ui/check_routes.py` wrote `"commit": "ba2d9b9"` into `route-sweep.json` no matter which revision it actually ran on. A sweep executed at `23f52f3` still produced a `ba2d9b9` evidence file.
+- **Environment:** `feat/v9.5` @ `23f52f3`, Windows 11 x64, headless Chrome, 2026-12-02.
+- **Expected:** commit-linked evidence identifies the revision under test (`AGENTS.md` §3.5, §0.1 rule 1).
+- **Classification:** `SOURCE_REGRESSION` (incorrect evidence metadata).
+- **Fix:** the sweep now derives the commit from `git rev-parse HEAD` (falling back to `"unknown"`).
+- **Regression proof:** the regenerated `artifacts/v9.5/screenshots/route-sweep.json` records `commit 23f52f3993e1…`, equal to `git rev-parse HEAD` at run time; `{"failed": [], "result": "PASS", "tabs": 9}`.
