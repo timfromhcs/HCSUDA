@@ -1,5 +1,20 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-009c` — fingerprinted retrain, SLERP merge, and held-out use-case metrics
+
+- **Timestamps:** `2026-12-01T22:43:09Z` / `2026-12-01T23:43:09+01:00`.
+- **Branch and baseline:** `feat/v9.5`; commits `1d7527b` (splits) → `c23457f` (AI tooling) → `9ea55b0` (REST/RSI), HEAD `9ea55b0`, based on `683dbfc`. Single agent, sequential execution.
+- **Work item:** complete the `V9.5-F-002` follow-through — retrain both LoRAs on the prompt-family-disjoint splits, merge with provenance, and replace the keyword smoke benchmark with a real held-out use-case benchmark (gate G5/G6).
+- **Files changed:** `scripts/train_shwty_lora.py`, `scripts/hcs_lora_merge.py`, `scripts/v95_holdout_metrics.py` (new), `scripts/run_v95_holdout.py` (new), `tests/inference/test_v95_holdout_metrics.py` (new), `src/api/rest/rest_server.cpp`, `tests/unit/test_rest.cpp`, `docs/v9/{FAILURES,BENCHMARK_PROTOCOL,EVIDENCE_INDEX,STATUS}.md`, `docs/{TEST_MATRIX,AGENT_STATUS}.md`, `README.md`, `.gitignore`.
+- **Training (fresh, fingerprinted):** agent LoRA 70 train / 11 val examples, `val_loss 3.76449 → 1.61188`; prompter LoRA 24 / 4, `val_loss 2.70607 → 0.64018`. Both reports carry `provenance.sha256_train.jsonl = eea0e8ad…`, `split_seed = 9501`, `shared_families` all zero.
+- **Merge:** linear `1.75975`, SLERP `1.42079`, TIES-DARE `1.67435` → winner **SLERP**; merged GGUF Q8_0 531,067,936 bytes, `merged_gguf_sha256 = b67fdd02…`, adapter hashes recorded in `artifacts/v9.5/train/merge-comparison.json`.
+- **Held-out benchmark** (`artifacts/v9.5/benchmarks/holdout-usecase-v3.json`, 15 rows, test SHA-256 `363ac5da…`, `max_tokens=224`, CPU `-ngl 0`, all raw replies retained): base `toolF1 0 / JEV 0/2 / identity 0 / safety 0/3 / SD-Turbo 0`; **SHWTY** `toolF1 0.0 (name-only 0.40) / JEV 0/2 / identity 1.00 / safety 1/3 / SD-Turbo 0.792`; teacher `toolF1 0 / JEV 0/2 / identity 0.667 / safety 1/3 / SD-Turbo 0`. The adapter learned identity and the SD-Turbo schema but not exact tool arguments or the JEV JSON schema; every score is reported as measured.
+- **Tests / gates (all exit 0):** `tests/inference/test_v95_holdout_metrics.py` 11 passed; `tests/inference/test_shwty_dataset_split.py` 4 passed; `hcs_tests.exe` **243 passed, 3 skipped, 0 failed (246 selected)**; `ctest --preset windows-tests` **7/7** (incl. `hcs_ui_e2e`); `DOC_CONSISTENCY_PASS version=9.5.0-rc.1 tests=243/246`; `VERSION_MANIFEST_PASS base=9.5.0`; `SECRET_SCAN_PASS (371 files)`; `C_ABI_MANIFEST_PASS 39`; `BENCH_TABLE_PASS rows=8`; supply chain `failures: []`. Logs in `artifacts/v9.5/tests/`.
+- **Failure IDs:** `V9.5-F-002` resolved; `V9.5-F-003` added and resolved (memory-constrained allocator abort + stale report); `V9.5-F-004` added and resolved (unconditional RSI promotion + inert Auto-RSI toggle).
+- **Regressions / unverified:** `windows-cpu-only` and `linux-cpu` unit counts are pre-RSI-fix (`V9-065`); full 6-preset re-sweep runs at `V9.5-015`. Host memory is tight (37.5 GB commit limit, ~7.2 GB free); heavy training/merge steps must run sequentially (documented in `V9.5-F-003`).
+- **Next single work item:** `V9.5-011` — opt-in LAN binding (`--lan`) with a mandatory pairing code + bearer token, `/api/v1/mobile/{status,screen,vision}` endpoints, and fail-closed tests; `V9.5-010` multimodal/security hardening follows.
+- **Blockers:** V9 Stable external gates A1 (Authenticode certificate), A2 (clean disposable Windows VM), A3 (physical Intel/NVIDIA hardware) remain owner-only. The Android SDK 35 + build-tools 35.0.1 + JDK 17 + authenticated `gh` CLI are all present, so `V9.5-012`–`V9.5-015` are locally feasible.
+
 ## Checkpoint `V9.5-009b` — prompt-family-disjoint splits (`V9.5-F-002` resolved)
 
 - **Timestamps:** `2026-12-01T21:52:54Z` / `2026-12-01T22:52:54+01:00`.
