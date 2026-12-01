@@ -9,21 +9,47 @@
 
 #include <cstdio>
 #include <iostream>
+#include <limits>
 #include <string>
+#include <string_view>
+#include <vector>
 
-int main()
+int main(int argc, char** argv)
 {
+    const bool experimentalModern = argc == 2 &&
+                                    std::string_view(argv[1]) == "--experimental-mcp-2026";
+    if (argc != 1 && !experimentalModern) {
+        std::fprintf(stderr, "usage: hcsbridge-mcp [--experimental-mcp-2026]\n");
+        return 2;
+    }
     const hcsResult init = hcsInit(nullptr);
     if (init != HCS_SUCCESS) {
         std::fprintf(stderr, "hcsInit failed: %s\n", hcsResultString(init));
     }
 
-    std::string line;
-    while (std::getline(std::cin, line)) {
-        if (!line.empty() && line.back() == '\r') {
-            line.pop_back();
+    // One extra byte detects oversize input, while the other accommodates
+    // getline's trailing NUL. The parser sees the product's existing byte limit.
+    std::vector<char> buffer(hcs::mcp::kMaxMessageBytes + 2);
+    const auto capacity = static_cast<std::streamsize>(buffer.size());
+    while (std::cin.getline(buffer.data(), capacity) || std::cin.gcount() != 0) {
+        if (std::cin.bad()) {
+            break;
         }
-        const std::string answer = hcs::mcp::handle(line);
+        size_t size = static_cast<size_t>(std::cin.gcount());
+        if (std::cin.fail() && !std::cin.eof()) {
+            // Discard the rest of this oversized frame before reading another one.
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        } else {
+            if (!std::cin.eof()) {
+                --size; // getline counts a consumed delimiter without storing it.
+            }
+            if (size != 0 && buffer[size - 1] == '\r') {
+                --size;
+            }
+        }
+        const std::string answer = hcs::mcp::handle(std::string(buffer.data(), size),
+                                                    experimentalModern);
         if (!answer.empty()) {
             std::cout << answer << '\n';
             std::cout.flush();

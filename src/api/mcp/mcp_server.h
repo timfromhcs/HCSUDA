@@ -12,6 +12,6 @@ extern const char* kProtocolVersion;
 /* Processes exactly one JSON-RPC message. A notification returns an empty string.
  * Pure function of its input plus the already-initialized runtime, which makes the wire
  * protocol testable without spawning a process. */
-std::string handle(const std::string& line);
+std::string handle(const std::string& line, bool experimentalModern = false);
 
 } // namespace hcs::mcp

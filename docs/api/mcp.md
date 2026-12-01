@@ -34,12 +34,26 @@ kernel compilation tool. Tool arguments are not used to open files or make netwo
 
 The in-process handler `hcs::mcp::handle(line)` processes exactly one message and is unit-tested
 without spawning a process. The executable owns runtime init/shutdown and relays one line at a
-time. Streamable HTTP transport is **not implemented**; the local REST API is a separate wave.
+time. It discards the rest of an oversized line and continues with the next frame using bounded
+input storage. Streamable HTTP transport is **not implemented**; the local REST API is a
+separate wave.
 
 ## Evidence
 
 `tests/unit/test_mcp.cpp`: initialization, notification framing, safe tool inventory, real
 runtime data from tool calls, unknown method/tool errors, and malformed/oversized/deep input.
+Run `python tests/mcp/test_stdio.py build/windows-tests/RelWithDebInfo/hcsbridge-mcp.exe`
+for a process-level framing test at the byte limit and after an oversized frame.
+
+## Experimental modern stdio
+
+`hcsbridge-mcp.exe --experimental-mcp-2026` enables an opt-in implementation of discovery
+and read-only tool listing/calls using `2026-07-28` request metadata. The process fixture
+covers discovery, supported-version errors, missing metadata, cache hints, the modern
+result envelope, and the legacy initialize fallback. The official Python SDK 2.3.0
+successfully discovered and invoked tools in both eras, and SDK 1.27.2 exercised the
+legacy path. Full protocol conformance and Streamable HTTP remain open.
+See [ADR 0005](../architecture/ADR-0005-mcp-dual-era.md).
 Manual end-to-end check:
 
 ```powershell

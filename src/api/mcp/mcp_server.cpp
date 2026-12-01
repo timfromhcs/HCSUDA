@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace hcs::mcp {
@@ -17,6 +18,10 @@ namespace hcs::mcp {
 const char* kProtocolVersion = "2025-11-25";
 
 namespace {
+
+constexpr const char* kModernProtocolVersion = "2026-07-28";
+constexpr const char* kVersionKey = "io.modelcontextprotocol/protocolVersion";
+constexpr const char* kCapabilitiesKey = "io.modelcontextprotocol/clientCapabilities";
 
 std::string escape(const std::string& text)
 {
@@ -39,40 +44,34 @@ std::string quoted(const std::string& key, const std::string& value)
     return "\"" + key + "\":\"" + escape(value) + "\"";
 }
 
-/* Extracts the first quoted string following `"key":`. Sufficient for our own request
- * shapes; unusual nesting is rejected by the caller through input-size and depth limits. */
-std::string stringField(const std::string& text, const std::string& key)
+std::string_view objectAt(std::string_view text, size_t start)
 {
-    const std::string needle = "\"" + key + "\":";
-    const size_t start = text.find(needle);
-    if (start == std::string::npos) {
+    if (start >= text.size() || text[start] != '{') {
         return {};
     }
-    size_t i = start + needle.size();
-    while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i]))) {
-        ++i;
-    }
-    if (i >= text.size() || text[i] != '"') {
-        return {};
-    }
-    ++i;
-    std::string value;
-    for (; i < text.size(); ++i) {
-        if (text[i] == '\\' && i + 1 < text.size()) {
-            value.push_back(text[++i]);
-        } else if (text[i] == '"') {
-            break;
-        } else {
-            value.push_back(text[i]);
+    unsigned depth = 1;
+    bool inString = false;
+    for (size_t i = start + 1; i < text.size(); ++i) {
+        const char c = text[i];
+        if (inString) {
+            if (c == '\\') {
+                ++i;
+            } else if (c == '"') {
+                inString = false;
+            }
+        } else if (c == '"') {
+            inString = true;
+        } else if (c == '{') {
+            ++depth;
+        } else if (c == '}' && --depth == 0) {
+            return text.substr(start, i - start + 1);
         }
     }
-    return value;
+    return {};
 }
 
-/* Locate a field's value only at the requested brace depth: depth 1 for the JSON-RPC
- * envelope, depth 2 for `params`. A nested key inside `arguments` must never shadow one
- * of those fields. */
-size_t keyValueStart(const std::string& text, const std::string& key, int targetDepth)
+/* Locate a direct field of the supplied object without looking in nested objects. */
+size_t keyValueStart(std::string_view text, const std::string& key)
 {
     const std::string needle = "\"" + key + "\"";
     int depth = 0;
@@ -91,7 +90,7 @@ size_t keyValueStart(const std::string& text, const std::string& key, int target
             continue;
         }
         if (c == '"') {
-            if (depth == targetDepth && text.compare(i, needle.size(), needle) == 0) {
+            if (depth == 1 && text.compare(i, needle.size(), needle) == 0) {
                 size_t k = i + needle.size();
                 while (k < text.size() && std::isspace(static_cast<unsigned char>(text[k]))) {
                     ++k;
@@ -116,7 +115,7 @@ size_t keyValueStart(const std::string& text, const std::string& key, int target
     return std::string::npos;
 }
 
-std::string stringAt(const std::string& text, size_t pos)
+std::string stringAt(std::string_view text, size_t pos)
 {
     if (pos == std::string::npos || pos >= text.size() || text[pos] != '"') {
         return {};
@@ -137,7 +136,7 @@ std::string stringAt(const std::string& text, size_t pos)
 
 std::string idField(const std::string& text)
 {
-    const size_t start = keyValueStart(text, "id", 1);
+    const size_t start = keyValueStart(text, "id");
     if (start == std::string::npos) {
         return "null";
     }
@@ -146,7 +145,15 @@ std::string idField(const std::string& text)
         ++i;
     }
     if (i < text.size() && text[i] == '"') {
-        return "\"" + escape(stringAt(text, i)) + "\"";
+        const size_t quotedStart = i++;
+        for (; i < text.size(); ++i) {
+            if (text[i] == '\\') {
+                ++i;
+            } else if (text[i] == '"') {
+                return text.substr(quotedStart, i - quotedStart + 1);
+            }
+        }
+        return "null";
     }
     std::string number;
     for (; i < text.size() && (std::isdigit(static_cast<unsigned char>(text[i])) ||
@@ -168,6 +175,10 @@ std::string idField(const std::string& text)
     if (digits == 0 || (number.size() > 1 && number[0] == '0')) {
         valid = false;
     }
+    if (i < text.size() && text[i] != ',' && text[i] != '}' &&
+        !std::isspace(static_cast<unsigned char>(text[i]))) {
+        valid = false;
+    }
     return valid ? number : "null";
 }
 
@@ -180,6 +191,24 @@ std::string errorReply(const std::string& id, int code, const std::string& messa
 {
     return "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"error\":{\"code\":" +
            std::to_string(code) + ",\"message\":\"" + escape(message) + "\"}}";
+}
+
+std::string serverInfo()
+{
+    return "{" + quoted("name", "hcsbridge-mcp") + "," +
+           quoted("version", hcsGetVersionString()) + "}";
+}
+
+std::string supportedVersions()
+{
+    return "[\"" + std::string(kModernProtocolVersion) + "\",\"" + kProtocolVersion + "\"]";
+}
+
+std::string modernReply(const std::string& id, const std::string& result, bool cacheable = false)
+{
+    const std::string cache = cacheable ? "\"cacheScope\":\"public\",\"ttlMs\":0," : "";
+    return reply(id, "{\"resultType\":\"complete\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":" +
+                         serverInfo() + "}," + cache + result.substr(1));
 }
 
 std::string toolsList()
@@ -355,8 +384,18 @@ std::string budgetPayload()
 bool tooDeep(const std::string& text)
 {
     int depth = 0;
-    for (char c : text) {
-        if (c == '{' || c == '[') {
+    bool inString = false;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (inString) {
+            if (c == '\\') {
+                ++i;
+            } else if (c == '"') {
+                inString = false;
+            }
+        } else if (c == '"') {
+            inString = true;
+        } else if (c == '{' || c == '[') {
             if (++depth > 32) {
                 return true;
             }
@@ -367,62 +406,181 @@ bool tooDeep(const std::string& text)
     return false;
 }
 
-/* Minimal structural check for a bounded JSON object. The server deliberately does not
- * carry a full JSON parser, but JSON-RPC 2.0 requires -32700 (parse error) for input that
- * is not JSON at all. This verifies only what the handler depends on: the message is an
- * object, braces/quotes are balanced and no control characters appear inside strings.
- * It never allocates and never recurses. */
-bool looksLikeJsonObject(const std::string& text)
-{
-    size_t i = 0;
-    while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i]))) {
-        ++i;
-    }
-    if (i >= text.size() || text[i] != '{') {
-        return false;
-    }
-    int depth = 0;
-    bool inString = false;
-    bool escaped = false;
-    for (; i < text.size(); ++i) {
-        const char c = text[i];
-        if (inString) {
-            if (escaped) {
-                escaped = false;
-            } else if (c == '\\') {
-                escaped = true;
-            } else if (c == '"') {
-                inString = false;
-            } else if (static_cast<unsigned char>(c) < 0x20) {
-                return false; /* raw control character is invalid JSON */
-            }
-            continue;
+/* Validate the JSON grammar before looking up request fields. The message-size and
+ * nesting checks run first, so this pass requires no heap storage and bounded recursion. */
+class JsonSyntax {
+public:
+    explicit JsonSyntax(std::string_view text) : text_(text) {}
+
+    bool objectMessage()
+    {
+        skipSpace();
+        if (peek() != '{' || !readValue()) {
+            return false;
         }
-        if (c == '"') {
-            inString = true;
-        } else if (c == '{' || c == '[') {
-            ++depth;
-        } else if (c == '}' || c == ']') {
-            if (--depth < 0) {
+        skipSpace();
+        return pos_ == text_.size();
+    }
+
+private:
+    char peek() const { return pos_ < text_.size() ? text_[pos_] : '\0'; }
+
+    bool take(char expected)
+    {
+        if (peek() != expected) {
+            return false;
+        }
+        ++pos_;
+        return true;
+    }
+
+    void skipSpace()
+    {
+        while (peek() == ' ' || peek() == '\t' || peek() == '\r' || peek() == '\n') {
+            ++pos_;
+        }
+    }
+
+    bool readUtf8Tail(unsigned char first)
+    {
+        if (first < 0xc2 || first > 0xf4) {
+            return false;
+        }
+        const unsigned tail = first < 0xe0 ? 1u : (first < 0xf0 ? 2u : 3u);
+        unsigned codePoint = first & (0x7fu >> (tail + 1u));
+        for (unsigned i = 0; i < tail; ++i) {
+            const auto part = static_cast<unsigned char>(peek());
+            if ((part & 0xc0u) != 0x80u) {
                 return false;
             }
-            if (depth == 0) {
-                /* Only trailing whitespace may follow the top-level object. */
-                for (size_t rest = i + 1; rest < text.size(); ++rest) {
-                    if (!std::isspace(static_cast<unsigned char>(text[rest]))) {
-                        return false;
-                    }
-                }
+            codePoint = (codePoint << 6) | (part & 0x3fu);
+            ++pos_;
+        }
+        constexpr unsigned minimum[] = {0, 0x80, 0x800, 0x10000};
+        return codePoint >= minimum[tail] && codePoint <= 0x10ffffu &&
+               (codePoint < 0xd800 || codePoint > 0xdfff);
+    }
+
+    bool readString()
+    {
+        if (!take('"')) {
+            return false;
+        }
+        while (pos_ < text_.size()) {
+            const auto c = static_cast<unsigned char>(text_[pos_++]);
+            if (c == '"') {
                 return true;
             }
+            if (c < 0x20) {
+                return false;
+            }
+            if (c >= 0x80 && !readUtf8Tail(c)) {
+                return false;
+            }
+            if (c != '\\') {
+                continue;
+            }
+            if (take('u')) {
+                for (int digit = 0; digit < 4; ++digit) {
+                    if (!std::isxdigit(static_cast<unsigned char>(peek()))) {
+                        return false;
+                    }
+                    ++pos_;
+                }
+            } else {
+                constexpr std::string_view escaped = R"("\/bfnrt)";
+                if (escaped.find(peek()) == std::string_view::npos) {
+                    return false;
+                }
+                ++pos_;
+            }
+        }
+        return false;
+    }
+
+    bool readDigits()
+    {
+        const size_t start = pos_;
+        while (peek() >= '0' && peek() <= '9') {
+            ++pos_;
+        }
+        return pos_ > start;
+    }
+
+    bool readNumber()
+    {
+        take('-');
+        if (!take('0') && !readDigits()) {
+            return false;
+        }
+        if (take('.') && !readDigits()) {
+            return false;
+        }
+        if (take('e') || take('E')) {
+            if (!take('+')) {
+                take('-');
+            }
+            return readDigits();
+        }
+        return true;
+    }
+
+    bool readLiteral(std::string_view token)
+    {
+        if (text_.substr(pos_, token.size()) != token) {
+            return false;
+        }
+        pos_ += token.size();
+        return true;
+    }
+
+    bool readContainer(char close, bool object)
+    {
+        ++pos_;
+        skipSpace();
+        if (take(close)) {
+            return true;
+        }
+        do {
+            skipSpace();
+            if (object) {
+                if (!readString()) {
+                    return false;
+                }
+                skipSpace();
+                if (!take(':')) {
+                    return false;
+                }
+            }
+            if (!readValue()) {
+                return false;
+            }
+            skipSpace();
+        } while (take(','));
+        return take(close);
+    }
+
+    bool readValue()
+    {
+        skipSpace();
+        switch (peek()) {
+        case '{': return readContainer('}', true);
+        case '[': return readContainer(']', false);
+        case '"': return readString();
+        case 't': return readLiteral("true");
+        case 'f': return readLiteral("false");
+        case 'n': return readLiteral("null");
+        default: return readNumber();
         }
     }
-    return false; /* unterminated */
-}
+
+    std::string_view text_;
+    size_t pos_ = 0;
+};
 
 } // namespace
 
-std::string handle(const std::string& line)
+std::string handle(const std::string& line, bool experimentalModern)
 {
     if (line.empty() || line.size() > kMaxMessageBytes) {
         return errorReply("null", -32600, "invalid request size");
@@ -437,43 +595,73 @@ std::string handle(const std::string& line)
     if (first < line.size() && line[first] == '[') {
         return errorReply("null", -32600, "JSON-RPC batch requests are not supported");
     }
-    if (!looksLikeJsonObject(line)) {
+    if (!JsonSyntax(line).objectMessage()) {
         return errorReply("null", -32700, "parse error: message is not a JSON object");
     }
-    if (stringAt(line, keyValueStart(line, "jsonrpc", 1)) != "2.0") {
+    if (stringAt(line, keyValueStart(line, "jsonrpc")) != "2.0") {
         return errorReply("null", -32600,
                           "invalid JSON-RPC 2.0 request envelope (single object, version 2.0)");
     }
-    const std::string method = stringAt(line, keyValueStart(line, "method", 1));
+    const std::string method = stringAt(line, keyValueStart(line, "method"));
     const std::string id = idField(line);
     if (method.empty()) {
         return errorReply(id, -32600, "missing method");
     }
 
+    const auto params = objectAt(line, keyValueStart(line, "params"));
+    bool modern = false;
+    if (experimentalModern) {
+        const auto meta = objectAt(params, keyValueStart(params, "_meta"));
+        const size_t versionField = keyValueStart(meta, kVersionKey);
+        const size_t capabilitiesField = keyValueStart(meta, kCapabilitiesKey);
+        modern = method == "server/discover" || versionField != std::string::npos ||
+                 capabilitiesField != std::string::npos;
+        if (modern) {
+            const std::string version = stringAt(meta, versionField);
+            if (version.empty()) {
+                return errorReply(id, -32602, "modern request requires a protocol version");
+            }
+            if (version != kModernProtocolVersion) {
+                return "{\"jsonrpc\":\"2.0\",\"id\":" + id +
+                       ",\"error\":{\"code\":-32022,\"message\":\"Unsupported protocol version\","
+                       "\"data\":{\"supported\":" + supportedVersions() + "," +
+                       quoted("requested", version) + "}}}";
+            }
+            if (objectAt(meta, capabilitiesField).empty()) {
+                return errorReply(id, -32602, "modern request requires client capabilities");
+            }
+            if (method == "server/discover") {
+                return modernReply(id, "{\"supportedVersions\":" + supportedVersions() +
+                                           ",\"capabilities\":{\"tools\":{}}}", true);
+            }
+        }
+    }
+
     if (method == "initialize") {
+        if (modern) {
+            return errorReply(id, -32601, "initialize is unavailable on the modern protocol");
+        }
         return reply(id, "{\"protocolVersion\":\"" + std::string(kProtocolVersion) +
-                             "\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{" +
-                             quoted("name", "hcsbridge-mcp") + "," +
-                             quoted("version", hcsGetVersionString()) + "}}");
+                             "\",\"capabilities\":{\"tools\":{}},\"serverInfo\":" +
+                             serverInfo() + "}");
     }
     if (method == "notifications/initialized") {
         return {}; /* notifications have no reply, ever */
     }
     if (method == "tools/list") {
-        return reply(id, toolsList());
+        return modern ? modernReply(id, toolsList(), true) : reply(id, toolsList());
     }
     if (method == "tools/call") {
-        const size_t nameStart = keyValueStart(line, "name", 2);
-        if (nameStart == std::string::npos || nameStart >= line.size() ||
-            line[nameStart] != '"') {
+        const size_t nameStart = keyValueStart(params, "name");
+        if (nameStart >= params.size() || params[nameStart] != '"') {
             return errorReply(id, -32602, "tools/call requires a string \"name\"");
         }
-        const size_t argsStart = keyValueStart(line, "arguments", 2);
-        if (argsStart != std::string::npos &&
-            (argsStart >= line.size() || line[argsStart] != '{')) {
+        const size_t argsStart = keyValueStart(params, "arguments");
+        const auto arguments = objectAt(params, argsStart);
+        if (argsStart != std::string::npos && arguments.empty()) {
             return errorReply(id, -32602, "tools/call \"arguments\" must be an object");
         }
-        const std::string name = stringAt(line, nameStart);
+        const std::string name = stringAt(params, nameStart);
         std::string payload;
         if (name.empty()) {
             /* JSON-RPC 2.0: a structurally valid request with a missing required
@@ -493,17 +681,18 @@ std::string handle(const std::string& line)
         } else if (name == "hcsuda_get_compatibility_report") {
             payload = compatibilityPayload();
         } else if (name == "hcsuda_inspect_model") {
-            payload = inspectModelPayload(stringField(line, "model_id"));
+            payload = inspectModelPayload(stringAt(arguments, keyValueStart(arguments, "model_id")));
         } else {
-            return errorReply(id, -32601, "unknown tool: " + name);
+            return errorReply(id, modern ? -32602 : -32601, "unknown tool: " + name);
         }
-        return reply(id, "{\"content\":[{\"type\":\"text\",\"text\":\"" + escape(payload) +
-                             "\"}],\"isError\":false}");
+        const std::string result = "{\"content\":[{\"type\":\"text\",\"text\":\"" +
+                                   escape(payload) + "\"}],\"isError\":false}";
+        return modern ? modernReply(id, result) : reply(id, result);
     }
-    if (method == "resources/list") {
+    if (!modern && method == "resources/list") {
         return reply(id, "{\"resources\":[]}");
     }
-    if (method == "prompts/list") {
+    if (!modern && method == "prompts/list") {
         return reply(id, "{\"prompts\":[]}");
     }
     return errorReply(id, -32601, "method not found: " + method);

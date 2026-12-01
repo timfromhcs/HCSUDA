@@ -163,6 +163,9 @@ HCS_TEST(mcp_rejects_malformed_request_ids)
     CHECK_MSG(hcs::mcp::handle("{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\"}")
                   .find("\"id\":0") != std::string::npos,
               "zero must still be echoed");
+    const auto escaped = hcs::mcp::handle(
+        R"({"jsonrpc":"2.0","id":"caf\u00e9","method":"initialize"})");
+    CHECK_MSG(escaped.find(R"("id":"caf\u00e9")") != std::string::npos, escaped);
 }
 
 HCS_TEST(mcp_tools_call_validates_name_and_arguments_types)
@@ -206,6 +209,21 @@ HCS_TEST(mcp_ignores_nested_keys_outside_their_scope)
         "{\"jsonrpc\":\"2.0\",\"params\":{\"id\":\"spoof\"},\"id\":9,\"method\":\"initialize\"}";
     CHECK_MSG(hcs::mcp::handle(nestedId).find("\"id\":9") != std::string::npos,
               "a nested id must not replace the top-level request id");
+
+    const std::string unrelatedObject =
+        "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\","
+        "\"context\":{\"name\":\"hcsuda_get_compatibility_report\",\"arguments\":[]},"
+        "\"params\":{\"name\":\"hcsuda_status\",\"arguments\":{}}}";
+    const std::string scopedAnswer = hcs::mcp::handle(unrelatedObject);
+    CHECK_MSG(scopedAnswer.find("device_count") != std::string::npos, scopedAnswer);
+
+    const std::string inspect =
+        "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\","
+        "\"context\":{\"model_id\":\"outside\"},"
+        "\"params\":{\"name\":\"hcsuda_inspect_model\",\"arguments\":{}}}";
+    const std::string inspectAnswer = hcs::mcp::handle(inspect);
+    CHECK_MSG(inspectAnswer.find("model_id is required") != std::string::npos, inspectAnswer);
+    CHECK_MSG(inspectAnswer.find("outside") == std::string::npos, inspectAnswer);
 }
 
 HCS_TEST(mcp_rejects_unknown_methods_and_tools)
@@ -236,6 +254,12 @@ HCS_TEST(mcp_rejects_malformed_and_oversized_messages)
     std::string huge(hcs::mcp::kMaxMessageBytes + 1, 'x');
     CHECK_MSG(hcs::mcp::handle(huge).find("-32600") != std::string::npos,
               "oversized message must be rejected");
+
+    const std::string quotedBraces = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\","
+                                     "\"params\":{\"label\":\"\\\"" +
+                                     std::string(40, '{') + "\"}}";
+    CHECK_MSG(hcs::mcp::handle(quotedBraces).find("protocolVersion") != std::string::npos,
+              "quoted braces and escaped quotes do not increase JSON nesting");
 }
 
 /* JSON-RPC 2.0 conformance: non-JSON input must be -32700 (parse error) and a structurally
@@ -247,6 +271,18 @@ HCS_TEST(mcp_distinguishes_parse_error_and_invalid_params)
     CHECK_MSG(garbage.find("-32700") != std::string::npos, garbage);
     const std::string truncated = hcs::mcp::handle("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":");
     CHECK_MSG(truncated.find("-32700") != std::string::npos, truncated);
+
+    for (const char* invalid : {
+             R"({"jsonrpc":"2.0" "id":1,"method":"initialize"})",
+             R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{]})",
+             R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":[1,]})",
+             R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"bad":"\q"}})",
+             R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"bad":1e}})",
+             "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"bad\":\"\xc0\xaf\"}}",
+         }) {
+        const std::string rejected = hcs::mcp::handle(invalid);
+        CHECK_MSG(rejected.find("-32700") != std::string::npos, rejected);
+    }
 
     const std::string noName =
         hcs::mcp::handle("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\"}");
