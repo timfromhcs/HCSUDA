@@ -92,6 +92,7 @@ struct BackendGuard {
         }
     }
 #else
+    bool started = false;
     void start(const std::filesystem::path&) {}
 #endif
 };
