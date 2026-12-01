@@ -190,3 +190,20 @@ is `docs/v9/RELEASE_GATES.md`.
   `hcsgguf --tensors` and `src/inference/gguf_editor` add bounded tensor-table inspection, F32
   weight editing, and J-Space SAE activation projection; `hcsinfer` provides experimental LLM,
   train-from-scratch (`train-scratch`), and `stream-quant` support.
+
+## Mobile / LAN mode (`V9.5-011`)
+
+* Loopback (`127.0.0.1`) remains the default. `--lan` is required to leave loopback; it enables
+  phone pairing and, unless `--bind` is given, binds all interfaces.
+* Pairing is a single 6-digit code (`POST /api/v1/mobile/pair`) that is exchanged once for the
+  same per-process bearer token every other endpoint requires. The code has ~20 bits of entropy
+  and brute force is bounded only by the 120-requests-per-10-seconds limit; it is not a substitute
+  for a certificate.
+* **No TLS is provided.** LAN mode assumes a trusted local network. There is no certificate
+  management, no key exchange, and traffic is plaintext HTTP on the LAN.
+* `POST /api/v1/mobile/screen` returns a live RGBA compute frame and is the same handler as
+  `/api/v1/visuals/frame`; it is not a screen capture of the desktop.
+* `POST /api/v1/mobile/vision` (phone camera/screenshot context injection) is **not implemented
+  yet**; only `pair`, `status` and `screen` exist.
+* UDP LAN discovery beacon is **not implemented**; the host address and pairing code are entered
+  manually.

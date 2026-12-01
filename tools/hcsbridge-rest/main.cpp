@@ -1,9 +1,11 @@
 /*
- * HCSBridge REST — local-only HTTP service.
+ * HCSBridge REST — local-first HTTP service.
  *
- * Binds to 127.0.0.1 only. No remote binding option exists in V1. A random bearer token is
- * generated per process and printed to stderr, never to stdout or a log file in the repo.
- * Requires a running HCS runtime; all responses come from real API queries.
+ * Binds to 127.0.0.1 by default. Remote binding requires the explicit `--lan` opt-in, which
+ * also requires a 6-digit pairing code that a LAN client exchanges once for the bearer token via
+ * POST /api/v1/mobile/pair. A random bearer token is generated per process and printed to stderr,
+ * never to stdout or a log file in the repo. Requires a running HCS runtime; all responses come
+ * from real API queries.
  */
 
 #include "api/rest/rest_server.h"
@@ -22,6 +24,7 @@
 #include <exception>
 #include <filesystem>
 #include <memory>
+#include <random>
 #include <string>
 
 namespace {
@@ -29,6 +32,21 @@ namespace {
 volatile sig_atomic_t g_stop = 0;
 
 void onSignal(int) { g_stop = 1; }
+
+/* 6-digit pairing code from a non-deterministic source. Brute force is bounded by the server
+ * request rate limit; the operator reads the code off the console once. */
+std::string generatePairingCode()
+{
+    std::random_device device;
+    std::mt19937 generator(device());
+    std::uniform_int_distribution<int> digit(0, 9);
+    std::string code;
+    code.reserve(6);
+    for (int i = 0; i < 6; ++i) {
+        code.push_back(static_cast<char>('0' + digit(generator)));
+    }
+    return code;
+}
 
 bool sendAll(SOCKET socket, const std::string& bytes)
 {
@@ -50,6 +68,7 @@ int main(int argc, char** argv)
 {
     hcs::rest::RestConfig config;
     bool experimentalJobs = false;
+    bool bindExplicit = false;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
             const int port = std::atoi(argv[++i]);
@@ -68,14 +87,34 @@ int main(int argc, char** argv)
             config.experimentalMcpHttp = true;
         } else if (std::strcmp(argv[i], "--experimental-jobs") == 0) {
             experimentalJobs = true;
+        } else if (std::strcmp(argv[i], "--lan") == 0) {
+            config.lanEnabled = true;
+        } else if (std::strcmp(argv[i], "--bind") == 0 && i + 1 < argc) {
+            config.bindAddress = argv[++i];
+            bindExplicit = true;
+        } else if (std::strcmp(argv[i], "--pairing-code") == 0 && i + 1 < argc) {
+            config.pairingCode = argv[++i];
+            if (config.pairingCode.size() != 6) {
+                std::fprintf(stderr, "pairing code must be 6 digits\n");
+                return 2;
+            }
         } else if (std::strcmp(argv[i], "--help") == 0) {
-            std::printf("usage: hcsbridge-rest [--port N] [--token 64-hex] [--experimental-mcp-http]"
-                        " [--experimental-jobs]\n");
+            std::printf("usage: hcsbridge-rest [--port N] [--token 64-hex] [--lan]"
+                        " [--bind ADDR] [--pairing-code 6-digits] [--experimental-mcp-http]"
+                        " [--experimental-jobs]\n"
+                        "  --lan enables phone pairing and, unless --bind is given, binds 0.0.0.0;"
+                        " it is off by default.\n");
             return 0;
         }
     }
     if (config.token.empty()) {
         config.token = hcs::rest::generateToken();
+    }
+    if (config.lanEnabled && config.pairingCode.empty()) {
+        config.pairingCode = generatePairingCode();
+    }
+    if (config.lanEnabled && !bindExplicit) {
+        config.bindAddress = "0.0.0.0"; /* LAN means every interface unless --bind overrides it */
     }
     std::unique_ptr<hcs::service::TranslationJobs> translationJobs;
     if (experimentalJobs) {
@@ -117,7 +156,13 @@ int main(int argc, char** argv)
     sockaddr_in address{};
     address.sin_family = AF_INET;
     address.sin_port = htons(config.port);
-    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK); /* 127.0.0.1: no remote binding */
+    if (::inet_pton(AF_INET, config.bindAddress.c_str(), &address.sin_addr) != 1) {
+        std::fprintf(stderr, "invalid bind address: %s\n", config.bindAddress.c_str());
+        closesocket(listener);
+        WSACleanup();
+        hcsShutdown();
+        return 2;
+    }
     if (::bind(listener, reinterpret_cast<sockaddr*>(&address), sizeof(address)) ==
             SOCKET_ERROR ||
         ::listen(listener, 8) == SOCKET_ERROR) {
@@ -130,8 +175,15 @@ int main(int argc, char** argv)
 
     std::signal(SIGINT, onSignal);
     std::signal(SIGTERM, onSignal);
-    std::fprintf(stderr, "hcsbridge-rest listening on http://127.0.0.1:%u (local only)\n",
-                 config.port);
+    if (config.lanEnabled) {
+        std::fprintf(stderr, "hcsbridge-rest listening on %s:%u (LAN mode)\n",
+                     config.bindAddress.c_str(), config.port);
+        std::fprintf(stderr, "pairing code: %s (valid for this process run)\n",
+                     config.pairingCode.c_str());
+    } else {
+        std::fprintf(stderr, "hcsbridge-rest listening on %s:%u (local only)\n",
+                     config.bindAddress.c_str(), config.port);
+    }
     std::fprintf(stderr, "bearer token: %s\n", config.token.c_str());
 
     hcs::rest::RateLimitState limiter; /* one budget per server process, not per connection */

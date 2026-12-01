@@ -636,6 +636,23 @@ std::string handleRequest(const std::string& method, const std::string& target,
     if (method == "GET" && path == "/api/v1/health") {
         return response(200, "{\"status\":\"ok\",\"local_only\":true}");
     }
+    /* LAN pairing: the only pre-auth, state-changing endpoint, and it exists only when the
+     * operator explicitly enabled LAN mode with a pairing code. Loopback defaults never expose it. */
+    if (method == "POST" && path == "/api/v1/mobile/pair") {
+        if (!config.lanEnabled || config.pairingCode.empty()) {
+            return response(404, errorBody(404, "not_found",
+                                           "LAN pairing is disabled on this server"));
+        }
+        if (!validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        std::string code;
+        (void)extractJsonString(body, "code", code);
+        if (!constantTimeEquals(code, config.pairingCode)) {
+            return response(401, errorBody(401, "pairing_failed", "invalid pairing code"));
+        }
+        return response(200, "{\"ok\":true,\"lan\":true,\"token\":\"" + config.token + "\"}");
+    }
     /* Fail closed: a configuration without a token must not silently expose every
      * authenticated endpoint. The server always generates a token, so an empty one can only
      * come from a programming error or a mis-wired embedding; refuse instead of opening up. */
@@ -650,6 +667,26 @@ std::string handleRequest(const std::string& method, const std::string& target,
             !constantTimeEquals(authorization.substr(prefix.size()), config.token)) {
             return response(401, errorBody(401, "unauthorized", "valid bearer token required"));
         }
+    }
+
+    if (method == "GET" && path == "/api/v1/mobile/status") {
+        uint32_t devCount = 0;
+        std::string primary = "CPU";
+        if (hcsEnumerateDevices(nullptr, &devCount) == HCS_SUCCESS && devCount > 0) {
+            std::vector<hcsDeviceInfo> devs(devCount);
+            for (auto& d : devs) d.struct_size = sizeof(d);
+            if (hcsEnumerateDevices(devs.data(), &devCount) == HCS_SUCCESS && devCount > 0) {
+                primary = devs[0].name;
+            }
+        }
+        const bool pairingRequired = config.lanEnabled && !config.pairingCode.empty();
+        return response(200, "{\"ok\":true,\"lan\":{\"enabled\":" +
+                                 std::string(config.lanEnabled ? "true" : "false") +
+                                 ",\"pairing_required\":" +
+                                 std::string(pairingRequired ? "true" : "false") +
+                                 "},\"device_count\":" + std::to_string(devCount) +
+                                 ",\"primary_device\":\"" + escapeJson(primary) +
+                                 "\",\"version\":\"" + hcsGetVersionString() + "\"}");
     }
 
     if (path == "/mcp" && config.experimentalMcpHttp) {
@@ -928,7 +965,7 @@ std::string handleRequest(const std::string& method, const std::string& target,
         return response(200, "{\"ok\":true,\"op\":\"" + op + "\",\"src\":[64,48],\"dst\":[" +
                                  std::to_string(dst.width) + "," + std::to_string(dst.height) + "]}");
     }
-    if (method == "POST" && path == "/api/v1/visuals/frame") {
+    if (method == "POST" && (path == "/api/v1/visuals/frame" || path == "/api/v1/mobile/screen")) {
         if (!body.empty() && !validJsonObjectBody(body)) {
             return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
         }

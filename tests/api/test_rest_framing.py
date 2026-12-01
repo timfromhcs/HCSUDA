@@ -276,7 +276,8 @@ def openapi_all_routes_contract():
     def code_of(resp: bytes) -> int:
         return int(resp.split(b" ", 2)[1])
 
-    with running_server("--experimental-jobs", "--experimental-mcp-http") as (port, local):
+    with running_server("--experimental-jobs", "--experimental-mcp-http",
+                        "--lan", "--pairing-code", "135790", "--bind", "127.0.0.1") as (port, local):
         auth = local + f"Authorization: Bearer {TOKEN}\r\n"
 
         # 1. Health (public GET)
@@ -364,7 +365,31 @@ def openapi_all_routes_contract():
         assert tts_code in (200, 409), f"unexpected tts status {tts_code}"
         covered.add("/api/v1/studio/tts")
 
-        # 7. Jobs endpoints
+        # 7. Mobile LAN endpoints (LAN mode on loopback; pairing is the only pre-auth endpoint)
+        bad_code = b'{"code":"000000"}'
+        assert code_of(request(port, "POST", "/api/v1/mobile/pair",
+                               local + f"Content-Length: {len(bad_code)}\r\n", bad_code)) == 401
+        good_code = b'{"code":"135790"}'
+        pair = request(port, "POST", "/api/v1/mobile/pair",
+                       local + f"Content-Length: {len(good_code)}\r\n", good_code)
+        assert code_of(pair) == 200 and TOKEN.encode() in pair
+        covered.add("/api/v1/mobile/pair")
+
+        assert code_of(request(port, "GET", "/api/v1/mobile/status", local)) == 401
+        assert code_of(request(port, "GET", "/api/v1/mobile/status", auth)) == 200
+        covered.add("/api/v1/mobile/status")
+
+        screen_body = b'{"width":32,"height":32,"mode":0,"backend":"auto"}'
+        assert code_of(request(port, "POST", "/api/v1/mobile/screen",
+                               local + f"Content-Length: {len(screen_body)}\r\n", screen_body)) == 401
+        assert code_of(request(port, "POST", "/api/v1/mobile/screen",
+                               auth + "Content-Length: 2\r\n", b"{x")) == 400
+        screen = request(port, "POST", "/api/v1/mobile/screen",
+                         auth + f"Content-Length: {len(screen_body)}\r\n", screen_body)
+        assert code_of(screen) == 200 and b"rgba_base64" in screen
+        covered.add("/api/v1/mobile/screen")
+
+        # 8. Jobs endpoints
         job_post = request(port, "POST", "/api/v1/jobs/translation-scan",
                            auth + f"Content-Length: {len(cu_src)}\r\n", cu_src)
         assert code_of(job_post) == 202
@@ -374,7 +399,7 @@ def openapi_all_routes_contract():
         covered.add("/api/v1/jobs/translation-scan")
         covered.add("/api/v1/jobs/{id}")
 
-        # 8. MCP HTTP endpoint
+        # 9. MCP HTTP endpoint
         assert code_of(request(port, "GET", "/mcp", auth)) == 405
         mcp_body = json.dumps({
             "jsonrpc": "2.0", "id": 1, "method": "server/discover",

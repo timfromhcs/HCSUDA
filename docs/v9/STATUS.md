@@ -1,5 +1,19 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-011` — opt-in LAN mode with pairing and mobile endpoints
+
+- **Timestamps:** `2026-12-01T22:51:44Z` / `2026-12-01T23:51:44+01:00`.
+- **Branch and baseline:** `feat/v9.5` @ starting HEAD `79570ed`; single agent, memory-safe sequential execution.
+- **Work item:** make the host reachable by `SHWTY Mobile` on the LAN — but only on explicit opt-in — with a mandatory pairing step, and add the mobile endpoints (gate G8/G12).
+- **Files changed:** `src/api/rest/rest_server.h` (`lanEnabled`, `pairingCode` in `RestConfig`), `src/api/rest/rest_server.cpp` (pre-auth `POST /api/v1/mobile/pair`, authenticated `GET /api/v1/mobile/status`, `/api/v1/mobile/screen` reusing the real visuals-frame handler), `tools/hcsbridge-rest/main.cpp` (`--lan`, `--bind`, `--pairing-code`; deterministic binding via `inet_pton`), `tests/unit/test_rest.cpp` (`rest_mobile_pairing_and_lan_status`), `tests/api/test_rest_framing.py` (LAN-mode live route sweep), `docs/api/openapi.json` (32 paths), `docs/{TEST_MATRIX,AGENT_STATUS,KNOWN_LIMITATIONS}.md`, `README.md`, `docs/v9/{STATUS,EVIDENCE_INDEX,CLAIMS_LEDGER}.md`.
+- **Behavior:** loopback stays the default. `--lan` enables LAN mode; unless `--bind` overrides it, the server binds all interfaces and prints a 6-digit pairing code. A phone exchanges the code once for the per-process bearer token at `POST /api/v1/mobile/pair`; every other endpoint still requires the token. Pairing returns `404` when LAN mode is off, so a loopback-only server never advertises it.
+- **Tests actually run (all exit 0):** `hcs_tests.exe` **244 passed, 3 skipped, 0 failed (247 selected)**; `ctest --preset windows-tests` **7/7**; `python tests/api/test_rest_framing.py build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe` → `REST_HTTP_FRAMING_PASS`, `MCP_HTTP_LOOPBACK_PASS`, `MCP_HTTP_LOCAL_CLIENT_PASS`, `REST_TRANSLATION_JOBS_PASS`, **`OPENAPI_LIVE_ROUTES_PASS covered=32/32`**; `check-openapi.ps1` `OPENAPI_PASS (32 paths, 8 required endpoints)`.
+- **Honest caveats:** LAN mode has **no TLS**, the 6-digit code is bounded only by the request rate limit, `/mobile/vision` and UDP discovery are not implemented, and `/mobile/screen` is a compute frame (not desktop capture). All recorded in `docs/KNOWN_LIMITATIONS.md` and `CLAIMS_LEDGER.md`.
+- **Regressions / unverified:** no physical Android device was paired in this slice; the phone-side client is `V9.5-012`. `windows-cpu-only`/`linux-cpu` counts remain from `V9-065` until `V9.5-015`.
+- **Failure IDs:** none added (the `test_rest_framing.py` edit briefly broke the jobs block during editing; repaired before the run, so no failure ID is warranted).
+- **Next single work item:** `V9.5-012` — headless Android SDK 35 build of `SHWTY-Mobile-v9.5.0.apk` (aapt2/javac/d8/zipalign/apksigner) with LAN pairing + SSE chat + push-to-talk, then `V9.5-010` multimodal/security hardening.
+- **Blockers:** A1/A2/A3 remain owner-only.
+
 ## Checkpoint `V9.5-009c` — fingerprinted retrain, SLERP merge, and held-out use-case metrics
 
 - **Timestamps:** `2026-12-01T22:43:09Z` / `2026-12-01T23:43:09+01:00`.

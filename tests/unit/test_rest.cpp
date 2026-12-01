@@ -526,3 +526,49 @@ HCS_TEST(rest_auto_rsi_toggle_drives_agent_stream)
     hcsShutdown();
     std::filesystem::remove_all(tmp);
 }
+
+/* LAN mode is opt-in, pairing is the only pre-auth endpoint, and it stays closed by default. */
+HCS_TEST(rest_mobile_pairing_and_lan_status)
+{
+    const auto localConfig = configWithToken("token");
+    const std::string auth = authHeader("token");
+
+    // Loopback default: no pairing endpoint, and status still requires the bearer token.
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "POST", "/api/v1/mobile/pair", "", "{\"code\":\"123456\"}", localConfig), 404));
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "GET", "/api/v1/mobile/status", "", "", localConfig), 401));
+
+    hcs::rest::RestConfig lanConfig;
+    lanConfig.token = "token";
+    lanConfig.lanEnabled = true;
+    lanConfig.pairingCode = "123456";
+
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "POST", "/api/v1/mobile/pair", "", "{\"code\":\"000000\"}", lanConfig), 401));
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "POST", "/api/v1/mobile/pair", "", "not json", lanConfig), 400));
+    const std::string paired = hcs::rest::handleRequest(
+        "POST", "/api/v1/mobile/pair", "", "{\"code\":\"123456\"}", lanConfig);
+    CHECK(statusIs(paired, 200));
+    CHECK_MSG(paired.find("\"token\":\"token\"") != std::string::npos, paired);
+
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "GET", "/api/v1/mobile/status", "", "", lanConfig), 401));
+    const std::string status = hcs::rest::handleRequest(
+        "GET", "/api/v1/mobile/status", auth, "", lanConfig);
+    CHECK(statusIs(status, 200));
+    CHECK_MSG(status.find("\"enabled\":true") != std::string::npos, status);
+    CHECK_MSG(status.find("\"pairing_required\":true") != std::string::npos, status);
+    CHECK_MSG(status.find("\"device_count\":") != std::string::npos, status);
+
+    // mobile/screen reuses the authenticated live visuals frame (no duplicate implementation).
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "POST", "/api/v1/mobile/screen", "", "{}", lanConfig), 401));
+    const std::string screen = hcs::rest::handleRequest(
+        "POST", "/api/v1/mobile/screen", auth, "{\"width\":32,\"height\":32}", lanConfig);
+    CHECK(statusIs(screen, 200));
+    CHECK_MSG(screen.find("\"rgba_base64\":") != std::string::npos, screen);
+    hcsShutdown();
+}
