@@ -1,8 +1,8 @@
-# Release checklist — evidence-based, current identity `v6.0.0` (2026-12-01)
+# Release checklist — evidence-based, current identity `v7.0.0` (2026-12-01)
 
 Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_LOG.md` or
 `docs/AGENT_STATUS.md`. Unchecked items are external/owner actions, never silently passed.
-See `docs/MASTERPLAN_V6_STABLE.md` and `docs/release/EXTERNAL_BLOCKERS.md` for external gates (A1–A3).
+See `docs/MASTERPLAN_V7_STABLE.md` and `docs/release/EXTERNAL_BLOCKERS.md` for external gates (A1–A3).
 
 ## Runtime and compute
 
@@ -49,8 +49,8 @@ See `docs/MASTERPLAN_V6_STABLE.md` and `docs/release/EXTERNAL_BLOCKERS.md` for e
 - [x] Staged install, uninstall, in-place and cross-version upgrade on the reference machine — INS-01..04.
 - [x] No driver/loader/registry modification — INS-01/02, uninstall tests.
 - [x] Third-party notices, SBOM, license files — `THIRD_PARTY_NOTICES.md`, `NOTICE`, `docs/release/sbom.json`.
-- [x] EXE scanned, checksum published for `v6.0.0` — SHA-256
-      `54186944D137DCAD9BA1CFC2429C50E2E5E184B91BB024F8A2C07FEBC96B8D76`, 7,952,896 bytes.
+- [x] EXE scanned, checksum published for `v7.0.0` — SHA-256
+      `A3CE040F2DDF2192CED58EA78CE51257BFC668B468286ADC510898515D0D507A`, 7,952,896 bytes.
 - [x] Hosted CI green — runs `46526542600` (CI, 9/9 jobs) and `46526542620` (wheels, 3/3 jobs)
       on `0137462` (`success`); older rc.30/rc.31/rc.2 runs are history.
 - [x] WebGPU/WASM browser demo deployed to Vercel production and public — WEB-01, `webgpu-demo/`.

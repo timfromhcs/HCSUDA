@@ -26,10 +26,15 @@ void printUsage()
         "      [--expect-sha256 <hex>]             verify a recorded model digest before launch\n"
         "      [--timeout-seconds N]              override the backend deadline (1-86400 seconds)\n"
         "  image --model <gguf> --prompt <text>    run image generation (stable-diffusion.cpp Vulkan)\n"
+        "      [--init-img <path> --strength S]    edit image (preserves 1:1 input size by default)\n"
+        "  vlm --model <gguf> --mmproj <gguf> --image <path> [--prompt <text>]\n"
+        "                                          run Vision-Language Model inference (llama-mtmd-cli)\n"
         "  video --model <gguf> --prompt <text>    run video generation (stable-diffusion.cpp Vulkan)\n"
         "  stt --model <bin|gguf> --audio <wav>    run speech-to-text (whisper.cpp Vulkan/CPU)\n"
         "  tts --model <onnx> --text <text>        run text-to-speech (ONNX Runtime Kokoro/Piper)\n"
         "  train [--steps N] [--rank R] [--cpu]    run native HCSUDA LoRA training on Vulkan/CPU\n"
+        "  qlora-train [--steps N] [--rank R] [--bits 4|8] [--checkpoint <path>] [--cpu]\n"
+        "                                          run 4-bit/8-bit QLoRA training on Vulkan/CPU\n"
         "  train-scratch [--steps N] [--seed S]    train from random init + synthetic data (no base model)\n"
         "  autoresearch [--trials T] [--steps N]   Karpathy-style synthetic ratchet loop (keeps best loss)\n"
         "  finetune --model <gguf> --file <txt> --lora-out <gguf> [--epochs N] [--ctx N]\n"
@@ -152,6 +157,9 @@ int main(int argc, char** argv)
     if (cmd == "image") {
         hcs::inference::ImageRequest req;
         req.output_path = "output.png";
+        bool hasExplicitW = false;
+        bool hasExplicitH = false;
+        bool autoFitFlag = false;
         for (int i = 2; i < argc; ++i) {
             if (std::strcmp(argv[i], "--model") == 0) req.diffusion_model = nextArg(argc, argv, i, "--model");
             else if (std::strcmp(argv[i], "--llm") == 0) req.llm_encoder = nextArg(argc, argv, i, "--llm");
@@ -163,14 +171,24 @@ int main(int argc, char** argv)
             else if (std::strcmp(argv[i], "--strength") == 0) req.strength = std::stof(nextArg(argc, argv, i, "--strength"));
             else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
             else if (std::strcmp(argv[i], "--output") == 0) req.output_path = nextArg(argc, argv, i, "--output");
-            else if (std::strcmp(argv[i], "--width") == 0) req.width = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--width")));
-            else if (std::strcmp(argv[i], "--height") == 0) req.height = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--height")));
+            else if (std::strcmp(argv[i], "--width") == 0) { req.width = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--width"))); hasExplicitW = true; }
+            else if (std::strcmp(argv[i], "--height") == 0) { req.height = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--height"))); hasExplicitH = true; }
             else if (std::strcmp(argv[i], "--steps") == 0) req.steps = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--steps")));
             else if (std::strcmp(argv[i], "--cfg") == 0) req.cfg_scale = std::stof(nextArg(argc, argv, i, "--cfg"));
+            else if (std::strcmp(argv[i], "--auto-fit") == 0) autoFitFlag = true;
         }
-        const auto fit = hcs::image::autoFitDimensions(req.width, req.height, 1024, 16);
-        req.width = fit.fit_width;
-        req.height = fit.fit_height;
+        if (!req.init_image.empty() && !hasExplicitW && !hasExplicitH) {
+            uint32_t iw = 0, ih = 0;
+            if (hcs::image::readImageDimensions(req.init_image, &iw, &ih)) {
+                req.width = iw;
+                req.height = ih;
+            }
+        }
+        if (autoFitFlag || req.init_image.empty()) {
+            const auto fit = hcs::image::autoFitDimensions(req.width, req.height, 1024, 16);
+            req.width = fit.fit_width;
+            req.height = fit.fit_height;
+        }
         hcs::inference::applyDiffusionComponents(req);
         std::string image_error;
         if (!hcs::inference::validateImageRequest(req, image_error)) {
@@ -178,6 +196,20 @@ int main(int argc, char** argv)
             return 2;
         }
         return printExecResult(hcs::inference::runImage(backends, req));
+    }
+
+    if (cmd == "vlm") {
+        hcs::inference::VlmRequest req;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--model") == 0) req.model = nextArg(argc, argv, i, "--model");
+            else if (std::strcmp(argv[i], "--mmproj") == 0) req.mmproj = nextArg(argc, argv, i, "--mmproj");
+            else if (std::strcmp(argv[i], "--image") == 0) req.image = nextArg(argc, argv, i, "--image");
+            else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
+            else if (std::strcmp(argv[i], "--max-tokens") == 0) req.max_tokens = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--max-tokens")));
+            else if (std::strcmp(argv[i], "--ctx") == 0) req.ctx_size = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--ctx")));
+            else if (std::strcmp(argv[i], "--cpu") == 0) req.use_vulkan = false;
+        }
+        return printExecResult(hcs::inference::runVlm(backends, req));
     }
 
     if (cmd == "video") {
@@ -374,6 +406,20 @@ int main(int argc, char** argv)
             return 2;
         }
         return printExecResult(hcs::inference::runQuantize(backends, req));
+    }
+
+    if (cmd == "qlora-train") {
+        hcs::inference::QloraTrainRequest req;
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--steps") == 0) req.steps = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--steps")));
+            else if (std::strcmp(argv[i], "--rank") == 0) req.rank = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--rank")));
+            else if (std::strcmp(argv[i], "--bits") == 0) req.bits = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--bits")));
+            else if (std::strcmp(argv[i], "--checkpoint") == 0) req.checkpoint_out = nextArg(argc, argv, i, "--checkpoint");
+            else if (std::strcmp(argv[i], "--cpu") == 0) req.use_vulkan = false;
+        }
+        const auto res = hcs::inference::runQloraTrain(req);
+        std::printf("%s\n", res.json.c_str());
+        return res.ok ? 0 : 1;
     }
 
     if (cmd == "finetune") {

@@ -177,3 +177,51 @@ HCS_TEST(gguf_lora_merge_updates_f32_tensors_atomically)
 
     std::filesystem::remove_all(dir);
 }
+
+HCS_TEST(image_studio_1_to_1_dimensions_and_edit_transforms)
+{
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto bmpPath = std::filesystem::temp_directory_path() /
+                         ("hcsuda-dim-" + std::to_string(stamp) + ".bmp");
+    hcs::image::ImageBuffer src{40, 24, std::vector<uint8_t>(40u * 24u * 3u, 100)};
+    src.rgb[0] = 200; src.rgb[1] = 100; src.rgb[2] = 50;
+    HCS_REQUIRE_OK(hcs::image::writeBmp(bmpPath, src));
+
+    uint32_t w = 0, h = 0;
+    CHECK(hcs::image::readImageDimensions(bmpPath, &w, &h));
+    CHECK_EQ(w, 40u);
+    CHECK_EQ(h, 24u);
+    std::filesystem::remove(bmpPath);
+
+    hcs::image::ImageBuffer rot, flipped, gray, sharp, cropped, resized;
+    HCS_REQUIRE_OK(hcs::image::rotateImage90(src, 1, &rot));
+    CHECK_EQ(rot.width, 24u);
+    CHECK_EQ(rot.height, 40u);
+    HCS_REQUIRE_OK(hcs::image::flipImage(src, true, false, &flipped));
+    CHECK_EQ(flipped.width, 40u);
+    HCS_REQUIRE_OK(hcs::image::applyGrayscale(src, &gray));
+    CHECK_EQ(gray.rgb[0], gray.rgb[1]);
+    HCS_REQUIRE_OK(hcs::image::applySharpen(src, 0.5f, &sharp));
+    HCS_REQUIRE_OK(hcs::image::cropImage(src, 4, 4, 16, 12, &cropped));
+    CHECK_EQ(cropped.width, 16u);
+    CHECK_EQ(cropped.height, 12u);
+    HCS_REQUIRE_OK(hcs::image::resizeImage(src, 80, 48, &resized));
+    CHECK_EQ(resized.width, 80u);
+    CHECK_EQ(resized.height, 48u);
+}
+
+HCS_TEST(qlora_4bit_training_and_vlm_validation)
+{
+    hcs::inference::QloraTrainRequest qreq;
+    qreq.steps = 5;
+    qreq.rank = 4;
+    qreq.bits = 4;
+    const auto qres = hcs::inference::runQloraTrain(qreq);
+    CHECK(qres.ok);
+    CHECK(qres.quantized_bytes > 0);
+    CHECK(qres.json.find("\"qlora_4bit\"") != std::string::npos);
+
+    hcs::inference::VlmRequest vreq;
+    std::string err;
+    CHECK(!hcs::inference::validateVlmRequest(vreq, err));
+}

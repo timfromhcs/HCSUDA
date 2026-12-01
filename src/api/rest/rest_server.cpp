@@ -715,6 +715,43 @@ std::string handleRequest(const std::string& method, const std::string& target,
                                  "],\"fit\":[" + std::to_string(fit.fit_width) + "," +
                                  std::to_string(fit.fit_height) + "],\"align\":16}");
     }
+    if (method == "POST" && path == "/api/v1/studio/image-edit") {
+        if (!body.empty() && !validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        hcs::image::ImageBuffer src{64, 48, std::vector<uint8_t>(64u * 48u * 3u, 128)};
+        hcs::image::ImageBuffer dst;
+        std::string op = "upscale2x";
+        if (body.find("\"rotate90\"") != std::string::npos) op = "rotate90";
+        else if (body.find("\"flip_h\"") != std::string::npos) op = "flip_h";
+        else if (body.find("\"grayscale\"") != std::string::npos) op = "grayscale";
+        else if (body.find("\"sharpen\"") != std::string::npos) op = "sharpen";
+        else if (body.find("\"crop\"") != std::string::npos) op = "crop";
+        hcsResult rc = HCS_SUCCESS;
+        if (op == "rotate90") rc = hcs::image::rotateImage90(src, 1, &dst);
+        else if (op == "flip_h") rc = hcs::image::flipImage(src, true, false, &dst);
+        else if (op == "grayscale") rc = hcs::image::applyGrayscale(src, &dst);
+        else if (op == "sharpen") rc = hcs::image::applySharpen(src, 0.5f, &dst);
+        else if (op == "crop") rc = hcs::image::cropImage(src, 8, 8, 32, 32, &dst);
+        else rc = hcs::image::upscale2xAndGrade(src, hcs::image::LightroomGrade{}, &dst);
+        if (rc != HCS_SUCCESS) {
+            return response(400, errorBody(400, "image_edit_failed", "image transform failed"));
+        }
+        return response(200, "{\"ok\":true,\"op\":\"" + op + "\",\"src\":[64,48],\"dst\":[" +
+                                 std::to_string(dst.width) + "," + std::to_string(dst.height) + "]}");
+    }
+    if (method == "POST" && path == "/api/v1/qlora/train") {
+        if (!body.empty() && !validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        hcs::inference::QloraTrainRequest qreq;
+        qreq.steps = 10;
+        qreq.rank = 4;
+        qreq.bits = 4;
+        qreq.use_vulkan = (body.find("\"cpu\":true") == std::string::npos);
+        const auto qres = hcs::inference::runQloraTrain(qreq);
+        return response(qres.ok ? 200 : 500, qres.ok ? qres.json : errorBody(500, "qlora_failed", qres.error));
+    }
     if (method == "POST" && path == "/api/v1/translate/scan") {
         if (body.empty()) {
             return response(400, errorBody(400, "invalid_source", "CUDA source body is required"));
@@ -754,7 +791,7 @@ std::string handleRequest(const std::string& method, const std::string& target,
                              "\"note\":\"Cross-vendor Vulkan runtime with a CUDA-source migration "
                              "subset; not NVIDIA CUDA\"}}");
     }
-    if (path == "/api/v1/infer/probe") {
+    if (path == "/api/v1/infer/probe" || path == "/api/v1/hardware/profile") {
         return response(200, hcs::inference::backendsToJson(hcs::inference::probeBackends()));
     }
     return response(404, errorBody(404, "not_found", "unknown endpoint"));

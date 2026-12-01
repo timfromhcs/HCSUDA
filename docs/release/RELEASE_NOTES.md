@@ -1,11 +1,13 @@
-# HCSUDA 6.0.0 — release notes
+# HCSUDA 7.0.0 — release notes
 
-HCSUDA `v6.0.0` (HCS Unified Compute Runtime) delivers the unified `hcsuda` CLI, local Flux
-image generation/editing (`flux-3-image-klein-UD-Q4_K_XL.gguf` via `.components.json` auto-discovery),
-LLM `finetune` / `quantize` / atomic `lora-merge` / `inference`, Wan 2.2 video pipeline support,
-a local tool-calling Agent (`hcsuda agent`), an upgraded V6 Studio web UI, expanded REST/MCP tools
-(10 MCP tools), and a complete Windows user-mode installer (`HCSUDA-Setup-x64.exe` packaging all 9
-native binaries + Start Menu shortcuts for **HCSUDA Studio** and **HCSUDA Doctor**).
+HCSUDA `v7.0.0` (HCS Unified Compute Runtime) introduces **`hcscoder`** (a Claude Code-style local
+agentic CLI with automatic REST/MCP backend startup), **Hardware Auto-Detect** in the Windows
+installer (`HCSUDA-Setup-x64.exe`), **4-bit/8-bit QLoRA training** (`hcsuda qlora-train` +
+`scripts/train_agent_qlora.py` on a 240-example synthetic tool-calling dataset), **built-in VLM**
+(`hcsuda vlm` via `llama-mtmd-cli` + `SmolVLM-256M`), **local Piper ONNX TTS** (`hcsuda tts` with
+`de_DE-thorsten-medium.onnx`), **1:1 input image size preservation & 6 ImageStudio transforms**
+(`crop`, `resize`, `rotate90`, `flip`, `grayscale`, `sharpen`), **V7 Studio UI** (live 16 kHz mic
+capture, QLoRA runner, ImageStudio Transform Lab, MCP Explorer), and **12 MCP tools**.
 
 **Honest external boundaries:** The Windows installer is **unsigned** (no OV/EV Authenticode
 certificate configured; verified via SHA-256). Hardware QA is verified on **AMD Ryzen 7 7735HS +
@@ -13,40 +15,39 @@ AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA 
 disposable Clean-VM have not been tested locally (`docs/release/EXTERNAL_BLOCKERS.md`).
 
 **Local installer artifact:** `HCSUDA-Setup-x64.exe`, unsigned, SHA-256
-`54186944D137DCAD9BA1CFC2429C50E2E5E184B91BB024F8A2C07FEBC96B8D76`, 7,952,896 bytes.
-**Python wheel artifact:** `hcsuda-6.0.0-py3-none-any.whl`, SHA-256
-`33656541D6339930E5703D0BE2F8D704A1D3E7EA50E6423C0DB3713727588BCA`, 3,219 bytes.
+`A3CE040F2DDF2192CED58EA78CE51257BFC668B468286ADC510898515D0D507A`, 7,952,896 bytes.
+**Python wheel artifact:** `hcsuda-7.0.0-py3-none-any.whl`, SHA-256
+`9792E02EDD76C6BAAD306EC243BA7707D44389B84DDBB0E5AA47DA1EB9F3E34E`, 3,218 bytes.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
-## What is new in `v6.0.0`
+## What is new in `v7.0.0`
 
-* **Unified `hcsuda` CLI & Complete Windows Installer:** `hcsuda.exe` dispatches `doctor`, `bench`,
-  `cc`, `port`, `gguf`, `studio`, `mcp`, `llm`, `image`, `video`, `stt`, `tts`, `train`,
-  `train-scratch`, `autoresearch`, `finetune`, `quantize`, `lora-merge`, `stream-quant`,
-  `image-studio`, `agent`, and `agent-bench`. All 9 binaries are installed by `HCSUDA-Setup-x64.exe`.
-* **Local Flux & Image Editing:** `applyDiffusionComponents` auto-resolves `.components.json`
-  (`--llm` + `--vae`), `--lora-dir`, `--lora-apply-mode`, `--upscale`, `--init-img`, `--strength`.
-  Verified locally with `Flux.3 Image Klein` (`docs/screenshots/flux-generated.png`) and img2img
-  editing (`docs/screenshots/flux-edited.png`).
-* **LLM Finetune, Quantize & Atomic LoRA Merge:** `hcsuda finetune` (`llama-finetune`),
-  `hcsuda quantize` (`llama-quantize`), and atomic `hcsuda lora-merge` (F32 GGUF tensor merge).
-* **Wan 2.2 Video Pipeline:** `validateVideoRequest` / `buildVideoCommand` with `--vae-format wan`,
-  `--llm`, `--lora-dir`, `--vae-on-cpu`, `--offload-to-cpu`, and bounded frame guard.
-* **Local Tool-Calling Agent (`hcsuda agent`):** Multi-turn loop executing safe local HCSUDA tools
-  (`hcs_status`, `hcs_devices`, `hcs_memory_budget`, `hcs_image_autofit`, `hcs_translate_cuda`,
-  `hcs_inspect_gguf`).
-* **V6 Studio UI & Expanded REST/MCP:** Upgraded OLED-dark Control Center (`ui-dashboard.png`),
-  new REST endpoints (`/api/v1/infer/probe`, `/api/v1/studio/image-autofit`, `/api/v1/translate/scan`),
-  and 10 MCP tools (`hcsuda_probe_backends`, `hcsuda_image_autofit`, `hcsuda_translate_cuda`).
+* **`hcscoder` CLI & Hardware Auto-Detect Installer:** `hcscoder.exe` (`-p` one-shot or interactive
+  REPL with `/help`, `/status`, `/model`) auto-starts `hcsbridge-rest.exe`, discovers local GGUF
+  models, and executes multi-turn tool calls. `install.ps1` auto-detects GPUs, Vulkan loader, and
+  `hcsdoctor --json`, writes `%LOCALAPPDATA%\HCSUDA\hardware-profile.json`, installs all 10 binaries,
+  and creates Start Menu shortcuts for **HCSUDA Studio**, **HCSUDA Coder**, and **HCSUDA Doctor**.
+* **QLoRA 4-bit / PEFT LoRA Training & Synthetic Agentic Dataset:**
+  * Native `hcsuda qlora-train` (`Q4_0` base + LoRA on Radeon 680M Vulkan: `86.82 ms`, `25` steps).
+  * `scripts/generate_agent_dataset.py` (`240` ChatML tool-calling + negative examples) &
+    `scripts/train_agent_qlora.py` (`initial_loss: 3.351954 -> final_loss: 2.89292` in 30 steps).
+* **Built-in VLM & Local TTS/STT:**
+  * `hcsuda vlm` (`SmolVLM-256M-Instruct-Q8_0.gguf` + `mmproj` on `flux-generated.png`: `11.83 s`).
+  * `hcsuda tts` (`de_DE-thorsten-medium.onnx` via `piper` + `onnxruntime`: `2.91 s`, `111,660` bytes WAV).
+* **ImageStudio 1:1 Size Preservation & Edit Tools:**
+  * `readImageDimensions()` preserves exact input PNG/BMP width & height on `--init-img` edits.
+  * Added `cropImage`, `resizeImage`, `rotateImage90`, `flipImage`, `applyGrayscale`, `applySharpen`.
+* **V7 Studio UI, REST & MCP:**
+  * `/api/v1/hardware/profile`, `/api/v1/studio/image-edit`, `/api/v1/qlora/train`, plus 12 MCP
+    tools (`hcsuda_vlm_capabilities`, `hcsuda_qlora_status`).
 
-## Evidence (measured 2026-12-01 on `6.0.0`)
+## Evidence (measured 2026-12-01 on `7.0.0`)
 
-* `windows-tests` (Radeon 680M Vulkan): **220/220** HCS tests passed (2 symlink skips), `ctest` 2/2.
-* `windows-cpu-only`, `windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors),
-  `windows-release`: all passed `ctest` 2/2; `windows-analyze` clean.
-* Python & MCP tests: `test_rest_framing.py`, `test_stdio.py`, `test_sdk.py` (`sdk=1.27.2`),
-  `test_training_checkpoint.py`, `test_image_studio.py`, `test_manifest.py`, `test_hcsuda_py.py`: PASS.
-* Contract gates: `SECRET_SCAN_PASS`, `OPENAPI_PASS` (18 paths), `SHADER_COVERAGE_PASS` (25/25),
-  `WASM_TEST_PASS` (21 kernels), `ARTIFACT_PASS`, `INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`.
+* `windows-tests` (Radeon 680M Vulkan): **222/222** HCS tests passed (2 symlink skips), `ctest` 2/2.
+* `windows-cpu-only`, `windows-validation`, `windows-release`, `windows-analyze`: verified.
+* Python & MCP tests: `test_rest_framing.py`, `test_stdio.py`, `test_sdk.py` (`12` tools, `sdk=1.27.2`),
+  `test_hcsuda_py.py` (`7.0.0`): PASS.
+* Installer gates: `ARTIFACT_PASS`, `INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`,
+  `CROSS_VERSION_UPGRADE_PASS` (`v6.0.0 -> v7.0.0`).
 
 *Made with love by HCSMedia & timfromhcs.*

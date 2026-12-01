@@ -11,7 +11,7 @@ if ([string]::IsNullOrWhiteSpace($InstallDir)) {
 # Remove only files installed by HCSUDA. User models, caches and config are preserved unless
 # -RemoveData is explicitly supplied. No system driver, DLL, PATH entry or global registry key.
 $files = @(
-    "hcsuda.exe", "hcsdoctor.exe", "hcsbench.exe", "hcscc.exe", "hcsport.exe",
+    "hcsuda.exe", "hcscoder.exe", "hcsdoctor.exe", "hcsbench.exe", "hcscc.exe", "hcsport.exe",
     "hcsgguf.exe", "hcsinfer.exe", "hcsbridge-mcp.exe", "hcsbridge-rest.exe",
     "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "README.md", "uninstall.ps1"
 )
@@ -23,7 +23,7 @@ foreach ($file in $files) {
 }
 
 try {
-    foreach ($lnk in @("HCSUDA Doctor.lnk", "HCSUDA Studio.lnk")) {
+    foreach ($lnk in @("HCSUDA Doctor.lnk", "HCSUDA Studio.lnk", "HCSUDA Coder.lnk")) {
         $shortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$lnk"
         if (Test-Path -LiteralPath $shortcut) {
             Remove-Item -LiteralPath $shortcut -Force

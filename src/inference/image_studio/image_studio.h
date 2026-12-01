@@ -41,6 +41,19 @@ FitDimensions autoFitDimensions(uint32_t src_w, uint32_t src_h,
 hcsResult upscale2xAndGrade(const ImageBuffer& src, const LightroomGrade& grade,
                             ImageBuffer* out);
 
+/* Reads width and height from a PNG or BMP file header without external decoders. */
+bool readImageDimensions(const std::filesystem::path& path, uint32_t* out_w, uint32_t* out_h);
+
+/* Image editing primitives (crop, resize, rotate 90/180/270, flip, grayscale, sharpen). */
+hcsResult cropImage(const ImageBuffer& src, uint32_t x, uint32_t y,
+                    uint32_t w, uint32_t h, ImageBuffer* out);
+hcsResult resizeImage(const ImageBuffer& src, uint32_t dst_w, uint32_t dst_h,
+                      ImageBuffer* out);
+hcsResult rotateImage90(const ImageBuffer& src, uint32_t clockwise_steps, ImageBuffer* out);
+hcsResult flipImage(const ImageBuffer& src, bool horizontal, bool vertical, ImageBuffer* out);
+hcsResult applyGrayscale(const ImageBuffer& src, ImageBuffer* out);
+hcsResult applySharpen(const ImageBuffer& src, float amount, ImageBuffer* out);
+
 /* Generates a deterministic synthetic test pattern and writes a valid 24-bit BMP. */
 hcsResult writeBmp(const std::filesystem::path& path, const ImageBuffer& img);
 hcsResult generateStudioProofBmp(const std::filesystem::path& before_bmp,

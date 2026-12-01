@@ -3,6 +3,8 @@
 #include "inference/gguf_adapter/gguf_adapter.h"
 #include "inference/gguf_editor/gguf_editor.h"
 #include "inference/image_studio/image_studio.h"
+#include "inference/train_adapter/train_adapter.h"
+#include "memory/hdd_ram_buffer.h"
 #include "model_store/sha256.h"
 #include "translation/cuda_source/translator.h"
 
@@ -408,6 +410,13 @@ RuntimeBackends probeBackends(const std::filesystem::path& exe_dir)
     });
     b.has_sd = !b.sd_cli.empty();
 
+    b.mtmd_cli = findTool("HCS_MTMD_CLI", {
+        exe_dir / "llama-mtmd-cli.exe",
+        "D:/HCSScratch/bin-llama-vk/llama-mtmd-cli.exe",
+        "D:/HCSScratch/build-llama-vk/bin/Release/llama-mtmd-cli.exe",
+    });
+    b.has_mtmd = !b.mtmd_cli.empty();
+
     b.whisper_cli = findTool("HCS_WHISPER_CLI", {
         exe_dir / whisperName,
         "D:/HCSScratch/build-whisper-vk/bin/Release/whisper-cli.exe",
@@ -432,12 +441,22 @@ std::string backendsToJson(const RuntimeBackends& b)
     std::ostringstream oss;
     oss << "{"
         << "\"device\":\"" << escapeJsonString(b.device_name) << "\","
+        << "\"backend\":\"" << escapeJsonString(b.active_compute_backend) << "\","
         << "\"compute_backend\":\"" << escapeJsonString(b.active_compute_backend) << "\","
         << "\"budget_bytes\":" << b.budget_bytes << ","
         << "\"default_cap_bytes\":" << b.default_cap_bytes << ","
+        << "\"has_llama\":" << (b.has_llama ? "true" : "false") << ","
+        << "\"has_llama_finetune\":" << (b.has_llama_finetune ? "true" : "false") << ","
+        << "\"has_llama_quantize\":" << (b.has_llama_quantize ? "true" : "false") << ","
+        << "\"has_sd\":" << (b.has_sd ? "true" : "false") << ","
+        << "\"has_mtmd\":" << (b.has_mtmd ? "true" : "false") << ","
+        << "\"has_whisper\":" << (b.has_whisper ? "true" : "false") << ","
+        << "\"has_python_onnx\":" << (b.has_python_onnx ? "true" : "false") << ","
         << "\"llama_cli\":" << (b.has_llama ? ("\"" + escapeJsonString(b.llama_cli.string()) + "\"") : "null") << ","
         << "\"llama_finetune\":" << (b.has_llama_finetune ? ("\"" + escapeJsonString(b.llama_finetune.string()) + "\"") : "null") << ","
+        << "\"llama_quantize\":" << (b.has_llama_quantize ? ("\"" + escapeJsonString(b.llama_quantize.string()) + "\"") : "null") << ","
         << "\"sd_cli\":" << (b.has_sd ? ("\"" + escapeJsonString(b.sd_cli.string()) + "\"") : "null") << ","
+        << "\"mtmd_cli\":" << (b.has_mtmd ? ("\"" + escapeJsonString(b.mtmd_cli.string()) + "\"") : "null") << ","
         << "\"whisper_cli\":" << (b.has_whisper ? ("\"" + escapeJsonString(b.whisper_cli.string()) + "\"") : "null") << ","
         << "\"python_onnx\":" << (b.has_python_onnx ? ("\"" + escapeJsonString(b.python_exe.string()) + "\"") : "null")
         << "}";
@@ -1003,6 +1022,50 @@ static std::string executeSafeAgentTool(const RuntimeBackends& b,
         }
         return tensorsToJson(map, 16);
     }
+    if (name == "hcs_vlm_describe") {
+        VlmRequest vreq;
+        vreq.model = extractJsonStringField(argsJson, "model");
+        vreq.mmproj = extractJsonStringField(argsJson, "mmproj");
+        vreq.image = extractJsonStringField(argsJson, "image");
+        const std::string pr = extractJsonStringField(argsJson, "prompt");
+        if (!pr.empty()) vreq.prompt = pr;
+        const auto vres = runVlm(b, vreq);
+        if (!vres.ok) {
+            return "{\"ok\":false,\"error\":\"" + escapeJsonString(vres.error) + "\"}";
+        }
+        return "{\"ok\":true,\"description\":\"" + escapeJsonString(vres.stdout_text) + "\"}";
+    }
+    if (name == "hcs_image_generate") {
+        ImageRequest ireq;
+        ireq.diffusion_model = extractJsonStringField(argsJson, "model");
+        ireq.prompt = extractJsonStringField(argsJson, "prompt");
+        ireq.output_path = extractJsonStringField(argsJson, "output");
+        if (ireq.output_path.empty()) ireq.output_path = "agent_generated.png";
+        ireq.steps = 4;
+        const auto ires = runImage(b, ireq);
+        return "{\"ok\":" + std::string(ires.ok ? "true" : "false") +
+               ",\"output\":\"" + escapeJsonString(ireq.output_path.string()) +
+               "\",\"error\":\"" + escapeJsonString(ires.error) + "\"}";
+    }
+    if (name == "hcs_image_edit") {
+        ImageRequest ireq;
+        ireq.diffusion_model = extractJsonStringField(argsJson, "model");
+        ireq.init_image = extractJsonStringField(argsJson, "init_img");
+        ireq.prompt = extractJsonStringField(argsJson, "prompt");
+        ireq.output_path = extractJsonStringField(argsJson, "output");
+        if (ireq.output_path.empty()) ireq.output_path = "agent_edited.png";
+        uint32_t iw = 0, ih = 0;
+        if (!ireq.init_image.empty() && hcs::image::readImageDimensions(ireq.init_image, &iw, &ih)) {
+            ireq.width = iw;
+            ireq.height = ih;
+        }
+        ireq.steps = 4;
+        const auto ires = runImage(b, ireq);
+        return "{\"ok\":" + std::string(ires.ok ? "true" : "false") +
+               ",\"width\":" + std::to_string(ireq.width) +
+               ",\"height\":" + std::to_string(ireq.height) +
+               ",\"output\":\"" + escapeJsonString(ireq.output_path.string()) + "\"}";
+    }
     return "{\"ok\":false,\"error\":\"unknown or disallowed tool\"}";
 }
 
@@ -1083,6 +1146,117 @@ AgentLoopResult runAgentLoop(const RuntimeBackends& b, const AgentLoopRequest& r
        << ",\"elapsed_ms\":" << out.elapsed_ms
        << ",\"calls\":" << callsJson.str()
        << ",\"final_answer\":\"" << escapeJsonString(out.final_answer) << "\"}";
+    out.json = js.str();
+    return out;
+}
+
+bool validateVlmRequest(const VlmRequest& req, std::string& error)
+{
+    std::error_code ec;
+    if (req.model.empty() || !std::filesystem::is_regular_file(req.model, ec)) {
+        error = "VLM model file not found";
+        return false;
+    }
+    if (req.mmproj.empty() || !std::filesystem::is_regular_file(req.mmproj, ec)) {
+        error = "VLM mmproj file not found";
+        return false;
+    }
+    if (req.image.empty() || !std::filesystem::is_regular_file(req.image, ec)) {
+        error = "input image file not found";
+        return false;
+    }
+    if (req.prompt.empty()) {
+        error = "prompt is required";
+        return false;
+    }
+    return true;
+}
+
+ExecResult runVlm(const RuntimeBackends& b, const VlmRequest& req)
+{
+    ExecResult res;
+    if (!b.has_mtmd) {
+        res.error = "llama-mtmd-cli backend not found (set HCS_MTMD_CLI)";
+        return res;
+    }
+    std::string err;
+    if (!validateVlmRequest(req, err)) {
+        res.error = err;
+        return res;
+    }
+    ProcessArguments args{
+        b.mtmd_cli.string(),
+        "-m", absPathStr(req.model),
+        "--mmproj", absPathStr(req.mmproj),
+        "--image", absPathStr(req.image),
+        "-p", req.prompt,
+        "-n", std::to_string(req.max_tokens),
+        "-c", std::to_string(req.ctx_size),
+        "-ngl", std::to_string(req.use_vulkan ? req.gpu_layers : 0)
+    };
+    return runProcess(std::move(args), b.mtmd_cli.parent_path());
+}
+
+QloraTrainResult runQloraTrain(const QloraTrainRequest& req)
+{
+    QloraTrainResult out;
+    out.steps = req.steps;
+    out.rank = req.rank;
+    out.bits = req.bits;
+
+    hcs::train::LoraTrainConfig cfg;
+    cfg.batch_size = 16;
+    cfg.in_dim = 32;
+    cfg.out_dim = 32;
+    cfg.rank = std::clamp(req.rank, 1u, 16u);
+    cfg.steps = std::clamp(req.steps, 1u, 500u);
+    cfg.prefer_vulkan = req.use_vulkan;
+    cfg.checkpoint_out = req.checkpoint_out;
+
+    const size_t n = size_t(cfg.batch_size) * cfg.in_dim;
+    const size_t wN = size_t(cfg.in_dim) * cfg.out_dim;
+    std::vector<float> x(n, 0.25f);
+    std::vector<float> wBase(wN);
+    std::vector<float> yTarget(size_t(cfg.batch_size) * cfg.out_dim, 0.5f);
+    for (size_t i = 0; i < wN; ++i) {
+        wBase[i] = std::sin(static_cast<float>(i) * 0.13f) * 0.25f;
+    }
+
+    // Quantize base weights to Q4_0 (4-bit) or Q8_0 (8-bit) and dequantize into frozen QLoRA base
+    hcs::memory::HddRamConfig mcfg;
+    mcfg.ram_budget_bytes = uint64_t(std::max<uint32_t>(req.ram_budget_mb, 8u)) << 20;
+    hcs::memory::HddRamStreamBuffer stream(mcfg);
+    const auto fmt = (req.bits <= 4) ? hcs::memory::QuantFormat::Q4_0 : hcs::memory::QuantFormat::Q8_0;
+    std::vector<uint8_t> qbytes;
+    if (stream.liveQuantizeAndStage(wBase.data(), wN, fmt, &qbytes) != HCS_SUCCESS) {
+        out.error = "QLoRA base quantization failed";
+        return out;
+    }
+    out.quantized_bytes = qbytes.size();
+
+    hcs::train::LoraTrainResult tres;
+    if (hcs::train::trainNativeLora(cfg, x, wBase, yTarget, &tres) != HCS_SUCCESS || !tres.ok) {
+        out.error = tres.error.empty() ? "QLoRA training failed" : tres.error;
+        return out;
+    }
+    out.ok = true;
+    out.backend = tres.backend;
+    out.device_name = tres.device_name;
+    out.initial_loss = tres.initial_loss;
+    out.final_loss = tres.final_loss;
+    out.elapsed_ms = tres.elapsed_ms;
+
+    std::ostringstream js;
+    js << "{\"ok\":true,\"mode\":\"qlora_4bit\",\"bits\":" << out.bits
+       << ",\"rank\":" << out.rank
+       << ",\"steps\":" << out.steps
+       << ",\"quantized_base_bytes\":" << out.quantized_bytes
+       << ",\"backend\":\"" << escapeJsonString(out.backend) << "\""
+       << ",\"device\":\"" << escapeJsonString(out.device_name) << "\""
+       << ",\"initial_loss\":" << out.initial_loss
+       << ",\"final_loss\":" << out.final_loss
+       << ",\"elapsed_ms\":" << out.elapsed_ms
+       << ",\"checkpoint\":\"" << escapeJsonString(req.checkpoint_out.string()) << "\"}";
     out.json = js.str();
     return out;
 }

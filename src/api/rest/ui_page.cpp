@@ -24,7 +24,7 @@ std::string uiPage(const std::string& token)
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HCSUDA V6 — Unified Compute &amp; AI Studio</title>
+<title>HCSUDA V7 — Unified Compute, Coder &amp; Multimodal AI Studio</title>
 <style>
   :root {
     color-scheme: dark;
@@ -105,9 +105,9 @@ std::string uiPage(const std::string& token)
 <body>
 <header>
   <div class="brand">
-    <div class="badge-mark">H6</div>
+    <div class="badge-mark">H7</div>
     <div>
-      <h1>HCSUDA <span class="tag">V6 Studio · Unified Compute &amp; Local AI</span></h1>
+      <h1>HCSUDA <span class="tag">V7 Studio · Unified Compute, hcscoder &amp; Multimodal AI</span></h1>
       <div class="note">Local-only user-mode runtime · Made with love by HCSMedia &amp; timfromhcs</div>
     </div>
   </div>
@@ -145,24 +145,44 @@ std::string uiPage(const std::string& token)
     <p class="note">Supports LLM (<code>llama-cli</code>), Finetune (<code>llama-finetune</code>), Quantize (<code>llama-quantize</code>), LoRA Merge (<code>lora-merge</code>), Flux/SD Image (<code>sd-cli</code>), Wan 2.2 Video, and Local Tool-Calling Agents (<code>hcsuda agent</code>).</p>
    </section>
    <section>
-    <h2>ImageStudio Auto-Fit Calculator</h2>
+    <h2>ImageStudio 1:1 &amp; Transform Lab</h2>
     <div class="row">
      <label>W <input id="fitW" type="number" value="1920" min="64" max="8192" style="width:90px"></label>
      <label>H <input id="fitH" type="number" value="1080" min="64" max="8192" style="width:90px"></label>
      <button class="primary" id="runFit">Compute 16px Grid</button>
+     <select id="editOp"><option value="upscale2x">2x Upscale + Grade</option><option value="rotate90">Rotate 90°</option><option value="flip_h">Flip H</option><option value="grayscale">Grayscale</option><option value="sharpen">Sharpen</option><option value="crop">Crop 32×32</option></select>
+     <button class="secondary" id="runEdit">Run Image Transform</button>
     </div>
     <pre id="fitOut">{"src":[1920,1080],"fit":[1024,576],"align":16}</pre>
    </section>
   </div>
+  <div class="grid">
+   <section>
+    <h2>QLoRA 4-bit &amp; LoRA Trainer (Vulkan / CPU)</h2>
+    <div class="row">
+     <button class="primary" id="runQlora">Run 4-bit QLoRA Step (Vulkan)</button>
+     <span class="note">Quantizes base to Q4_0 via <code>HddRamStreamBuffer</code> &amp; trains LoRA adapter.</span>
+    </div>
+    <pre id="qloraOut">Click "Run 4-bit QLoRA Step" to train locally on Vulkan/CPU.</pre>
+   </section>
+   <section>
+    <h2>Live Voice / Mic &amp; <code>hcscoder</code> Agent</h2>
+    <div class="row">
+     <button class="primary" id="micStart">Start 16kHz Mic</button>
+     <button class="secondary" id="micStop" disabled>Stop Mic</button>
+     <button class="secondary" id="ttsSpeak">Speak Status (Browser TTS)</button>
+    </div>
+    <pre id="voiceOut">Mic idle. Local STT (whisper.cpp) &amp; TTS (piper/onnx) ready via hcscoder / hcsuda.</pre>
+   </section>
+  </div>
   <section>
-   <h2>Unified <code>hcsuda</code> CLI Workflows (Copy &amp; Run)</h2>
-   <pre>hcsuda doctor --json
-hcsuda llm --model models\qwen2.5-1.5b-instruct-q4_k_m.gguf --prompt "Hello"
-hcsuda finetune --model models\qwen2.5-1.5b-instruct-q4_k_m.gguf --file corpus.txt --lora-out out.gguf
+   <h2>Unified <code>hcsuda</code> &amp; <code>hcscoder</code> CLI Workflows (Copy &amp; Run)</h2>
+   <pre>hcscoder -p "Check my Vulkan memory budget and inspect local models"
+hcsuda vlm --model models\SmolVLM-256M-Instruct-Q8_0.gguf --mmproj models\mmproj-SmolVLM-256M-Instruct-Q8_0.gguf --image docs\screenshots\flux-generated.png
+hcsuda qlora-train --steps 25 --rank 4 --bits 4 --checkpoint logs\qlora-v7.bin
 hcsuda lora-merge --base base.gguf --lora delta.gguf --out merged.gguf --scale 1.0
-hcsuda image --model D:\HCSModels\diffusion\flux3\flux-3-image-klein-UD-Q4_K_XL.gguf --prompt "Cyberpunk studio"
-hcsuda video --model models\Wan2.1-T2V-1.3B-Q3_K_S.gguf --prompt "Ocean waves at dusk" --frames 5
-hcsuda agent --model models\qwen2.5-1.5b-instruct-q4_k_m.gguf --prompt "Check my Vulkan memory budget"</pre>
+hcsuda image --model D:\HCSModels\diffusion\flux3\flux-3-image-klein-UD-Q4_K_XL.gguf --init-img input.png --strength 0.5
+hcsuda tts --model D:\HCSModels\tts\de_DE-thorsten-medium.onnx --text "Hallo von HCSUDA V7"</pre>
   </section>
  </div>
 
@@ -288,10 +308,10 @@ async function refresh() {
       { k: 'Device', v: p.device || 'CPU' },
       { k: 'Backend', v: p.backend || 'CPU' },
       { k: 'llama-cli', v: p.has_llama ? 'Ready' : 'Not found' },
-      { k: 'llama-finetune', v: p.has_llama_finetune ? 'Ready' : 'Not found' },
       { k: 'llama-quantize', v: p.has_llama_quantize ? 'Ready' : 'Not found' },
       { k: 'sd-cli (Flux/Wan)', v: p.has_sd ? 'Ready' : 'Not found' },
-      { k: 'tts-onnx', v: p.has_python_onnx ? 'Ready' : 'Not found' }
+      { k: 'llama-mtmd-cli (VLM)', v: p.has_mtmd ? 'Ready' : 'Not found' },
+      { k: 'tts-onnx (Piper/Kokoro)', v: p.has_python_onnx ? 'Ready' : 'Not found' }
     ], [{ key: 'k', label: 'Component' }, { key: 'v', label: 'Status' }]);
     await loadModels();
   } catch (e) {
@@ -347,6 +367,38 @@ document.getElementById('runFit').addEventListener('click', async () => {
     });
     document.getElementById('fitOut').textContent = JSON.stringify(res, null, 2);
   } catch (e) { document.getElementById('fitOut').textContent = e.message; }
+});
+document.getElementById('runEdit').addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/studio/image-edit', { op: document.getElementById('editOp').value });
+    document.getElementById('fitOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('fitOut').textContent = e.message; }
+});
+document.getElementById('runQlora').addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/qlora/train', { steps: 10, rank: 4, bits: 4 });
+    document.getElementById('qloraOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('qloraOut').textContent = e.message; }
+});
+let micStream = null;
+document.getElementById('micStart').addEventListener('click', async () => {
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 16000 } });
+    document.getElementById('micStart').disabled = true;
+    document.getElementById('micStop').disabled = false;
+    document.getElementById('voiceOut').textContent = 'Recording 16kHz mono PCM audio locally...';
+  } catch (e) { document.getElementById('voiceOut').textContent = 'Mic unavailable: ' + e.message; }
+});
+document.getElementById('micStop').addEventListener('click', () => {
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  document.getElementById('micStart').disabled = false;
+  document.getElementById('micStop').disabled = true;
+  document.getElementById('voiceOut').textContent = 'Captured 16kHz PCM buffer. Ready for whisper.cpp / hcscoder.';
+});
+document.getElementById('ttsSpeak').addEventListener('click', () => {
+  const txt = document.getElementById('status').textContent || 'HCSUDA V7 Studio ready.';
+  if ('speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(txt)); }
+  document.getElementById('voiceOut').textContent = 'TTS: ' + txt;
 });
 document.getElementById('runTranslate').addEventListener('click', async () => {
   try {

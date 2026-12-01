@@ -4,7 +4,7 @@ Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA),
 AMD driver 32.0.21043.12001, Vulkan 1.4.315, MSVC 19.44 (RelWithDebInfo).
 
 Run: `ctest --preset windows-tests --output-on-failure`
-Last result: **2/2 CTest targets passed; 220/220 HCS tests passed** (2026-12-01, `HCSUDA 6.0.0`, `windows-tests` on Radeon 680M). The runner selected 222 tests and skipped 2 Windows symlink cases.
+Last result: **2/2 CTest targets passed; 222/222 HCS tests passed** (2026-12-01, `HCSUDA 7.0.0`, `windows-tests` on Radeon 680M). The runner selected 224 tests and skipped 2 Windows symlink cases.
 CPU-only, Validation (`VK_LAYER_KHRONOS_validation` enabled, zero errors), and Release each passed `ctest` 2/2. The Analyze build exited 0.
 The [session evidence](agent-scratchpad/TEST_EVIDENCE.md) records the exact profiles, commands and Linux test results.
 The bounded `scripts/agent-session.ps1` writes two-minute checkpoints and reuses the legacy build lock and stop file.

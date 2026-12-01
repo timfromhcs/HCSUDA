@@ -11,7 +11,7 @@ from mcp import StdioServerParameters
 
 async def check_tools(client):
     listed = await client.list_tools()
-    assert len(listed.tools) == 10
+    assert len(listed.tools) == 12
     status = await client.call_tool("hcsuda_status", {})
     assert json.loads(status.content[0].text)["product"] == "HCSUDA"
 

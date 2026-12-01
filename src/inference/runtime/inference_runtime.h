@@ -20,6 +20,7 @@ struct RuntimeBackends {
     std::filesystem::path llama_quantize;
     std::filesystem::path llama_server;
     std::filesystem::path sd_cli;
+    std::filesystem::path mtmd_cli;
     std::filesystem::path whisper_cli;
     std::filesystem::path python_exe;
     bool has_llama = false;
@@ -27,6 +28,7 @@ struct RuntimeBackends {
     bool has_llama_quantize = false;
     bool has_llama_server = false;
     bool has_sd = false;
+    bool has_mtmd = false;
     bool has_whisper = false;
     bool has_python_onnx = false;
 };
@@ -106,6 +108,42 @@ struct TtsRequest {
     std::string voice = "af_heart";
 };
 
+struct VlmRequest {
+    std::filesystem::path model;
+    std::filesystem::path mmproj;
+    std::filesystem::path image;
+    std::string prompt = "Describe this image concisely.";
+    uint32_t max_tokens = 128;
+    uint32_t ctx_size = 4096;
+    int32_t gpu_layers = 99;
+    bool use_vulkan = true;
+};
+
+struct QloraTrainRequest {
+    std::filesystem::path base_gguf;
+    std::filesystem::path checkpoint_out;
+    uint32_t steps = 20;
+    uint32_t rank = 4;
+    uint32_t bits = 4;
+    uint32_t ram_budget_mb = 64;
+    bool use_vulkan = true;
+};
+
+struct QloraTrainResult {
+    bool ok = false;
+    std::string backend;
+    std::string device_name;
+    uint32_t steps = 0;
+    uint32_t rank = 4;
+    uint32_t bits = 4;
+    uint64_t quantized_bytes = 0;
+    double initial_loss = 0.0;
+    double final_loss = 0.0;
+    double elapsed_ms = 0.0;
+    std::string error;
+    std::string json;
+};
+
 RuntimeBackends probeBackends(const std::filesystem::path& exe_dir = {});
 std::string backendsToJson(const RuntimeBackends& b);
 
@@ -155,6 +193,9 @@ ExecResult runVideo(const RuntimeBackends& b, const VideoRequest& req);
 ExecResult runStt(const RuntimeBackends& b, const SttRequest& req);
 ExecResult runTts(const RuntimeBackends& b, const TtsRequest& req,
                   const std::filesystem::path& helper_script);
+bool validateVlmRequest(const VlmRequest& req, std::string& error);
+ExecResult runVlm(const RuntimeBackends& b, const VlmRequest& req);
+QloraTrainResult runQloraTrain(const QloraTrainRequest& req);
 
 struct QuantizeRequest {
     std::filesystem::path input_gguf;

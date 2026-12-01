@@ -247,7 +247,11 @@ std::string toolsList()
             "\"properties\":{\"width\":{\"type\":\"integer\"},\"height\":{\"type\":\"integer\"}}}},"
             "{\"name\":\"hcsuda_translate_cuda\",\"description\":\"Translate a small CUDA kernel "
             "snippet to HCSIR/GLSL compatibility report\",\"inputSchema\":{\"type\":\"object\","
-            "\"properties\":{\"source\":{\"type\":\"string\"}}}}"
+            "\"properties\":{\"source\":{\"type\":\"string\"}}}},"
+            "{\"name\":\"hcsuda_vlm_capabilities\",\"description\":\"Report Vision-Language Model "
+            "(llama-mtmd-cli) and multimodal availability\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},"
+            "{\"name\":\"hcsuda_qlora_status\",\"description\":\"Report 4-bit/8-bit QLoRA and LoRA "
+            "training support on Vulkan/CPU\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}"
             "]}";
 }
 
@@ -780,6 +784,14 @@ std::string handleMessage(const std::string& line, bool experimentalModern,
             std::string report;
             const hcsResult r = hcs::cudatranslate::translate(src.data(), src.size(), &hcsir, &report);
             payload = (r == HCS_SUCCESS && !report.empty()) ? report : "{\"ok\":false,\"error\":\"unsupported CUDA construct\"}";
+        } else if (name == "hcsuda_vlm_capabilities") {
+            const auto b = hcs::inference::probeBackends();
+            payload = "{\"has_mtmd\":" + std::string(b.has_mtmd ? "true" : "false") +
+                      ",\"has_whisper\":" + std::string(b.has_whisper ? "true" : "false") +
+                      ",\"has_python_onnx\":" + std::string(b.has_python_onnx ? "true" : "false") +
+                      ",\"device\":\"" + escape(b.device_name) + "\"}";
+        } else if (name == "hcsuda_qlora_status") {
+            payload = "{\"qlora_4bit\":true,\"lora_f32_merge\":true,\"formats\":[\"Q4_0\",\"Q8_0\",\"F16\"]}";
         } else {
             return requestError(id, modern ? -32602 : -32601, "unknown tool: " + name);
         }
