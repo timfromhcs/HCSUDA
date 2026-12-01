@@ -20,7 +20,7 @@ $releaseNotes = Read-Text 'docs\release\RELEASE_NOTES.md'
 if ($releaseNotes -match '^# HCSUDA (\S+) — release notes') {
     $identity = $Matches[1]
 } else { throw 'release notes title has no identity' }
-if ($identity -notlike "$version-rc.*") {
+if ($identity -ne $version -and $identity -notmatch ('^' + [regex]::Escape($version) + '-rc\.[1-9]\d*$')) {
     throw "release identity $identity does not match product version $version"
 }
 $tag = "v$identity"
@@ -31,8 +31,12 @@ if ($matrix -match 'Last result: \*\*2/2 CTest targets passed; (\d+/\d+) HCS tes
 } else { throw 'current test count not found in TEST_MATRIX' }
 
 $readme = Read-Text 'README.md'
-foreach ($m in [regex]::Matches($readme, '(\d+/\d+) tests,')) {
-    $value = $Matches[1]
+$readmeCounts = [regex]::Matches($readme, '(\d+/\d+)(?:\*\*)?\s+(?:HCS-Tests\b|tests,)', 'IgnoreCase')
+if ($readmeCounts.Count -eq 0) {
+    throw 'current HCS test count not found in README'
+}
+foreach ($match in $readmeCounts) {
+    $value = $match.Groups[1].Value
     if ($value -ne $canonicalTests) {
         throw "README has stale test count $value (expected $canonicalTests)"
     }

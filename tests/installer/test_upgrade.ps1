@@ -3,6 +3,8 @@ param([string]$Source = (Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..\..
 $ErrorActionPreference = "Stop"
 $testRoot = Join-Path $env:TEMP ("hcsuda-upgrade-test-" + [guid]::NewGuid().ToString("N"))
 $installDir = Join-Path $testRoot "Programs\HCSUDA"
+$loader = Join-Path $env:WINDIR "System32\vulkan-1.dll"
+$loaderBefore = Test-Path -LiteralPath $loader
 New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
 
 try {
@@ -36,7 +38,6 @@ try {
     if (Test-Path -LiteralPath (Join-Path $installDir "hcsdoctor.exe")) {
         throw "uninstall after upgrade left binaries behind"
     }
-    $loader = Join-Path $env:WINDIR "System32\vulkan-1.dll"
     if ($loaderBefore -and -not (Test-Path -LiteralPath $loader)) {
         throw "uninstall removed the Vulkan loader"
     }

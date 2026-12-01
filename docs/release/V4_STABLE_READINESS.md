@@ -23,7 +23,14 @@
 1. Letzten Code-Commit pushen und hosted CI abwarten; echte Run-ID notieren.
 2. `installer/make_installer.ps1` aus dem **finalen** `windows-tests`-Build ausführen →
    `artifacts/HCSUDA-Setup-x64.exe` + `.sha256`.
-3. A1: EXE signieren; danach **Schritt 2 erneut** (Checksum bezieht sich auf die signierte Datei).
+3. A1: EXE signieren und mit `signtool verify /pa` prüfen. Danach den SHA-256 direkt
+   aus der signierten Datei neu berechnen und die Prüfsummendatei aktualisieren. Den
+   Installer-Build aus Schritt 2 dabei nicht erneut ausführen, da er die EXE überschreibt.
+   ```powershell
+   $exe = 'artifacts/HCSUDA-Setup-x64.exe'
+   $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+   Set-Content -LiteralPath "$exe.sha256" -Value "$hash  HCSUDA-Setup-x64.exe" -Encoding ASCII
+   ```
 4. SBOM-Properties (`docs/release/sbom.json`): `version=4.0.0`, `release=v4.0.0`,
    `artifact_sha256=<hash der signierten EXE>`; danach `check-artifact.ps1`.
 5. `README.md` (Badge/Status „stable"), `RELEASE_NOTES.md`, `RELEASE_CHECKLIST.md`,
