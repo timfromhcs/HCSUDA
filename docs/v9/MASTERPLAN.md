@@ -5,6 +5,8 @@
 > **Active contract:** `AGENTS.md` (ratification snapshot: `AGENTSv9.md`).
 > **Target:** `v9.0.0` — correctness, reproducibility, real-world usability, evidence, and truthful claims.
 
+> **V9.5 Continuation:** See [V9.5 SOTA Masterplan](../v9.5/MASTERPLAN.md) (`V9.5-001`..`V9.5-015`, Waves 3–5) for the active `9.5.0` release roadmap covering live Vulkan/CPU shaders, SOTA Silicon-Valley Studio UI (`EN/DE/FR`), Agent IDE + SSE/Context/Sequential Thinking/System-One JEV, Train & RSI tab, VLM Sorter, SD-Turbo Prompter & Student Distillation, SHWTY Mobile LAN Android APK, dual CPU/Vulkan installers, clean README, and `main` GitHub Release.
+
 ## Phases
 
 - **Phase 0 (P0 — Completed, `d4aae3e`):** Trustworthy V8 baseline, claims ledger, true record-level train/val/test split, `HCSQ8V1` vs GGUF `Q8_0` distinction, separate CPU/GPU baselines, Studio branding and version-manifest drift checks.
