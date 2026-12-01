@@ -1,6 +1,6 @@
-# HCSUDA 8.0.0 — release notes
+# HCSUDA 9.0.0-rc.1 — release notes
 
-HCSUDA `v8.0.0` (HCS Unified Compute Runtime) adds **Karpathy-style from-scratch training** for both **Dense** and **Mixture-of-Experts (MoE)** LLMs (`hcsuda train-scratch --arch dense|moe` and `scripts/hcs_train_suite.py`), a **from-random-noise Image Generator** trained on locally generated Flux teacher images, a strict **Before-vs-After Benchmark Gate** (`scripts/eval_v8_models.py`) promoting verified compact `Q8_0` checkpoints into `models/trained/`, **unified `sd-cli` routing** (`-m` for single-file checkpoints like `sd_turbo-f16-q8_0.gguf` vs. `--diffusion-model` for split DiT/Flux), and a **100% pure-English `README.md`** with Mermaid diagrams and `v8.0.0` Radeon 680M benchmarks.
+HCSUDA `v9.0.0-rc.1` (HCS Unified Compute Runtime) hardens V9 engineering truthfulness, C ABI lifecycle/concurrency, Vulkan validation, compiler negative coverage, benchmark timing semantics, and Studio UI branding (`docs/v9/MASTERPLAN.md`).
 
 **Honest external boundaries:** The Windows installer is **unsigned** (no OV/EV Authenticode
 certificate configured; verified via SHA-256). Hardware QA is verified on **AMD Ryzen 7 7735HS +
@@ -8,11 +8,14 @@ AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA 
 disposable Clean-VM have not been tested locally (`docs/release/EXTERNAL_BLOCKERS.md`).
 
 **Local installer artifact:** `artifacts/HCSUDA-Setup-x64.exe` (checksum in `artifacts/HCSUDA-Setup-x64.exe.sha256`), unsigned, SHA-256
-`cc4a320775a20cd2f30cb1effa7f95daad9a1a3f95c95e7619475d3b1d7b4a87`, 2,677,760 bytes.
-**Python wheel artifact:** `hcsuda-8.0.0-py3-none-any.whl`, 3,218 bytes.
+`39c66a1845106072a2e1a20e98ac7225fea26d83df7ede376da0250bdbde7f1a`, 2,683,904 bytes.
+**Python wheel artifact:** `hcsuda-9.0.0rc1-py3-none-any.whl`, 3,252 bytes.
 **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
-## What is new in `v8.0.0`
+## What is new in `v9.0.0-rc.1`
+
+* **V9 Durable Engineering Ledger (`docs/v9/`):** `CLAIMS_LEDGER.md`, `BENCHMARK_PROTOCOL.md`, `COMPATIBILITY_MATRIX.md`, `UI_TEST_MATRIX.md`, `RELEASE_GATES.md`, and `STATUS.md`.
+* **Phase 0–3 Hardening:** True 80/10/10 record-level split in `hcs_train_suite.py` / `eval_v8_models.py`, explicit `HCSQ8V1` custom INT8 labeling (not GGUF `Q8_0`), `"timing_mode":"wall_clock_submit_and_wait"` in `hcsbench`, Studio UI V7/H7 -> `HCSUDA Studio` cleanup, C ABI null/struct-size & 4-thread isolation tests, and warp-intrinsic/cuBLAS fail-closed translation tests (`226/228` tests, `windows-validation` zero errors).
 
 * **From-Scratch Dense & MoE Training + Flux-Distilled Image Generator:**
   * `hcsuda train-scratch --arch moe --experts 4 --top-k 2 --data logs/hcsuda_agent_dataset.jsonl` (`0.029115 -> 0.029114` on Radeon 680M Vulkan).

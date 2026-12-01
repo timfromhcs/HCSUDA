@@ -1,9 +1,9 @@
-# Release checklist — evidence-based, current identity `v8.0.0` (2026-12-01)
+# Release checklist — evidence-based, current identity `v9.0.0-rc.1` (2026-12-01)
 
 Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_LOG.md` or
 `docs/AGENT_STATUS.md`. Unchecked items are external/owner actions, never silently passed.
-See `docs/MASTERPLAN_V8_STABLE.md` and `docs/release/EXTERNAL_BLOCKERS.md` for external gates (A1–A3).
-Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`cc4a320775a20cd2f30cb1effa7f95daad9a1a3f95c95e7619475d3b1d7b4a87`).
+See `docs/v9/MASTERPLAN.md` and `docs/release/EXTERNAL_BLOCKERS.md` for external gates (A1–A3).
+Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`39c66a1845106072a2e1a20e98ac7225fea26d83df7ede376da0250bdbde7f1a`).
 
 ## Runtime and compute
 
