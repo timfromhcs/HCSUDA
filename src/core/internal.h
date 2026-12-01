@@ -70,6 +70,7 @@ public:
     virtual ~BackendFlow() = default;
     virtual hcsResult synchronize(uint64_t timeout_ns) = 0;
     virtual uint64_t completed() const = 0;
+    virtual bool isDeviceLost() const { return false; }
 };
 
 /* Backend context interface. One implementation per backend. */
@@ -129,6 +130,7 @@ struct hcs_device_t {
 struct hcs_context_t {
     hcs_device_t* device = nullptr;
     std::unique_ptr<hcs::BackendContext> impl;
+    std::atomic<bool> device_lost{false};
 };
 
 struct hcs_buffer_t {

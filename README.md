@@ -201,7 +201,7 @@ hcsuda.exe image --model D:\HCSModels\diffusion\turbo\sd_turbo-f16-q8_0.gguf --p
 
 ## Verification & Release Artifacts
 
-- **Test Suite (`windows-tests`, `2026-12-01`):** `4/4` CTest targets passed; **231/234** tests, 3 skips, 0 failed (`windows-cpu-only`, `windows-validation`, `windows-release`, and `windows-analyze` all green).
+- **Test Suite (`windows-tests`, `2026-12-01`):** `6/6` CTest targets passed; **233/236** tests, 3 skips, 0 failed (`windows-validation` also `6/6` at **233/236**; full 5-preset sweep queued at end of Wave 1).
 - **Cloud CI:** **9/9** jobs passing on `main` + **3/3** cross-platform Python wheel builds (`ubuntu-latest`, `macos-latest`, `windows-latest`).
 - **Installer (`HCSUDA-Setup-x64.exe`):** Unsigned user-mode single-file installer, `2,683,904` bytes, SHA-256 `39c66a1845106072a2e1a20e98ac7225fea26d83df7ede376da0250bdbde7f1a` (`ARTIFACT_PASS`, `INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`).
 - **Python Wheel:** `hcsuda-9.0.0rc1-py3-none-any.whl` (`3,252` bytes).

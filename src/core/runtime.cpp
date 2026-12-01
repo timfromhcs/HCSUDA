@@ -82,6 +82,27 @@ void makeCorrelationId(char* out, size_t size)
                   static_cast<unsigned long long>(counter));
 }
 
+hcsResult checkContextReady(hcsContext context, const char* operation)
+{
+    if (!context || !context->impl) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, operation,
+                         "context must not be null");
+    }
+    if (context->device_lost.load(std::memory_order_acquire)) {
+        return hcs::fail(HCS_E_DEVICE_LOST, operation,
+                         "context was invalidated by a prior device-loss event");
+    }
+    return HCS_SUCCESS;
+}
+
+hcsResult observeContextResult(hcsContext context, hcsResult result)
+{
+    if (result == HCS_E_DEVICE_LOST && context) {
+        context->device_lost.store(true, std::memory_order_release);
+    }
+    return result;
+}
+
 } // namespace
 
 namespace hcs {
@@ -370,6 +391,10 @@ hcsResult hcsBufferCreate(hcsContext context, const hcsBufferDesc* desc,
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferCreate",
                          "context, description and output must not be null");
     }
+    const hcsResult ctxCheck = checkContextReady(context, "hcsBufferCreate");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
+    }
     if (desc->struct_size != sizeof(hcsBufferDesc)) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferCreate",
                          "hcsBufferDesc.struct_size does not match this ABI");
@@ -383,7 +408,7 @@ hcsResult hcsBufferCreate(hcsContext context, const hcsBufferDesc* desc,
     buffer->size = desc->size;
     buffer->usage = desc->usage ? desc->usage
                                 : (HCS_BUFFER_USAGE_STORAGE | HCS_BUFFER_USAGE_HOST_VISIBLE);
-    hcsResult result = context->impl->createBuffer(buffer.get());
+    hcsResult result = observeContextResult(context, context->impl->createBuffer(buffer.get()));
     if (result != HCS_SUCCESS) {
         return result;
     }
@@ -397,6 +422,10 @@ hcsResult hcsBufferUpload(hcsBuffer buffer, uint64_t offset, const void* src,
     if (!buffer || !src) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferUpload",
                          "buffer and source must not be null");
+    }
+    const hcsResult ctxCheck = checkContextReady(buffer->context, "hcsBufferUpload");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
     }
     if (offset > buffer->size || size > buffer->size - offset) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferUpload",
@@ -413,6 +442,10 @@ hcsResult hcsBufferDownload(hcsBuffer buffer, uint64_t offset, void* dst, uint64
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferDownload",
                          "buffer and destination must not be null");
     }
+    const hcsResult ctxCheck = checkContextReady(buffer->context, "hcsBufferDownload");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
+    }
     if (offset > buffer->size || size > buffer->size - offset) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferDownload",
                          "download range exceeds the buffer size");
@@ -427,6 +460,10 @@ hcsResult hcsBufferClear(hcsBuffer buffer, uint64_t offset, uint64_t size)
     if (!buffer) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferClear",
                          "buffer must not be null");
+    }
+    const hcsResult ctxCheck = checkContextReady(buffer->context, "hcsBufferClear");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
     }
     if (offset > buffer->size || size > buffer->size - offset) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferClear",
@@ -456,6 +493,10 @@ hcsResult hcsFlowCreate(hcsContext context, const hcsFlowDesc* desc, hcsFlow* ou
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsFlowCreate",
                          "context and output flow must not be null");
     }
+    const hcsResult ctxCheck = checkContextReady(context, "hcsFlowCreate");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
+    }
     if (desc && desc->struct_size != sizeof(hcsFlowDesc)) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsFlowCreate",
                          "hcsFlowDesc.struct_size does not match this ABI");
@@ -477,7 +518,11 @@ hcsResult hcsFlowSynchronize(hcsFlow flow, uint64_t timeout_ns)
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsFlowSynchronize",
                          "flow must not be null");
     }
-    return flow->impl->synchronize(timeout_ns);
+    if (flow->context && flow->context->device_lost.load(std::memory_order_acquire)) {
+        return hcs::fail(HCS_E_DEVICE_LOST, "hcsFlowSynchronize",
+                         "context was invalidated by a prior device-loss event");
+    }
+    return observeContextResult(flow->context, flow->impl->synchronize(timeout_ns));
 }
 
 void hcsFlowDestroy(hcsFlow flow)
@@ -497,6 +542,10 @@ hcsResult hcsEventCreate(hcsContext context, hcsEvent* out_event)
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsEventCreate",
                          "context and output event must not be null");
     }
+    const hcsResult ctxCheck = checkContextReady(context, "hcsEventCreate");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
+    }
     auto event = std::make_unique<hcs_event_t>();
     event->context = context;
     *out_event = event.release();
@@ -508,6 +557,10 @@ hcsResult hcsEventRecord(hcsEvent event, hcsFlow flow)
     if (!event || !flow || !flow->impl || event->context != flow->context) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsEventRecord",
                          "event and flow must refer to the same valid context");
+    }
+    if (event->context && event->context->device_lost.load(std::memory_order_acquire)) {
+        return hcs::fail(HCS_E_DEVICE_LOST, "hcsEventRecord",
+                         "context was invalidated by a prior device-loss event");
     }
     event->flow = flow;
     event->target = flow->submissions.load(std::memory_order_acquire);
@@ -521,11 +574,26 @@ hcsResult hcsEventWait(hcsEvent event, uint64_t timeout_ns)
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsEventWait",
                          "event has not been recorded on a valid flow");
     }
+    if (event->context && event->context->device_lost.load(std::memory_order_acquire)) {
+        return hcs::fail(HCS_E_DEVICE_LOST, "hcsEventWait",
+                         "context was invalidated by a prior device-loss event");
+    }
     const auto begin = std::chrono::steady_clock::now();
     for (;;) {
+        if (event->flow->impl->isDeviceLost() ||
+            (event->context && event->context->device_lost.load(std::memory_order_acquire))) {
+            observeContextResult(event->context, HCS_E_DEVICE_LOST);
+            return hcs::fail(HCS_E_DEVICE_LOST, "hcsEventWait",
+                             "device lost while waiting on event");
+        }
         const uint64_t completed = event->flow->impl->completed();
         if (completed >= event->target) {
             return HCS_SUCCESS;
+        }
+        if (event->flow->impl->isDeviceLost()) {
+            observeContextResult(event->context, HCS_E_DEVICE_LOST);
+            return hcs::fail(HCS_E_DEVICE_LOST, "hcsEventWait",
+                             "device lost while polling event");
         }
         if (timeout_ns != UINT64_MAX) {
             const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -564,6 +632,10 @@ hcsResult hcsGraphCreate(hcsContext context, hcsGraph* out_graph)
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsGraphCreate",
                          "context and output graph must not be null");
     }
+    const hcsResult ctxCheck = checkContextReady(context, "hcsGraphCreate");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
+    }
     auto graph = std::make_unique<hcs_graph_t>();
     graph->context = context;
     *out_graph = graph.release();
@@ -576,6 +648,10 @@ hcsResult hcsGraphAddNode(hcsGraph graph, const hcsGraphNodeDesc* node)
         !node->dispatch) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsGraphAddNode",
                          "graph, node, kernel and dispatch description must be valid");
+    }
+    const hcsResult ctxCheck = checkContextReady(graph->context, "hcsGraphAddNode");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
     }
     if (node->kernel->context != graph->context) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsGraphAddNode",
@@ -623,6 +699,10 @@ hcsResult hcsGraphCompile(hcsGraph graph)
     if (!graph) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsGraphCompile", "graph must not be null");
     }
+    const hcsResult ctxCheck = checkContextReady(graph->context, "hcsGraphCompile");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
+    }
     if (graph->nodes.empty()) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsGraphCompile", "graph has no nodes");
     }
@@ -644,6 +724,10 @@ hcsResult hcsGraphRun(hcsGraph graph, hcsFlow flow)
     if (!graph || !graph->compiled) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsGraphRun",
                          "graph is null or has not been compiled");
+    }
+    const hcsResult ctxCheck = checkContextReady(graph->context, "hcsGraphRun");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
     }
     if (flow && flow->context != graph->context) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsGraphRun",
@@ -695,6 +779,10 @@ hcsResult hcsKernelCreate(hcsContext context, const char* name, hcsKernel* out_k
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsKernelCreate",
                          "context, name and output must not be null");
     }
+    const hcsResult ctxCheck = checkContextReady(context, "hcsKernelCreate");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
+    }
     const hcs::KernelDef* def = hcs::findKernel(name);
     if (!def) {
         return hcs::fail(HCS_E_KERNEL_NOT_FOUND, "hcsKernelCreate",
@@ -715,6 +803,10 @@ hcsResult hcsProgramCreateSpirv(hcsContext context, const void* spirv, size_t by
     if (!context || !spirv || !out_program || byte_size == 0) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsProgramCreateSpirv",
                          "context, SPIR-V data and output must not be null/empty");
+    }
+    const hcsResult ctxCheck = checkContextReady(context, "hcsProgramCreateSpirv");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
     }
     constexpr size_t wordSize = sizeof(uint32_t);
     constexpr size_t headerWords = 5;
@@ -752,7 +844,8 @@ hcsResult hcsProgramCreateSpirv(hcsContext context, const void* spirv, size_t by
     }
     auto program = std::make_unique<hcs_program_t>();
     program->context = context;
-    const hcsResult result = context->impl->createProgram(program.get(), spirv, byte_size);
+    const hcsResult result = observeContextResult(
+        context, context->impl->createProgram(program.get(), spirv, byte_size));
     if (result != HCS_SUCCESS) {
         return result;
     }
@@ -768,13 +861,17 @@ hcsResult hcsKernelFromProgram(hcsProgram program, hcsKernel* out_kernel)
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsKernelFromProgram",
                          "program and output must not be null");
     }
+    const hcsResult ctxCheck = checkContextReady(program->context, "hcsKernelFromProgram");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
+    }
     auto kernel = std::make_unique<hcs_kernel_t>();
     kernel->context = program->context;
     kernel->program = program;
     static std::atomic<uint64_t> nextUid{1};
     kernel->uid = nextUid.fetch_add(1, std::memory_order_relaxed);
-    const hcsResult result =
-        program->context->impl->createProgramKernel(program, kernel.get());
+    const hcsResult result = observeContextResult(
+        program->context, program->context->impl->createProgramKernel(program, kernel.get()));
     if (result != HCS_SUCCESS) {
         return result;
     }
@@ -788,6 +885,10 @@ hcsResult hcsDispatch(hcsKernel kernel, const hcsDispatchDesc* desc, hcsFlow flo
     if (!kernel || !desc) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsDispatch",
                          "kernel and dispatch description must not be null");
+    }
+    const hcsResult ctxCheck = checkContextReady(kernel->context, "hcsDispatch");
+    if (ctxCheck != HCS_SUCCESS) {
+        return ctxCheck;
     }
     if (desc->struct_size != sizeof(hcsDispatchDesc)) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsDispatch",
@@ -816,7 +917,8 @@ hcsResult hcsDispatch(hcsKernel kernel, const hcsDispatchDesc* desc, hcsFlow flo
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsDispatch",
                          "flow belongs to a different context");
     }
-    hcsResult result = kernel->context->impl->dispatch(kernel, desc, flow);
+    hcsResult result = observeContextResult(
+        kernel->context, kernel->context->impl->dispatch(kernel, desc, flow));
     if (result == HCS_SUCCESS && flow) {
         flow->submissions.fetch_add(1, std::memory_order_release);
     }

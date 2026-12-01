@@ -257,3 +257,217 @@ HCS_TEST(flow_event_wait_timeout_path)
     event.recorded = true;
     CHECK_EQ(hcsEventWait(&event, 1'000'000), HCS_E_TIMEOUT);
 }
+
+namespace {
+
+class DeviceLossFlow final : public hcs::BackendFlow {
+public:
+    explicit DeviceLossFlow(bool failOnSync) : failOnSync_(failOnSync) {}
+
+    hcsResult synchronize(uint64_t) override
+    {
+        if (failOnSync_) {
+            lost_ = true;
+            return HCS_E_DEVICE_LOST;
+        }
+        return HCS_SUCCESS;
+    }
+
+    uint64_t completed() const override { return 0; }
+    bool isDeviceLost() const override { return lost_ || failOnSync_; }
+
+private:
+    bool failOnSync_ = false;
+    bool lost_ = false;
+};
+
+class DeviceLossContext final : public hcs::BackendContext {
+public:
+    explicit DeviceLossContext(bool failOnDispatch, bool failFlowSync)
+        : failOnDispatch_(failOnDispatch), failFlowSync_(failFlowSync)
+    {
+    }
+
+    hcsResult createBuffer(hcs_buffer_t* buffer) override
+    {
+        backing_.emplace_back(static_cast<size_t>(buffer->size), uint8_t{0});
+        buffer->host = backing_.back().data();
+        return HCS_SUCCESS;
+    }
+    void destroyBuffer(hcs_buffer_t* buffer) override { buffer->host = nullptr; }
+
+    hcsResult dispatch(hcs_kernel_t*, const hcsDispatchDesc*, hcsFlow) override
+    {
+        ++dispatchCalls_;
+        return failOnDispatch_ ? HCS_E_DEVICE_LOST : HCS_SUCCESS;
+    }
+
+    std::unique_ptr<hcs::BackendFlow> createFlow(hcs_flow_t*) override
+    {
+        return std::make_unique<DeviceLossFlow>(failFlowSync_);
+    }
+    void destroyFlow(hcs_flow_t*) override {}
+
+    hcsResult createProgram(hcs_program_t*, const void*, size_t) override
+    {
+        return HCS_SUCCESS;
+    }
+    hcsResult createProgramKernel(hcs_program_t*, hcs_kernel_t*) override
+    {
+        return HCS_SUCCESS;
+    }
+    hcsResult synchronize() override { return HCS_SUCCESS; }
+    const char* name() const override { return "MockDeviceLoss"; }
+
+    int dispatchCalls() const { return dispatchCalls_; }
+
+private:
+    bool failOnDispatch_ = false;
+    bool failFlowSync_ = false;
+    int dispatchCalls_ = 0;
+    std::vector<std::vector<uint8_t>> backing_;
+};
+
+} // namespace
+
+HCS_TEST(device_loss_invalidates_context_and_rejects_stale_handles)
+{
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    hcsDevice cpuDev = nullptr;
+    HCS_REQUIRE_OK(testutil::findDevice(HCS_BACKEND_CPU, &cpuDev));
+
+    /* Case A: dispatch triggers HCS_E_DEVICE_LOST; context must invalidate all child handles. */
+    auto ctxA = std::make_unique<hcs_context_t>();
+    ctxA->device = cpuDev;
+    auto* rawMockA = new DeviceLossContext(true, false);
+    ctxA->impl.reset(rawMockA);
+    hcsContext lostCtx = ctxA.release();
+
+    hcsBufferDesc bdesc{};
+    bdesc.struct_size = sizeof(bdesc);
+    bdesc.size = 64;
+    hcsBuffer buf = nullptr;
+    HCS_REQUIRE_OK(hcsBufferCreate(lostCtx, &bdesc, &buf));
+    hcsFlow flow = nullptr;
+    HCS_REQUIRE_OK(hcsFlowCreate(lostCtx, nullptr, &flow));
+    hcsEvent ev = nullptr;
+    HCS_REQUIRE_OK(hcsEventCreate(lostCtx, &ev));
+    hcsKernel kern = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(lostCtx, "vecadd_f32", &kern));
+    hcsGraph graph = nullptr;
+    HCS_REQUIRE_OK(hcsGraphCreate(lostCtx, &graph));
+
+    hcsDispatchDesc ddesc{};
+    ddesc.struct_size = sizeof(ddesc);
+    ddesc.buffer_count = 1;
+    ddesc.buffers[0] = buf;
+    ddesc.group_count_x = 1;
+    ddesc.group_count_y = 1;
+    ddesc.group_count_z = 1;
+
+    CHECK_EQ(hcsDispatch(kern, &ddesc, flow), HCS_E_DEVICE_LOST);
+    CHECK(lostCtx->device_lost.load());
+
+    /* Every subsequent operation on the lost context and its child handles fails closed. */
+    uint8_t scratch[64]{};
+    hcsBuffer buf2 = nullptr;
+    hcsFlow flow2 = nullptr;
+    hcsEvent ev2 = nullptr;
+    hcsKernel kern2 = nullptr;
+    hcsGraph graph2 = nullptr;
+    hcsProgram prog2 = nullptr;
+    uint32_t validSpv[6] = {0x07230203u, 0x00010000u, 0u, 2u, 0u, 0x00010000u};
+    CHECK_EQ(hcsBufferCreate(lostCtx, &bdesc, &buf2), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsBufferUpload(buf, 0, scratch, sizeof(scratch)), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsBufferDownload(buf, 0, scratch, sizeof(scratch)), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsBufferClear(buf, 0, sizeof(scratch)), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsFlowCreate(lostCtx, nullptr, &flow2), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsFlowSynchronize(flow, 0), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsEventCreate(lostCtx, &ev2), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsEventRecord(ev, flow), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsKernelCreate(lostCtx, "vecadd_f32", &kern2), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsDispatch(kern, &ddesc, nullptr), HCS_E_DEVICE_LOST);
+    CHECK_EQ(rawMockA->dispatchCalls(), 1); /* second dispatch never reached backend */
+    CHECK_EQ(hcsGraphCreate(lostCtx, &graph2), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsGraphCompile(graph), HCS_E_DEVICE_LOST);
+    CHECK_EQ(hcsProgramCreateSpirv(lostCtx, validSpv, sizeof(validSpv), &prog2),
+             HCS_E_DEVICE_LOST);
+
+    /* Destruction of stale handles remains safe. */
+    hcsGraphDestroy(graph);
+    hcsKernelDestroy(kern);
+    hcsEventDestroy(ev);
+    hcsFlowDestroy(flow);
+    hcsBufferDestroy(buf);
+    hcsDestroyContext(lostCtx);
+
+    /* Case B: flow sync and unbounded event wait propagate HCS_E_DEVICE_LOST without hanging. */
+    auto ctxB = std::make_unique<hcs_context_t>();
+    ctxB->device = cpuDev;
+    ctxB->impl = std::make_unique<DeviceLossContext>(false, true);
+    hcsContext lostCtxB = ctxB.release();
+
+    hcsFlow flowB = nullptr;
+    HCS_REQUIRE_OK(hcsFlowCreate(lostCtxB, nullptr, &flowB));
+    hcsEvent evB = nullptr;
+    HCS_REQUIRE_OK(hcsEventCreate(lostCtxB, &evB));
+    hcsKernel kernB = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(lostCtxB, "vecadd_f32", &kernB));
+    hcsDispatchDesc ddescB{};
+    ddescB.struct_size = sizeof(ddescB);
+    ddescB.group_count_x = 1;
+    ddescB.group_count_y = 1;
+    ddescB.group_count_z = 1;
+    HCS_REQUIRE_OK(hcsDispatch(kernB, &ddescB, flowB));
+    HCS_REQUIRE_OK(hcsEventRecord(evB, flowB));
+    CHECK_EQ(hcsEventWait(evB, UINT64_MAX), HCS_E_DEVICE_LOST);
+    CHECK(lostCtxB->device_lost.load());
+    CHECK_EQ(hcsFlowSynchronize(flowB, 0), HCS_E_DEVICE_LOST);
+
+    hcsKernelDestroy(kernB);
+    hcsEventDestroy(evB);
+    hcsFlowDestroy(flowB);
+    hcsDestroyContext(lostCtxB);
+    HCS_REQUIRE_OK(hcsShutdown());
+}
+
+HCS_TEST(device_loss_allows_clean_recreation_and_reinit)
+{
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    hcsDevice cpuDev = nullptr;
+    HCS_REQUIRE_OK(testutil::findDevice(HCS_BACKEND_CPU, &cpuDev));
+
+    auto lost = std::make_unique<hcs_context_t>();
+    lost->device = cpuDev;
+    lost->impl = std::make_unique<DeviceLossContext>(true, false);
+    hcsContext lostCtx = lost.release();
+    hcsKernel lostK = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(lostCtx, "vecadd_f32", &lostK));
+    hcsDispatchDesc d{};
+    d.struct_size = sizeof(d);
+    d.group_count_x = 1;
+    d.group_count_y = 1;
+    d.group_count_z = 1;
+    CHECK_EQ(hcsDispatch(lostK, &d, nullptr), HCS_E_DEVICE_LOST);
+    hcsKernelDestroy(lostK);
+    hcsDestroyContext(lostCtx);
+
+    /* Re-init and verify a fresh real context (Vulkan if present, else CPU) computes normally. */
+    HCS_REQUIRE_OK(hcsShutdown());
+    {
+        testutil::DeviceSession fresh;
+        if (!fresh.open(HCS_BACKEND_VULKAN)) {
+            CHECK(fresh.open(HCS_BACKEND_CPU));
+        }
+        VecAddCase data;
+        data.context = fresh.context;
+        CHECK(data.create("device_loss_recovery"));
+        hcsKernel k = nullptr;
+        HCS_REQUIRE_OK(hcsKernelCreate(fresh.context, "vecadd_f32", &k));
+        const auto desc = data.desc(2.0f);
+        HCS_REQUIRE_OK(hcsDispatch(k, &desc, nullptr));
+        CHECK(data.verify(2.0f, "device_loss_recovery"));
+        hcsKernelDestroy(k);
+        data.destroy();
+    }
+}

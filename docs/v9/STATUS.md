@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9-058` — `HCS_E_DEVICE_LOST` context invalidation, stale-handle rejection and clean recovery
+
+- **UTC Timestamp:** `2026-12-01T17:54:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T18:54:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `398d617` (Wave 1 item 3 of 5)
+- **Work item / intended behavior:** enforce deterministic context invalidation when a backend reports `HCS_E_DEVICE_LOST` (including `VK_ERROR_DEVICE_LOST` during `vkGetFenceStatus` / `vkWaitForFences` / `vkQueueSubmit`), fail closed on all subsequent context/child-handle operations, prevent Vulkan submission-object leaks on non-success dispatch error paths and skip pipeline-cache writes on a lost device.
+- **Files changed:** `src/core/internal.h` (`BackendFlow::isDeviceLost()`, `hcs_context_t::device_lost`), `src/core/runtime.cpp` (`checkContextReady`, `observeContextResult` across buffer/flow/event/kernel/program/graph/dispatch entry points), `src/backends/vulkan/vk_backend.cpp` (`VulkanFlow::completed()` device-lost detection, `releaseSubmission` on dispatch failure paths, skip cache save if `vkDeviceWaitIdle == VK_ERROR_DEVICE_LOST`), `tests/unit/test_flows.cpp` (`FL-06`, `FL-07`), `README.md`, `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/release/{STABLE_GATE_STATUS,RELEASE_CHECKLIST}.md`, `docs/v9/{CLAIMS_LEDGER,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** `windows-tests` build (zero warnings) + `ctest --preset windows-tests --output-on-failure` → **6/6 CTest**, `hcs_tests.exe` → **233 passed, 3 skipped, 0 failed (236 selected)**; `windows-validation` (`VK_LAYER_KHRONOS_validation`) `ctest --preset windows-validation --output-on-failure` → **6/6 CTest** (note: in Debug `windows-validation`, `HCSUDA-Setup-x64` hit MSVC `C1060` out-of-heap compiling the 525k-line Debug payload header; all runtime/test/tool targets built and passed 6/6).
+- **Failure IDs:** none added.
+- **Regressions / unverified:** `windows-cpu-only`, `windows-release`, `windows-analyze` and `linux-cpu` will be re-swept at the end of Wave 1 (`V9-060`); real GPU TDR is not triggered per contract §0.1 rule 6 (deterministic mock backend verifies invalidation, real Vulkan/CPU context verifies post-loss recovery); A1–A3 unchanged.
+- **Next single work item:** `V9-059` — fix the two Studio UI visual/count defects found in `V9-056` (`h2` flex-split headings + 12 MCP tools list), add an interactive browser E2E workflow & 200%-zoom reflow check via CDP (contract §9.4–9.5, gates G7/G13).
+- **Blockers:** A1–A3 remain owner-only.
+
 ## Checkpoint `V9-057` — strict C11 ABI smoke consumer and checked-in symbol manifest
 
 - **UTC Timestamp:** `2026-12-01T17:46:00Z`

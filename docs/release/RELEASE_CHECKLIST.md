@@ -73,11 +73,11 @@ Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`39c66a18
 
 ## Stability gates (re-run after every code change)
 
-- [x] `cmake --build --preset windows-tests --parallel` + `ctest --preset windows-tests` — 231/234, 4/4 (`V9-046` clean export had 3/3 at that time).
-- [x] `ctest --preset windows-cpu-only` — 200/229; `ctest --preset windows-validation` — 231/234.
-- [x] `cmake --build --preset windows-analyze` — zero warnings; `windows-release` 231/234, 4/4.
+- [x] `cmake --build --preset windows-tests --parallel` + `ctest --preset windows-tests` — 233/236, 6/6 (`V9-046` clean export had 3/3 at that time).
+- [x] `ctest --preset windows-cpu-only` — 200/229 (prior sweep); `ctest --preset windows-validation` — 233/236, 6/6.
+- [x] `cmake --build --preset windows-analyze` — zero warnings; `windows-release` 231/234 (prior sweep; full Wave 1 re-sweep queued).
 - [x] `scripts/check-secrets.ps1` — PASS (311 files); `check-openapi.ps1` — PASS (21 paths).
-- [x] `scripts/check-doc-consistency.ps1` — PASS (`tests=231/234`).
+- [x] `scripts/check-doc-consistency.ps1` — PASS (`tests=233/236`).
 - [x] Clean out-of-tree builds — CV-01/CV-02 (historical green runs).
 - [x] `scripts/check-artifact.ps1` — ART-01, current checksum match, no secret patterns or forbidden imports.
 - [x] `scripts/soak.ps1 -Minutes 60` — PASS, 1418 iterations, 0 failed runs, 0 unverified rows (SOAK-02).

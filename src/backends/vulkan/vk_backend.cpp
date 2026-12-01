@@ -736,13 +736,20 @@ public:
         /* Submissions on one queue complete in submission order, so the count of ready
          * fences is a prefix. This lets HEvent wait without an explicit flow sync. */
         for (const auto& item : pending_) {
-            if (g_api.vkGetFenceStatus(device_, item.fence) != VK_SUCCESS) {
+            const VkResult vk = g_api.vkGetFenceStatus(device_, item.fence);
+            if (vk == VK_ERROR_DEVICE_LOST) {
+                lost_.store(true, std::memory_order_release);
+                break;
+            }
+            if (vk != VK_SUCCESS) {
                 break;
             }
             ++ready;
         }
         return ready;
     }
+
+    bool isDeviceLost() const override { return lost_.load(std::memory_order_acquire); }
 
     /* Called only while the owning context holds its mutex and has waited for device idle. */
     void dropPendingAfterPoolReset()
@@ -780,6 +787,7 @@ private:
     std::vector<PendingSubmission> pending_;
     mutable std::mutex mutex_;
     std::atomic<uint64_t> completed_{0};
+    mutable std::atomic<bool> lost_{false};
     bool active_ = true;
 };
 
@@ -1134,6 +1142,7 @@ public:
         begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
         vk = g_api.vkBeginCommandBuffer(commandBuffer, &begin);
         if (vk != VK_SUCCESS) {
+            releaseSubmission({commandBuffer, VK_NULL_HANDLE, set});
             return mapVkResult(vk, "vulkan.beginCommandBuffer");
         }
         g_api.vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
@@ -1160,6 +1169,7 @@ public:
                                    0, 1, &memoryBarrier, 0, nullptr, 0, nullptr);
         vk = g_api.vkEndCommandBuffer(commandBuffer);
         if (vk != VK_SUCCESS) {
+            releaseSubmission({commandBuffer, VK_NULL_HANDLE, set});
             return mapVkResult(vk, "vulkan.endCommandBuffer");
         }
 
@@ -1168,6 +1178,7 @@ public:
         VkFence fence = VK_NULL_HANDLE;
         vk = g_api.vkCreateFence(device_, &fenceInfo, nullptr, &fence);
         if (vk != VK_SUCCESS) {
+            releaseSubmission({commandBuffer, VK_NULL_HANDLE, set});
             return mapVkResult(vk, "vulkan.createFence");
         }
 
@@ -1194,6 +1205,7 @@ public:
         /* No flow supplied: preserve the original synchronous semantics. */
         vk = g_api.vkWaitForFences(device_, 1, &fence, VK_TRUE, UINT64_MAX);
         if (vk != VK_SUCCESS) {
+            releaseSubmission(item);
             return mapVkResult(vk, "vulkan.waitForFence");
         }
         releaseSubmission(item);
@@ -1215,7 +1227,8 @@ private:
         if (!device_) {
             return;
         }
-        g_api.vkDeviceWaitIdle(device_);
+        const VkResult idleResult = g_api.vkDeviceWaitIdle(device_);
+        const bool lostOnDestroy = (idleResult == VK_ERROR_DEVICE_LOST);
         for (auto& entry : flows_) {
             entry.second->detach();
         }
@@ -1241,7 +1254,7 @@ private:
         }
         if (pipelineCache_) {
             const std::string dir = pipelineCacheDir();
-            if (!dir.empty()) {
+            if (!lostOnDestroy && !dir.empty()) {
                 size_t bytes = 0;
                 if (g_api.vkGetPipelineCacheData(device_, pipelineCache_, &bytes, nullptr) ==
                         VK_SUCCESS &&
