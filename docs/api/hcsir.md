@@ -11,6 +11,8 @@ into `hcsuda_ir_spv`. The experimental program API (`hcsProgramCreateSpirv`,
 `hcsKernelFromProgram`) loads that SPIR-V into a Vulkan pipeline; test IR-18 dispatches the
 same HCSIR vecadd module on the Radeon 680M and compares it against the CPU reference. The CPU
 backend rejects the program API with `HCS_E_UNSUPPORTED_FEATURE` instead of decoding SPIR-V.
+Program intake checks the header and instruction word boundaries before handing bytes to
+Vulkan. Use SPIRV-Tools to check module semantics and the selected Vulkan target environment.
 
 ## Example
 

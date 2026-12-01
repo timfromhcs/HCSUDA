@@ -99,10 +99,19 @@ HCS_TEST(flow_async_dispatches_and_event_wait)
     HCS_REQUIRE_OK(hcsEventWait(event, 10ull * 1000ull * 1000ull * 1000ull));
     HCS_REQUIRE_OK(hcsFlowSynchronize(flow, 10ull * 1000ull * 1000ull * 1000ull));
     CHECK(data.verify(lastAlpha, "flow_async_dispatches_and_event_wait"));
+    const uint64_t firstBatchTarget = event->target;
+    const auto next = data.desc(9.0f);
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &next, flow));
+    HCS_REQUIRE_OK(hcsEventRecord(event, flow));
+    const uint64_t nextTarget = event->target;
+    HCS_REQUIRE_OK(hcsEventWait(event, 10ull * 1000ull * 1000ull * 1000ull));
+    HCS_REQUIRE_OK(hcsFlowSynchronize(flow, UINT64_MAX));
+    CHECK(data.verify(9.0f, "flow_async_dispatches_and_event_wait"));
     hcsEventDestroy(event);
     hcsFlowDestroy(flow);
     hcsKernelDestroy(kernel);
     data.destroy();
+    CHECK_EQ(nextTarget, firstBatchTarget + 1);
 }
 
 HCS_TEST(flow_two_flows_are_independent)
@@ -213,12 +222,14 @@ HCS_TEST(flow_cpu_backend_completes_immediately)
     HCS_REQUIRE_OK(hcsEventRecord(event, flow));
     HCS_REQUIRE_OK(hcsEventWait(event, 0)); /* CPU dispatch is synchronous */
     HCS_REQUIRE_OK(hcsFlowSynchronize(flow, 0));
+    const hcsResult waitAfterSync = hcsEventWait(event, 0);
     CHECK(data.verify(alpha, "flow_cpu_backend_completes_immediately"));
 
     hcsEventDestroy(event);
     hcsFlowDestroy(flow);
     hcsKernelDestroy(kernel);
     data.destroy();
+    CHECK_EQ(waitAfterSync, HCS_SUCCESS);
 }
 
 namespace {

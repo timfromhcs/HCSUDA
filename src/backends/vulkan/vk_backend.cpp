@@ -96,6 +96,7 @@ namespace {
     X(vkCmdBindPipeline)                                      \
     X(vkCmdBindDescriptorSets)                                \
     X(vkCmdPushConstants)                                     \
+    X(vkCmdPipelineBarrier)                                   \
     X(vkCmdDispatch)
 
 struct VkApi {
@@ -841,6 +842,7 @@ public:
 
         VkPhysicalDeviceProperties properties{};
         g_api.vkGetPhysicalDeviceProperties(physical_, &properties);
+        std::copy_n(properties.limits.maxComputeWorkGroupCount, 3, maxWorkgroupCount_);
         cacheKey_ = pipelineCacheKey(properties);
         std::vector<unsigned char> initialData;
         VkPipelineCacheCreateInfo cacheInfo{};
@@ -920,7 +922,7 @@ public:
 
         VkMemoryRequirements requirements{};
         g_api.vkGetBufferMemoryRequirements(device_, vkBuffer, &requirements);
-        if (memoryCap_ > 0 && allocated_ + requirements.size > memoryCap_) {
+        if (requirements.size > memoryCap_ - allocated_) {
             g_api.vkDestroyBuffer(device_, vkBuffer, nullptr);
             return fail(HCS_E_OUT_OF_MEMORY, "vulkan.bufferCreate",
                         "allocation would exceed the configured memory cap");
@@ -964,6 +966,7 @@ public:
 
         buffer->vk_buffer = reinterpret_cast<void*>(vkBuffer);
         buffer->vk_memory = reinterpret_cast<void*>(memory);
+        buffer->vk_allocation_size = requirements.size;
         buffer->host = mapped;
         allocated_ += requirements.size;
         return HCS_SUCCESS;
@@ -983,10 +986,12 @@ public:
             }
             if (memory) {
                 g_api.vkFreeMemory(device_, memory, nullptr);
+                allocated_ -= buffer->vk_allocation_size;
             }
         }
         buffer->vk_buffer = nullptr;
         buffer->vk_memory = nullptr;
+        buffer->vk_allocation_size = 0;
         buffer->host = nullptr;
     }
 
@@ -1038,6 +1043,19 @@ public:
                         "at most " + std::to_string(hcs::kStorageBindingCount) +
                             " storage buffers are supported");
         }
+        const uint32_t groups[] = {desc->group_count_x, desc->group_count_y, desc->group_count_z};
+        for (size_t axis = 0; axis < std::size(groups); ++axis) {
+            if (groups[axis] > maxWorkgroupCount_[axis]) {
+                return fail(HCS_E_INVALID_ARGUMENT, "vulkan.dispatch",
+                            "workgroup count exceeds Vulkan limit on axis " +
+                                std::to_string(axis) + " (max " +
+                                std::to_string(maxWorkgroupCount_[axis]) + ")");
+            }
+        }
+        if (desc->push_constants_size % sizeof(uint32_t) != 0) {
+            return fail(HCS_E_INVALID_ARGUMENT, "vulkan.dispatch",
+                        "Vulkan push constant size must be a multiple of 4 bytes");
+        }
         if (kernel->def && kernel->def->id == KernelId::HistogramU32 &&
             desc->group_count_x != 1) {
             return fail(HCS_E_INVALID_ARGUMENT, "vulkan.dispatch.histogram",
@@ -1047,6 +1065,11 @@ public:
             if (!desc->buffers[i]->vk_buffer) {
                 return fail(HCS_E_INVALID_ARGUMENT, "vulkan.dispatch",
                             "buffer has no Vulkan storage binding");
+            }
+            if (desc->buffers[i]->size > deviceRecord_->caps.max_storage_buffer_range) {
+                return fail(HCS_E_INVALID_ARGUMENT, "vulkan.dispatch",
+                            "storage buffer at binding " + std::to_string(i) +
+                                " exceeds the device's maximum storage buffer range");
             }
         }
 
@@ -1125,6 +1148,16 @@ public:
         }
         g_api.vkCmdDispatch(commandBuffer, desc->group_count_x, desc->group_count_y,
                             desc->group_count_z);
+        /* Queue submission order alone does not make shader writes visible to later
+         * dispatches or the host. The fence still controls when the host may read. */
+        VkMemoryBarrier memoryBarrier{};
+        memoryBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        memoryBarrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+        memoryBarrier.dstAccessMask =
+            VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_READ_BIT;
+        g_api.vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                                   VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT,
+                                   0, 1, &memoryBarrier, 0, nullptr, 0, nullptr);
         vk = g_api.vkEndCommandBuffer(commandBuffer);
         if (vk != VK_SUCCESS) {
             return mapVkResult(vk, "vulkan.endCommandBuffer");
@@ -1384,6 +1417,7 @@ private:
     VkDevice device_ = VK_NULL_HANDLE;
     VkQueue queue_ = VK_NULL_HANDLE;
     uint32_t queueFamily_ = 0;
+    uint32_t maxWorkgroupCount_[3]{};
     VkCommandPool commandPool_ = VK_NULL_HANDLE;
     VkCommandBuffer commandBuffer_ = VK_NULL_HANDLE;
     VkFence fence_ = VK_NULL_HANDLE;

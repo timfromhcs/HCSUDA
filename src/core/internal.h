@@ -138,6 +138,7 @@ struct hcs_buffer_t {
     void* host = nullptr;      /* host-visible pointer (CPU heap or mapped Vulkan memory) */
     void* vk_buffer = nullptr; /* VkBuffer, Vulkan only */
     void* vk_memory = nullptr; /* VkDeviceMemory, Vulkan only */
+    uint64_t vk_allocation_size = 0;
 };
 
 struct hcs_flow_t {

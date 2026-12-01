@@ -12,6 +12,10 @@ A dispatch description must satisfy:
 * every buffer belongs to the kernel's context
 * all buffers are host-visible in v1 (create without special flags is sufficient)
 
+Vulkan dispatches also require each group count to fit its device axis limit, each
+storage binding to fit the device's maximum storage buffer range, and the push constant
+size to be a multiple of four bytes. HCSUDA rejects violations before recording commands.
+
 ## vecadd_f32
 
 `c[i] = a[i] + alpha * b[i]`

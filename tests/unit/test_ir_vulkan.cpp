@@ -114,3 +114,29 @@ HCS_TEST(hcsir_program_is_unsupported_on_cpu_backend)
         session.context, hcs_spv_ir_vecadd, hcs_spv_ir_vecadd_len, &program);
     CHECK_EQ(result, HCS_E_UNSUPPORTED_FEATURE);
 }
+
+HCS_TEST(hcsir_program_rejects_malformed_spirv_layout)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+
+    // Only exercise module intake. Never dispatch any of these malformed modules.
+    const uint32_t modules[][6] = {
+        {0x07230203u, 0x00010000u, 0u, 1u, 1u, 0x00010000u}, // reserved header word
+        {0x07230203u, 0x00010000u, 0u, 0u, 0u, 0x00010000u}, // zero ID bound
+        {0x07230203u, 0x00010000u, 0u, 1u, 0u, 0u},          // zero word count
+        {0x07230203u, 0x00010000u, 0u, 1u, 0u, 0x00020011u}, // missing operand
+    };
+    for (const auto& module : modules) {
+        hcsProgram program = nullptr;
+        const hcsResult result = hcsProgramCreateSpirv(session.context, module, sizeof(module),
+                                                       &program);
+        const bool returnedProgram = program != nullptr;
+        hcsProgramDestroy(program);
+        CHECK_EQ(result, HCS_E_SPIRV_INVALID);
+        CHECK(!returnedProgram);
+    }
+}

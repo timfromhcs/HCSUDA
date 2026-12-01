@@ -13,13 +13,16 @@ claimed until the owner gates A1 (signing), A2 (clean VM) and A3 (cross-vendor h
   waits synchronously. Passing an `hcsFlow` submits without waiting; the caller must call
   `hcsFlowSynchronize` (or wait on a recorded `hcsEvent`) before reading host-visible output.
 * **HEvent is a flow-order marker**, not a timeline semaphore. Waiting polls fence status in
-  submission order. `HCS_CAP_TIMELINE_SEMAPHORE` is not used yet.
+  submission order. Synchronizing a flow preserves its cumulative submission numbers and
+  previously recorded events. `HCS_CAP_TIMELINE_SEMAPHORE` is not used yet.
 * **HCSGraph is a linear-chain subset.** Nodes must be added in topological order with
   dependencies pointing to earlier nodes; replay is sequential on one flow. No parallel DAG
   scheduling, no automatic dependency inference, no buffer lifetime tracking.
 * **Buffers are host-visible and coherent.** This is the native path on integrated/UMA GPUs
   (the reference 680M) and a documented slower fallback on discrete GPUs. Device-local
-  allocation with staging is planned.
+  allocation with staging is planned. The context budget accounts for live Vulkan allocations.
+  Dispatch barriers make shader writes visible to later dispatches and host reads. The caller
+  still waits on flow or event completion before accessing GPU results.
 * **Buffer-count limits differ by backend on purpose.** The public descriptor carries up to
   `kMaxBuffers` (8) entries, but the Vulkan backend rejects a dispatch above
   `kStorageBindingCount` (4) with `HCS_E_INVALID_ARGUMENT` because it cannot bind more. The CPU

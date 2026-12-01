@@ -25,10 +25,7 @@ extern const char* g_currentTest;
 
 void reportFailure(const char* file, int line, const char* expr, const std::string& detail);
 
-inline void reportSkip(const char* reason)
-{
-    std::printf("SKIP %s: %s\n", g_currentTest, reason);
-}
+void reportSkip(const char* reason);
 
 } // namespace hcstest
 

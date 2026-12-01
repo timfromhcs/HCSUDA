@@ -17,10 +17,15 @@ namespace {
 
 constexpr uint32_t kVulkan = HCS_BACKEND_VULKAN;
 
-bool openVulkan(DeviceSession* session)
+bool openVulkan(DeviceSession* session, uint64_t memoryCap = 0)
 {
-    if (!session->open(kVulkan)) {
-        std::printf("  (no Vulkan device or context available)\n");
+    if (!session->open(kVulkan, memoryCap)) {
+        if (!session->initialized || session->device) {
+            hcstest::reportFailure(__FILE__, __LINE__, "open Vulkan context",
+                                   "runtime initialization or Vulkan context creation failed");
+        } else {
+            hcstest::reportSkip("no Vulkan device available");
+        }
         return false;
     }
     return true;
@@ -229,7 +234,7 @@ HCS_TEST(vulkan_memory_cap_is_enforced)
 {
     /* 4 MiB cap: a 16 MiB allocation must fail cleanly, not exhaust the UMA heap. */
     DeviceSession capped;
-    if (!capped.open(kVulkan, 4ull << 20)) {
+    if (!openVulkan(&capped, 4ull << 20)) {
         return;
     }
     hcsBufferDesc desc{};
@@ -238,6 +243,23 @@ HCS_TEST(vulkan_memory_cap_is_enforced)
     hcsBuffer buffer = nullptr;
     CHECK_EQ(hcsBufferCreate(capped.context, &desc, &buffer), HCS_E_OUT_OF_MEMORY);
     CHECK(buffer == nullptr);
+}
+
+HCS_TEST(vulkan_memory_cap_reclaims_destroyed_buffers)
+{
+    DeviceSession capped;
+    if (!openVulkan(&capped, 4ull << 20)) {
+        return;
+    }
+
+    hcsBufferDesc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.size = 1ull << 20;
+    for (unsigned i = 0; i < 8; ++i) {
+        hcsBuffer buffer = nullptr;
+        HCS_REQUIRE_OK(hcsBufferCreate(capped.context, &desc, &buffer));
+        hcsBufferDestroy(buffer);
+    }
 }
 
 HCS_TEST(vulkan_pipeline_cache_persists_across_contexts)
@@ -270,7 +292,7 @@ HCS_TEST(vulkan_pipeline_cache_persists_across_contexts)
     }
     hcs::setPipelineCacheDir("");
     if (!haveVulkan) {
-        return; /* no device: nothing to persist, not a failure */
+        return;
     }
     bool found = false;
     std::error_code ec;
@@ -303,12 +325,41 @@ HCS_TEST(vulkan_dispatch_rejects_more_buffers_than_bindings)
     desc.buffer_count = hcs::kStorageBindingCount + 1;
     for (uint32_t i = 0; i < desc.buffer_count; ++i) desc.buffers[i] = buffers[i];
     desc.group_count_x = 1;
+    desc.group_count_y = 1;
+    desc.group_count_z = 1;
     const PushConsts push{64, 1.0f, 0, 0};
     desc.push_constants_size = sizeof(push);
     std::memcpy(desc.push_constants, &push, sizeof(push));
     CHECK_EQ(hcsDispatch(kernel, &desc, nullptr), HCS_E_INVALID_ARGUMENT);
     hcsKernelDestroy(kernel);
     for (hcsBuffer buffer : buffers) hcsBufferDestroy(buffer);
+}
+
+HCS_TEST(vulkan_dispatch_rejects_out_of_range_storage_binding)
+{
+    DeviceSession session;
+    if (!openVulkan(&session)) {
+        return;
+    }
+
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "vecadd_f32", &kernel));
+    hcsBuffer a = upload(session.context, {1.0f});
+    hcsBuffer b = upload(session.context, {2.0f});
+    hcsBuffer c = upload(session.context, {-1.0f});
+    CHECK(a && b && c);
+    const PushConsts push{1, 1.0f, 0, 0};
+    auto desc = makeDispatch({a, b, c}, 1, &push, sizeof(push));
+    const uint64_t originalSize = a->size;
+    /* Exercise descriptor validation without allocating beyond the GPU's limit. */
+    a->size = session.device->caps.max_storage_buffer_range + 1;
+    const hcsResult result = hcsDispatch(kernel, &desc, nullptr);
+    a->size = originalSize;
+    hcsKernelDestroy(kernel);
+    hcsBufferDestroy(a);
+    hcsBufferDestroy(b);
+    hcsBufferDestroy(c);
+    CHECK_EQ(result, HCS_E_INVALID_ARGUMENT);
 }
 
 /* Regression: if Vulkan enumerates a usable device, context creation must succeed
@@ -324,8 +375,10 @@ HCS_TEST(vulkan_enumerated_device_opens_context)
     std::vector<hcsDeviceInfo> infos(count);
     for (auto& info : infos) info.struct_size = sizeof(info);
     HCS_REQUIRE_OK(hcsEnumerateDevices(infos.data(), &count));
+    bool foundVulkan = false;
     for (uint32_t i = 0; i < count; ++i) {
         if (infos[i].backend != HCS_BACKEND_VULKAN) continue;
+        foundVulkan = true;
         hcsDevice dev = nullptr;
         HCS_REQUIRE_OK(hcsGetDevice(i, &dev));
         hcsContextDesc desc{};
@@ -334,5 +387,8 @@ HCS_TEST(vulkan_enumerated_device_opens_context)
         HCS_REQUIRE_OK(hcsCreateContext(dev, &desc, &ctx));
         CHECK(ctx != nullptr);
         hcsDestroyContext(ctx);
+    }
+    if (!foundVulkan) {
+        hcstest::reportSkip("no Vulkan device enumerated");
     }
 }

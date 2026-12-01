@@ -477,11 +477,7 @@ hcsResult hcsFlowSynchronize(hcsFlow flow, uint64_t timeout_ns)
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsFlowSynchronize",
                          "flow must not be null");
     }
-    const hcsResult result = flow->impl->synchronize(timeout_ns);
-    if (result == HCS_SUCCESS) {
-        flow->submissions.store(0, std::memory_order_release);
-    }
-    return result;
+    return flow->impl->synchronize(timeout_ns);
 }
 
 void hcsFlowDestroy(hcsFlow flow)
@@ -720,21 +716,39 @@ hcsResult hcsProgramCreateSpirv(hcsContext context, const void* spirv, size_t by
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsProgramCreateSpirv",
                          "context, SPIR-V data and output must not be null/empty");
     }
-    if (byte_size > 8u * 1024u * 1024u || byte_size % 4u != 0) {
+    constexpr size_t wordSize = sizeof(uint32_t);
+    constexpr size_t headerWords = 5;
+    if (byte_size > 8u * 1024u * 1024u || byte_size % wordSize != 0) {
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsProgramCreateSpirv",
-                         "SPIR-V must be a 4-byte-aligned module of at most 8 MiB");
+                         "SPIR-V size must be a multiple of 4 and at most 8 MiB");
     }
-    /* A SPIR-V module has a fixed 5-word (20-byte) header. Without this check a
-     * valid-magic 4-byte buffer reaches vkCreateShaderModule and produces a driver
-     * error instead of a structured, bounded diagnostic. */
-    if (byte_size < 20) {
+    const size_t wordCount = byte_size / wordSize;
+    if (wordCount < headerWords) {
         return hcs::fail(HCS_E_SPIRV_INVALID, "hcsProgramCreateSpirv",
                          "SPIR-V module is shorter than the 20-byte header");
     }
-    const uint32_t magic = *static_cast<const uint32_t*>(spirv);
-    if (magic != 0x07230203u) {
+    uint32_t header[headerWords];
+    std::memcpy(header, spirv, sizeof(header));
+    if (header[0] != 0x07230203u) {
         return hcs::fail(HCS_E_SPIRV_INVALID, "hcsProgramCreateSpirv",
                          "missing SPIR-V magic number 0x07230203");
+    }
+    if (header[3] == 0 || header[4] != 0 || wordCount == headerWords) {
+        return hcs::fail(HCS_E_SPIRV_INVALID, "hcsProgramCreateSpirv",
+                         "SPIR-V requires a nonzero ID bound, zero schema and an instruction stream");
+    }
+
+    /* Check physical layout before saving bytes for the Vulkan backend. */
+    const auto* bytes = static_cast<const unsigned char*>(spirv);
+    for (size_t offset = headerWords; offset < wordCount;) {
+        uint32_t instruction = 0;
+        std::memcpy(&instruction, bytes + offset * wordSize, wordSize);
+        const uint32_t length = instruction >> 16;
+        if (length == 0 || length > wordCount - offset) {
+            return hcs::fail(HCS_E_SPIRV_INVALID, "hcsProgramCreateSpirv",
+                             "invalid SPIR-V instruction length at word " + std::to_string(offset));
+        }
+        offset += length;
     }
     auto program = std::make_unique<hcs_program_t>();
     program->context = context;
@@ -804,7 +818,7 @@ hcsResult hcsDispatch(hcsKernel kernel, const hcsDispatchDesc* desc, hcsFlow flo
     }
     hcsResult result = kernel->context->impl->dispatch(kernel, desc, flow);
     if (result == HCS_SUCCESS && flow) {
-        flow->submissions.fetch_add(1, std::memory_order_relaxed);
+        flow->submissions.fetch_add(1, std::memory_order_release);
     }
     return result;
 }
