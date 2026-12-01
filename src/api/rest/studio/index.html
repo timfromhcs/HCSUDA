@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HCSUDA Studio v__HCS_VERSION__ — Unified Compute, Coder &amp; Multimodal AI</title>
+<style>
+/*{{STUDIO_CSS}}*/
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="badge-mark">HCS</div>
+    <div>
+      <h1>HCSUDA <span class="tag">Studio v__HCS_VERSION__ · Unified Compute, hcscoder &amp; Multimodal AI</span></h1>
+      <div class="note">Local-only user-mode runtime · Made with love by HCSMedia &amp; timfromhcs</div>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button class="tab-btn active" data-tab="all" aria-pressed="true">Overview</button>
+    <button class="tab-btn" data-tab="studio" aria-pressed="false">AI &amp; Flux Studio</button>
+    <button class="tab-btn" data-tab="models" aria-pressed="false">Model Vault</button>
+    <button class="tab-btn" data-tab="migrate" aria-pressed="false">CUDA Migration</button>
+    <button class="tab-btn" data-tab="mcp-tab" aria-pressed="false">MCP &amp; API</button>
+    <button class="tab-btn" data-tab="settings-tab" aria-pressed="false">Settings &amp; Safety</button>
+  </nav>
+</header>
+<main>
+ <div data-panel="all">
+  <section>
+   <h2>Dashboard <span class="pill pill-ok">Loopback Authenticated</span></h2>
+    <div id="status" aria-live="polite">Loading…</div>
+   <div class="row">
+    <button class="primary" id="refresh">Refresh Telemetry</button>
+    <span class="note">Every value is queried live from Vulkan/CPU. Unavailable sensors report “Not exposed by this driver/API”.</span>
+   </div>
+    <p class="error" id="error" role="status" aria-live="polite"></p>
+  </section>
+  <div class="grid">
+   <section><h2>Compute Devices</h2><div id="devices">Loading…</div></section>
+   <section><h2>UMA &amp; Memory Budget</h2><div id="budget">Loading…</div></section>
+  </div>
+ </div>
+
+ <div data-panel="studio">
+  <div class="grid">
+   <section>
+    <h2>AI &amp; Multimodal Backends <span class="pill pill-ok">hcsinfer / hcsuda</span></h2>
+    <div id="probe">Probing local Vulkan/CPU &amp; AI binaries…</div>
+    <p class="note">Supports LLM (<code>llama-cli</code>), Finetune (<code>llama-finetune</code>), Quantize (<code>llama-quantize</code>), LoRA Merge (<code>lora-merge</code>), Flux/SD Image (<code>sd-cli</code>), Wan 2.2 Video, and Local Tool-Calling Agents (<code>hcsuda agent</code>).</p>
+   </section>
+   <section>
+    <h2>ImageStudio 1:1 &amp; Transform Lab</h2>
+    <div class="row">
+     <label for="fitW">Width (W) <input id="fitW" type="number" value="1920" min="64" max="8192" style="width:90px"></label>
+     <label for="fitH">Height (H) <input id="fitH" type="number" value="1080" min="64" max="8192" style="width:90px"></label>
+     <button class="primary" id="runFit">Compute 16px Grid</button>
+     <select id="editOp" aria-label="Image transform operation"><option value="upscale2x">2x Upscale + Grade</option><option value="rotate90">Rotate 90°</option><option value="flip_h">Flip H</option><option value="grayscale">Grayscale</option><option value="sharpen">Sharpen</option><option value="crop">Crop 32×32</option></select>
+     <button class="secondary" id="runEdit">Run Image Transform</button>
+    </div>
+     <pre id="fitOut" aria-live="polite">{"src":[1920,1080],"fit":[1024,576],"align":16}</pre>
+   </section>
+  </div>
+  <div class="grid">
+   <section>
+    <h2>QLoRA 4-bit &amp; LoRA Trainer (Vulkan / CPU)</h2>
+    <div class="row">
+     <button class="primary" id="runQlora">Run 4-bit QLoRA Step (Vulkan)</button>
+     <span class="note">Quantizes base to Q4_0 via <code>HddRamStreamBuffer</code> &amp; trains LoRA adapter.</span>
+    </div>
+     <pre id="qloraOut" aria-live="polite">Click "Run 4-bit QLoRA Step" to train locally on Vulkan/CPU.</pre>
+   </section>
+   <section>
+    <h2><span>Live Voice / Mic &amp; <code>hcscoder</code> Agent</span></h2>
+    <div class="row">
+     <label for="ttsVoice">Voice <select id="ttsVoice">
+      <option value="af_bella">Kokoro af_bella (US F)</option>
+      <option value="af_heart">Kokoro af_heart (US F)</option>
+      <option value="af_nicole">Kokoro af_nicole (US F)</option>
+      <option value="af_sarah">Kokoro af_sarah (US F)</option>
+      <option value="am_adam">Kokoro am_adam (US M)</option>
+      <option value="am_michael">Kokoro am_michael (US M)</option>
+      <option value="bf_emma">Kokoro bf_emma (UK F)</option>
+      <option value="bm_george">Kokoro bm_george (UK M)</option>
+      <option value="de_DE-thorsten-high">Piper Thorsten High (DE)</option>
+      <option value="en_US-lessac-high">Piper Lessac High (EN)</option>
+     </select></label>
+     <label for="ttsText">Prompt <input id="ttsText" type="text" value="Hello from HCSUDA Studio. Realistic neural voices are active." style="width:min(280px, 100%)"></label>
+    </div>
+    <div class="row">
+     <button class="primary" id="micStart">Start 16kHz Mic</button>
+     <button class="secondary" id="micStop" disabled>Stop Mic</button>
+     <button class="secondary" id="ttsSpeak">Speak Neural Voice (Kokoro/Piper)</button>
+    </div>
+     <pre id="voiceOut" aria-live="polite">Mic idle. Local STT (whisper.cpp) &amp; neural TTS (Kokoro-82M IPA / Piper High) ready via hcscoder / hcsuda.</pre>
+   </section>
+  </div>
+  <section>
+   <h2><span>Unified <code>hcsuda</code> &amp; <code>hcscoder</code> CLI Workflows (Copy &amp; Run)</span></h2>
+   <pre>hcscoder -p "Check my Vulkan memory budget and inspect local models"
+hcsuda vlm --model models\SmolVLM-256M-Instruct-Q8_0.gguf --mmproj models\mmproj-SmolVLM-256M-Instruct-Q8_0.gguf --image docs\screenshots\flux-generated.png
+hcsuda qlora-train --steps 25 --rank 4 --bits 4 --checkpoint logs\qlora-v9.bin
+hcsuda lora-merge --base base.gguf --lora delta.gguf --out merged.gguf --scale 1.0
+hcsuda image --model D:\HCSModels\diffusion\flux3\flux-3-image-klein-UD-Q4_K_XL.gguf --init-img input.png --strength 0.5
+hcsuda tts --model D:\HCSModels\tts\de_DE-thorsten-medium.onnx --text "Hello from HCSUDA Studio"</pre>
+  </section>
+ </div>
+
+ <div data-panel="models">
+  <section><h2>Models (local catalog) · HDD Vault</h2><div id="models">Loading…</div>
+   <p class="note">HDD is persistent storage, not execution memory. Active inference and live
+   Q4_0/Q8_0/F16 streaming run via <code>hcsuda stream-quant</code> and <code>HddRamStreamBuffer</code>.</p>
+  </section>
+ </div>
+
+ <div data-panel="migrate">
+  <section>
+   <h2><span>CUDA Source Migration &amp; HCSIR Scanner (<code>hcsport</code>)</span></h2>
+    <textarea id="cudaSrc" aria-label="CUDA source to migrate" rows="4">__global__ void vecadd(const float* a, const float* b, float* c, int n) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i &lt; n) c[i] = a[i] + b[i];
+}</textarea>
+   <div class="row">
+    <button class="primary" id="runTranslate">Scan &amp; Translate to HCSIR</button>
+    <button class="secondary" id="submitJob">Queue Async Job (requires --experimental-jobs)</button>
+    <span class="note">13 supported CUDA source forms; CUBIN/SASS binaries remain unsupported.</span>
+   </div>
+    <pre id="translateOut" aria-live="polite">Click "Scan &amp; Translate to HCSIR" to run live analysis.</pre>
+  </section>
+ </div>
+
+ <div data-panel="mcp-tab">
+  <section>
+   <h2>MCP Bridge &amp; REST API Explorer <span class="pill pill-ok">2025-11-25 + Loopback HTTP</span></h2>
+   <div id="mcpTools">Loading MCP tools…</div>
+   <p class="note">MCP exposes 12 read-only/compute tools via <code>hcsbridge-mcp</code> (stdio or opt-in loopback HTTP). No arbitrary shell or filesystem write tools.</p>
+  </section>
+ </div>
+
+ <div data-panel="settings-tab">
+  <section><h2>Runtime &amp; Memory Policy (Persisted Locally)</h2>
+   <div id="settings">Loading…</div>
+   <div class="row">
+    <button class="primary" id="saveSettings">Save settings</button>
+    <button class="secondary" id="resetSettings">Reset to defaults</button>
+   </div>
+   <p class="note">Every setting has a default, is validated by the service and can be reset.
+   The API token is intentionally not persisted.</p>
+  </section>
+  <div class="grid">
+   <section><h2>About</h2>
+    <p>HCSUDA — HCS Unified Compute Runtime. Made with love by HCSMedia &amp; timfromhcs.</p>
+    <p>Independent project; not affiliated with, endorsed by or sponsored by NVIDIA. “CUDA” is a
+    trademark of NVIDIA and appears here only to describe migration tooling.</p>
+    <p>Runtime version: <code id="aboutVersion">loading…</code></p>
+   </section>
+   <section><h2>Compatibility &amp; Safety Notice</h2>
+    <p>HCSUDA is an independent Vulkan compute runtime with CUDA-source migration tooling. It is
+    not affiliated with NVIDIA, does not replace any GPU driver, and cannot execute CUBIN/SASS
+    binaries on AMD hardware.</p>
+   </section>
+  </div>
+ </div>
+</main>
+<script>
+const TOKEN = '__HCS_TOKEN__';
+/*{{STUDIO_JS}}*/
+</script>
+</body>
+</html>

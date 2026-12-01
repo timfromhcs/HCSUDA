@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
-    VERSION 9.0.0
+    VERSION 9.5.0
     DESCRIPTION "HCS Unified Compute Runtime"
     LANGUAGES C CXX)
 
@@ -120,6 +120,27 @@ if(HCS_ENABLE_VULKAN AND HCS_BUILD_TOOLS)
 endif()
 
 # ---------------------------------------------------------------------------
+# Studio UI asset embedding (HTML + CSS + JS)
+# ---------------------------------------------------------------------------
+set(HCS_STUDIO_UI_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/generated/studio_ui_embedded.cpp")
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
+add_custom_command(
+    OUTPUT "${HCS_STUDIO_UI_GENERATED}"
+    COMMAND "${CMAKE_COMMAND}"
+            "-DHTML_INPUT=${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/index.html"
+            "-DCSS_INPUT=${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/studio.css"
+            "-DJS_INPUT=${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/app.js"
+            "-DOUTPUT=${HCS_STUDIO_UI_GENERATED}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_studio_ui.cmake"
+    DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/index.html"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/studio.css"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/app.js"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_studio_ui.cmake"
+    COMMENT "Embedding modular Studio UI assets"
+    VERBATIM)
+
+# ---------------------------------------------------------------------------
 # Core runtime library
 # ---------------------------------------------------------------------------
 add_library(hcsuda_core STATIC
@@ -145,6 +166,7 @@ add_library(hcsuda_core STATIC
     src/service/translation_jobs.cpp
     src/backends/cpu/cpu_backend.cpp
     src/backends/vulkan/vk_backend.cpp
+    ${HCS_STUDIO_UI_GENERATED}
     ${HCS_SHADER_GENERATED})
 
 target_include_directories(hcsuda_core

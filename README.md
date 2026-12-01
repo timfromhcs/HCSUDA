@@ -2,7 +2,7 @@
 
 # HCSUDA
 
-### HCS Unified Compute Runtime · `v9.0.0-rc.1`
+### HCS Unified Compute Runtime · `v9.5.0-rc.1`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA GPU Compute Runtime · From-Scratch Dense & MoE Training · Local AI Inference & Agentic CLI**
 
