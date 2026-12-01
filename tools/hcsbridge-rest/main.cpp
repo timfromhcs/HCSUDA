@@ -10,6 +10,7 @@
 #include "core/internal.h"
 #include "hcsuda/hcsuda.h"
 #include "service/settings.h"
+#include "service/translation_jobs.h"
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -18,7 +19,9 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <filesystem>
+#include <memory>
 #include <string>
 
 namespace {
@@ -46,6 +49,7 @@ bool sendAll(SOCKET socket, const std::string& bytes)
 int main(int argc, char** argv)
 {
     hcs::rest::RestConfig config;
+    bool experimentalJobs = false;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
             const int port = std::atoi(argv[++i]);
@@ -62,13 +66,26 @@ int main(int argc, char** argv)
             }
         } else if (std::strcmp(argv[i], "--experimental-mcp-http") == 0) {
             config.experimentalMcpHttp = true;
+        } else if (std::strcmp(argv[i], "--experimental-jobs") == 0) {
+            experimentalJobs = true;
         } else if (std::strcmp(argv[i], "--help") == 0) {
-            std::printf("usage: hcsbridge-rest [--port N] [--token 64-hex] [--experimental-mcp-http]\n");
+            std::printf("usage: hcsbridge-rest [--port N] [--token 64-hex] [--experimental-mcp-http]"
+                        " [--experimental-jobs]\n");
             return 0;
         }
     }
     if (config.token.empty()) {
         config.token = hcs::rest::generateToken();
+    }
+    std::unique_ptr<hcs::service::TranslationJobs> translationJobs;
+    if (experimentalJobs) {
+        try {
+            translationJobs = std::make_unique<hcs::service::TranslationJobs>();
+        } catch (const std::exception&) {
+            std::fprintf(stderr, "cannot start the translation job worker\n");
+            return 1;
+        }
+        config.translationJobs = translationJobs.get();
     }
     hcs::service::SettingsStore settings(std::filesystem::path{});
     (void)settings.load();

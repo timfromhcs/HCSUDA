@@ -4,6 +4,7 @@
 #include "core/internal.h"
 #include "api/rest/ui_page.h"
 #include "service/settings.h"
+#include "service/translation_jobs.h"
 #include "model_store/model_vault.h"
 #include "model_store/sha256.h"
 #include "inference/gguf_adapter/gguf_adapter.h"
@@ -135,6 +136,7 @@ std::string response(int status, const std::string& body,
                      std::string_view additionalHeaders = {})
 {
     const char* reason = status == 200   ? "OK"
+                         : status == 202 ? "Accepted"
                          : status == 400 ? "Bad Request"
                          : status == 401 ? "Unauthorized"
                          : status == 403 ? "Forbidden"
@@ -243,6 +245,69 @@ bool originAllowed(const std::string& origin)
         return number >= 1 && number <= 65535;
     }
     return false;
+}
+
+std::string jobJson(const service::TranslationJobSnapshot& job)
+{
+    std::string json = "{\"id\":" + std::to_string(job.id) +
+                       ",\"kind\":\"translation-scan\",\"state\":\"" +
+                       service::translationJobStateName(job.state) +
+                       "\",\"input_bytes\":" + std::to_string(job.inputBytes) +
+                       ",\"created_at_unix_ms\":" + std::to_string(job.createdAtMs) +
+                       ",\"updated_at_unix_ms\":" + std::to_string(job.updatedAtMs);
+    if (job.state == service::TranslationJobState::succeeded) {
+        json += ",\"report\":" + job.report;
+    } else if (job.state == service::TranslationJobState::failed) {
+        json += ",\"error\":{\"code\":\"" + std::string(hcsResultString(job.result)) + "\"}";
+    }
+    return json + "}";
+}
+
+std::string translationJobResponse(service::TranslationJobs& jobs, const std::string& method,
+                                   std::string_view path, const std::string& body)
+{
+    constexpr std::string_view prefix = "/api/v1/jobs/";
+    if (path == "/api/v1/jobs/translation-scan") {
+        if (method != "POST") {
+            return response(405, errorBody(405, "method_not_allowed", "job submission accepts POST"),
+                            "Allow: POST\r\n");
+        }
+        uint64_t id = 0;
+        switch (jobs.submit(body, id)) {
+        case service::SubmitTranslationJob::accepted:
+            return response(202, "{\"id\":" + std::to_string(id) + "}",
+                            "Location: " + std::string(prefix) + std::to_string(id) + "\r\n");
+        case service::SubmitTranslationJob::invalidSource:
+            return response(400, errorBody(400, "invalid_source", "job requires a source body"));
+        case service::SubmitTranslationJob::full:
+            return response(429, errorBody(429, "queue_full", "translation job queue is full"));
+        }
+    }
+
+    path.remove_prefix(prefix.size());
+    uint64_t id = 0;
+    const auto parsed = std::from_chars(path.data(), path.data() + path.size(), id);
+    if (parsed.ec != std::errc{} || parsed.ptr != path.data() + path.size() || id == 0) {
+        return response(404, errorBody(404, "not_found", "unknown translation job"));
+    }
+    if (method == "DELETE") {
+        switch (jobs.cancel(id)) {
+        case service::CancelTranslationJob::accepted:
+            return response(202, "{\"id\":" + std::to_string(id) + ",\"cancellation_requested\":true}");
+        case service::CancelTranslationJob::terminal:
+            return response(409, errorBody(409, "job_terminal", "translation job already completed"));
+        case service::CancelTranslationJob::notFound:
+            return response(404, errorBody(404, "not_found", "unknown translation job"));
+        }
+    }
+    if (method == "GET") {
+        if (const auto snapshot = jobs.get(id)) {
+            return response(200, jobJson(*snapshot));
+        }
+        return response(404, errorBody(404, "not_found", "unknown translation job"));
+    }
+    return response(405, errorBody(405, "method_not_allowed", "job accepts GET or DELETE"),
+                    "Allow: GET, DELETE\r\n");
 }
 
 std::string devicesJson()
@@ -540,6 +605,10 @@ std::string handleRequest(const std::string& method, const std::string& target,
             headerValue(headers, "Mcp-Name"),
         });
         return response(result.status, result.body);
+    }
+
+    if (config.translationJobs && path.starts_with("/api/v1/jobs/")) {
+        return translationJobResponse(*config.translationJobs, method, path, body);
     }
 
     if (method == "POST" && path == "/api/v1/translation/scan") {

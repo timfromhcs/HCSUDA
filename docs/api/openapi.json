@@ -46,6 +46,49 @@
     }
   ],
   "paths": {
+    "/api/v1/jobs/translation-scan": {
+      "post": {
+        "summary": "Submit an experimental asynchronous CUDA source scan",
+        "description": "Requires hcsbridge-rest --experimental-jobs. The scanner accepts source text up to 64 KiB.",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"text/plain": {"schema": {"type": "string"}}}
+        },
+        "responses": {
+          "202": {"description": "Accepted. The Location header identifies the job."},
+          "400": {"description": "Missing source body"},
+          "401": {"description": "Bearer token required"},
+          "404": {"description": "Jobs disabled"},
+          "413": {"description": "Request exceeds size limits"},
+          "429": {"description": "Queue or rate limit exceeded"}
+        }
+      }
+    },
+    "/api/v1/jobs/{id}": {
+      "parameters": [
+        {"name": "id", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 1}}
+      ],
+      "get": {
+        "summary": "Read an experimental translation job",
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {"description": "Job state, timestamps and scanner report or error when terminal"},
+          "401": {"description": "Bearer token required"},
+          "404": {"description": "Job unknown, evicted or disabled"}
+        }
+      },
+      "delete": {
+        "summary": "Request cancellation of an experimental translation job",
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "202": {"description": "Cancellation accepted"},
+          "401": {"description": "Bearer token required"},
+          "404": {"description": "Job unknown, evicted or disabled"},
+          "409": {"description": "Job is already terminal"}
+        }
+      }
+    },
     "/mcp": {
       "post": {
         "summary": "Experimental MCP 2026-07-28 over loopback HTTP",

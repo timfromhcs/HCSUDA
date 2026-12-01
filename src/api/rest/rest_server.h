@@ -5,6 +5,10 @@
 #include <string>
 #include <string_view>
 
+namespace hcs::service {
+class TranslationJobs;
+}
+
 namespace hcs::rest {
 
 constexpr uint32_t kMaxRequestBytes = 64u << 10;
@@ -27,6 +31,7 @@ struct RestConfig {
     std::string bindAddress = "127.0.0.1";
     std::string settingsDir; /* empty = %LOCALAPPDATA%\HCSUDA */
     bool experimentalMcpHttp = false;
+    service::TranslationJobs* translationJobs = nullptr;
 };
 
 enum class FrameStatus { incomplete, complete, invalid, tooLarge };

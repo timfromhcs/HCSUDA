@@ -138,6 +138,7 @@ add_library(hcsuda_core STATIC
     src/api/rest/rest_server.cpp
     src/api/rest/ui_page.cpp
     src/service/settings.cpp
+    src/service/translation_jobs.cpp
     src/backends/cpu/cpu_backend.cpp
     src/backends/vulkan/vk_backend.cpp
     ${HCS_SHADER_GENERATED})
@@ -308,6 +309,7 @@ if(HCS_BUILD_TESTS)
         tests/unit/test_model_vault.cpp
         tests/unit/test_mcp.cpp
         tests/unit/test_rest.cpp
+        tests/unit/test_translation_jobs.cpp
         tests/unit/test_translate.cpp
         tests/unit/test_stress.cpp
         tests/unit/test_settings.cpp

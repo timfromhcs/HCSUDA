@@ -27,6 +27,9 @@ MSVC linker option to CMake for consumers of `hcsuda_core`: the incremental link
 kept old MCP response code after both the library and executable timestamps advanced.
 Build and process-level evidence will be recorded before proposing a merge.
 
+The next experimental REST slice adds the internal translation job queue source
+and its deterministic cancellation test to CMake. The queue is disabled by default.
+
 ### 2026-11-29 — cloud agent (`kilo/cosmic-forge-vzp`)
 
 Merged portable CPU backend (GCC/Clang CPUID + AVX2/FMA target attributes), Linux `linux-cpu`

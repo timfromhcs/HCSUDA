@@ -152,8 +152,40 @@ def mcp_http_sdk():
     print("MCP_HTTP_SDK_SMOKE_PASS")
 
 
+def translation_jobs():
+    path = "/api/v1/jobs/translation-scan"
+    source = b"__global__ void probe() {}"
+    with running_server("--experimental-jobs") as (port, local):
+        auth = local + f"Authorization: Bearer {TOKEN}\r\n"
+        size = f"Content-Length: {len(source)}\r\n"
+        assert request(port, "POST", path, local + size, source).startswith(b"HTTP/1.1 401 ")
+        accepted = request(port, "POST", path, auth + size, source)
+        assert accepted.startswith(b"HTTP/1.1 202 "), accepted
+        job_id = json.loads(accepted.split(b"\r\n\r\n", 1)[1])["id"]
+        job_path = f"/api/v1/jobs/{job_id}"
+        assert f"Location: {job_path}\r\n".encode() in accepted
+
+        for _ in range(10):
+            polled = request(port, "GET", job_path, auth)
+            assert polled.startswith(b"HTTP/1.1 200 "), polled
+            snapshot = json.loads(polled.split(b"\r\n\r\n", 1)[1])
+            if snapshot["state"] == "succeeded":
+                break
+            time.sleep(0.03)
+        else:
+            raise RuntimeError("translation job did not succeed")
+        assert snapshot["report"]["bytes"] == len(source)
+        assert request(port, "DELETE", job_path, auth).startswith(b"HTTP/1.1 409 ")
+
+    with running_server() as (port, local):
+        auth = local + f"Authorization: Bearer {TOKEN}\r\n"
+        assert request(port, "POST", path, auth + size, source).startswith(b"HTTP/1.1 404 ")
+    print("REST_TRANSLATION_JOBS_PASS")
+
+
 if __name__ == "__main__":
     main()
     mcp_http()
+    translation_jobs()
     if "--with-sdk" in sys.argv[2:]:
         mcp_http_sdk()

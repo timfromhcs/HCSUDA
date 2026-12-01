@@ -21,10 +21,18 @@ prints it to stderr. No token is hardcoded or stored in the repository.
 | POST | `/api/v1/settings` | bearer | validate, persist and return settings (64 KiB body limit) |
 | POST | `/api/v1/settings/reset` | bearer | restore defaults and persist |
 | POST | `/mcp` | bearer | experimental MCP `2026-07-28` with `--experimental-mcp-http` |
+| POST | `/api/v1/jobs/translation-scan` | bearer | experimental source scan with `--experimental-jobs`, returns 202 and Location |
+| GET | `/api/v1/jobs/{id}` | bearer | experimental job state and completed scanner report |
+| DELETE | `/api/v1/jobs/{id}` | bearer | experimental job cancellation |
 | anything else | — | — | 404 JSON |
 
 There is **no** endpoint for arbitrary code execution, shell commands, DLL loading, model
 download or unrestricted file access. `POST /api/v1/jobs/compute` is intentionally absent.
+
+The experimental jobs retain up to 16 entries in memory, discard terminal entries under
+pressure, and expire on service restart. Cancelling a queued job skips the scan. Cancelling
+a running job discards its report after the bounded scan returns. See
+[ADR 0006](../architecture/ADR-0006-local-translation-jobs.md).
 
 ## Security controls implemented
 
