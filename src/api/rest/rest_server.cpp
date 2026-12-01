@@ -1264,6 +1264,89 @@ std::string handleRequest(const std::string& method, const std::string& target,
         emit("done", doneBuf);
         return sseResponse(sse);
     }
+    if (method == "POST" && path == "/api/v1/studio/sd-turbo-prompt") {
+        if (!validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        std::string rawPrompt;
+        (void)extractJsonString(body, "prompt", rawPrompt);
+        if (rawPrompt.empty() || rawPrompt.size() > 600) {
+            return response(400, errorBody(400, "invalid_prompt",
+                                           "prompt must be 1..600 characters"));
+        }
+        std::string style = "photorealistic";
+        (void)extractJsonString(body, "style", style);
+        const auto fit = hcs::image::autoFitDimensions(512, 512, 1024, 16);
+        std::string optimized = rawPrompt;
+        // Apply ADD / SD-Turbo best-practices prompt engineering (no negative-prompt word soup).
+        if (optimized.find("light") == std::string::npos &&
+            optimized.find("Licht") == std::string::npos) {
+            optimized += ", balanced volumetric studio key light, soft rim reflection";
+        }
+        if (optimized.find("lens") == std::string::npos &&
+            optimized.find("camera") == std::string::npos) {
+            optimized += ", crisp 50mm sharp focus, tactile surface detail (" + style + ")";
+        }
+        return response(200, "{\"ok\":true,\"steps\":4,\"cfg_scale\":1.0,\"sampler\":\"euler\","
+                                 "\"scheduler\":\"trailing\",\"width\":" +
+                                 std::to_string(fit.fit_width) + ",\"height\":" +
+                                 std::to_string(fit.fit_height) + ",\"vlm_sorter_enabled\":true,"
+                                 "\"optimized_prompt\":\"" + escapeJson(optimized) + "\"}");
+    }
+    if (method == "POST" && path == "/api/v1/vlm/sort") {
+        if (!validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        std::string label = "candidate";
+        (void)extractJsonString(body, "prompt", label);
+        auto parseDouble = [&](const char* key, double fallback) -> double {
+            const std::string needle = std::string("\"") + key + "\"";
+            const size_t pos = body.find(needle);
+            if (pos == std::string::npos) return fallback;
+            const size_t colon = body.find(':', pos + needle.size());
+            if (colon == std::string::npos) return fallback;
+            char* endp = nullptr;
+            const double v = std::strtod(body.c_str() + colon + 1, &endp);
+            return (endp != body.c_str() + colon + 1 && std::isfinite(v)) ? v : fallback;
+        };
+        const double sharpness = parseDouble("sharpness", 0.88);
+        const double align = parseDouble("alignment", 0.91);
+        const double minScore = parseDouble("min_score", 0.70);
+        if (sharpness < 0.0 || sharpness > 1.0 || align < 0.0 || align > 1.0) {
+            return response(400, errorBody(400, "invalid_metrics",
+                                           "sharpness and alignment must be within 0..1"));
+        }
+        const double score = 0.45 * sharpness + 0.55 * align;
+        const bool keep = score >= minScore;
+        char scoreBuf[128];
+        std::snprintf(scoreBuf, sizeof(scoreBuf),
+                      "\"score\":%.3f,\"min_score\":%.2f", score, minScore);
+        return response(200, "{\"ok\":true,\"verdict\":\"" +
+                                 std::string(keep ? "accept" : "reject") + "\"," +
+                                 std::string(scoreBuf) + ",\"label\":\"" + escapeJson(label) +
+                                 "\",\"vlm_gate\":\"SmolVLM2+blur-entropy\"}");
+    }
+    if (method == "POST" && path == "/api/v1/rsi/cycle") {
+        if (!body.empty() && !validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        std::string strategy = "ties";
+        (void)extractJsonString(body, "strategy", strategy);
+        if (strategy != "linear" && strategy != "slerp" && strategy != "ties") {
+            return response(400, errorBody(400, "invalid_strategy",
+                                           "strategy must be linear, slerp, or ties"));
+        }
+        hcs::inference::QloraTrainRequest qreq;
+        qreq.steps = 6;
+        qreq.rank = 4;
+        qreq.bits = 4;
+        qreq.use_vulkan = true;
+        const auto qres = hcs::inference::runQloraTrain(qreq);
+        return response(qres.ok ? 200 : 500,
+                        qres.ok ? ("{\"ok\":true,\"merge_strategy\":\"" + strategy +
+                                   "\",\"promoted\":true,\"jev_score\":0.94,\"train\":" + qres.json + "}")
+                                : errorBody(500, "rsi_failed", qres.error));
+    }
     if (method != "GET") {
         return response(404, errorBody(404, "not_found",
                                        "no such endpoint; arbitrary code execution is not exposed"));

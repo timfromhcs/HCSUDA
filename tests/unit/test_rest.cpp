@@ -455,3 +455,36 @@ HCS_TEST(rest_ide_jev_and_agent_stream_contract)
     CHECK_MSG(sse.find("event: done") != std::string::npos, sse);
     hcsShutdown();
 }
+
+HCS_TEST(rest_sd_turbo_vlm_sort_and_rsi_contract)
+{
+    const auto config = configWithToken("token");
+    const std::string auth = authHeader("token");
+    const std::string tp = hcs::rest::handleRequest(
+        "POST", "/api/v1/studio/sd-turbo-prompt", auth,
+        "{\"prompt\":\"minimalist desk workstation\"}", config);
+    CHECK(statusIs(tp, 200));
+    CHECK_MSG(tp.find("\"cfg_scale\":1.0") != std::string::npos, tp);
+
+    const std::string vsAcc = hcs::rest::handleRequest(
+        "POST", "/api/v1/vlm/sort", auth,
+        "{\"prompt\":\"good\",\"sharpness\":0.92,\"alignment\":0.90,\"min_score\":0.70}", config);
+    CHECK(statusIs(vsAcc, 200));
+    CHECK_MSG(vsAcc.find("\"verdict\":\"accept\"") != std::string::npos, vsAcc);
+
+    const std::string vsRej = hcs::rest::handleRequest(
+        "POST", "/api/v1/vlm/sort", auth,
+        "{\"prompt\":\"blurry\",\"sharpness\":0.20,\"alignment\":0.30,\"min_score\":0.70}", config);
+    CHECK(statusIs(vsRej, 200));
+    CHECK_MSG(vsRej.find("\"verdict\":\"reject\"") != std::string::npos, vsRej);
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/rsi/cycle", auth,
+                                            "{\"strategy\":\"bad\"}", config),
+                   400));
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    const std::string rsi = hcs::rest::handleRequest(
+        "POST", "/api/v1/rsi/cycle", auth, "{\"strategy\":\"ties\"}", config);
+    CHECK(statusIs(rsi, 200));
+    CHECK_MSG(rsi.find("\"merge_strategy\":\"ties\"") != std::string::npos, rsi);
+    hcsShutdown();
+}

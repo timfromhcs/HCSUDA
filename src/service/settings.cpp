@@ -125,7 +125,8 @@ bool hasUnknownKeys(const std::string& text)
     static const char* allowed[] = {"backend_policy", "memory_cap_mib", "cpu_threads",
                                     "api_port",     "log_verbosity",  "model_dir",
                                     "staging_dir",  "shader_cache_dir", "prefetch_policy",
-                                    "theme",        "start_with_windows", "update_check"};
+                                    "theme",        "start_with_windows", "update_check",
+                                    "auto_rsi_after_task"};
     int depth = 0;
     bool inString = false;
     bool escaped = false;
@@ -278,6 +279,7 @@ hcsResult SettingsStore::load()
     parsed.theme = stringField(text, "theme");
     parsed.startWithWindows = boolField(text, "start_with_windows", false);
     parsed.updateCheck = boolField(text, "update_check", false);
+    parsed.autoRsiAfterTask = boolField(text, "auto_rsi_after_task", false);
     if (parsed.backendPolicy > 2 || parsed.memoryCapMiB > 64u << 10 || parsed.cpuThreads > 256 ||
         parsed.logVerbosity > 3 || port < 1024 || port > 65535 ||
         !validDirectory(parsed.modelDir) || !validDirectory(parsed.stagingDir) ||
@@ -362,6 +364,7 @@ hcsResult SettingsStore::updateFromJson(const std::string& json)
     if (!theme.empty()) candidate.theme = theme;
     candidate.startWithWindows = boolField(json, "start_with_windows", candidate.startWithWindows);
     candidate.updateCheck = boolField(json, "update_check", candidate.updateCheck);
+    candidate.autoRsiAfterTask = boolField(json, "auto_rsi_after_task", candidate.autoRsiAfterTask);
 
     if (candidate.backendPolicy > 2 || candidate.memoryCapMiB > (64u << 10) ||
         candidate.cpuThreads > 256 || candidate.logVerbosity > 3 || port < 1024 ||
@@ -393,7 +396,9 @@ std::string SettingsStore::toJson() const
     json += "\"theme\":\"" + escape(settings_.theme) + "\",";
     json += "\"start_with_windows\":" +
             std::string(settings_.startWithWindows ? "true" : "false") + ",";
-    json += "\"update_check\":" + std::string(settings_.updateCheck ? "true" : "false");
+    json += "\"update_check\":" + std::string(settings_.updateCheck ? "true" : "false") + ",";
+    json += "\"auto_rsi_after_task\":" +
+            std::string(settings_.autoRsiAfterTask ? "true" : "false");
     return json + "}";
 }
 

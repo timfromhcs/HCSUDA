@@ -159,6 +159,28 @@ def main(rest_exe, chrome_exe, out_dir=None):
                              "agent sse output")
         checks["agent_ide_sse"] = {"jev_decision": jev_json["decision"], "stream_ok": True, "reply_len": len(sse_out)}
 
+        # 1d. Visual pipeline & Train/RSI tab + Auto-RSI persistence toggle
+        click_selector("#tabs .tab-btn[data-tab='train-tab']")
+        wait_until("!document.querySelector(\"div[data-panel='train-tab']\").classList.contains('hidden')",
+                   "train panel visible")
+        click_selector("#turboOptBtn")
+        turbo_json = wait_until("(() => { try { const j = JSON.parse(document.getElementById('turboPipeOut').textContent); return j.cfg_scale === 1 ? j : null; } catch { return null; } })()",
+                                "sd-turbo prompt optimize")
+        click_selector("#vlmSortBtn")
+        vlm_json = wait_until("(() => { try { const j = JSON.parse(document.getElementById('turboPipeOut').textContent); return j.verdict === 'accept' ? j : null; } catch { return null; } })()",
+                              "vlm sort verdict")
+        click_selector("#autoRsiToggle")
+        wait_until("document.getElementById('rsiStatePill').textContent === 'Auto-RSI: ON'",
+                   "auto rsi pill on")
+        click_selector("#runRsiBtn")
+        rsi_json = wait_until("(() => { try { const j = JSON.parse(document.getElementById('rsiOut').textContent); return j.ok === true && j.merge_strategy ? j : null; } catch { return null; } })()",
+                              "rsi step finish")
+        checks["train_and_rsi"] = {
+            "turbo_steps": turbo_json["steps"],
+            "vlm_verdict": vlm_json["verdict"],
+            "rsi_strategy": rsi_json["merge_strategy"],
+        }
+
         # 2. AI & Flux Studio workflows
         click_selector("#tabs .tab-btn[data-tab='studio']")
         wait_until("!document.querySelector(\"div[data-panel='studio']\").classList.contains('hidden')",

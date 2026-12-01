@@ -28,6 +28,7 @@
       <button class="tab-btn" data-tab="ide-tab" aria-pressed="false" data-i18n="tab_ide">Agent IDE</button>
       <button class="tab-btn" data-tab="visuals-tab" aria-pressed="false" data-i18n="tab_visuals">Live Shaders &amp; CPU</button>
       <button class="tab-btn" data-tab="studio" aria-pressed="false" data-i18n="tab_studio">AI &amp; Voice Studio</button>
+      <button class="tab-btn" data-tab="train-tab" aria-pressed="false" data-i18n="tab_train">Train &amp; RSI Loop</button>
       <button class="tab-btn" data-tab="models" aria-pressed="false" data-i18n="tab_models">Model Vault</button>
       <button class="tab-btn" data-tab="migrate" aria-pressed="false" data-i18n="tab_migrate">CUDA Migration</button>
       <button class="tab-btn" data-tab="mcp-tab" aria-pressed="false" data-i18n="tab_mcp">MCP &amp; API</button>
@@ -213,6 +214,46 @@ hcsuda qlora-train --steps 25 --rank 4 --bits 4 --checkpoint logs\qlora-v9.bin
 hcsuda image --model D:\HCSModels\diffusion\turbo\sd_turbo-f16-q8_0.gguf --steps 4 --cfg-scale 1.0 --prompt "Crisp dark-glass cyberpunk server rack, soft teal studio rim light"
 hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onnx --text "Bonjour depuis HCSUDA Studio"</pre>
   </section>
+ </div>
+
+ <div data-panel="train-tab">
+  <section>
+   <h2><span data-i18n="vis_pipe_t">Visual SD-Turbo &amp; VLM Sorter Pipeline</span> <span class="pill pill-blue">CFG 1.0 · 4 Steps</span></h2>
+   <div class="row" style="gap:8px;">
+    <span class="pill pill-blue">1. Raw Prompt</span><span>-&gt;</span>
+    <span class="pill pill-blue">2. SD-Turbo Prompter LoRA</span><span>-&gt;</span>
+    <span class="pill pill-ok">3. SD-Turbo Vulkan (4-step)</span><span>-&gt;</span>
+    <span class="pill pill-warn">4. VLM Quality Sorter Gate</span><span>-&gt;</span>
+    <span class="pill pill-ok">5. Real-ESRGAN 4x</span>
+   </div>
+   <div class="row">
+    <label for="turboPrompt">Prompt <input id="turboPrompt" type="text" value="glass neural server rack in midnight neon studio" style="width:min(360px,100%)"></label>
+    <button class="primary" id="turboOptBtn" data-i18n="btn_turbo_opt">Optimize SD-Turbo Prompt</button>
+    <button class="secondary" id="vlmSortBtn" data-i18n="btn_vlm_sort">Run VLM Sorter Gate</button>
+   </div>
+   <pre id="turboPipeOut" aria-live="polite">SD-Turbo pipeline ready (CFG=1.0, Trailing scheduler, 16px aligned).</pre>
+  </section>
+  <div class="grid">
+   <section>
+    <h2><span data-i18n="rsi_title">Self-Healing RSI Loop &amp; Best Model Merge</span> <span class="pill pill-ok" id="rsiStatePill">Auto-RSI: OFF</span></h2>
+    <div class="row">
+     <label><input type="checkbox" id="autoRsiToggle"> <span data-i18n="rsi_toggle">Enable Auto-RSI Loop after every Task</span></label>
+     <label for="mergeStrategy">Merge
+      <select id="mergeStrategy">
+       <option value="ties">TIES-DARE (Recommended)</option>
+       <option value="slerp">SLERP Spherical</option>
+       <option value="linear">Linear Weighted</option>
+      </select>
+     </label>
+     <button class="primary" id="runRsiBtn" data-i18n="btn_run_rsi">Run RSI Step &amp; Merge</button>
+    </div>
+    <pre id="rsiOut" aria-live="polite">Toggle Auto-RSI or run an immediate QLoRA + TIES/SLERP merge step.</pre>
+   </section>
+   <section>
+    <h2><span data-i18n="rsi_loss_t">Training Loss &amp; Validation Gate</span></h2>
+    <div class="canvas-stage"><canvas id="rsiLossCanvas" width="320" height="160"></canvas></div>
+   </section>
+  </div>
  </div>
 
  <div data-panel="models">

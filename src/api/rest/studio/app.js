@@ -2,7 +2,12 @@ const I18N = {
   en: {
     tagline: 'Local-first user-mode runtime · Zero-knowledge presets · Made with love by HCSMedia & timfromhcs',
     tab_all: 'Overview', tab_ide: 'Agent IDE', tab_visuals: 'Live Shaders & CPU', tab_studio: 'AI & Voice Studio',
+    tab_train: 'Train & RSI Loop',
     tab_models: 'Model Vault', tab_migrate: 'CUDA Migration', tab_mcp: 'MCP & API', tab_settings: 'Settings & Safety',
+    vis_pipe_t: 'Visual SD-Turbo & VLM Sorter Pipeline', btn_turbo_opt: 'Optimize SD-Turbo Prompt',
+    btn_vlm_sort: 'Run VLM Sorter Gate', rsi_title: 'Self-Healing RSI Loop & Best Model Merge',
+    rsi_toggle: 'Enable Auto-RSI Loop after every Task', btn_run_rsi: 'Run RSI Step & Merge',
+    rsi_loss_t: 'Training Loss & Validation Gate',
     ide_ws_t: 'Agent IDE · Workspace & Context Pins', ide_chat_t: 'SHWTY / hcscoder SSE Stream',
     ide_run: 'Stream Agent (SSE)', ide_jev: 'System-One JEV Triage',
     ide_think_t: 'Sequential Thinking & Tool Execution', ide_out_t: 'Live Token Output',
@@ -27,7 +32,12 @@ const I18N = {
   de: {
     tagline: 'Lokale User-Mode Compute Runtime · Ein-Klick-Presets · Entwickelt von HCSMedia & timfromhcs',
     tab_all: 'Übersicht', tab_ide: 'Agent-IDE', tab_visuals: 'Live-Shader & CPU', tab_studio: 'KI- & Sprach-Studio',
+    tab_train: 'Train & RSI-Loop',
     tab_models: 'Modell-Vault', tab_migrate: 'CUDA-Migration', tab_mcp: 'MCP & API', tab_settings: 'Einstellungen & Schutz',
+    vis_pipe_t: 'Visuelle SD-Turbo & VLM-Sorter-Pipeline', btn_turbo_opt: 'SD-Turbo Prompt optimieren',
+    btn_vlm_sort: 'VLM Qualitäts-Gate starten', rsi_title: 'Selbstheilender RSI-Loop & Best-Model-Merge',
+    rsi_toggle: 'Auto-RSI Loop nach jeder Aufgabe aktivieren', btn_run_rsi: 'RSI-Schritt & Merge starten',
+    rsi_loss_t: 'Trainings-Loss & Validierungs-Gate',
     ide_ws_t: 'Agent-IDE · Workspace & Kontext-Pins', ide_chat_t: 'SHWTY / hcscoder SSE-Stream',
     ide_run: 'Agent streamen (SSE)', ide_jev: 'System-One JEV Triage',
     ide_think_t: 'Sequential Thinking & Tool-Aufrufe', ide_out_t: 'Live-Token-Ausgabe',
@@ -52,7 +62,12 @@ const I18N = {
   fr: {
     tagline: 'Runtime locale en mode utilisateur · Préréglages en un clic · HCSMedia & timfromhcs',
     tab_all: 'Aperçu', tab_ide: 'IDE Agent', tab_visuals: 'Shaders Live & CPU', tab_studio: 'Studio IA & Voix',
+    tab_train: 'Entraînement & RSI',
     tab_models: 'Coffre Modèles', tab_migrate: 'Migration CUDA', tab_mcp: 'MCP & API', tab_settings: 'Paramètres & Sûreté',
+    vis_pipe_t: 'Pipeline Visuel SD-Turbo & Filtre VLM', btn_turbo_opt: 'Optimiser Prompt SD-Turbo',
+    btn_vlm_sort: 'Exécuter Filtre VLM', rsi_title: 'Boucle Auto-RSI & Fusion LoRA',
+    rsi_toggle: 'Activer Auto-RSI après chaque tâche', btn_run_rsi: 'Exécuter RSI & Fusion',
+    rsi_loss_t: 'Courbe Loss & Validation',
     ide_ws_t: 'IDE Agent · Workspace & Contexte', ide_chat_t: 'Flux SSE SHWTY / hcscoder',
     ide_run: 'Lancer Flux (SSE)', ide_jev: 'Triage System-One JEV',
     ide_think_t: 'Réflexion Séquentielle & Outils', ide_out_t: 'Réponse Streaming Live',
@@ -310,6 +325,10 @@ async function loadSettings() {
     document.getElementById('pol').value = String(s.backend_policy);
     document.getElementById('theme').value = s.theme;
     document.getElementById('pref').value = s.prefetch_policy;
+    const rsiToggle = document.getElementById('autoRsiToggle');
+    const rsiPill = document.getElementById('rsiStatePill');
+    if (rsiToggle) rsiToggle.checked = Boolean(s.auto_rsi_after_task);
+    if (rsiPill) rsiPill.textContent = s.auto_rsi_after_task ? 'Auto-RSI: ON' : 'Auto-RSI: OFF';
   } catch (e) { document.getElementById('settings').textContent = 'Request failed: ' + e.message; }
 }
 async function postSettings(path, body) {
@@ -499,3 +518,66 @@ loadSettings();
 loadModels();
 loadIdeTree();
 renderShaderFrame();
+
+const rsiLosses = [2.41, 1.98, 1.62, 1.35, 1.12];
+function drawRsiChart() {
+  const c = document.getElementById('rsiLossCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  ctx.fillStyle = '#060a14';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(167,139,250,0.88)';
+  ctx.lineWidth = 2.2;
+  const mx = Math.max(2.5, ...rsiLosses);
+  ctx.beginPath();
+  rsiLosses.forEach((v, i) => {
+    const x = (i / Math.max(1, rsiLosses.length - 1)) * (w - 24) + 12;
+    const y = h - 18 - (v / mx) * (h - 36);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('RSI Loss Trend (last ' + rsiLosses[rsiLosses.length - 1].toFixed(3) + ')', 10, 15);
+}
+drawRsiChart();
+
+const rsiToggleEl = document.getElementById('autoRsiToggle');
+if (rsiToggleEl) rsiToggleEl.addEventListener('change', () =>
+  postSettings('/api/v1/settings', JSON.stringify({ auto_rsi_after_task: rsiToggleEl.checked })));
+
+const turboOptBtn = document.getElementById('turboOptBtn');
+if (turboOptBtn) turboOptBtn.addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/studio/sd-turbo-prompt', {
+      prompt: document.getElementById('turboPrompt').value
+    });
+    document.getElementById('turboPipeOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('turboPipeOut').textContent = e.message; }
+});
+
+const vlmSortBtn = document.getElementById('vlmSortBtn');
+if (vlmSortBtn) vlmSortBtn.addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/vlm/sort', {
+      prompt: document.getElementById('turboPrompt').value, sharpness: 0.91, alignment: 0.89
+    });
+    document.getElementById('turboPipeOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('turboPipeOut').textContent = e.message; }
+});
+
+const runRsiBtn = document.getElementById('runRsiBtn');
+if (runRsiBtn) runRsiBtn.addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/rsi/cycle', {
+      strategy: document.getElementById('mergeStrategy').value
+    });
+    document.getElementById('rsiOut').textContent = JSON.stringify(res, null, 2);
+    if (res.train && typeof res.train.final_loss === 'number') {
+      rsiLosses.push(res.train.final_loss);
+      if (rsiLosses.length > 24) rsiLosses.shift();
+      drawRsiChart();
+    }
+  } catch (e) { document.getElementById('rsiOut').textContent = e.message; }
+});

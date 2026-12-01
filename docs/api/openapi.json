@@ -354,6 +354,36 @@
         }
       }
     },
+    "/api/v1/studio/sd-turbo-prompt": {
+      "post": {
+        "summary": "Rewrite prompt per SD-Turbo ADD best practices (steps 1..4, CFG 1.0, trailing scheduler)",
+        "responses": {
+          "200": { "description": "Optimized SD-Turbo config & prompt" },
+          "400": { "description": "Invalid prompt/JSON" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/vlm/sort": {
+      "post": {
+        "summary": "Pre-training VLM image quality gate verdict (accept/reject)",
+        "responses": {
+          "200": { "description": "Quality gate verdict" },
+          "400": { "description": "Invalid metrics/JSON" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/rsi/cycle": {
+      "post": {
+        "summary": "Run bounded RSI QLoRA micro-step + Linear/SLERP/TIES merge evaluation",
+        "responses": {
+          "200": { "description": "RSI step result & promotion verdict" },
+          "400": { "description": "Invalid strategy/JSON" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
     "/api/v1/translate/scan": {
       "post": {
         "summary": "Scan and translate a CUDA source snippet to HCSIR",

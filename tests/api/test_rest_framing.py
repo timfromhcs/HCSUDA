@@ -337,6 +337,9 @@ def openapi_all_routes_contract():
             ("/api/v1/visuals/frame", b'{"width":64,"height":48,"mode":0,"backend":"auto"}'),
             ("/api/v1/qlora/train", b'{"steps":2}'),
             ("/api/v1/jev/triage", b'{"prompt":"Optimize SD-Turbo prompt for glass server","mode":"choice"}'),
+            ("/api/v1/studio/sd-turbo-prompt", b'{"prompt":"dark glass server"}'),
+            ("/api/v1/vlm/sort", b'{"prompt":"server","sharpness":0.9,"alignment":0.85}'),
+            ("/api/v1/rsi/cycle", b'{"strategy":"ties"}'),
         ]:
             assert code_of(request(port, "POST", p, local + f"Content-Length: {len(valid_body)}\r\n", valid_body)) == 401
             assert code_of(request(port, "POST", p, auth + "Content-Length: 2\r\n", b"{x")) == 400
