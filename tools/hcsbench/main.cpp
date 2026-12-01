@@ -137,7 +137,8 @@ void printRow(const BenchRow& row, bool json, bool firstJson)
     const double gflops = seconds > 0.0 ? row.gflops / seconds : 0.0;
     if (json) {
         std::printf("%s{\"device\":\"%s\",\"backend\":\"%s\",\"kernel\":\"%s\","
-                    "\"shape\":\"%s\",\"median_ms\":%.6f,\"p10_ms\":%.6f,"
+                    "\"shape\":\"%s\",\"timing_mode\":\"wall_clock_submit_and_wait\","
+                    "\"median_ms\":%.6f,\"p10_ms\":%.6f,"
                     "\"p90_ms\":%.6f,\"gb_per_s\":%.3f,\"gflop_per_s\":%.3f,"
                     "\"verified\":%s}",
                     firstJson ? "" : ",", row.device.c_str(), row.backend.c_str(),
