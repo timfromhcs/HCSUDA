@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-010a` — fail-closed bounds for the new V9.5 endpoints
+
+- **Timestamps:** `2026-12-01T23:27:28Z` / `2026-12-02T00:27:28+01:00`.
+- **Branch and baseline:** `feat/v9.5` @ starting HEAD `b261987`; single agent.
+- **Work item:** start `V9.5-010` (multimodal/security hardening) with the security-relevant part for the endpoints added in this session — prove the new LAN/mobile/RSI surface fails closed on wrong methods, invalid dimensions, non-object JSON and oversized bodies.
+- **Files changed:** `tests/unit/test_rest.cpp` (`rest_mobile_and_rsi_negative_bounds`), `docs/TEST_MATRIX.md`, `README.md`, `docs/AGENT_STATUS.md`, this checkpoint.
+- **Tests actually run (all exit 0):** `cmake --build --preset windows-tests --target hcs_tests`; `hcs_tests.exe` → **245 passed, 3 skipped, 0 failed (248 selected)** with the new test `PASS`; `ctest --preset windows-tests` → **7/7**; `check-doc-consistency.ps1` → `DOC_CONSISTENCY_PASS tests=245/248`. Logs in `artifacts/v9.5/tests/{build-negative-bounds,unit-negative-bounds,sweep-tests-final}.log`.
+- **Assertions added:** `POST /api/v1/mobile/status` → `404`; `GET /api/v1/rsi/cycle` → `404`; `POST /api/v1/mobile/screen` with `9999x9999` → `400`; `POST /api/v1/mobile/pair` with a JSON array → `400`; a 70 KiB body → `413`.
+- **Regressions / unverified:** this closes the endpoint-bounds part of `V9.5-010`. The audio/vision pipeline re-verification (Kokoro/Piper TTS → Whisper STT → agent SSE → VLM sort → SD-Turbo → ESRGAN) has **not** been re-run in this session and stays open; the full sweep numbers above are from `V9.5-015a` (before this one extra test, hence 244/247 there and 245/248 here).
+- **Failure IDs:** none added.
+- **Next single work item:** `V9.5-010b` (re-verify the multimodal pipeline end-to-end) and then the owner release decision for `v9.5.0-rc.1`.
+- **Blockers:** A1/A2/A3 owner-only; release publication awaits explicit owner approval (`AGENTS.md` §2.1, rule 11).
+
 ## Checkpoint `V9.5-015a` — full 6-preset verification sweep
 
 - **Timestamps:** `2026-12-01T23:20:00Z` / `2026-12-02T00:20:00+01:00`.

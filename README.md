@@ -227,7 +227,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_android_apk.ps
 
 ## Verification & Release Artifacts
 
-- **Full 6-preset sweep (2026-12-02):** `windows-tests` `7/7` CTest, **244/247 tests, 3 skips, 0 failed**; `windows-validation` 244/247 (`7/7`, validation layers), `windows-release` 244/247 (`7/7`), `windows-analyze` 244/247 (`7/7`, Debug), `windows-cpu-only` 213/242 (`7/7`), `linux-cpu` 216/242 (`2/2`, GCC/WSL). Skips are explicit symlink/backend cases.
+- **Full 6-preset sweep (2026-12-02):** `windows-tests` `7/7` CTest, **245/248 tests, 3 skips, 0 failed**; `windows-validation` 244/247 (`7/7`, validation layers), `windows-release` 244/247 (`7/7`), `windows-analyze` 244/247 (`7/7`, Debug), `windows-cpu-only` 213/242 (`7/7`), `linux-cpu` 216/242 (`2/2`, GCC/WSL). Skips are explicit symlink/backend cases.
 - **Release artifacts (all SHA-256 + `.sha256` alongside):**
   - `HCSUDA-v9.5.0-Setup-x64-Vulkan.exe` — `5db76306…` (Vulkan payload)
   - `HCSUDA-v9.5.0-Setup-x64-CPU.exe` — `1a457931…` (CPU-only payload)

@@ -572,3 +572,24 @@ HCS_TEST(rest_mobile_pairing_and_lan_status)
     CHECK_MSG(screen.find("\"rgba_base64\":") != std::string::npos, screen);
     hcsShutdown();
 }
+
+/* New V9.5 endpoints must fail closed on wrong methods, bad input and oversized bodies. */
+HCS_TEST(rest_mobile_and_rsi_negative_bounds)
+{
+    hcs::rest::RestConfig lan;
+    lan.token = "token";
+    lan.lanEnabled = true;
+    lan.pairingCode = "135790";
+    const std::string auth = authHeader("token");
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/status", auth, "{}", lan), 404));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/rsi/cycle", auth, "", lan), 404));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/screen", auth,
+                                            "{\"width\":9999,\"height\":9999}", lan),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/pair", "", "[]", lan), 400));
+    const std::string huge(70000, 'a');
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/pair", "",
+                                            "{\"code\":\"" + huge + "\"}", lan),
+                   413));
+}
