@@ -3,10 +3,22 @@
 # Skips with exit 0 when no browser is installed (hosted CI without a browser).
 param(
     [Parameter(Mandatory = $true)][string]$ServerExe,
-    [string]$SaveTo = ''
+    [string]$SaveTo = '',
+    [string]$Viewport = '1280,900'
 )
 
 $ErrorActionPreference = 'Stop'
+
+if ($Viewport -notmatch '^\d{3,4},\d{3,4}$') {
+    Write-Error "Invalid Viewport '$Viewport'; expected WIDTH,HEIGHT (e.g. 1440,900)."
+    exit 1
+}
+$viewportParts = $Viewport.Split(',') | ForEach-Object { [int]$_ }
+if ($viewportParts[0] -lt 500 -or $viewportParts[0] -gt 3840 -or
+    $viewportParts[1] -lt 240 -or $viewportParts[1] -gt 2160) {
+    Write-Error "Viewport '$Viewport' outside capturable range (500x240..3840x2160); headless Chrome enforces a 500px minimum width, so narrower screenshots are cropped rather than reflowed."
+    exit 1
+}
 
 $browsers = @(
     'C:\Program Files\Google\Chrome\Application\chrome.exe',
@@ -65,7 +77,7 @@ try {
     # Chrome stderr lines (e.g. external-extension registry warnings) as errors.
     $browserArgs = @(
         '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
-        '--no-default-browser-check', '--window-size=1280,900', '--virtual-time-budget=3000',
+        '--no-default-browser-check', "--window-size=$Viewport", '--virtual-time-budget=3000',
         ('--user-data-dir="' + $profile + '"'),
         ('--screenshot="' + $shot + '"'),
         ('"http://127.0.0.1:' + $port + '/ui/"')
@@ -86,7 +98,7 @@ try {
     if ($SaveTo) {
         Copy-Item -Path $shot -Destination $SaveTo -Force
     }
-    Write-Host "PASS: live UI screenshot captured ($($bytes.Length) bytes) from port $port"
+    Write-Host "PASS: live UI screenshot captured ($($bytes.Length) bytes, $Viewport) from port $port"
     exit 0
 } catch {
     Write-Error "FAIL: $($_.Exception.Message)"

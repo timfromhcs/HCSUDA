@@ -196,6 +196,64 @@ HCS_TEST(ir_rejects_unknown_branch_target)
     CHECK_MSG(lastMessage().find("does not exist") != std::string::npos, lastMessage());
 }
 
+HCS_TEST(ir_negative_diagnostics_carry_source_lines)
+{
+    struct Case {
+        const char* name;
+        const char* source;
+        hcsResult expected;
+        uint32_t line;
+        const char* reason;
+    };
+    const Case cases[] = {
+        {"unknown opcode",
+         "hcsir 1\nkernel k\nbuffer 0 a : f32\nlocal_size 1\nentry:\n"
+         "  idx = invocation\n  v = hload.atomic a, idx, 0.0\n  ret\n",
+         HCS_E_UNSUPPORTED_FEATURE, 7u, "unknown opcode"},
+        {"undefined value",
+         "hcsir 1\nkernel k\nbuffer 0 a : f32\nlocal_size 1\nentry:\n"
+         "  idx = invocation\n  v = load a, missing\n  ret\n",
+         HCS_E_INVALID_ARGUMENT, 7u, "undefined value"},
+        {"type mismatch",
+         "hcsir 1\nkernel k\nbuffer 0 a : f32\nlocal_size 1\nentry:\n"
+         "  idx = invocation\n  v = load a, idx\n  w = add v, idx\n  ret\n",
+         HCS_E_INVALID_ARGUMENT, 8u, "arithmetic requires f32"},
+        {"missing terminator",
+         "hcsir 1\nkernel k\nbuffer 0 a : f32\nlocal_size 1\nentry:\n"
+         "  idx = invocation\n  v = load a, idx\n",
+         HCS_E_INVALID_ARGUMENT, 7u, "no terminator"},
+        {"unknown branch target",
+         "hcsir 1\nkernel k\nbuffer 0 a : f32\nlocal_size 1\nentry:\n"
+         "  idx = invocation\n  jump nowhere\n",
+         HCS_E_INVALID_ARGUMENT, 7u, "does not exist"},
+        {"invalid buffer name",
+         "hcsir 1\nkernel k\nbuffer 0 9bad : f32\nlocal_size 1\nentry:\n  ret\n",
+         HCS_E_INVALID_ARGUMENT, 3u, "invalid buffer name"},
+        {"duplicate buffer index",
+         "hcsir 1\nkernel k\nbuffer 0 a : f32\nbuffer 0 b : f32\n"
+         "local_size 1\nentry:\n  ret\n",
+         HCS_E_INVALID_ARGUMENT, 4u, "duplicate buffer index"},
+        {"unsupported parameter type",
+         "hcsir 1\nkernel k\nparam p : f64\nlocal_size 1\nentry:\n  ret\n",
+         HCS_E_UNSUPPORTED_FEATURE, 3u, "parameter type must be f32, u32 or i32"},
+        {"unsupported buffer type",
+         "hcsir 1\nkernel k\nbuffer 0 a : u32\nlocal_size 1\nentry:\n  ret\n",
+         HCS_E_UNSUPPORTED_FEATURE, 3u, "only f32 storage buffers"},
+    };
+    for (const auto& item : cases) {
+        Module module;
+        CHECK_MSG(hcs::ir::compile(item.source, std::strlen(item.source), &module) == item.expected,
+                  item.name);
+        const std::string message = lastMessage();
+        const std::string prefix = "HCSIR line " + std::to_string(item.line) + ":";
+        CHECK_MSG(message.find(prefix) != std::string::npos,
+                  std::string(item.name) + " must carry line " + std::to_string(item.line) +
+                      ": " + message);
+        CHECK_MSG(message.find(item.reason) != std::string::npos,
+                  std::string(item.name) + " must carry reason: " + message);
+    }
+}
+
 HCS_TEST(ir_rejects_oversized_source)
 {
     std::string text = "hcsir 1\nkernel k\nlocal_size 1\nentry:\n";

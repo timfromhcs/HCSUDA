@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "matmul_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "c[m,n] = a[m,k] * b[k,n], row major, 16x16 tiles",
+  "inputs": [
+    { "name": "a", "dtype": "f32", "layout": "row_major m*k", "address_space": "storage" },
+    { "name": "b", "dtype": "f32", "layout": "row_major k*n", "address_space": "storage" }
+  ],
+  "outputs": [
+    { "name": "c", "dtype": "f32", "layout": "row_major m*n", "address_space": "storage" }
+  ],
+  "shape": {
+    "rank": 2,
+    "dimensions": ["m", "n", "k"],
+    "tile": [16, 16],
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32",
+    "absolute_tolerance": 0.000001,
+    "relative_tolerance": 0.00001
+  },
+  "dispatch": { "local_size_x": 16, "group_counts": ["ceil(n/16)", "ceil(m/16)"] },
+  "backends": [
+    { "backend": "cpu", "status": "verified", "test_id": "cpu_matmul_matches_reference" },
+    { "backend": "vulkan", "status": "verified", "test_id": "vulkan_matmul_matches_cpu_reference" }
+  ],
+  "required_vulkan_features": [],
+  "benchmarks": [
+    "benchmarks/baselines/radeon680m-2026-12-01-v9.json",
+    "benchmarks/baselines/ryzen7735hs-cpu-2026-12-01-v9.json"
+  ],
+  "limits": "single f32 GEMM without alpha/beta; batched matmul and mixed precision are not claimed",
+  "known_limitations": "no auto-tuning or shape-specialized variants; V1 host-visible buffers only"
+}

@@ -59,7 +59,8 @@ Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`39c66a18
       `docs/design/SOTA_LANDSCAPE_2026.md`, this file.
 - [ ] Code signing with a publisher certificate — **no certificate configured**; the EXE is
       honestly unsigned and published with SHA-256 (A1).
-- [x] GitHub Release/tag `v4.0.0-rc.2` — published with the EXE, checksum and SBOM:
+- [x] Current release candidate `v9.0.0-rc.1` at baseline `d4aae3e` — artifacts and gates indexed in `docs/v9/EVIDENCE_INDEX.md`; stable `v9.0.0` is **not** claimed while A1–A3 are open.
+- [x] Historical release/tag `v4.0.0-rc.2` — published with the EXE, checksum and SBOM:
       <https://github.com/timfromhcs/HCSUDA/releases/tag/v4.0.0-rc.2>. Stable `v4.0.0` is **not**
       claimed while A1–A3 are open.
 
@@ -72,11 +73,11 @@ Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`39c66a18
 
 ## Stability gates (re-run after every code change)
 
-- [x] `cmake --build --preset windows-tests --parallel` + `ctest --preset windows-tests` — 212/212, 2/2.
-- [x] `ctest --preset windows-cpu-only` — 208/208; `ctest --preset windows-validation` — 212/212.
-- [x] `cmake --build --preset windows-analyze` — zero warnings; `windows-release` builds clean.
-- [x] `scripts/check-secrets.ps1` — PASS (243 files); `check-openapi.ps1` — PASS (12 paths).
-- [x] `scripts/check-doc-consistency.ps1` — PASS (`tests=212/212`).
+- [x] `cmake --build --preset windows-tests --parallel` + `ctest --preset windows-tests` — 231/234, 4/4 (`V9-046` clean export had 3/3 at that time).
+- [x] `ctest --preset windows-cpu-only` — 200/229; `ctest --preset windows-validation` — 231/234.
+- [x] `cmake --build --preset windows-analyze` — zero warnings; `windows-release` 231/234, 4/4.
+- [x] `scripts/check-secrets.ps1` — PASS (311 files); `check-openapi.ps1` — PASS (21 paths).
+- [x] `scripts/check-doc-consistency.ps1` — PASS (`tests=231/234`).
 - [x] Clean out-of-tree builds — CV-01/CV-02 (historical green runs).
 - [x] `scripts/check-artifact.ps1` — ART-01, current checksum match, no secret patterns or forbidden imports.
 - [x] `scripts/soak.ps1 -Minutes 60` — PASS, 1418 iterations, 0 failed runs, 0 unverified rows (SOAK-02).

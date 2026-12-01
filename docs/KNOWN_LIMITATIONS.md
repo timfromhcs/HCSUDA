@@ -132,10 +132,10 @@ explicitly disclosed rather than claimed.
 ## What would block a final V1 release today
 
 Only external items remain: clean-VM install testing, code signing (no certificate) and
-cross-vendor hardware verification. The current release candidate is `v4.0.0-rc.2`; a stable
-`v4.0.0` is deliberately not claimed while those gates are open. Same-version and cross-version
+cross-vendor hardware verification. The current release candidate is `v9.0.0-rc.1`; a stable
+`v9.0.0` is deliberately not claimed while those gates are open. Same-version and cross-version
 upgrade are already verified on the reference machine (INS-03/INS-04). The exact path to stable
-is `docs/MASTERPLAN_V4_STABLE.md`.
+is `docs/v9/RELEASE_GATES.md`.
 
 ## Model store (updated Wave 8)
 

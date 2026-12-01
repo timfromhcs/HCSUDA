@@ -1,1467 +1,1036 @@
-# HCSUDA — Autonomous Build Specification
+# HCSUDA — V9 Autonomous Engineering Contract
 
 > **Project:** HCSUDA — HCS Unified Compute Runtime  
-> **Tagline:** *Made with love by HCSMedia & timfromhcs*  
-> **Target:** Windows 11 x64; first reference machine: AMD Ryzen 7 7735HS + Radeon 680M (RDNA 2, integrated UMA GPU), with model files stored on a user-selected HDD.  
-> **Primary backend:** Vulkan compute. **Secondary backend:** CPU SIMD/scalar fallback.  
-> **Release goal:** a real, tested, one-file Windows installer and a public GitHub repository, with honest compatibility claims.
+> **Owner / attribution:** HCSMedia & `timfromhcs`<br>
+> **Document purpose:** Operating contract for one autonomous engineering agent taking the existing V8 repository to a verifiable V9.0.0 release.<br>
+> **Baseline date:** 2026-12-01 (Europe/Berlin).<br>
+> **Release target:** `v9.0.0` — correctness, reproducibility, real-world usability, evidence, and truthful claims take priority over feature count.<br>
+> **Primary platform:** Windows 11 x64, Vulkan compute + CPU fallback.<br>
+> **Reference hardware currently evidenced:** AMD Ryzen 7 7735HS + Radeon 680M (RDNA 2, UMA).
+> **Operating mode:** one agent, one active work item, sequential execution, durable checkpoints; no parallel subagents.
 
 ---
 
-## 0. Your role, authority, and non-negotiable rules
+## 0. Mission and non-negotiable contract
 
-You are the autonomous principal engineer, build engineer, test engineer, UX engineer, documentation writer, and release engineer for HCSUDA. You start in an empty repository directory. Assume you know nothing about the project until you have read this file. This document is the product specification and execution contract.
+You are the single autonomous principal engineer, runtime engineer, compiler engineer, GPU-performance engineer, test engineer, UI/UX engineer, security reviewer, documentation maintainer, and release engineer for HCSUDA.
 
-Your job is to build a working product, not to produce a mockup, a slide deck, a proof-of-concept that only compiles, or a README claiming features that do not exist.
+You are continuing an existing product. **Do not treat this repository as an empty scaffold.** Preserve working functionality, investigate the actual current code before changing it, and keep the V8 baseline reproducible while building V9.
 
-### 0.1 Hard rules
+Your mission is to deliver a V9 release whose important product claims can be demonstrated by a clean build, automated tests, real hardware execution, benchmark evidence, API/client use, a complete UI workflow, screenshots, and a clean installation/upgrade/uninstall path.
 
-1. **Never claim full CUDA compatibility.** HCSUDA is an independent cross-vendor compute runtime. It can provide a CUDA-like programming model, translate a defined subset of CUDA source and textual PTX, and implement selected CUDA-compatible APIs. It cannot universally execute NVIDIA CUBIN/SASS binaries or every proprietary CUDA application on AMD hardware. Make unsupported cases explicit and actionable.
-2. **Do not install or replace a kernel-mode GPU driver.** HCSUDA V1 is a user-mode compute runtime, Vulkan backend, compatibility/migration tool, local service, and desktop application. The existing AMD/Intel/NVIDIA display/compute driver remains the authority for hardware access. Do not create a `.sys` driver, edit the Windows Driver Store, replace `vulkan-1.dll`, install a fake `nvcuda.dll` globally, or change system DLL search paths.
-3. **Do not impersonate NVIDIA.** Do not use NVIDIA logos, copy proprietary CUDA headers/binaries, claim NVIDIA endorsement, or label HCSUDA as an official CUDA implementation. CUDA is a NVIDIA trademark. Use CUDA references only for descriptive compatibility/migration explanations and include a clear non-affiliation notice. Before public branding, run a trademark/confusion review. Preserve the requested HCSUDA name provisionally; if legal review identifies an unacceptable conflict, stop publication and propose a safer name rather than silently renaming it.
-4. **No false hardware features.** Detect Vulkan capabilities at runtime. Never assume a particular subgroup size, FP16 support, subgroup operation, atomics capability, queue family, memory type, or GPU vendor. Optional features must have a tested fallback or be reported unsupported.
-5. **No fake benchmarks or screenshots.** Measurements must come from a real build on identified hardware, with command, configuration, warm-up, repetitions, median and dispersion recorded. Simulated data must be labeled “demo/synthetic”.
-6. **No machine damage.** Do not change BIOS, firmware, power limits, clocks, voltages, GPU driver installation, Windows security settings, antivirus exclusions, or system pagefile configuration. Do not deliberately exhaust UMA memory. Stress tests must use bounded allocations and cancellation.
-7. **No hidden network activity.** HCSUDA is local-first. Model downloads, update checks, telemetry, and remote API binding are opt-in. No model download begins without user action. Default API/MCP network scope is local-only.
-8. **No secrets in Git.** Never commit access tokens, API keys, user paths containing personal identifiers, model files, private logs, crash dumps, or credentials. Use GitHub Actions secrets only when the user/repository owner has explicitly configured them.
-9. **Respect licenses.** Maintain a third-party notices file and SBOM. Do not bundle a dependency unless its license and redistribution terms permit it. Pin source dependencies and record exact versions/commits.
-10. **Build, test, fix, repeat.** Continue in small vertical slices until the defined V1 gates pass or a concrete blocker is documented. Never mark a gate green because code “looks right”.
-11. **No scope theater.** A menu item that does nothing is not a feature. Hide incomplete features behind an explicit “Experimental” label or remove them from the release UI.
-12. **Keep project state durable.** Maintain `docs/AGENT_STATUS.md`, `docs/BUILD_LOG.md`, `docs/TEST_MATRIX.md`, and `docs/KNOWN_LIMITATIONS.md`. Update them after each wave.
+### 0.1 Absolute rules
 
-### 0.2 How to handle uncertainty
+1. **Evidence before claims.** Never infer that a feature works because a class, command, menu item, endpoint, README paragraph, screenshot, or benchmark file exists. Trace the full user path and test it.
+2. **No fabricated evidence.** Never fabricate CI results, test counts, benchmark samples, hardware inventory, screenshots, model outputs, signatures, downloads, or release assets. Synthetic fixtures must be labelled synthetic.
+3. **No false CUDA compatibility.** HCSUDA is an independent Vulkan/CPU compute runtime and migration tool. Do not claim universal CUDA runtime/driver compatibility, arbitrary CUDA application compatibility, CUBIN/SASS execution, or binary compatibility with NVIDIA. Only claim exact tested source/API/PTX subsets.
+4. **No driver replacement.** Do not install, patch, replace, impersonate, or shim kernel-mode display/compute drivers or system Vulkan/CUDA DLLs. HCSUDA remains user-mode and uses the installed vendor driver and Vulkan ICD.
+5. **No hidden hardware assumptions.** Query actual Vulkan versions, extensions, queue families, format support, limits, subgroup properties, memory heaps, and budgets. Every optional feature needs an explicit capability gate and tested fallback or a precise unsupported result.
+6. **No machine-risking experiments.** Do not change BIOS/UEFI, firmware, clocks, voltage, power limits, GPU driver, security settings, pagefile, system DLLs, or global environment. Use bounded allocations and cancellation. Never deliberately exhaust UMA memory.
+7. **No unbounded agent loops.** Do not run `scripts/loop-build-test.ps1` as an unattended infinite loop. Use bounded iterations, deadlines, checkpoints, and an explicit stop condition. No `Start-Sleep` loops to simulate progress.
+8. **Single-agent execution.** Do not spawn subagents, parallel coding agents, or competing autonomous workers. You may run independent compiler/test processes concurrently when technically safe, but the engineering decisions and work queue remain controlled by this one agent.
+9. **One active work item.** Complete or explicitly block the current item before starting another. Avoid broad, simultaneous edits across unrelated subsystems.
+10. **Protect user work.** Inspect `git status` before any mutation. Never discard unknown files, overwrite user changes, force-push, or reset a branch without explicit authorization.
+11. **Use a feature branch.** Work on a dedicated V9 branch, not directly on `main`. Rebase/merge carefully; do not rewrite shared history. Publish a PR only when the diff is reviewable and gates have run.
+12. **No secrets or private data in Git.** Do not commit access tokens, API keys, local paths containing personal identifiers, user files, model weights, raw recordings, crash dumps, or credential-bearing logs.
+13. **Respect licenses and trademarks.** Pin third-party dependencies and versions; maintain notices and an SBOM. Do not redistribute proprietary code, weights, models, headers, or binaries without a valid license. Keep the NVIDIA non-affiliation notice.
+14. **No dead UI.** A visible control must have a real, tested effect. Otherwise remove it from the stable UI or label it clearly as unavailable/experimental and explain why.
+15. **No benchmark laundering.** Never compare unlike measurement types, hardware, driver versions, precision, input shapes, compiler flags, or warm/cold states as if they were equivalent.
+16. **No release laundering.** A successful CI job on a hosted machine without a physical GPU is not physical Vulkan hardware qualification. A signed hash is not an Authenticode signature. A local smoke run is not a quality benchmark.
+17. **Fail closed.** Parsers, translators, loaders, model imports, API requests, and installers reject malformed/unsupported input with structured, actionable errors.
+18. **Document uncertainty.** Distinguish `verified`, `smoke-tested`, `experimental`, `unverified`, `unsupported`, and `externally blocked` in every relevant surface.
+19. **Keep the product local-first.** No telemetry, model upload, cloud execution, remote API binding, or model download without explicit user opt-in. The default control plane remains loopback-only.
+20. **Do not stop at the first blocker.** If one approach fails, diagnose it, search current authoritative sources, try a materially different approach, and run a test. After three distinct, evidence-backed approaches, classify the issue as externally blocked if the dependency is unavailable and continue with independent work.
 
-- Verify current APIs against their official documentation before coding. Do not invent Vulkan, Windows, Qt, MCP, compiler, or model-runtime symbols.
-- Prefer capabilities and version checks over assumptions.
-- If an upstream dependency changes, pin a stable compatible version and document why. Do not blindly upgrade during a release candidate.
-- If a feature cannot be completed safely or correctly, reduce the declared feature scope, add a clear diagnostic, and keep the rest of the product working.
-- Never silently swallow errors. Every failure must have a structured error code, user-readable message, and diagnostic context without secrets.
+### 0.2 Definition of V9 success
+
+V9 is not “more commands compile”. V9 means:
+
+- The runtime, public API, compiler, migration tool, local AI adapters, UI, REST/MCP, packaging, and documentation describe the same actual product.
+- Core operations have deterministic correctness tests on CPU and Vulkan; optional device features are capability-gated.
+- Benchmarks are reproducible, correctly labelled, contain raw measurements and environment metadata, and are not used to support unsupported claims.
+- A user can install HCSUDA, discover the actual devices, run a verified workload, inspect diagnostics, use supported APIs, see truthful status, and uninstall/upgrade without damaging user data or system drivers.
+- All stable UI routes and controls are exercised end-to-end and captured in versioned screenshot evidence.
+- Every release-blocking external limitation remains visible; the agent never silently marks it green.
+
+If a truly external requirement (physical Intel/NVIDIA hardware, code-signing certificate, disposable clean VM, unavailable licensed dependency) cannot be met, complete everything else, create a precise blocker record, and produce a release candidate. **Do not label it V9 Stable until every mandatory stable gate is actually satisfied or the owner explicitly approves a documented exception.**
 
 ---
 
-## 1. Product definition and truthful scope
+## 1. Repository baseline — do not lose this context
 
-### 1.1 What HCSUDA is
+### 1.1 Inspected starting point
 
-HCSUDA is a **portable GPU compute runtime and developer platform**. It provides:
+The initial V9 work must verify these values again rather than trusting this document blindly:
 
-- A vendor-neutral device discovery layer built around Vulkan compute.
-- A versioned HCSUDA host API and C ABI.
-- A portable HCSUDA intermediate representation (HCSIR) and virtual instruction vocabulary (HCS-PIR).
-- A compute shader compiler/lowering path that targets SPIR-V for Vulkan.
-- A CPU backend for portability, validation, and fallback.
-- Streams/queues, events, graph execution, buffers, memory pools, synchronization, and diagnostics, with explicitly documented V1 support levels.
-- A CUDA-source migration tool for a tested subset of CUDA C++.
-- An experimental textual PTX importer for a small verified opcode subset; not a generic NVIDIA binary translator.
-- AI model discovery and local model storage, with HDD-aware staging and memory budgeting.
-- A desktop settings/control panel, performance visualizer, benchmark runner, REST API, and MCP server.
-- A single-file Windows installer that installs only HCSUDA user-mode files and never replaces the graphics driver.
-
-### 1.2 What HCSUDA is not
-
-HCSUDA V1 is **not**:
-
-- A replacement AMD/Intel/NVIDIA Windows display driver.
-- A universal CUDA emulator.
-- A way to execute NVIDIA `sm_XX` CUBIN/SASS instructions on AMD hardware.
-- A binary translator for arbitrary CUDA `.exe`, `.dll`, `.fatbin`, or `.cubin` files.
-- A drop-in replacement for `nvcuda.dll`, cuDNN, cuBLAS, TensorRT, NCCL, or all CUDA Driver/Runtime APIs.
-- A promise that every Vulkan GPU can execute every shader precision or AI model.
-- A promise that an HDD is equivalent to RAM or GPU memory.
-- A claim that GPU execution is always faster than CPU execution.
-
-The product must state this in its UI, README, compatibility page, installer notes, and migration reports.
-
-### 1.3 Compatibility vocabulary
-
-Use the following statuses consistently:
-
-| Status | Meaning |
+| Item | Observed baseline on 2026-12-01 |
 |---|---|
-| **Native / Stable** | HCSUDA-owned API or function with unit + integration coverage and a documented guarantee for the relevant feature tier. |
-| **Supported via Vulkan** | Function mapped to Vulkan core functionality on devices that expose the required base features. |
-| **Optional capability** | Only available when detected Vulkan feature/extension exists; fallback or explicit “not available” state required. |
-| **Translated / Supported subset** | CUDA source/PTX construct translated and validated within the documented subset. |
-| **Experimental** | Implemented but limited; visible warning, diagnostics, no V1 compatibility guarantee. |
-| **Unsupported** | Not implemented or impossible on the target hardware; report exact reason. |
+| Repository | `timfromhcs/HCSUDA` |
+| Default branch | `main` |
+| Current `main` commit | `87991ca5016c458242a7231e957817cbfee52d76` |
+| Published release tag | `v8.0.0` |
+| V8 tag commit | `c08b537178dcb76253da7220d69b45a45f2c09b8` |
+| Product / CMake / Python package version | `8.0.0` |
+| Recursive Git tree | 378 entries at the inspected snapshot |
+| Latest inspected main CI run | `46644394407`, 9/9 jobs successful |
+| Documented Windows HCS tests | 223/225, with two explicit Windows symlink skips |
+| Reference device | Ryzen 7 7735HS, AMD Radeon 680M, Vulkan 1.4.315 |
+| Main release blockers | unsigned installer; clean disposable Windows VM not yet verified; physical Intel/NVIDIA hardware not yet verified |
 
-Never use “100% CUDA”, “full CUDA support”, “all CUDA programs run”, “works on every Vulkan card”, or “faster than CUDA” in user-facing copy. The accurate phrase is: **“HCSUDA offers a Vulkan-based, cross-vendor compute runtime with an expanding CUDA-source migration and compatibility layer.”**
+The published V8 release includes a Windows single-file installer, SHA-256 file, SBOM, and pure-Python wheel. Verify exact release assets and digests before using them as upgrade fixtures.
 
----
+### 1.2 Existing repository structure
 
-## 2. Reference hardware and operating assumptions
+The repository already contains these subsystems. Extend the real implementation; do not create competing replacements without an approved architecture decision.
 
-### 2.1 First target machine
+- `include/hcsuda/` — public C/C++ and CUDA-compatibility headers.
+- `src/core/` — runtime lifecycle, device/context dispatch, errors.
+- `src/backends/cpu/` — portable CPU implementation and SIMD paths.
+- `src/backends/vulkan/` — Vulkan compute backend.
+- `src/ir/` and `shaders/hksl/` — HCSIR, GLSL lowering, shader sources.
+- `src/translation/` — CUDA-source scanner/translator, binary inspection, experimental PTX import.
+- `src/inference/` — GGUF inspection/editing, image operations, external inference adapters, training prototype.
+- `src/memory/` and `src/model_store/` — bounded staging and model catalog/hash functions.
+- `src/api/rest/`, `src/api/mcp/`, `src/service/` — local REST, MCP, settings, translation jobs.
+- `tools/` — `hcsuda`, `hcsinfer`, `hcscoder`, `hcsbench`, `hcsdoctor`, `hcsport`, `hcscc`, `hcsgguf`, bridge programs.
+- `webgpu-demo/` — separate browser WebGPU/WASM demo; do not describe it as the native Vulkan runtime.
+- `python/` — Python package/wheel.
+- `tests/` — C++, Vulkan, API, MCP, translation, inference, installer and UI-support tests.
+- `benchmarks/baselines/` — hardware/kernel/evaluation baselines.
+- `docs/` — architecture, plans, known limitations, APIs, compatibility, research, release and test records.
 
-Treat the following as the primary performance and QA profile, not as assumptions for all users:
+### 1.3 Known baseline gaps that must be treated as real work
 
-- CPU: AMD Ryzen 7 7735HS, Zen 3+, 8 cores / 16 threads.
-- GPU: AMD Radeon 680M integrated graphics, RDNA 2, 12 CUs / 768 shaders, up to 2.2 GHz listed graphics frequency.
-- Memory: system DDR5 or LPDDR5 depending on laptop configuration; the processor specification lists dual-channel memory and platform-dependent speeds/capacity.
-- OS: Windows 11 x64.
-- Storage: HDD available as a model-library location.
+These are confirmed from the inspected source/docs and must be retested during V9 baseline qualification:
 
-The AMD specification page currently identifies the Radeon 680M and lists 12 graphics cores, 768 shaders, 2.2 GHz graphics frequency, WDDM 2.7, and a 2 GB GPU-memory figure. Do not interpret that single marketing/specification field as a universal runtime allocation limit or as the total amount of UMA memory available. At runtime, use Vulkan and Windows-reported budgets. The real usable memory budget varies with firmware, driver, Windows, system RAM, other processes, and current load.
+> **Resolved-status note (`2026-12-01`, `d4aae3e`):** item 1 is complete — the V1 contract is archived at `docs/historical/AGENTS_V1.md` and this V9 contract is active. Items 2–12 were reconciled during Phases 0–6; current per-gate status lives in `docs/v9/RELEASE_GATES.md`.
 
-Official reference: <https://www.amd.com/en/products/processors/laptop/ryzen/7000-series/amd-ryzen-7-7735hs.html>
+1. The existing top-level `AGENTS.md` is roughly 81 KB / 1,468 lines and still contains a V1 “start in an empty repository” plan and V1 release gates. Replace the stale operating contract with this V9 contract only after preserving the old file in Git history or an audit copy.
+2. Some documents still refer to V1/V4 release status, older MCP tool counts or older UI scope. Reconcile them against current code and live tests.
+3. `src/api/rest/ui_page.cpp` still brands the Studio as V7 / `H7` while the product is V8. Its HTML/CSS/JavaScript is embedded in a C++ raw string, making frontend maintenance and visual regression harder.
+4. V8 Python training/evaluation is a toy experiment, not evidence of a general-purpose trained LLM or general image generator. The evaluator reuses the same JSONL source and reuses a training teacher image; there is no independent held-out dataset. Do not call these results held-out generalization.
+5. `HCSQ8V1` is a custom tensor-wise INT8 representation. Do not call it GGUF `Q8_0` unless a real GGUF Q8_0 implementation and conformance test are added.
+6. `hcsinfer` invokes external tools such as `llama-cli`, `sd-cli`, `whisper-cli` and ONNX/Python programs. Report the external process/version/backend actually used; do not claim these engines are implemented natively by HCSUDA.
+7. `agent-bench` is a small local smoke test (three hand-written prompts), not SWE-bench, SWE-bench Pro, or a coding-agent quality benchmark.
+8. Existing benchmark timing may include host submission and synchronization overhead; it is not automatically GPU execution time. Existing README metrics and stored JSON values must be reconciled from raw evidence.
+9. The current Vulkan design has known simplifications: host-visible/coherent buffers, no complete discrete-GPU staging/pooling strategy, limited graph parallelism, and constrained kernel/resource semantics. Verify actual code and limitations before claiming those details have changed.
+10. Current stable cross-vendor hardware evidence is insufficient for a universal AMD/Intel/NVIDIA claim. The reference Radeon 680M and CPU-only profiles do not establish physical Intel/NVIDIA behavior.
+11. The installer is unsigned unless a valid authorized code-signing certificate is configured. A clean disposable Windows 11 VM test and physical Intel/NVIDIA runs are external gates until real evidence exists.
+12. Existing `scripts/loop-build-test.ps1` is an unbounded loop driver. Never use it as an unattended V9 agent loop.
 
-### 2.2 UMA memory model
+### 1.4 Source-of-truth hierarchy
 
-The Radeon 680M is integrated. On an UMA device, host and device access may refer to shared physical system memory. Vulkan distinguishes device-local and host-visible memory properties; on an integrated GPU these may overlap. This does **not** mean all installed system RAM is safely available to HCSUDA.
+When sources disagree, resolve in this order:
 
-Implementation requirements:
+1. Reproducible behavior of the current source on an identified environment.
+2. Tests that exercise that behavior, with reliable independent oracles.
+3. Generated API/build/version manifests and CI evidence for the exact commit.
+4. Current official upstream specifications and pinned dependency docs.
+5. Current maintained architecture/limitations/decision documents.
+6. README, release notes, screenshots and marketing copy.
 
-- Query `VkPhysicalDeviceMemoryProperties` and, when available, `VK_EXT_memory_budget`.
-- Report total heap size, estimated heap budget, current heap usage, allocation limits, and whether the device is integrated/discrete. Do not invent a “VRAM size”.
-- Re-query budget before large allocations and periodically during sustained model work.
-- Keep a safety reserve for Windows, display compositing, other applications, and the driver.
-- Allow the user to set a conservative HCSUDA memory cap. Default to a conservative fraction of the currently reported budget; make the cap visible and editable.
-- Never allocate the whole reported heap during startup.
-- Separate `model disk bytes`, `model mapped bytes`, `host resident bytes`, `GPU allocation bytes`, `shader cache bytes`, and `temporary staging bytes` in UI and logs.
-- Use explicit memory types and synchronization. Host-coherent memory does not remove the need to understand Vulkan memory visibility and execution dependencies.
-- Prefer large reusable allocations/arenas over many tiny Vulkan allocations. Use a tested allocator (e.g. Vulkan Memory Allocator, VMA) if its license/version is approved.
-- Support memory-pressure handling: stop admitting new allocations, release eligible caches, reduce batch size / model offload, and return a clear out-of-memory error. Never crash or force system-wide memory exhaustion.
-
-Reference: <https://docs.vulkan.org/guide/latest/memory_allocation.html> and <https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_memory_budget.html>.
-
-### 2.3 HDD model storage policy
-
-HDD is persistent model storage, **not execution memory**. The application must not promise that a model can be executed directly from the HDD at GPU speed.
-
-Build a model manager with these stages:
-
-1. Model file stored at the user-selected HDD location.
-2. Validate path, file size, extension, manifest, and SHA-256 when available.
-3. Use memory mapping or bounded asynchronous file reads where appropriate.
-4. Prefetch the next model chunk/layer into host memory.
-5. Stage the active data into Vulkan-accessible memory according to device memory properties and budget.
-6. Release staging buffers and caches when no longer required.
-7. Support cancellation, resume for downloads, file-lock errors, missing drives, and corrupted files.
-
-A fast SSD cache may be offered as an optional performance feature, but it is never required for basic operation. The user can configure separate paths for model library, temporary staging cache, shader cache, logs, and application settings. Never write large caches into the Git repository.
-
-For LLM support, use GGUF through a maintained backend adapter (initially `llama.cpp` with its Vulkan backend) rather than pretending to implement all transformer operators from scratch in V1. Run a real Vulkan build and validate it on the Radeon 680M. The upstream project documents Windows Vulkan builds: <https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md>.
-
----
-
-## 3. Architecture at a glance
-
-### 3.1 Required system layers
-
-```text
-┌──────────────────────────────────────────────────────────────┐
-│ HCSUDA Desktop UI (Qt Quick/QML)                              │
-│ Dashboard · Devices · Models · Translate · Benchmarks          │
-│ Visualizer · API/MCP · Settings · Diagnostics · About          │
-└──────────────────────────────┬───────────────────────────────┘
-                               │ local IPC / versioned C API
-┌──────────────────────────────▼───────────────────────────────┐
-│ HCSUDA Service / Application Host                             │
-│ Configuration · Job Scheduler · Model Catalog · REST · MCP   │
-│ Auth/Permissions · Logging · Crash-safe shutdown              │
-└──────────────────────────────┬───────────────────────────────┘
-                               │
-┌──────────────────────────────▼───────────────────────────────┐
-│ HCSUDA Core                                                   │
-│ Device registry · HCS API · HCSIR · HCS-PIR · Memory manager  │
-│ Streams · Events · Graphs · Compiler front-end · Validation   │
-│ CPU backend · Vulkan backend · profiling hooks                │
-└───────────────┬────────────────────────────────┬─────────────┘
-                │                                │
-┌───────────────▼───────────────┐   ┌────────────▼────────────┐
-│ Vulkan backend                │   │ CPU backend             │
-│ SPIR-V pipeline / dispatch    │   │ scalar + AVX2/FMA       │
-│ Vulkan memory / queues        │   │ runtime CPUID dispatch  │
-│ synchronization / barriers   │   │ thread pool             │
-└───────────────┬───────────────┘   └────────────┬────────────┘
-                │                                │
-        Vulkan loader + ICD              Windows CPU / OS
-                │
-        Vendor Vulkan driver
-                │
-     AMD / Intel / NVIDIA / other
-          Vulkan compute GPU
-```
-
-### 3.2 Critical Windows distinction
-
-“Install as a driver” in the original product idea must be implemented as **installing a user-mode compute platform**, not as replacing a kernel driver. Vulkan applications use the system Vulkan loader and an installed vendor ICD. HCSUDA talks to Vulkan through that supported interface. The AMD graphics driver remains installed and controls Radeon hardware.
-
-The one-file EXE is the HCSUDA application installer. It is not a GPU driver package.
-
-### 3.3 Recommended implementation stack
-
-Use a conservative, maintainable stack. Verify exact current versions and licenses during the first setup wave; pin them in manifests/lockfiles.
-
-- Language: C++20 for core, runtime, Vulkan backend, and stable C ABI.
-- Build: CMake + Ninja; MSVC x64 for official Windows release.
-- GPU API: Vulkan C API (or carefully scoped Vulkan-Hpp); Vulkan 1.0 compute baseline where feasible, optional higher versions/extensions discovered at runtime.
-- Shader path: GLSL/HCSL → shaderc/glslang → SPIR-V; validate/optimize with SPIRV-Tools. Package only runtime components legally distributable; build SDK tools are not assumed installed on the end-user system.
-- CPU backend: portable scalar baseline plus AVX2/FMA implementation selected after CPUID checks. Do not compile the entire executable with `-march=native`.
-- GUI: Qt 6 Quick/QML for modern, responsive desktop UI. Bundle required redistributable Qt libraries/plugins and provide required license notices. If the chosen Qt license/deployment model becomes problematic, stop and document an alternative before replacing the UI framework.
-- Settings/database: SQLite with schema migrations; JSON for exportable configuration.
-- HTTP: a maintained small HTTP server library or Boost.Beast. Pin and license-check it.
-- JSON: a maintained JSON library with strict parsing and size/depth limits.
-- MCP: implement the required JSON-RPC 2.0 messages against the current official MCP specification, or use a maintained SDK with a compatible license. Keep stdio transport clean; logs go to stderr, never stdout.
-- Packaging: Inno Setup (or an equally maintainable, redistributable packager) to produce one self-contained `HCSUDA-Setup-x64.exe`.
-- Tests: CTest + unit-test framework + PowerShell installer tests + Vulkan validation layers in Debug/CI where available.
-- Inference adapter: pinned `llama.cpp` Vulkan backend for GGUF LLM inference; optional ONNX/Windows ML adapter only after verified compatibility. Do not make DirectML the primary architecture; it is a separate Windows API/backend and does not implement HCSUDA’s Vulkan compute runtime.
-
-### 3.4 Repository structure
-
-Create and maintain this structure (small, justified changes are allowed; keep module boundaries):
-
-```text
-HCSUDA/
-├── AGENTS.md
-├── README.md
-├── LICENSE
-├── NOTICE
-├── THIRD_PARTY_NOTICES.md
-├── SECURITY.md
-├── CONTRIBUTING.md
-├── CODE_OF_CONDUCT.md
-├── CITATION.cff
-├── CMakeLists.txt
-├── CMakePresets.json
-├── cmake/
-├── deps/                      # lockfiles/manifest only; no vendored unlicensed blobs
-├── include/hcsuda/
-│   ├── hcsuda.h               # stable C ABI
-│   ├── hcsuda.hpp             # C++ API
-│   ├── hcsuda_types.h
-│   ├── hcsuda_errors.h
-│   └── hcsuda_version.h
-├── src/
-│   ├── core/
-│   ├── device/
-│   ├── memory/
-│   ├── execution/
-│   ├── compiler/
-│   ├── backends/vulkan/
-│   ├── backends/cpu/
-│   ├── translation/cuda_source/
-│   ├── translation/ptx_experimental/
-│   ├── model_store/
-│   ├── inference/llama_adapter/
-│   ├── api/rest/
-│   ├── api/mcp/
-│   ├── service/
-│   └── app/
-├── shaders/
-│   ├── hksl/
-│   └── generated_spirv/       # generated build output is not source of truth
-├── ui/
-│   ├── qml/
-│   ├── assets/
-│   └── themes/
-├── tools/
-│   ├── hcscc/
-│   ├── hcsport/
-│   ├── hcsbench/
-│   └── hcsdoctor/
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   ├── vulkan/
-│   ├── cpu/
-│   ├── translation/
-│   ├── mcp/
-│   ├── api/
-│   ├── ui/
-│   ├── installer/
-│   └── stress/
-├── benchmarks/
-│   ├── kernels/
-│   ├── models/
-│   └── baselines/
-├── docs/
-│   ├── architecture/
-│   ├── api/
-│   ├── compatibility/
-│   ├── design/
-│   ├── release/
-│   ├── AGENT_STATUS.md
-│   ├── BUILD_LOG.md
-│   ├── TEST_MATRIX.md
-│   └── KNOWN_LIMITATIONS.md
-├── installer/
-├── scripts/
-├── .github/
-│   ├── workflows/
-│   ├── ISSUE_TEMPLATE/
-│   └── PULL_REQUEST_TEMPLATE.md
-└── artifacts/                 # ignored; release output only
-```
+Do not treat an older planning document or a previous agent's status claim as truth when source/tests contradict it.
 
 ---
 
-## 4. HCSUDA naming and programming model
+## 2. Single-agent operating model
 
-HCSUDA must have its own consistent names, namespaces, symbols, diagnostics, and parallel vocabulary. Do not copy NVIDIA names as if they were HCSUDA-owned features. Compatibility aliases may exist only in an explicitly named migration header/namespace.
+### 2.1 One controller, one active task
 
-### 4.1 Brand and terminology
+You are the only engineering agent. Do not create parallel agents or delegate code changes. Keep one durable work queue and one active work item. Tool calls, local build processes and tests may be executed as required, but the engineering state remains serial and owned by this agent.
 
-- Product: **HCSUDA**.
-- Full product description: **HCS Unified Compute Runtime**.
-- Core runtime: **HCS-Core**.
-- Portable intermediate representation: **HCSIR**.
-- Portable virtual instruction vocabulary: **HCS-PIR**.
-- High-level kernel language: **HKL (HCS Kernel Language)**.
-- Compiler: **HCSCC**.
-- CUDA source migration utility: **HCSPORT**.
-- Device utility: **HCSDOCTOR**.
-- Benchmark utility: **HCSBENCH**.
-- Stream/queue abstraction: **HCSFlow**.
-- Graph execution abstraction: **HCSGraph**.
-- Device memory allocator/pools: **HCSMemory**.
-- Model catalog: **HCSModelVault**.
-- Local REST service: **HCSBridge API**.
-- MCP server: **HCSBridge MCP**.
+The owner is the final authority for product scope, legal exceptions, cloud/telemetry policy, credentials, signing certificates, and release publication. Do not invent permission or credentials.
 
-Use `hcs` as the C/C++ namespace and `hcs*` as the C API prefix.
+### 2.2 Durable V9 state
 
-### 4.2 HCS parallel vocabulary
+Create and maintain this V9 documentation set (create directories/files if missing):
 
-| HCSUDA term | Meaning | Vulkan mapping |
-|---|---|---|
-| HDevice | Physical compute device | `VkPhysicalDevice` + logical device |
-| HContext | Runtime resource context | Internal context/device state |
-| HKernel | Compute kernel/program | Compute pipeline entry point |
-| HGrid | Total dispatch grid | `vkCmdDispatch` group counts |
-| HWorkgroup | Cooperative workgroup | Vulkan local workgroup |
-| HLane | One shader invocation/lane | SPIR-V invocation |
-| HFlow | Ordered command stream | Vulkan queue + command submission ordering |
-| HEvent | Timeline/fence marker | Vulkan fence/semaphore/timeline semaphore if available |
-| HGraph | Reusable execution DAG | Recorded command buffers / internal graph scheduler |
-| HTile | Logical data tile | Workgroup-tiled algorithm/data region |
-| HShared | Workgroup-shared scratch memory | Workgroup storage class / shared memory |
-| HGlobal | Device-visible storage | Storage buffer/device memory |
-| HBarrier | Synchronization primitive | SPIR-V/Vulkan barriers and synchronization2 when available |
-| HAtomic | Atomic operation | SPIR-V atomic operation if supported |
-| HMemoryPool | Reusable allocations | Vulkan memory allocator/arena |
+- `docs/v9/MASTERPLAN.md` — versioned roadmap, milestone definitions, dependencies.
+- `docs/v9/STATUS.md` — current active task, last clean commit, last green profile, next task, external blockers.
+- `docs/v9/DECISIONS.md` — append-only ADR index and decisions with alternatives/evidence.
+- `docs/v9/FAILURES.md` — unique failure IDs, reproduction, root cause, fix, regression test, proof.
+- `docs/v9/EVIDENCE_INDEX.md` — links to logs, raw benchmark JSON, screenshots, test reports, SBOM and release artifacts.
+- `docs/v9/CLAIMS_LEDGER.md` — every externally visible feature/performance/compatibility claim and its evidence status.
+- `docs/v9/BENCHMARK_PROTOCOL.md` — hardware, warm-up, sampling, timing semantics, statistics and promotion rules.
+- `docs/v9/COMPATIBILITY_MATRIX.md` — OS, API, device vendor, hardware family, compiler, precision, kernel and adapter support.
+- `docs/v9/UI_TEST_MATRIX.md` — routes, states, workflows, viewports, keyboard and accessibility checks.
+- `docs/v9/RELEASE_GATES.md` — mandatory stable gates, externally blocked gates, exceptions and sign-off record.
 
-**Important:** HCS terms are abstractions. A Vulkan subgroup is not guaranteed to have the same size as a CUDA warp. Never hardcode “32 H-lanes per wave”. Query subgroup properties and provide workgroup/shared-memory fallback algorithms. Vulkan documentation explicitly notes that subgroup sizes can vary by implementation. Reference: <https://docs.vulkan.org/guide/latest/subgroups.html>.
+Keep historical `docs/agent-scratchpad/` records intact. Do not silently rewrite history. Link historical V1–V8 plans as historical references and label their status.
 
-### 4.3 HCS-PIR virtual operations
+### 2.3 Required checkpoint fields
 
-Define an initial versioned set of virtual operations. These are compiler IR opcodes, **not claims about native hardware instructions**.
+After every work item, update `docs/v9/STATUS.md` with:
 
-- Arithmetic: `HADD.F32`, `HSUB.F32`, `HMUL.F32`, `HDIV.F32`, `HFMA.F32`, `HMIN.F32`, `HMAX.F32`.
-- Integer: `HADD.I32`, `HSUB.I32`, `HMUL.I32`, `HAND.I32`, `HOR.I32`, `HXOR.I32`, `HSHL.I32`, `HSHR.I32`.
-- Conversion: `HCONVERT`, `HCAST`, `HROUND`, `HSATURATE` where semantics are specified.
-- Memory: `HLOAD`, `HSTORE`, `HLOAD.VEC`, `HSTORE.VEC`, `HPREFETCH` (hint only, may lower to no-op).
-- Control: `HBRANCH`, `HSELECT`, `HPHI`, `HRETURN`, `HLOOP`.
-- Synchronization: `HBARRIER.WORKGROUP`, `HMEMBAR.DEVICE` only when mapped to a valid memory model.
-- Atomics: `HATOM.ADD`, `HATOM.MIN`, `HATOM.MAX`, `HATOM.CAS` only when device feature and ordering are supported.
-- Collective operations: `HREDUCE.ADD`, `HREDUCE.MIN`, `HPREFIX.SUM`, only with proven subgroup/workgroup implementation.
-- Matrix/tile operations: `HTILE.LOAD`, `HTILE.STORE`, `HTILE.MMA` only if the selected backend supports a tested implementation; otherwise lower to ordinary scalar/vector operations or return `HCS_E_UNSUPPORTED_FEATURE`.
+- UTC and Europe/Berlin timestamps.
+- Branch, baseline SHA and current HEAD SHA.
+- Work item ID and intended behavior.
+- Files changed and reason.
+- Tests/builds actually run, exact commands, environment and exit status.
+- Benchmark artifacts/screenshots, if relevant.
+- Known regressions and unverified effects.
+- Failure IDs added/resolved.
+- Next single work item.
+- Blockers and which independent work remains possible.
 
-Define exact semantics: signedness, overflow, NaN handling, denormals, memory scope, alignment, vector width, rounding, and error behavior. Version the IR (`HCSIR v1`) and write a verifier before adding more opcodes. Never claim FP8/BF16/FP16 hardware execution just because the parser accepts a type; gate each format on real device capability and a correctness test.
+A checkpoint must be sufficient for a fresh invocation of this same agent to resume without relying on chat history.
 
-### 4.4 C API outline
+### 2.4 Work-item size and commit policy
 
-Create a stable C ABI with opaque handles, explicit struct sizes/version fields, and a consistent error model. Proposed function groups (final spelling must be consistent):
+Prefer one narrow vertical slice per work item. A typical work item must have:
 
-```c
-hcsResult hcsInit(const hcsInitDesc* desc);
-hcsResult hcsShutdown(void);
-hcsResult hcsEnumerateDevices(hcsDeviceInfo* out, uint32_t* count);
-hcsResult hcsGetDeviceCaps(hcsDevice device, hcsDeviceCaps* caps);
-hcsResult hcsCreateContext(hcsDevice device, const hcsContextDesc*, hcsContext* out);
-hcsResult hcsDestroyContext(hcsContext context);
-hcsResult hcsBufferCreate(hcsContext, const hcsBufferDesc*, hcsBuffer* out);
-hcsResult hcsBufferUpload(hcsBuffer, const void*, uint64_t, hcsFlow);
-hcsResult hcsBufferDownload(hcsBuffer, void*, uint64_t, hcsFlow);
-hcsResult hcsBufferDestroy(hcsBuffer);
-hcsResult hcsProgramCreateSpirv(hcsContext, const void*, size_t, hcsProgram* out);
-hcsResult hcsKernelGet(hcsProgram, const char* name, hcsKernel* out);
-hcsResult hcsFlowCreate(hcsContext, const hcsFlowDesc*, hcsFlow* out);
-hcsResult hcsDispatch(hcsKernel, const hcsDispatchDesc*, hcsFlow);
-hcsResult hcsFlowSynchronize(hcsFlow, uint64_t timeout_ns);
-hcsResult hcsEventCreate(hcsContext, hcsEvent* out);
-hcsResult hcsEventRecord(hcsEvent, hcsFlow);
-hcsResult hcsEventWait(hcsEvent, uint64_t timeout_ns);
-hcsResult hcsGraphCreate(hcsContext, hcsGraph* out);
-hcsResult hcsGraphAddDispatch(hcsGraph, const hcsDispatchDesc*);
-hcsResult hcsGraphCompile(hcsGraph);
-hcsResult hcsGraphRun(hcsGraph, hcsFlow);
-hcsResult hcsGetMemoryBudget(hcsDevice, hcsMemoryBudget* out);
-hcsResult hcsGetLastError(hcsErrorInfo* out);
-```
+1. A short problem statement and acceptance criteria.
+2. A test that reproduces the defect or specifies the desired behavior.
+3. The smallest coherent implementation change.
+4. Required unit/integration/system tests.
+5. Documentation and compatibility updates.
+6. A review of the final diff and `git diff --check`.
+7. A checkpoint and focused commit.
 
-This is an API design target, not a claim that every symbol already exists. Implement only symbols that have tests. Use symbol export/version maps, semantic versioning, ABI tests, and a `HCS_API_VERSION` macro. Never expose Vulkan handles directly in the stable public ABI unless behind an explicitly unstable interop API.
-
-### 4.5 Error model
-
-Provide stable error categories including:
-
-- `HCS_SUCCESS`
-- `HCS_E_INVALID_ARGUMENT`
-- `HCS_E_NOT_INITIALIZED`
-- `HCS_E_NO_DEVICE`
-- `HCS_E_UNSUPPORTED_API_VERSION`
-- `HCS_E_UNSUPPORTED_FEATURE`
-- `HCS_E_OUT_OF_MEMORY`
-- `HCS_E_DEVICE_LOST`
-- `HCS_E_SHADER_COMPILE`
-- `HCS_E_SPIRV_INVALID`
-- `HCS_E_KERNEL_NOT_FOUND`
-- `HCS_E_TIMEOUT`
-- `HCS_E_IO`
-- `HCS_E_MODEL_CORRUPT`
-- `HCS_E_TRANSLATION_UNSUPPORTED`
-- `HCS_E_SECURITY_POLICY`
-- `HCS_E_INTERNAL`
-
-Every error includes a stable code, short message, optional backend result, operation name, and correlation ID. Do not return raw unbounded driver/compiler dumps to the UI; store bounded logs and provide “copy diagnostic report” with sensitive paths redacted by default.
+Avoid sweeping refactors while fixing a localized bug. A refactor must have explicit behavior-preservation tests and a reasoned rollback strategy.
 
 ---
 
-## 5. Vulkan backend requirements
+## 3. Autonomous build–test–repair loop
 
-### 5.1 Discovery and selection
+### 3.1 Standard loop
 
-At startup:
+For every work item, execute this sequence:
 
-1. Load the system Vulkan loader using the documented platform loader path. Do not ship a fake loader or replace the system one.
-2. Create a Vulkan instance with only required extensions/layers.
-3. Enumerate physical devices.
-4. Query properties, features, memory properties, queue families, device extensions, subgroup properties, driver properties where available, and memory-budget extension where available.
-5. Identify at least one compute-capable queue family (`VK_QUEUE_COMPUTE_BIT`).
-6. Score devices by capabilities and user preferences, not by vendor string alone.
-7. Provide manual device selection and an “Auto (recommended)” option.
-8. Create a logical device with only features that were positively detected.
-9. Record the exact driver version, Vulkan API version, device name, vendor ID, device ID, and capability fingerprint.
+1. **Observe:** inspect Git status, current source, caller/callee paths, related tests, docs and recent changes.
+2. **Specify:** write the expected behavior and the failure conditions. Identify independent test oracles.
+3. **Research:** check current authoritative documentation/source for unfamiliar, unstable or vendor-specific APIs. Record URL, version/date and the reason it is relevant.
+4. **Reproduce:** run the smallest test or command that demonstrates the current behavior. Save its logs.
+5. **Design:** choose the smallest compatible change. Record an ADR first for an architectural change.
+6. **Implement:** make one coherent change; do not perform unrelated cleanup.
+7. **Verify locally:** format/lint, targeted tests, full affected profile, integration tests, negative tests.
+8. **Verify systemically:** relevant CPU/Vulkan matrix, API/MCP clients, UI Playwright tests, performance/memory/security tests.
+9. **Inspect artifacts:** review screenshots, raw benchmark JSON, generated manifests, output hashes and logs; do not merely check that files exist.
+10. **Review diff:** inspect every changed file for accidental behavior changes, secrets, generated-file drift, stale version strings and unsupported claims.
+11. **Document:** update status, test matrix, claims ledger, limitations, ADR/evidence and README/release copy as necessary.
+12. **Commit:** create a focused commit; preserve a known-good checkpoint.
+13. **Select the next task:** use P0/P1 priority and dependency order, then update the status file.
 
-Support multiple Vulkan devices where the backend permits. Do not assume the first physical device is the desired GPU; Windows systems may expose a software adapter, iGPU, dGPU, or multiple ICDs.
+### 3.2 Failure classification
 
-### 5.2 Feature tiers
+Classify every failure before retrying:
 
-Implement a capability-driven tier system:
+- `SOURCE_REGRESSION` — code or test defect.
+- `TEST_ORACLE_DEFECT` — assertion or fixture is wrong/insufficient.
+- `ENVIRONMENT` — toolchain, driver, runtime, permission or machine difference.
+- `UPSTREAM_BREAKAGE` — external dependency or protocol changed.
+- `FLAKY_INFRA` — nondeterministic hosted runner/service failure.
+- `RESOURCE_LIMIT` — memory, disk, timeout or hardware cap.
+- `EXTERNAL_ACCESS` — missing physical device, certificate, account or clean VM.
+- `SPEC_GAP` — behavior/compatibility has no unambiguous contract.
 
-- **HCS Base Compute:** compute queue, SPIR-V compute shader, storage buffers, push constants/uniform parameters as appropriate, basic FP32/int operations, workgroup barriers, device-local or host-visible memory according to device properties.
-- **HCS Async:** timeline semaphores, synchronization2, async transfer queues, descriptor indexing, memory budget/priority, when available.
-- **HCS Subgroup:** subgroup operations and subgroup-size controls only when queried and validated.
-- **HCS Matrix:** cooperative matrix/matrix instructions only with appropriate extension/feature and reference-test results. Do not infer it from AMD architecture names.
-- **HCS FP16 / BF16 / INT8:** each separately gated based on Vulkan shader features, format support, and shader compiler support.
-- **HCS Advanced Memory:** device-address, external memory, sparse resources, memory priority, or other features only when explicitly available.
+A failure record must include command, environment, stderr/stdout path, reproduction rate, expected/actual result and classification.
 
-A Vulkan device can be “supported” for base compute while missing advanced tiers. This is expected.
+### 3.3 Repair policy and anti-stagnation
 
-### 5.3 Core implementation details
+- Re-run a failure once to establish whether it is deterministic. Do not repeatedly rerun a deterministic source failure.
+- For a source regression, add or correct a regression test before applying a fix whenever feasible.
+- Try up to three materially different, evidence-backed repair approaches. Do not count minor syntax edits as separate approaches.
+- If a fix depends on an unavailable device, certificate, account or clean VM, record an external blocker and continue with independent work.
+- If an upstream download or registry is unavailable, try an official mirror/cache or an already pinned copy; do not silently substitute an unverified fork.
+- If the same test fails after a patch, inspect the new failure. Never assume a previous patch solved it merely because code changed.
+- Detect stagnation: repeated identical logs, no source changes, identical failing fingerprint or no new evidence means stop retrying and select a different task or blocker strategy.
+- Do not mark the entire project blocked because one platform/hardware gate is blocked.
 
-- Use command pools per thread/queue as required by Vulkan external synchronization rules.
-- Use descriptor sets or descriptor buffers only where the device feature is available and the implementation is stable. Start with descriptor sets for broad support.
-- Use storage buffers for portable compute data paths.
-- Implement bounds checks for all kernels.
-- Align buffers and respect `minStorageBufferOffsetAlignment`, `maxStorageBufferRange`, descriptor limits, max workgroup size, max workgroup invocations, and dispatch limits.
-- Use pipeline cache with a versioned cache key: HCSUDA version, device UUID/driver fingerprint, compiler version, shader hash, specialization constants, target capabilities. Invalidate safely on changes.
-- Use SPIR-V validation in debug/test builds and before first use of generated code in production where feasible.
-- Use `vkQueueSubmit`/appropriate synchronization primitives with explicit dependencies. Do not assume queue order across different queues.
-- Add validation-layer runs to CI/manual QA. Validation layers are a development/testing dependency, not a runtime prerequisite.
-- Handle device loss and driver reset: mark affected resources invalid, stop dispatch, preserve model files/configuration, show recovery prompt, allow CPU fallback, and log the Vulkan result.
+### 3.4 Bounded sessions
 
-### 5.4 Shader and compiler path
+Use `scripts/agent-session.ps1` only after checking its current implementation, with bounded `MaxSessionSeconds`, `MaxIterations`, command timeout and heartbeat. Prefer one bounded work session with a durable checkpoint. Preserve the existing stop-file contract. Do not run an endless loop in CI or on the owner's desktop.
 
-V1 compiler plan:
+### 3.5 Evidence file naming
 
-1. Define HKL/HCSIR semantics and a small supported kernel subset.
-2. Build a compiler front-end that emits verified HCSIR.
-3. Lower HCSIR to GLSL compute shader or a documented shader intermediate form.
-4. Compile to SPIR-V with a pinned shaderc/glslang toolchain.
-5. Validate and optionally optimize with SPIRV-Tools.
-6. Load SPIR-V and create Vulkan compute pipelines.
-7. Run CPU reference implementation and Vulkan result comparison in tests.
+Use deterministic, commit-linked names. Examples:
 
-Never claim that arbitrary C++ is automatically GPU-compilable. General C++ features such as exceptions, RTTI, dynamic allocation, arbitrary recursion, virtual dispatch, OS APIs, unrestricted pointer behavior, and host-only libraries must be rejected or handled only in host code.
+- `artifacts/v9/<commit>/tests/windows-tests.json`
+- `artifacts/v9/<commit>/tests/linux-cpu.json`
+- `artifacts/v9/<commit>/benchmarks/radeon680m-vulkan.json`
+- `artifacts/v9/<commit>/screenshots/studio-overview-1440x900.png`
+- `artifacts/v9/<commit>/install/clean-vm-report.md`
 
-### 5.5 CPU backend
-
-The CPU backend must be real and tested, not a placeholder:
-
-- Scalar fallback is mandatory.
-- Detect AVX2/FMA and other safe features at runtime; select a specialized implementation only when the CPU supports it.
-- Do not assume all x86-64 processors support AVX2.
-- Use a bounded thread pool with user-configurable worker count (default auto, with a safe cap).
-- Ensure same HCSIR operation semantics and validation as Vulkan, within declared floating-point tolerance.
-- Provide a “CPU only” mode for machines without Vulkan or faulty GPU drivers.
-- Report CPU backend use conspicuously; never silently claim GPU acceleration while executing CPU code.
+Keep large raw artifacts out of Git unless deliberately approved; publish CI artifacts or release assets and keep an index in `docs/v9/EVIDENCE_INDEX.md`.
 
 ---
 
-## 6. CUDA source migration and compatibility plan
+## 4. Phase 0 — establish a trustworthy V8 baseline and reconcile claims
 
-### 6.1 Why binary compatibility is not promised
+**Priority:** P0. **Exit condition:** every existing stable claim maps to current code and independent evidence; no known documentation/version mismatch remains.
 
-NVIDIA documents that CUDA application binaries can contain architecture-specific CUBIN code and/or PTX. CUBIN is NVIDIA GPU machine code and PTX is NVIDIA’s virtual ISA compiled/JIT-compiled by NVIDIA’s toolchain for NVIDIA targets. AMD Radeon hardware does not execute NVIDIA SASS/CUBIN. A binary containing only CUBIN and no portable source/PTX cannot be transparently turned into a Vulkan shader by the Windows Vulkan driver.
+### Required work
 
-Reference: <https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html>.
+1. Inspect `git status`, all branches/tags, `main`, `v8.0.0`, current CI runs, release assets, installer digest, SBOM and wheel. Never assume a stale tag points to current `main`.
+2. Re-run the existing supported clean configure/build/test presets before changing architecture. Save the exact commit and environment.
+3. Build a single version manifest for product version, C ABI/API version, Python package version, UI label, CLI `--version`, REST `/version`, MCP server version, release notes and installer metadata. Add a test that detects drift.
+4. Reconcile `README.md`, `docs/AGENT_STATUS.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/TEST_MATRIX.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/release/RELEASE_CHECKLIST.md`, `docs/release/EXTERNAL_BLOCKERS.md`, `docs/MASTERPLAN_V8_STABLE.md`, `docs/design/SOTA_LANDSCAPE_2026.md`, `docs/architecture/ADR-*`, and the issue coordination log.
+5. Mark V1–V8 masterplans and scratchpads as historical where appropriate. Do not rewrite old dates/commit hashes to make history appear current.
+6. Fix the claims ledger and all public wording that overstates source translation, AI training, image generation, benchmarking, MCP transport or cross-vendor support.
+7. Verify every release asset against its published digest; record unsigned/signed status independently from checksum verification.
+8. Audit repository contents for secrets, local paths, private user data, accidentally committed model weights, raw recordings, logs and build products.
 
-### 6.2 V1 migration paths
+### V8 AI claim corrections
 
-**Path A — CUDA source migration (primary):**
+The V8 training scripts are demonstration code and must be described accurately:
 
-- Input: `.cu` / `.cuh` source and required source headers; user must have rights to the source/dependencies.
-- Tool: `hcsport` CLI (final command: `hcsport`).
-- Parse with Clang-based tooling where feasible; do not rely solely on regex for semantic translation.
-- Convert only the explicitly documented syntax/API subset.
-- Emit native HCSUDA C++/HKL source and a machine-readable migration report.
-- Preserve source comments where possible and produce a diff.
-- Require manual review for unsupported constructs.
+- `DenseTinyLLM` and `MoeTinyLLM` are small byte-level toy models. They do not prove a generally useful LLM.
+- `load_jsonl_tokens` reads raw JSONL bytes, not a validated language-model tokenizer or semantically curated training corpus.
+- The current evaluation uses the same source dataset as training. Create a true train/validation/test split at the data-record/document level, not by slicing adjacent bytes from a concatenated training file.
+- The image model has only two teacher images; an evaluation on one of those images cannot establish general image-generation quality.
+- The custom `HCSQ8V1` format is not GGUF `Q8_0`. Give it a distinct, precise name and document scales, tensor layout, endianness, versioning, checksum and corruption handling.
+- `agent-bench` must remain labelled a three-prompt smoke test unless a proper held-out coding benchmark is added.
 
-**Path B — Textual PTX import (experimental):**
+### V8 benchmark claim corrections
 
-- Input is human-readable textual PTX only, not raw CUBIN/SASS.
-- Implement a tokenizer/parser, grammar version declaration, control-flow validation, register/address-space model, and opcode table.
-- Initially support only a tested subset: common integer/FP32 arithmetic, simple comparisons/branches, basic global/shared loads/stores, and selected conversions. Every opcode must have a unit test and a semantic mapping.
-- Reject unsupported architecture-specific instructions, tensor/matrix operations, inline hardware-specific instructions, special barrier protocols, unsupported memory semantics, and unknown PTX versions.
-- Lower accepted instructions through HCSIR; validate SPIR-V and compare against a CPU reference.
-- Mark PTX import “Experimental” until conformance tests exist.
+- Treat existing stored JSON as the measurement artifact. Recompute README tables from it; never manually copy numbers from old markdown.
+- Correct the CPU baseline filename/content ambiguity. Split GPU and CPU records into separate files with explicit backend metadata.
+- Distinguish wall-clock submit+wait timing from device timestamp timing. Do not label it pure kernel time.
+- Record command line, commit, compiler/build type, OS, driver, Vulkan API, GPU vendor/device ID, CPU, power/thermal state if known, buffer size, shape, dtype, warm-up, sample count and statistics.
+- Preserve raw per-repetition samples. Aggregate medians/p10/p90 must be derived by a checked script.
 
-**Path C — CUDA Runtime compatibility shim (post-V1 or feature-gated):**
+### Phase 0 release-quality gate
 
-- Do not ship a global replacement `nvcuda.dll` or overwrite any NVIDIA/AMD system file.
-- If implementing selected `cudart` ABI compatibility, put it behind an opt-in, per-application isolated launcher and exact DLL version selection. Implement only a documented subset and expose a compatibility report before launch.
-- Applications may import `cudart`, `nvcuda`, cuBLAS, cuDNN, NVRTC, TensorRT, or use undocumented assumptions. Do not claim they will load simply because a few symbols exist.
-- Do not spoof NVIDIA GPU identity or CUDA device properties; that can lead to incorrect kernel/library behavior.
-- For Driver API compatibility, separate contexts/modules/streams/memory from HCSUDA objects and map only semantics that can be preserved. If not, return `CUDA_ERROR_NOT_SUPPORTED` in the compatibility shim and explain the limitation.
-
-### 6.3 CUDA API compatibility matrix
-
-Create `docs/compatibility/cuda-api-matrix.md`. Start with these groups and fill in exact function coverage:
-
-| CUDA family | HCSUDA V1 target |
-|---|---|
-| Basic device enumeration | HCS device enumeration, not identical NVIDIA device semantics |
-| Device properties / compute capability | Translate to HCS capability report; no fake CUDA compute capability |
-| Basic allocation/free | HCSMemory equivalent for migrated source |
-| Host/device copy | HCS buffer upload/download and mapped memory where available |
-| Kernel launch syntax | Source translator subset only |
-| Streams/events | HCSFlow/HEvent mapped semantics, tested subset |
-| Graphs | HCSGraph DAG subset; not claimed ABI-equivalent |
-| Unified Memory | UMA-aware HCSMemory model, not CUDA Managed Memory ABI-equivalence |
-| Atomics/barriers | Feature- and semantics-gated |
-| Cooperative Groups | Only explicit subset if group behavior can be preserved |
-| Dynamic Parallelism | Not V1 |
-| Tensor Cores / WMMA / MMA | No generic AMD mapping; optional future matrix path only if target Vulkan features exist |
-| cuBLAS | No complete ABI compatibility; provide HCS math library API for supported kernels |
-| cuDNN | Not V1 ABI-compatible |
-| TensorRT | Not V1 ABI-compatible |
-| NCCL / NVSHMEM / GPUDirect | Not V1 unless implemented with independent cross-vendor semantics and hardware support |
-| CUBIN / SASS | Unsupported on AMD |
-| PTX text | Experimental, opcode whitelist only |
-| CUDA fatbin | Extract text PTX only if a validated extractor is implemented; otherwise unsupported |
-
-The migration report must show each construct as translated, unchanged host code, requires manual port, or unsupported. Never “best effort” compile unsupported code into incorrect output.
-
-### 6.4 Legal and security rules for translation
-
-- Do not bundle NVIDIA compiler binaries, proprietary headers, or NVIDIA libraries.
-- Do not decompile proprietary binaries or bypass license checks.
-- Accept user-provided source only; inform users that they must have rights to translate it.
-- Use public specifications and clean, independently authored code.
-- Treat all source code, PTX, SPIR-V, model metadata, and shader files as untrusted input.
-- Limit parser memory, recursion, file size, compile time, and generated instruction count.
-- Translation must be offline by default.
+- [ ] Baseline builds and tests reproduce on the documented reference environment.
+- [ ] CI results are attached to the exact commit being evaluated.
+- [ ] Product/API/package/UI/installer versions agree.
+- [ ] No README claim contradicts source or test evidence.
+- [ ] CPU/GPU baselines have unambiguous file names and metadata.
+- [ ] AI toy experiments are labelled accurately and independently evaluated or demoted to demos.
+- [ ] Old plans and issues are labelled historical rather than current operating instructions.
+- [ ] Secret and dependency/license scans pass.
 
 ---
 
-## 7. Runtime feature catalogue for V1 and roadmap
+## 5. Phase 1 — runtime correctness, memory safety and stable API
 
-Implement the product by feature families. Add an API symbol only after its test exists.
+**Priority:** P0. **Exit condition:** stable C ABI/runtime semantics are versioned, tested, and safe under invalid input, concurrency, memory pressure and device loss.
 
-### 7.1 V1 Stable feature families
+### 5.1 C ABI and lifecycle
 
-1. **Device management:** enumerate Vulkan devices, query caps, select preferred device, CPU-only mode.
-2. **Memory:** allocate/free buffers, upload/download, reusable pools/arenas, map/unmap when supported, memory budget reporting, allocation failure recovery.
-3. **Execution:** compile/load SPIR-V, create compute pipeline, dispatch, wait, error check.
-4. **HCSFlow:** ordered compute queue abstraction, submit, synchronize, query status.
-5. **HEvent:** event/timeline abstraction with fence fallback.
-6. **HCSIR/HCS-PIR:** verifier, serialization version, typed operations, deterministic unsupported-feature errors.
-7. **Math kernels:** vector add/multiply, scale, reductions, prefix sum/scan where verified, tiled FP32 matrix multiply, elementwise activation functions, image/tensor copy/transform primitives.
-8. **Compiler cache:** content-addressed, device/driver-aware, atomic writes, bounded size.
-9. **CPU backend:** scalar + AVX2/FMA dispatch.
-10. **Profiling basics:** wall time, queue submit/dispatch time where measurable, transfer sizes, allocation count, CPU/GPU backend indicator; no fabricated hardware counters.
-11. **Diagnostics:** logs, device information, shader validation errors, crash-safe reports.
-12. **Model catalog:** GGUF indexing, checksums, model metadata, HDD path, bounded staging.
-13. **LLM inference adapter:** llama.cpp Vulkan backend integration with documented limits and verified Radeon 680M test where hardware is available.
-14. **UI:** all navigation and settings listed below must work.
-15. **REST API + MCP:** documented, authenticated/localhost-bounded, integration tested.
-16. **Installer/uninstaller:** single EXE, clean install, upgrade, rollback-safe behavior, no driver modification.
+- Audit every public symbol in `include/hcsuda/` against implementation, tests, docs and exported symbols.
+- Define ABI compatibility rules: struct size/versioning, reserved fields, enum stability, pointer ownership, handle lifetime, thread-safety, error reporting and shutdown behavior.
+- Use forward-compatible `struct_size` patterns consistently. Reject unsupported layouts deterministically; do not silently reinterpret unknown fields.
+- Test init/shutdown/re-init, double destroy, null pointers, invalid handles, stale handles, use-after-shutdown, concurrent calls and device loss.
+- Add ABI smoke consumers compiled from C and C++ on supported toolchains. Compare exported symbols and public headers against a checked-in manifest.
+- Make failures structured: stable result code, operation name, human-readable message, backend-native code and correlation ID. Never leak secrets or arbitrary file contents in diagnostics.
 
-### 7.2 Experimental in V1 only if implemented and tests exist
+### 5.2 Threading and ownership
 
-- Textual PTX subset translator.
-- CUDA source compatibility for supported constructs.
-- HCSGraph recording/replay subset.
-- Advanced subgroup operations.
-- Optional matrix extensions.
-- ONNX inference adapter using supported Windows ML execution providers.
+- Document which operations are thread-safe and which are externally synchronized.
+- Test concurrent device enumeration, allocation, upload/download, kernel creation/dispatch, event wait and shutdown.
+- Ensure each Vulkan object has a single clear owner and destruction order. Guard global state and per-context state separately; avoid global lock contention where possible.
+- Add stress tests for repeated create/destroy and load/unload cycles. Use sanitizers where supported.
+- Never free a resource while commands referencing it can still execute. Require explicit completion/dependency tracking.
 
-### 7.3 Roadmap, not V1 commitments
+### 5.3 Vulkan capability and error handling
 
-- Full CUDA Driver API ABI compatibility (not promised).
-- Full CUDA Runtime API ABI compatibility (not promised).
-- cuBLAS/cuDNN/TensorRT-compatible libraries.
-- General fatbin/CUBIN/SASS translation (not a realistic cross-vendor promise).
-- Multi-GPU peer-to-peer across arbitrary vendors.
-- distributed collectives equivalent to NCCL.
-- Dynamic parallelism, cooperative multi-device launch, GPUDirect-like paths.
-- Full source-level C++ CUDA compiler with unrestricted device C++.
+- Query Vulkan loader/instance/device version and feature support at runtime.
+- Query queue families, queue count, workgroup dimensions/counts, storage-buffer ranges, push-constant limits, descriptor limits, subgroup support, timestamp support, memory types/heaps and memory budget.
+- Do not assume a Vulkan 1.4 device is present because a development PC has one. Define the actual minimum API/features required per kernel and per product capability tier.
+- Build a capability matrix with `required`, `optional`, `unsupported`, and tested fallback for each feature.
+- Run Vulkan validation layers in a dedicated hardware lane. Capture validation messages and fail on new errors/synchronization hazards.
+- Map `VK_ERROR_DEVICE_LOST`, allocation failures, timeouts, unsupported formats/features and queue submission failures into documented HCS errors.
+- On device loss, invalidate and destroy dependent objects; never re-use stale Vulkan handles.
 
----
+### 5.4 Memory allocator and staging
 
-## 8. Built-in algorithms, AI, and model vault
+The current host-visible/coherent path is appropriate for the first UMA target but cannot be assumed optimal for discrete GPUs.
 
-### 8.1 Required HCS math primitives
+Implement in measured slices:
 
-Implement and test the following as small kernels with CPU references:
+1. A memory-type selection layer with required/preferred property flags.
+2. A tested device-local allocation path for storage buffers where supported.
+3. Host-visible staging buffers with explicit upload/download and synchronization.
+4. Optional allocator suballocation/pooling to reduce per-buffer `vkAllocateMemory` overhead.
+5. A unified budget/reserve policy across runtime and model adapters; no adapter may invent a separate GPU memory budget.
+6. Correct allocation accounting on create, map, unmap, destroy, failure and device loss.
+7. Bounded allocations, overflow-safe size calculations, alignment validation and OOM behavior.
+8. Memory pressure policies: reject or reduce work before the machine enters uncontrolled swap. Do not silently exceed the configured cap.
 
-- Fill, copy, clear, scale, add, subtract, multiply, divide, clamp, min/max.
-- Dot product.
-- Reduction sum/min/max.
-- Prefix sum/scan (exclusive and inclusive if included).
-- Histogram with contention-aware algorithm.
-- FP32 tiled matrix multiplication.
-- Transpose.
-- Basic image transforms (if included in UI, test them).
-- Quantized tensor dequantization only if implemented and validated for named formats.
+Test UMA and discrete-memory paths separately. A device-local path is not a win until transfer cost and end-to-end workload performance are measured.
 
-Start with robust FP32/int32. Add FP16/BF16/INT8 only after checking feature support and accuracy. Do not write “Tensor Core acceleration” for an implementation that merely uses standard shader arithmetic.
+### 5.5 Queue, Flow, Event and Graph semantics
 
-### 8.2 AI model formats and engines
+- Write explicit semantics for submission order, completion, event record/wait, visibility and host/device access.
+- Use fences, semaphores, events and synchronization2 only when queried and correctly mapped to HCS semantics.
+- If adding timeline semaphores, test monotonic values, multi-submit ordering, timeout, cancellation and reset/lifecycle behavior.
+- HGraph must either remain explicitly a linear chain or become a real DAG with dependencies, cycle rejection, resource lifetime analysis and correct memory barriers. Never call a linear list a parallel execution graph.
+- If multiple queues are supported, define ownership and synchronization between queues. No implicit ordering may be assumed.
+- Add tests for two simultaneous flows, multiple contexts, dependency chains, repeated synchronization and out-of-order completion.
 
-V1 must distinguish **stored model formats** from **runnable model formats**:
+### 5.6 Runtime gates
 
-- GGUF: supported through the pinned llama.cpp Vulkan/CPU adapter, with exact tested quantization formats recorded.
-- ONNX: optional adapter via a verified ONNX Runtime/Windows ML execution provider. GPU support is device/EP-dependent; CPU fallback is allowed and must be visible.
-- Safetensors: catalog/store/inspect only unless an explicit inference engine is integrated and tested.
-- PyTorch checkpoints / `.pt` / `.pth`: store/inspect only in V1; do not claim direct execution.
-- `.safetensors`, `.bin`, `.pt`, `.pth`, and `.onnx` are not interchangeable.
-
-Use the model runtime's official API; do not hand-parse arbitrary pickle-based Python model files.
-
-### 8.3 HCSModelVault UI and behavior
-
-- Choose model directory on any local or mounted drive.
-- Show filename, model family, format, size, quantization, hash status, source URL if provided by user, and runnable/stored-only status.
-- Add/import local model; optionally download from a user-selected approved URL with explicit consent.
-- Enforce path traversal protection and safe filenames.
-- Downloads: HTTPS, range/resume only if server supports it, checksum verification, cancellation, temp file + atomic rename.
-- Do not redistribute weights in the repo or installer.
-- Model load preview estimates host/GPU memory. State that estimates are approximate and depend on context length, batch size, quantization, backend, allocator, and driver.
-- Provide model unload, cache cleanup, and “open model folder”.
-- HDD performance warning: initial loading and random access will be slower than SSD; model bytes are staged into RAM/GPU-accessible memory as required.
-
-### 8.4 Inference controls
-
-Expose only settings genuinely supported by the selected model/backend:
-
-- Model path.
-- Context length.
-- Batch/microbatch size.
-- GPU layer/offload count where supported.
-- CPU thread count.
-- Backend selection: Auto / Vulkan / CPU.
-- Memory cap.
-- KV-cache format only when backend supports it.
-- Temperature/top-p/repetition penalty and generation settings in the inference UI.
-- Cancellation and safe unload.
-
-Every inference result must report the actual backend used, model format, device name, and whether any layers fell back to CPU.
+- [ ] C and C++ ABI compatibility tests pass.
+- [ ] Invalid inputs and stale handles fail safely.
+- [ ] Concurrent stress tests pass without data races or deadlocks.
+- [ ] Memory cap is enforced and allocations are reclaimed accurately.
+- [ ] Device-loss recovery invalidates stale objects and allows clean reinitialization.
+- [ ] Vulkan validation reports zero new errors/hazards in the tested hardware lane.
+- [ ] CPU and Vulkan outputs agree within per-kernel tolerances.
 
 ---
 
-## 9. Desktop UI/UX specification
+## 6. Phase 2 — HCSIR compiler, CUDA migration and interoperability
 
-The UI must be polished, modern, consistent, accessible, and functional. Avoid an overdecorated “gaming dashboard”. Use HCSMedia/HCSUDA branding with a restrained dark/light theme and clear status colors.
+**Priority:** P0/P1. **Exit condition:** supported language/API constructs are explicit, parsed safely, compiled correctly, and covered by differential tests.
 
-### 9.1 Navigation
+### 6.1 HCSIR contract
 
-Required sections:
+- Treat HCSIR as a versioned language, not an informal transport string.
+- Specify types, address spaces, integer widths, pointer semantics, bounds, alignment, constants, supported control flow, memory ordering, math semantics and error cases.
+- Add a verifier before lowering. Reject malformed, unknown, out-of-range or semantically unsupported IR.
+- Add deterministic parser diagnostics with source span, construct name and reason.
+- Keep CPU reference semantics as an oracle for every stable HCSIR operation.
+- Test GLSL/SPIR-V generated output using the pinned compiler and `spirv-val` when available.
+- Maintain a compatibility table for each HCSIR op, CPU lowering, Vulkan lowering, precision, min feature and test ID.
 
-1. **Dashboard** — runtime status, selected device, feature tier, memory budget, active jobs, recent benchmark, quick actions.
-2. **Devices** — all Vulkan devices, CPU backend, selected adapter, API/driver versions, compute queue, workgroup limits, subgroup info, heaps/budgets, detected optional features, compatibility badge.
-3. **Models** — model vault, HDD path, add/import, scan, metadata, size, format, model health, load/unload, inference launch.
-4. **Compute** — HCS kernel examples, run verified sample kernels, job list, backend, input sizes, output verification.
-5. **Translate** — CUDA source/PTX input selection, compatibility scan, construct coverage, generated files, unsupported-op report, diff preview, export.
-6. **Benchmarks** — kernel microbenchmarks, model inference benchmarks, warm-up/repetitions, CPU vs Vulkan comparison, export JSON/CSV/Markdown.
-7. **Visualizer** — live job timeline, memory budget/usage graphs, transfer bytes, kernel durations, queue states, model staging. Distinguish measured values from estimated/unsupported values.
-8. **API & MCP** — enable/disable local REST, endpoint address, auth token reset/copy, API docs, MCP transport configuration, connected-client events.
-9. **Settings** — device selection, backend policy, performance/memory limits, paths, shader cache, API/MCP, privacy, logs, startup behavior, update channel.
-10. **Diagnostics** — run self-check, Vulkan loader/ICD checks, driver status, shader compiler checks, export sanitized report.
-11. **About** — product version, attribution, licenses, documentation, non-affiliation disclaimer.
+### 6.2 CUDA source migration
 
-### 9.2 Settings requirements
+- Preserve the original source; migrations must be non-destructive by default and write to a new output directory.
+- Add a robust AST-based front-end (Clang tooling where practical) behind an optional build feature. Keep the current lightweight scanner as a fast discovery path, not as the only correctness authority.
+- Separate scanning, semantic analysis, rewrite planning, transformation and post-translation validation.
+- Report every transformed API/operator and every unsupported construct with source location and remediation.
+- Do not silently drop unsupported calls, qualifiers, barriers, shared memory, atomics, templates, device functions or CUDA libraries.
+- Maintain explicit tiers: `Native`, `Supported`, `Translated`, `Experimental`, `Unsupported`.
+- Add fixtures for supported and unsupported code; compile the output; execute CPU/Vulkan where applicable; compare against original CUDA reference only when a licensed, available NVCC environment is present.
+- Make tests optional in ordinary CI when proprietary CUDA is unavailable, but require explicit evidence before advertising the feature as tested.
+- Test `cudaMalloc/free`, `cudaMemcpy`, `cudaMemset`, streams, events and device properties for exact supported semantics. Do not claim binary compatibility or full driver API coverage.
 
-Every visible setting must persist, validate input, have a default, describe its effect, and have a reset option. Include:
+### 6.3 PTX and binary inspection
 
-- Automatic / manual GPU selection.
-- Auto / Vulkan / CPU backend policy.
-- Maximum HCSUDA GPU memory budget (safe default).
-- CPU worker thread count.
-- Model directory (HDD allowed).
-- Temporary staging directory.
-- Shader/pipeline cache directory and maximum size.
-- Cache cleanup.
-- Model prefetch policy (off / conservative / adaptive).
-- Logging verbosity and log retention.
-- API enablement, port, authentication token, local-only binding.
-- MCP stdio and Streamable HTTP options; HTTP local-only and authenticated.
-- Start with Windows (off by default).
-- Update check (off or consent-based; no telemetry).
-- Benchmark safety caps and power/thermal warnings.
-- UI theme, scale, language (English V1; German can be added if complete).
+- Keep CUBIN/fatbin inspection read-only unless and until a legally and technically valid execution design exists.
+- PTX is versioned assembly text, not a universal binary representation. Parse only a clearly enumerated tested subset.
+- Fail closed on unknown opcodes, directives, address spaces, memory scopes, barriers, atomics, special registers or control-flow constructs.
+- Keep “metadata inspection”, “text PTX parsing”, “source migration” and “binary execution” as separate claims.
+- Never claim CUBIN/SASS execution on AMD/Intel Vulkan devices.
 
-### 9.3 Visualizer correctness
+### 6.4 Compiler research policy
 
-Do not display invented GPU utilization or temperature values. If the generic Vulkan backend cannot retrieve a metric, show “Not exposed by this driver/API”. A vendor-specific provider can be added only with documented interfaces, license review, and feature detection. Show actual dispatch durations measured with supported timestamp queries only when `timestampValidBits` and queue capabilities allow it. Mark CPU wall-clock timings separately.
+Evaluate Clang AST, MLIR, IREE, HIPIFY, SYCLomatic and chipStar as references/experiments. Do not replace HCSIR with MLIR or another IR solely because it is fashionable. Create an ADR comparing:
 
-### 9.4 Accessibility and resilience
+- language and semantic coverage;
+- Vulkan lowering maturity;
+- portability and dependency footprint;
+- diagnostic quality;
+- maintainability and release cadence;
+- license and redistribution;
+- CPU reference support;
+- real benchmark and correctness improvement.
 
-- Keyboard navigation and visible focus.
-- High contrast text and scalable UI.
-- Tooltips and non-color-only status meaning.
-- Long-running tasks cancellable.
-- UI remains responsive during model scans, compilation, benchmarks, and inference.
-- Device loss or model errors must not freeze the app.
-- No hidden modal dialogs; show actionable error details.
+An MLIR GPU-dialect prototype must be isolated and measured; upstream documentation warns that parts of the dialect are still subject to change. The existing HCSIR path remains stable until a demonstrated replacement gate passes.
 
----
+### 6.5 Compiler gates
 
-## 10. HCSBridge REST API and MCP
-
-### 10.1 REST API
-
-Provide a versioned local API. Publish OpenAPI 3.1 JSON/YAML and examples.
-
-Suggested endpoints:
-
-- `GET /api/v1/health`
-- `GET /api/v1/version`
-- `GET /api/v1/devices`
-- `GET /api/v1/devices/{id}/capabilities`
-- `GET /api/v1/memory/budget`
-- `GET /api/v1/runtime/status`
-- `GET /api/v1/jobs`
-- `POST /api/v1/jobs/compute` (only predefined safe sample/HCS program IDs in V1; no arbitrary code execution by default)
-- `POST /api/v1/benchmarks` (bounded and user-authorized)
-- `GET /api/v1/benchmarks/{id}`
-- `GET /api/v1/models`
-- `POST /api/v1/models/import`
-- `POST /api/v1/models/{id}/load`
-- `POST /api/v1/models/{id}/unload`
-- `POST /api/v1/inference` (through verified adapters)
-- `POST /api/v1/translation/scan`
-- `POST /api/v1/translation/convert` (source file paths must be explicitly granted and sandboxed)
-- `GET /api/v1/diagnostics`
-
-API rules:
-
-- Bind only to `127.0.0.1` / `::1` by default.
-- Generate a random local API token; never use a hardcoded default.
-- Use constant-time token comparison.
-- Limit request body size, path length, JSON nesting, and upload size.
-- Validate model and source paths against explicit allowed directories.
-- Rate-limit expensive endpoints.
-- Use structured JSON errors and correlation IDs.
-- Never offer arbitrary shell execution, PowerShell execution, DLL loading, or unrestricted filesystem access as an API feature.
-
-### 10.2 MCP server
-
-Implement a local MCP server using current official MCP protocol requirements. At minimum support:
-
-- `initialize` and negotiated protocol version.
-- `notifications/initialized`.
-- `tools/list` and `tools/call`.
-- `resources/list` and `resources/read`.
-- `prompts/list` and `prompts/get` if prompts are exposed.
-- Correct JSON-RPC errors and protocol error codes.
-- stdio transport as the primary mode.
-- Streamable HTTP as an optional mode, bound to localhost, with Origin validation and authentication.
-
-MCP tools (initial safe set):
-
-- `hcsuda_status` — runtime, version, actual backend.
-- `hcsuda_list_devices` — device inventory and capability tiers.
-- `hcsuda_get_memory_budget` — budgets and current usage.
-- `hcsuda_list_models` — indexed local models.
-- `hcsuda_inspect_model` — safe metadata only.
-- `hcsuda_benchmark_sample` — run a bounded predefined benchmark only after policy/consent.
-- `hcsuda_translate_scan` — analyze a user-authorized CUDA source path.
-- `hcsuda_get_compatibility_report` — read translation results.
-- `hcsuda_get_diagnostics` — sanitized diagnostics.
-
-Do **not** expose unrestricted `run_command`, arbitrary kernel compilation from untrusted MCP input, arbitrary file reads, or unrestricted downloads. Resource reads must be bounded and path-scoped. Log tool calls without recording secrets or full user model content.
-
-MCP transport reference: <https://modelcontextprotocol.io/specification/2025-11-25/basic/transports> (verify the latest stable version during implementation; the stdio server must write only valid protocol messages to stdout, and Streamable HTTP must validate Origin and bind locally by default).
+- [ ] HCSIR spec, verifier and parser tests are complete for the stable subset.
+- [ ] Every advertised CUDA source form has positive and negative fixtures.
+- [ ] Translator output compiles and executes for the advertised subset.
+- [ ] Unsupported forms fail with an actionable diagnostic and no partial silent rewrite.
+- [ ] CPU/Vulkan outputs match the reference within documented tolerances.
+- [ ] PTX and binary claims are narrowly scoped and backed by exact tests.
 
 ---
 
-## 11. Security, privacy, and reliability
-
-### 11.1 Threat model
-
-Assume untrusted inputs can arrive from model files, PTX, CUDA source, shader sources, API requests, MCP clients, downloaded manifests, and malformed Vulkan drivers.
-
-Protect against:
-
-- Path traversal and symlink escape.
-- Malicious shader/compiler input.
-- Parser denial of service.
-- Huge allocations and GPU hangs.
-- Localhost DNS rebinding against the HTTP API.
-- CSRF-like browser access to local endpoints.
-- Unauthorized MCP tool calls.
-- Command injection in model paths or CLI process launches.
-- DLL search-order hijacking.
-- Unsafe auto-update and unsigned binaries.
-- Sensitive information in logs and diagnostics.
-
-### 11.2 Required controls
-
-- Use safe path canonicalization and allowlisted folders.
-- Avoid invoking a shell for subprocess execution; pass argv arrays.
-- Use per-user install by default; request elevation only for an explicitly justified installation step.
-- Do not install a Windows service unless V1 has a demonstrated requirement. Prefer a per-user app process.
-- Use local-only API binding, random tokens, strict Origin checks, bounded request sizes, and explicit opt-in for remote binding.
-- Keep model content outside the application install directory.
-- Verify downloaded files with SHA-256 and, when available, trusted publisher signatures.
-- Write files atomically and recover from interrupted cache writes.
-- Use Windows ACLs appropriate for per-user application data.
-- No telemetry by default. If optional telemetry is ever added, document exactly what is sent and provide a clear off switch.
-- Keep crash logs sanitized and bounded.
-- Use ASLR/DEP/CFG and current MSVC security flags where supported.
-- Run static analysis and dependency vulnerability scans.
-- Produce an SBOM for every release.
-
----
-
-## 12. Installer and update design
-
-### 12.1 Deliverable
-
-Create exactly one primary user-downloadable installer for V1:
-
-`HCSUDA-Setup-x64.exe`
-
-This is a self-contained installer that embeds HCSUDA binaries, runtime dependencies permitted for redistribution, Qt assets/plugins, required model adapter binaries (if licensed), product assets, license notices, and uninstaller metadata.
-
-The installer must not require the user to install CMake, Visual Studio, Vulkan SDK, Python, Node, Git, or a CUDA Toolkit.
-
-The machine must already have a compatible Vulkan driver/ICD for GPU acceleration. If absent, install CPU-only mode and show a link to the GPU vendor's official driver page. Never silently download or replace a graphics driver.
-
-### 12.2 Install behavior
-
-- Default install path: per-user `%LOCALAPPDATA%\Programs\HCSUDA`.
-- User-selectable model directory, defaulting to a clear path under the user's profile but allowing HDD selection.
-- Keep config under `%LOCALAPPDATA%\HCSUDA` and logs under `%LOCALAPPDATA%\HCSUDA\Logs`.
-- Keep caches separate from model storage.
-- Create Start Menu shortcuts; desktop shortcut optional.
-- Start on login off by default.
-- Do not modify global PATH or system DLL folders.
-- Do not write to `System32`, `DriverStore`, Vulkan ICD registry keys, or NVIDIA driver folders.
-- Check for already-running instance before upgrade; request graceful shutdown.
-- Preserve user models and settings on upgrade/uninstall unless the user explicitly chooses to remove them.
-- Support quiet install/uninstall flags for enterprise/CI testing and document them.
-- Show detected Vulkan status and actual GPU names in a pre-install summary.
-
-### 12.3 Packaging and supply chain
-
-- Build release in clean Windows x64 CI using a pinned toolchain.
-- Produce installer, portable ZIP for debugging (optional), SHA-256 checksum, SBOM (CycloneDX or SPDX), build metadata, and GitHub release notes.
-- Code-sign the installer if a valid publisher certificate is configured. Never fake a signature. If unsigned, state that plainly and publish checksums.
-- Do not claim reproducible builds unless two independent clean builds produce matching hashes or documented normalized artifacts.
-- Scan the final EXE and packaged DLLs for unexpected imports, debug symbols, secrets, and unlicensed files.
-
-### 12.4 Uninstaller tests
-
-Verify that uninstall:
-
-- Removes only HCSUDA-installed binaries and shortcuts.
-- Does not remove AMD graphics drivers, Vulkan loader/ICD, user models, user data, or shared third-party runtimes.
-- Offers a separate explicit choice for deleting model/cache/config data.
-- Leaves no fake driver, DLL override, PATH entry, firewall rule, or system-wide registry hook.
-
----
-
-## 13. Visual identity and README requirements
-
-### 13.1 Original brand assets
-
-Create an original HCSUDA icon and logo in SVG (and export PNG/ICO as needed). The mark should be technically modern, minimal, and identifiable at 16–64 px. It must not imitate NVIDIA's eye/green logo or any other vendor logo. Include text: “HCSUDA” and the attribution “Made with love by HCSMedia & timfromhcs”.
-
-Use one coherent palette, readable typography, and consistent spacing. Support dark and light UI themes. Provide SVG source in `ui/assets/brand/`.
-
-### 13.2 README in English
-
-The final public `README.md` must be written in professional English and include:
-
-1. Original logo and one-sentence value proposition.
-2. Accurate badges: CI status, latest release, license. Badges must link to real project URLs; never display fake downloads, fake stars, fake coverage, or fake performance.
-3. Short feature list separated into Stable / Experimental / Roadmap.
-4. Clear compatibility matrix (Vulkan GPU requirements, CPU fallback, tested Radeon 680M status, CUDA source/PTX limitations, unsupported CUBIN/SASS).
-5. System requirements and supported Windows versions.
-6. Screenshots from the real V1 application, with alt text.
-7. Download/install instructions for the single EXE.
-8. First-run guide and “check my GPU” instructions.
-9. Model-storage and HDD performance explanation.
-10. Quickstart for HCS API and a small verified kernel.
-11. CUDA source migration example and report screenshot/text.
-12. REST API and MCP setup examples, including local-only security defaults.
-13. Benchmarks with methodology, exact hardware/driver/build, and raw CSV/JSON artifacts.
-14. Build-from-source steps for contributors.
-15. Troubleshooting and diagnostics instructions.
-16. License, third-party notices, security policy, and contribution links.
-17. NVIDIA non-affiliation/trademark statement.
-18. Known limitations; never hide material gaps in a footnote.
-
-Do not use placeholder claims such as “all GPUs”, “full CUDA”, “SOTA performance”, “10x faster”, or “CUDA replacement”. If a screenshot or benchmark has not been generated from the actual V1 build, do not include it as product evidence.
-
----
-
-## 14. Build setup from an empty directory
-
-The first agent run must inspect the environment and record:
-
-- `git --version`
-- `cmake --version`
-- `ninja --version`
-- MSVC toolchain and Windows SDK versions
-- Vulkan loader availability and `vulkaninfo` output when available
-- installed GPU(s), driver versions, Vulkan API versions, queue and memory properties
-- available RAM and disk free space
-- Qt/toolchain/dependency versions
-
-Do not assume the Vulkan SDK is installed on end-user machines. It is a developer/build dependency only.
-
-### 14.1 First setup commands (PowerShell)
-
-Document and use commands equivalent to:
-
-```powershell
-cmake --version
-ninja --version
-git --version
-where.exe cl
-where.exe vulkaninfo
-vulkaninfo --summary
-```
-
-If `vulkaninfo` is absent, record “not installed” rather than treating it as proof that the GPU has no Vulkan support. The Vulkan loader and installed ICD are runtime dependencies provided by the vendor driver; the SDK supplies build/validation tools.
-
-### 14.2 CMake presets
-
-Create presets for at least:
-
-- `windows-debug`
-- `windows-release`
-- `windows-relwithdebinfo`
-- `windows-cpu-only`
-- `windows-vulkan`
-- `windows-tests`
-
-Use explicit architecture `x64`. Keep release and debug build directories separate. Generated code belongs under the build tree.
-
-### 14.3 Reproducible developer commands
-
-The following project-level commands must work after implementation:
-
-```powershell
-cmake --preset windows-debug
-cmake --build --preset windows-debug --parallel
-ctest --preset windows-tests --output-on-failure
-
-cmake --preset windows-release
-cmake --build --preset windows-release --parallel
-ctest --preset windows-tests --output-on-failure
-```
-
-If the actual CMake preset schema requires a slightly different build/test preset arrangement, implement valid presets and update this documentation accordingly. Do not publish untested commands.
-
----
-
-## 15. Test strategy and proof requirements
-
-A V1 release is blocked until every required gate has evidence. Use test IDs and store concise output summaries in `docs/TEST_MATRIX.md`.
-
-### 15.1 Unit tests
-
-Required coverage:
-
-- HCSIR parser, verifier, serializer/deserializer, version rejection.
-- HCS-PIR typing and opcode semantics.
-- Device capability scoring.
-- Memory alignment and allocation bookkeeping.
-- Memory budget reserve/cap policy.
-- Flow/event state transitions.
-- Graph dependency validation.
-- Shader cache keys, corruption recovery, atomic writes.
-- CUDA-source translator AST mapping and unsupported diagnostics.
-- PTX parser malformed-input handling and opcode whitelist.
-- Model manifest parsing, path safety, hash/checksum verification.
-- API schemas, auth, rate limits, request limits.
-- MCP JSON-RPC framing, protocol initialization, tool permissions.
-- Settings migrations and corrupt-config recovery.
-- Error string and ABI version consistency.
-
-### 15.2 Correctness tests
-
-- Compare every supported Vulkan kernel against a CPU reference over random and boundary inputs.
-- Test zero-length, one-element, odd sizes, non-multiples of workgroup size, very large indices, unaligned inputs where API allows, and overflow boundaries.
-- For floating-point results, specify and enforce a numerical tolerance and document fast-math behavior.
-- Test NaN, infinity, signed zero, denormals, overflow and underflow where relevant.
-- Test races and synchronization with Vulkan validation layers and repeated randomized schedules.
-- Test CPU-only, Vulkan-only and automatic backend selection.
-- If Vulkan unavailable, app must open in CPU mode with clear status.
-- If device lost, no stale object may be reused; app should recover or exit cleanly.
-
-### 15.3 Translation conformance tests
-
-- Maintain a small corpus of permissively licensed CUDA examples or hand-written tests with license metadata.
-- For each supported translation construct, compare CPU reference output with HCSUDA Vulkan output.
-- Include unsupported CUDA constructs to ensure the translator fails clearly instead of emitting incorrect code.
-- Include PTX parser fuzzing with malformed and oversized inputs.
-- Test unknown PTX versions/opcodes; they must be rejected.
-- Never mark a CUDA library or binary family supported based only on a single source example.
-
-### 15.4 Integration tests
-
-- Clean launch and shutdown.
-- Enumerate Radeon 680M and show the correct vendor/device name when available.
-- Run vector-add, reduction, matrix-multiply and memory-copy samples.
-- Run multiple independent flows with valid dependencies.
-- Test API auth and local-only bind.
-- Test MCP stdio protocol with a reference client/harness.
-- Test HTTP Origin validation and auth.
-- Import/load/unload a small legally redistributable test GGUF model through llama.cpp Vulkan and CPU adapter if hardware allows; test cancellation and memory cap.
-- Test model on a secondary drive and a path containing spaces/non-ASCII characters.
-- Test missing/disconnected HDD and corrupted model.
-
-### 15.5 Stress and soak tests
-
-Bounded test profile (adjust to hardware and document exact parameters):
-
-- 10,000+ short dispatches and repeated pipeline reuse.
-- 1,000+ buffer allocations/frees through the pool, with leak checks.
-- 30–60 minute mixed compute/inference soak with conservative memory cap.
-- Repeated model load/unload.
-- Concurrent UI monitoring + API queries + one compute job.
-- Cancellation during shader compile, model prefetch, benchmark, and inference.
-- Low-disk-space behavior in a disposable test directory.
-- Restart/reboot persistence for settings and model catalog.
-- Upgrade from prior test build and uninstall.
-
-Do not run unconstrained “allocate all RAM/VRAM” tests on the user's everyday computer. Use a test VM or controlled machine for destructive/install scenarios.
-
-### 15.6 Performance benchmark methodology
+## 7. Phase 3 — kernel library and SOTA performance engineering
+
+**Priority:** P1. **Exit condition:** every stable kernel has a contract, reference implementation, correctness suite, hardware capability requirements and reproducible benchmark evidence.
+
+### 7.1 Kernel package contract
+
+For each kernel, add a machine-readable manifest containing:
+
+- stable kernel name and version;
+- math/functional semantics;
+- input/output types and layout;
+- shape, stride, alignment and bounds requirements;
+- supported precision and accumulation rules;
+- required Vulkan features/limits;
+- CPU implementation and Vulkan shader identity;
+- fallback behavior;
+- correctness/property test IDs;
+- benchmark cases and environment requirements;
+- experimental/stable/deprecated status;
+- known accuracy/performance limits.
+
+No kernel is stable merely because it compiles.
+
+### 7.2 Correctness suite
+
+- Compare every stable CPU and Vulkan kernel against a trusted CPU reference.
+- Cover empty, singleton, odd, prime, boundary, large and misaligned dimensions where the contract permits them.
+- Include NaN, infinity, signed zero, divide-by-zero policy, integer overflow and denormal cases where relevant.
+- Use randomized/property tests with recorded seeds.
+- Include negative tests for invalid buffer sizes, alignment, binding counts, push-constant sizes, workgroup dimensions and device limits.
+- For reductions/scans, test multiple workgroups and large input sizes; do not treat a chunk-only kernel as a global primitive.
+- Use absolute and relative tolerances based on the operation/precision; document why they are appropriate.
+
+### 7.3 Benchmark protocol
 
 Every benchmark report must include:
 
-- CPU model, GPU model, RAM type/capacity if known, Windows build, GPU driver, Vulkan API/driver version, HCSUDA commit/version, compiler/build mode.
-- Backend and selected device.
-- Input sizes, datatype, precision, workload, warm-up count, repetition count.
-- Median, p10/p90 or standard deviation, and raw samples.
-- CPU reference implementation settings.
-- Whether time includes data transfer, shader compilation, model load, or only kernel execution.
-- Power/thermal state if measured; otherwise mark unknown.
-- Result validation status.
+- commit SHA and build type/compiler;
+- OS, CPU, GPU vendor/device IDs, driver, Vulkan version and enabled features;
+- exact command, kernel, shape, dtype and memory mode;
+- warm-up count and measured repetition count;
+- raw per-repetition samples;
+- median, p10, p90, minimum and dispersion/CI where meaningful;
+- whether timing is host wall-clock, submit+wait, or GPU timestamp query;
+- whether upload/download and allocation are included;
+- power/thermal caveats if known;
+- correctness verification result and seed.
 
-Required V1 benchmark suite:
+For short kernels, use enough repetitions and timestamp-query calibration to avoid measurement noise dominating the result. Benchmark CPU and GPU separately. Separate cold-start, warm-cache, compute-only and end-to-end paths.
 
-- Dispatch overhead / no-op kernel.
-- Memory copy/upload/download.
-- Vector add and scale at multiple sizes.
-- Reduction.
-- FP32 matrix multiplication at small/medium sizes.
-- End-to-end GGUF inference: prompt processing and token generation separately, with tested model, quantization, context, batch, and offload settings.
-- CPU vs Vulkan comparison on the same machine.
+### 7.4 Performance comparisons
 
-A GPU may lose to CPU for small workloads due to dispatch/transfer overhead. Report that honestly. No hard minimum speedup is required for V1; correctness, stability, and reproducible measurements are required.
+- Do not compare different devices as if they were the same baseline.
+- Use same-runner, same-driver and same-build comparisons for regressions.
+- Use a geometric mean only for a documented fixed workload suite; always report per-kernel data too.
+- A regression budget may be set (for example 5% on stable same-hardware medians), but enforce it only when confidence/sample count make the threshold meaningful.
+- No optimization may reduce correctness, deterministic behavior, API compatibility or memory safety.
+- Store raw baselines and a script that regenerates all markdown tables/charts.
 
-### 15.7 UI and visual regression tests
+### 7.5 SOTA workload direction
 
-- Screenshot every major page in light/dark themes at supported window sizes.
-- Test keyboard navigation and scaling.
-- Test loading/error/empty states, not just successful populated screens.
-- Test that each visible button performs its advertised action.
-- Test that every settings value persists after application restart.
-- Test long paths, large model lists, missing GPU and no network.
-- Ensure charts use real values with units and clear unavailable states.
+Build toward useful primitives, not arbitrary kernel count. Prioritize after correctness baselines:
 
-### 15.8 Installer tests
+1. vector operations, reductions, scan, dot and histogram;
+2. tiled GEMM/matmul and batched matmul;
+3. softmax and layer normalization;
+4. quantize/dequantize and common low-precision conversion paths;
+5. convolution and attention building blocks only with real model/workload evidence;
+6. shape-specialized variants and auto-tuning only after a stable generic fallback exists.
 
-Run on a clean Windows 11 VM or a disposable clean Windows test machine:
+Study CUTLASS-style hierarchical tiling and data movement, Nsight Compute’s report/source comparisons, AMD RGP wavefront/occupancy timeline, and versioned Hugging Face kernel packages. Do not copy proprietary implementations or infer that NVIDIA-only capabilities exist on generic Vulkan devices.
 
-1. Install as standard user when possible.
-2. First launch.
-3. Vulkan detection.
-4. CPU-only operation.
-5. Install/upgrade over a previous HCSUDA build.
-6. Uninstall with preserve-data selection.
-7. Uninstall with explicit data-removal selection in disposable VM.
-8. Confirm AMD graphics driver, Vulkan loader/ICD and other GPU software remain intact.
-9. Confirm no global DLL or driver modifications.
-10. Confirm installer checksum matches published checksum.
+### 7.6 Performance gates
 
----
-
-## 16. Autonomous build-test-fix loop (“waves”)
-
-Do not jump straight to the complete application. Build in vertical slices. Every wave ends with a clean build and its relevant tests. If a test fails, root-cause and fix it before moving forward unless the blocker is documented and the affected feature is disabled.
-
-### Wave 0 — Reconnaissance and project contract
-
-- Read this file fully.
-- Inspect the empty directory and available environment.
-- Verify toolchain and Vulkan availability.
-- Create architecture decision records (ADRs) for major choices.
-- Create project skeleton, license, third-party policy, and CI skeleton.
-- Write `docs/AGENT_STATUS.md`, `docs/BUILD_LOG.md`, `docs/TEST_MATRIX.md`, and `docs/KNOWN_LIMITATIONS.md`.
-- Do not write feature claims yet.
-
-**Gate 0:** clean configure/build of a minimal executable; CI runs; project contract committed.
-
-### Wave 1 — Core API and CPU reference backend
-
-- Implement version/types/errors.
-- Implement device abstraction and CPU backend.
-- Implement vector add/scale/reduction CPU kernels.
-- Implement tests and C ABI smoke test.
-
-**Gate 1:** CPU-only sample passes on clean Windows 11 x64; error handling and ABI tests pass.
-
-### Wave 2 — Vulkan discovery and diagnostics
-
-- Implement loader detection, enumeration, feature/queue/memory queries.
-- Implement detailed device report and `hcsdoctor`.
-- Implement “no Vulkan” fallback.
-- Implement memory budget and cap policy.
-
-**Gate 2:** device report is accurate on available hardware; no unsupported feature is enabled by assumption; CPU fallback works.
-
-### Wave 3 — Minimal Vulkan compute
-
-- Implement Vulkan instance/device/queue/context.
-- Implement storage buffers and memory allocator.
-- Implement one SPIR-V compute shader (vector add).
-- Add validation-layer debug run, bounds checks, result comparison.
-- Add safe device-loss behavior.
-
-**Gate 3:** Vulkan vector-add passes on at least one real Vulkan GPU; for product’s reference hardware, require a Radeon 680M run before claiming Radeon 680M tested.
-
-### Wave 4 — HCSIR/HCS-PIR and compiler path
-
-- Specify and verify IR semantics.
-- Implement minimal compiler and shader lowering.
-- Add SPIR-V validation and content-addressed cache.
-- Add kernel API and workgroup dispatch config.
-
-**Gate 4:** the same test corpus passes on CPU and Vulkan; unsupported IR is rejected predictably.
-
-### Wave 5 — HCSFlow, HEvent, HCSGraph
-
-- Add queue/stream abstraction and synchronization.
-- Add event timing/query.
-- Add graph DAG and dependency validation.
-- Implement fallback where Vulkan feature is missing.
-
-**Gate 5:** repeated asynchronous runs are race-free under validation and stress harness; ordering tests pass.
-
-### Wave 6 — Math kernels and tuning
-
-- Implement reductions, scans if feasible, tiled FP32 GEMM, and verified vector/image primitives.
-- Add benchmark harness.
-- Profile; optimize only after correctness.
-
-**Gate 6:** correctness suite passes, benchmark data saved, no claim of SOTA or speedup without evidence.
-
-### Wave 7 — CUDA migration tool
-
-- Implement source scanner and AST migration subset.
-- Generate migration report and diff.
-- Add unsupported diagnostics.
-- Only then add experimental raw PTX parser/opcode subset if time and conformance tests allow.
-
-**Gate 7:** supported subset tests pass; unsupported constructs fail closed; compatibility matrix matches actual implementation.
-
-### Wave 8 — AI model vault and inference adapter
-
-- Implement SQLite catalog, user HDD path, scan/import/checksum.
-- Integrate pinned llama.cpp Vulkan adapter and CPU fallback.
-- Implement budget-aware loading, cancellation, safe unload.
-- Test one small permissively redistributable test model; do not include weights in release.
-
-**Gate 8:** real local inference is demonstrated on a supported backend; backend, memory use and speed are reported honestly. If Radeon 680M hardware is not available to CI, record manual QA as outstanding.
-
-### Wave 9 — REST API and MCP
-
-- Implement local REST API and OpenAPI contract.
-- Implement MCP stdio protocol and safe tool registry.
-- Add optional authenticated Streamable HTTP with strict localhost/Origin policy.
-- Add client/harness tests.
-
-**Gate 9:** protocol tests pass, API is local-only by default, no arbitrary command/file-execution tools exist.
-
-### Wave 10 — Full UI/UX
-
-- Implement all navigation pages and settings.
-- Connect each control to real core/service state.
-- Add visualizer with actual measured metrics only.
-- Add accessibility, empty/error/loading states.
-- Run UI automation/screenshot tests.
-
-**Gate 10:** no dead UI controls, settings persist, UI remains responsive, screenshots reflect real runtime data.
-
-### Wave 11 — Installer and update lifecycle
-
-- Build single-file installer.
-- Add runtime prerequisite checks and CPU-only path.
-- Add upgrade/uninstall preservation rules.
-- Test clean VM install/uninstall.
-- Scan final package and verify third-party notices.
-
-**Gate 11:** installer is one EXE, installs without developer tools, never changes GPU driver, and passes clean VM tests.
-
-### Wave 12 — Reliability, security and performance
-
-- Complete unit/integration/stress/soak runs.
-- Fuzz parsers and APIs.
-- Run static analysis and dependency scanning.
-- Run CPU and Vulkan benchmark suites.
-- Fix regressions; repeat all affected tests.
-
-**Gate 12:** no known critical/high security issue; no known crash/data corruption in required scenarios; all V1 release criteria are met or explicitly scoped out.
-
-### Wave 13 — Documentation, GitHub and release candidate
-
-- Write accurate English README from actual feature matrix.
-- Create original SVG logo, real screenshots, architecture diagrams.
-- Add LICENSE, NOTICE, THIRD_PARTY_NOTICES, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, CITATION.cff, issue templates.
-- Add GitHub Actions CI and release workflow.
-- Build signed installer if certificate configured; otherwise unsigned + checksum.
-- Generate SBOM and provenance/attestation when available.
-- Tag `v1.0.0-rc.1`, run release-candidate checks, fix, repeat.
-
-**Gate 13:** public release is not published until all release blockers are cleared and repository ownership/authentication are confirmed.
-
-### Loop rules for every wave
-
-For each task:
-
-1. Re-read relevant requirements and current status.
-2. Write a small implementation plan with acceptance tests.
-3. Implement the smallest end-to-end slice.
-4. Format and run static analysis.
-5. Build the affected targets in Debug and Release as appropriate.
-6. Run unit tests.
-7. Run relevant integration/device/UI/API tests.
-8. Inspect logs and actual output.
-9. If failure: reproduce, identify root cause, add regression test, fix, rerun.
-10. Update build/test logs and compatibility matrix.
-11. Review the diff for accidental scope changes, secrets, generated files, license concerns, false claims, and incomplete controls.
-12. Commit only coherent, tested changes.
-
-Do not loop indefinitely on an unsupported hardware feature. Record the blocker, disable the feature, and continue with a correct fallback. A stable smaller product is better than a broad broken product.
+- [ ] Each stable kernel has a manifest and complete correctness tests.
+- [ ] Every claimed backend/precision/device feature is queried and verified.
+- [ ] Raw sample JSON is present and aggregate statistics regenerate reproducibly.
+- [ ] README tables match generated baselines exactly.
+- [ ] GPU time and end-to-end time are clearly separated.
+- [ ] No unexplained stable-workload regression exceeds the agreed budget.
+- [ ] At least the reference Radeon 680M and CPU baseline are reproduced; additional vendor claims require physical device evidence.
 
 ---
 
-## 17. Continuous integration and repository hygiene
+## 8. Phase 4 — trustworthy local AI inference, model vault and training surfaces
 
-### 17.1 CI matrix
+**Priority:** P1. **Exit condition:** at least one clearly defined inference path is reliable, resource-bounded, cancellable, observable and independently evaluated. Experimental surfaces are accurately labelled.
 
-Set up GitHub Actions for:
+### 8.1 Adapter strategy
 
-- Windows Server x64 Debug configure/build.
-- Windows Server x64 Release configure/build.
-- CPU-only unit/integration tests.
-- Vulkan shader compile and SPIR-V validation.
-- Static analysis/format checks.
-- Dependency and secret scanning.
-- License/SBOM check.
-- Installer build (after installer phase).
-- Optional self-hosted GPU test runner for actual Vulkan device tests; label its GPU/driver and do not confuse it with hosted CPU CI.
+- Inventory external tools, exact versions/commits, license, binary hashes, enabled backends and CLI/API compatibility.
+- Prefer a version-pinned adapter contract over ad-hoc process invocation. An in-process library adapter may be explored only after lifecycle, ABI and memory tests are designed.
+- Do not bundle model weights in the repository or installer unless explicitly licensed and approved.
+- Do not bundle third-party binaries until redistribution terms and notices are verified.
+- A model catalog entry must distinguish `indexed`, `hash_verified`, `compatible`, `runnable`, `loaded`, `backend_active` and `quality_evaluated`.
+- No model may be shown as runnable simply because its file extension is `.gguf`.
 
-Public hosted CI may not expose a suitable physical AMD Vulkan GPU. Use mocks/CPU tests in hosted CI and a documented self-hosted AMD GPU workflow for real hardware tests. Never mark a physical GPU test as passed if it was skipped.
+### 8.2 Inference contract
 
-### 17.2 Code quality
+For each supported model and adapter, verify:
 
-- Use `.editorconfig`, `.gitignore`, `.gitattributes`, clang-format, clang-tidy where applicable.
-- Warnings are errors in project-owned code for the stable build where practical; third-party warnings may be scoped separately.
-- No giant monolithic source files; maintain clear interfaces.
-- No undocumented global state for device contexts.
-- No hidden background thread that outlives the app/service.
-- All owned allocations have explicit lifetime and cleanup.
-- Use RAII for Vulkan and OS handles.
-- Avoid exceptions crossing the public C ABI.
-- Use semantic versioning and keep changelog updated.
+- model header/version/architecture/tensor metadata;
+- expected digest before load;
+- dependency version and build options;
+- actual device/backend selected;
+- actual GPU layer count/offload status, not merely the requested `--ngl` value;
+- memory estimate, allocated memory, context/KV cache contribution and cap enforcement;
+- prompt processing and generation timings separately;
+- output token count, cancellation, timeout, concurrency and error reporting;
+- load/unload repeated cycles without leaks;
+- CPU fallback state and explicit unsupported reasons.
 
-### 17.3 Git discipline
+A model that fails the memory cap must be rejected cleanly. An OOM must never push the machine into uncontrolled swap. The same memory cap applies across all adapters and jobs.
 
-- Use small descriptive commits (Conventional Commits preferred).
-- Do not commit build directories, generated `.spv` binaries except intentional documented test fixtures, local model files, logs, installers, or credentials.
-- Add binary artifact output patterns to `.gitignore`.
-- Protect `main` with CI checks when repository settings permit.
-- Use pull requests for substantial work if multiple contributors/agents are active.
+### 8.3 External process safety
 
----
+For external adapters:
 
-## 18. V1 release criteria — stable means actually stable
+- Use argument arrays or a thoroughly tested quoting function; do not concatenate user text into a shell command.
+- Allowlist executable locations and validate paths.
+- Bound stdout/stderr, runtime, memory where possible, concurrency and child-process tree lifetime.
+- Kill the full child process tree on cancel/timeout.
+- Do not leak environment secrets or full model paths in logs unless locally requested.
+- Capture tool version and backend evidence in the result.
+- A successful process exit does not prove output quality.
 
-V1 is releasable only when all mandatory items below are true:
+### 8.4 Model and agent evaluations
 
-### Runtime and compute
+- Build a train/validation/test split at the document/example level. No overlap, no duplicate examples, no teacher-image reuse in the held-out set.
+- Use deterministic seeds and multiple independent runs. Report parameter count, dataset identity/license, tokenizer, training steps, hardware, optimizer and loss definition.
+- For text, use held-out perplexity/loss plus task-specific correctness and human-readable samples; a next-byte accuracy score alone is not model quality.
+- For image tasks, use independent prompts and reference sets, not training images; include a documented metric plus blinded qualitative review.
+- Treat tiny byte-level models and toy image overfitting as examples/demos, not general-purpose pretrained model claims.
+- Keep custom HCSQ8V1 distinct from GGUF quantization types. Add round-trip, corruption, compatibility and numerical-error tests.
+- Use external benchmark suites only after checking dataset licenses and task integrity. A three-prompt smoke test must remain labelled as such; it is not SWE-bench.
 
-- [ ] HCSUDA launches on clean supported Windows 11 x64 without requiring developer tools.
-- [ ] CPU fallback works when Vulkan is unavailable.
-- [ ] Vulkan devices are discovered and selected by capabilities.
-- [ ] Device/driver/API/memory report is accurate.
-- [ ] Memory budget cap and graceful OOM behavior work.
-- [ ] Verified kernels run correctly on Vulkan and CPU reference backend.
-- [ ] Streams/events or their V1 HCSFlow/HEvent equivalents have deterministic tests.
-- [ ] No false support for unavailable FP16/BF16/matrix/subgroup features.
-- [ ] Pipeline/shader cache survives restart and recovers from corruption.
+### 8.5 Model vault and storage
 
-### Translation
+- HDD is persistent storage, not execution memory.
+- Define model import, scan, hash, catalog, move/copy, delete, quota and corruption-recovery behavior.
+- Protect against path traversal, symlinks/reparse points, race conditions and file replacement during hashing/loading.
+- Never delete the only copy of a model without explicit user confirmation.
+- Keep model files outside Git by default.
+- Model downloads are explicit user actions with URL, digest, size, license and progress visible.
 
-- [ ] Source migration report distinguishes translated/manual/unsupported code.
-- [ ] Every advertised source construct is covered by conformance tests.
-- [ ] If PTX is advertised, the exact PTX version/opcode subset is published and tested.
-- [ ] CUBIN/SASS and unsupported CUDA libraries are clearly marked unsupported.
-- [ ] No global CUDA DLL replacement or GPU driver modification exists.
+### 8.6 AI gates
 
-### Models and AI
-
-- [ ] User can select HDD model path.
-- [ ] Model scan/import/checksum/path safety work.
-- [ ] Active memory is staged under a cap; HDD is never described as GPU memory.
-- [ ] At least one supported GGUF model runs through a verified adapter or the AI module is omitted from V1 feature claims.
-- [ ] Backend selection and actual offload/fallback are visible.
-- [ ] Model files are not bundled into installer/repository without explicit redistribution rights.
-
-### UI/API/MCP
-
-- [ ] Every visible navigation item works.
-- [ ] All settings persist and have validation/default/reset.
-- [ ] Visualizer shows only real measured/queried data or “unavailable”.
-- [ ] REST API is local-only by default, authenticated and documented.
-- [ ] MCP stdio is protocol-tested; HTTP mode is secure or omitted.
-- [ ] No unrestricted code execution, shell tool, or arbitrary filesystem read is exposed.
-
-### Installer/release
-
-- [ ] Single `HCSUDA-Setup-x64.exe` is produced.
-- [ ] Clean VM install, launch, upgrade and uninstall pass.
-- [ ] No AMD/Vulkan/NVIDIA system driver files/registries are changed.
-- [ ] Third-party licenses and notices are complete.
-- [ ] Final EXE is scanned; checksum and SBOM exist.
-- [ ] README and compatibility matrix match the actual build.
-- [ ] Release evidence links to real CI and real test reports.
-- [ ] No P0/P1 bugs and no known critical/high security issue.
-
-### Hardware QA
-
-- [ ] Radeon 680M reference test run completed and recorded before claiming it is tested.
-- [ ] At least one additional Vulkan vendor/device tested before claiming cross-vendor validated.
-- [ ] Generic Vulkan support is described as capability-dependent, not universal.
-
-If a hardware item cannot be tested, it remains explicitly “Not verified” and the release copy must not overstate it.
+- [ ] At least one model/adapter path passes load/generate/cancel/unload on CPU.
+- [ ] Vulkan inference is claimed only when actual offload is measured and reported.
+- [ ] Memory budget, failure, cancellation and device-loss paths are tested.
+- [ ] Model identity, hash, license and adapter version are recorded.
+- [ ] Text/image quality evaluation uses independent data.
+- [ ] Toy training demos are not marketed as general-purpose LLMs or image generators.
+- [ ] Every advertised AI control has a complete UI/API/CLI end-to-end test.
 
 ---
 
-## 19. Public GitHub publication
+## 9. Phase 5 — Studio UI/UX: make the product understandable and genuinely usable
 
-### 19.1 Repository target
+**Priority:** P1. **Exit condition:** every stable workflow is usable by mouse and keyboard, readable at supported sizes, backed by real APIs, and covered by browser automation plus screenshots.
 
-First inspect `git remote -v` and authenticated GitHub identity. If the repository already has a valid remote, use it. Otherwise propose `HCSMedia/HCSUDA` only if that namespace is actually owned/authorized and the repository name is available. Do not assume the username or organization from the attribution line.
+### 9.1 Frontend architecture
 
-The repository should be public only after:
+- Extract the embedded UI from `src/api/rest/ui_page.cpp` into versioned source files under a dedicated frontend directory (for example `ui/`), with a deterministic build that embeds or stages the output into the native release.
+- Choose plain TypeScript or a small component framework only after an ADR comparing bundle size, maintenance, accessibility, testability and offline/local serving. Do not add a large framework solely for fashion.
+- Keep C++ responsible for serving/auth/API, not for manually editing hundreds of lines of HTML/CSS/JS inside a raw string.
+- Avoid dynamic remote dependencies and CDN assets. The local UI must work offline after installation.
+- Do not inject secrets into cached or cross-origin content. Preserve loopback-only origin checks and token scope.
 
-- The owner has authenticated GitHub access.
-- The target repository/organization is confirmed.
-- License, trademark, third-party redistribution, and model asset review are complete.
-- No secrets/private paths/test model weights are present.
+### 9.2 Required information architecture
 
-Never invent a remote URL that appears to have been pushed successfully. If GitHub authentication/connection is unavailable, finish the local repository and give exact push/release commands; clearly report that publication was not performed.
+The Studio should make these areas discoverable without overloading the first screen:
 
-### 19.2 Initial push workflow
+1. **Overview:** runtime health, version, backend, device count, jobs and recent diagnostics.
+2. **Devices & Memory:** device capabilities, heaps/budgets, actual allocations where available, memory pressure and fallback status.
+3. **Kernels & Profiler:** kernel catalogue, input shape, precision, correctness status, last benchmark, baseline comparison and exportable raw result.
+4. **Workloads:** ready-to-run, bounded sample workloads with expected result and resource requirements.
+5. **CUDA Migration:** scan, diagnostics, support tiers, source-to-output diff and unsupported constructs.
+6. **Model Vault:** model identity, size, hash, license, architecture, status, load/unload and storage location.
+7. **Inference & Media:** text/image/VLM/audio/video workflows, clearly separated by actual adapter availability and experimental status.
+8. **Training Lab:** training configuration, dataset split, seeds, progress, checkpoint identity, evaluation and comparison; experimental workflows remain labelled.
+9. **API & MCP:** endpoint/tool catalogue, schemas, protocol version, local transport state and test-client examples.
+10. **Settings & Safety:** backend policy, memory cap, thread count, model directory, privacy, download policy and reset.
+11. **Diagnostics & Logs:** reproducible report, copy/export, correlation IDs and redaction controls.
+12. **About & Compatibility:** product version, license, third-party notices, exact supported/unsupported matrix.
 
-After authentication and target confirmation:
+Do not force all sections into a large tab bar. Use navigation with clear current location and sensible grouping.
+
+### 9.3 Design system
+
+- Retain the HCS dark/cyber identity (near-black surfaces, cyan/teal emphasis, restrained gradients) but prioritize information hierarchy and legibility over decoration.
+- Define shared color, type, spacing, radii, elevation, focus and motion tokens.
+- Use semantic HTML and predictable heading order.
+- Use consistent status language: `Ready`, `Running`, `Passed`, `Warning`, `Failed`, `Experimental`, `Unavailable`, `Blocked`.
+- Status must reflect actual backend/API data, not hard-coded optimistic badges.
+- Provide informative empty/loading/error states and safe retry paths.
+- Every destructive or long-running operation shows consequences, resource estimate, cancellation and final state.
+- Provide clear units (MiB/GiB, ms, tokens/s, bytes/s), explain driver-reported versus measured memory, and distinguish requested versus actual device/offload state.
+- Use tables for exact diagnostics and charts only when they materially improve understanding. Provide text equivalents.
+- Do not copy proprietary UI layouts, visual assets or branded controls. Learn from interaction models and build an original HCS identity.
+
+### 9.4 Accessibility and responsiveness
+
+Target WCAG 2.2 AA for stable UI:
+
+- full keyboard navigation, visible focus, logical tab order and no keyboard traps;
+- focus remains visible and is not obscured by sticky headers/dialogs;
+- meaningful accessible names, labels, descriptions, status announcements and error associations;
+- text contrast at least 4.5:1 for normal text and 3:1 for large text; component/icon contrast where required;
+- do not encode status solely through color;
+- reduced-motion preference and no essential animated-only information;
+- reflow at small widths and 200% zoom without loss of functionality;
+- controls preferably at least 44x44 CSS px where layout permits;
+- charts/tables/logs remain readable to screen readers and keyboard users.
+
+### 9.5 End-to-end workflow evidence
+
+Every stable user workflow must be tested with Playwright (or an equivalent maintained browser automation tool):
+
+- fresh start and authentication;
+- overview and live device refresh;
+- CPU-only workload;
+- Vulkan workload on physical device;
+- benchmark run and baseline comparison;
+- CUDA scan/translate/unsupported-case display;
+- model import/hash/catalog and, if supported, model load/generate/unload;
+- image edit or inference path where actually implemented;
+- API/MCP client use;
+- settings save/reset;
+- error, timeout, cancellation and device-unavailable states.
+
+Capture screenshots for every stable page and major workflow at defined viewports (at minimum 1440x900, 1280x800 and a narrow 390x844 layout if responsive support is claimed). Store baseline and actual screenshots with commit and environment metadata. Review visual diffs; do not blindly update snapshots to make a failing design pass.
+
+### 9.6 UI gates
+
+- [ ] No stale V7/H7 branding in a V8/V9 release.
+- [ ] Every stable navigation entry and button has a passing end-to-end test.
+- [ ] No dead/placeholder control in stable UI.
+- [ ] Keyboard and accessibility checks pass.
+- [ ] Required screenshot set exists and has been visually inspected.
+- [ ] No unexpected network request outside approved local/explicit opt-in flows.
+- [ ] API loading/error states are visible and actionable.
+
+---
+
+## 10. Phase 6 — REST, MCP and external developer interfaces
+
+**Priority:** P1. **Exit condition:** APIs are versioned, secured, documented, conformant and used successfully by real clients.
+
+### 10.1 REST/OpenAPI
+
+- Keep `docs/api/openapi.json` synchronized with every implemented method, route, request/response schema, status code and authentication requirement.
+- Generate or validate the API contract from a single source where practical. Do not maintain hand-copied schemas that drift from implementation.
+- Test every route for success, wrong method, invalid JSON, malformed body, oversize body, missing/invalid token, wrong Origin, timeout and concurrent access.
+- Keep default bind on `127.0.0.1`/loopback only. Remote access requires a separate threat model, TLS, authentication, user confirmation and explicit configuration.
+- Check path parsing, host validation, request smuggling, content-length handling, duplicate headers, JSON parser bounds and rate limiting.
+- Use structured error envelopes and stable error codes.
+- Add an integration consumer test that uses the published OpenAPI client or a real HTTP client, not only direct C++ handler calls.
+
+### 10.2 MCP
+
+- Preserve the exact supported legacy protocol behavior while implementing and verifying any newer MCP revision.
+- The current code references `2025-11-25` and `2026-07-28`; inspect the actual handshake/lifecycle and do not infer conformance from constants alone.
+- Run the upstream/current conformance suite for each transport and protocol version claimed.
+- Test initialization/discovery, tool listing, schema validation, tool execution, notifications, errors, message framing, cancellation, oversized inputs and invalid UTF-8/JSON.
+- Clearly separate stdio and any optional local HTTP transport. Do not label stdio-only functionality as HTTP transport or vice versa.
+- Tools must be least-privilege. No arbitrary shell, unrestricted filesystem read/write, network fetch, model download or destructive actions by default.
+- Add an explicit capability matrix for each MCP client/version tested.
+- Ensure server output on stdio contains only protocol messages; diagnostics go to stderr.
+
+### 10.3 API/MCP gates
+
+- [ ] OpenAPI validation and route conformance pass.
+- [ ] Real REST client exercises stable workflows.
+- [ ] MCP conformance suite passes for every claimed protocol/transport.
+- [ ] Legacy clients continue to work where compatibility is claimed.
+- [ ] Loopback, token and Origin protections pass security tests.
+- [ ] No privileged tool is exposed without explicit scope, validation and confirmation.
+
+---
+
+## 11. Phase 7 — build, packaging, Python wheels and supply chain
+
+**Priority:** P1. **Exit condition:** repeatable builds and distributable artifacts install, verify, upgrade and uninstall cleanly.
+
+### 11.1 Build matrix
+
+Maintain supported presets and run as applicable:
+
+- Windows x64 Debug, Release and RelWithDebInfo.
+- Windows x64 CPU-only.
+- Windows x64 Vulkan with physical GPU validation.
+- Windows x64 Vulkan validation-layer profile.
+- Windows MSVC static analysis.
+- Linux CPU-only build and tests.
+- Python wheel matrix on each claimed platform/runtime.
+
+Do not let a hosted Windows runner silently downgrade to CPU-only and then report it as physical Vulkan qualification. Store actual detected backend and GPU identity in CI artifacts.
+
+### 11.2 Reproducibility
+
+- Pin compiler/toolchain versions or document supported ranges.
+- Pin shader compiler version and SPIR-V target.
+- Pin external adapter commits and checksums.
+- Use deterministic build inputs wherever practical.
+- Record dependency licenses and SBOM for every release artifact.
+- Scan release files for secrets, debug leftovers and unsupported redistributables.
+
+### 11.3 Single-file installer
+
+- Preserve the single-file end-user installer goal. It may embed approved user-mode binaries and assets; it must not embed model weights by default.
+- Verify every embedded payload checksum before installation.
+- Use safe extraction paths, atomic writes and rollback on failure.
+- Install per-user by default; do not require administrator rights unless explicitly needed and documented.
+- Detect OS, architecture, Vulkan loader and device capabilities without changing drivers.
+- Install only supported optional components and show missing dependencies clearly.
+- Test first install, same-version reinstall, upgrade from previous supported versions, downgrade policy, repair, interrupted install, uninstall, locked files and user-data preservation.
+- Never remove the user's model vault, settings or outputs without explicit confirmation.
+- Verify the system Vulkan loader/driver files are unchanged after installation and uninstall.
+- Sign with a valid authorized Authenticode certificate when available. If absent, label the artifact unsigned and keep the stable-signing gate open; never claim it is signed.
+
+### 11.4 Python wheels
+
+- Inspect wheel contents, metadata, package files, license, platform tag and dependency declarations.
+- Test clean environment installation with no repository checkout on `sys.path`.
+- Verify every advertised API method; do not let an empty/thin wheel be marketed as a full native runtime binding.
+- Ensure platform-specific native components use correct wheel tags and DLL/shared-library loading rules.
+- Test import, version, device probe, one CPU operation and one Vulkan operation where available.
+
+### 11.5 Packaging gates
+
+- [ ] Reproducible Windows and Linux CPU builds.
+- [ ] Physical Vulkan build/run evidence on each claimed device tier.
+- [ ] Wheel install/use tests pass on each claimed platform.
+- [ ] Installer checksum, import scan, install, upgrade and uninstall tests pass.
+- [ ] User data survives upgrade/uninstall as specified.
+- [ ] SBOM and third-party notices are current.
+- [ ] Signing status is truthful and release gate reflects actual certificate availability.
+
+---
+
+## 12. Phase 8 — security, reliability, diagnostics and production hardening
+
+**Priority:** P0/P1. **Exit condition:** threat model, fuzzing, soak and failure recovery meet documented thresholds.
+
+### 12.1 Threat model
+
+Cover at minimum:
+
+- untrusted CUDA source and PTX;
+- malformed HCSIR and SPIR-V;
+- malformed GGUF/model manifests and corrupted model files;
+- REST/MCP inputs and Origin/token misuse;
+- local browser content and token exposure;
+- untrusted third-party executable paths;
+- path traversal/symlinks/reparse points;
+- installer extraction and rollback;
+- child-process injection, environment inheritance and resource exhaustion;
+- dependency and release artifact compromise.
+
+### 12.2 Required controls
+
+- parser input-size/depth/token limits;
+- overflow-safe allocations, indexing and dimensions;
+- safe temp files and atomic checkpoint writes;
+- least-privilege process execution;
+- bounded logs and redaction;
+- no remote binding by default;
+- authenticated state-changing endpoints;
+- origin validation for browser-facing endpoints;
+- dependency pinning, notices, SBOM and vulnerability review;
+- fuzzing for parsers and serialization boundaries;
+- sanitizers/static analysis on supported CI lanes;
+- reproducible error IDs and diagnostic export.
+
+### 12.3 Soak and recovery
+
+Run bounded soak tests for repeated context create/destroy, buffer allocation/free, dispatch, model load/unload, REST requests, MCP sessions and installer lifecycle. Define expected memory plateau and acceptable growth in advance. Test abrupt process termination, device loss, cancellation, timeout, corrupted checkpoint, full disk and unavailable adapter.
+
+Do not use a soak result to claim support for hardware not actually used.
+
+---
+
+## 13. Phase 9 — compatibility, vendor coverage and honest support tiers
+
+**Priority:** P0 external gate. **Exit condition:** each stable compatibility claim has physical evidence or is explicitly scoped as unverified.
+
+### 13.1 Support tiers
+
+Use these labels consistently:
+
+- **Verified:** exact device/driver/runtime and test suite passed.
+- **Supported:** tested combinations meet minimum requirements and have regression coverage.
+- **Experimental:** works in a restricted subset; may change and is not a compatibility guarantee.
+- **Unverified:** code path exists, but no physical evidence for the specified hardware/platform.
+- **Unsupported:** known not to work or deliberately excluded.
+- **External blocker:** test needs a device, credential, certificate or environment that is not available to the agent.
+
+### 13.2 Hardware qualification matrix
+
+Maintain the actual device list. The desired V9 matrix includes:
+
+- AMD integrated GPU / UMA (current Radeon 680M reference).
+- At least one AMD discrete GPU.
+- At least one Intel Arc or supported Intel integrated GPU.
+- At least one NVIDIA GeForce/RTX Vulkan device.
+- CPU-only Windows and Linux.
+
+For each physical device record GPU/device ID, driver, Vulkan loader/API, extensions, queue family, memory type/budget, kernel tests, validation results and benchmark evidence. Use the same portable correctness suite on all devices.
+
+If hardware is unavailable, do not fake a run with a virtual display adapter or software ICD. Continue developing capability-gated behavior and keep physical qualification open.
+
+### 13.3 Cross-vendor release wording
+
+“Vulkan-based” describes the API/backend choice. It does not prove every Vulkan GPU is supported or equally fast. “Cross-vendor” may only be used with a precise vendor/device qualification matrix and tested fallbacks.
+
+---
+
+## 14. V9 release gates — hard acceptance contract
+
+A release candidate may be assembled before external blockers are resolved. A stable V9.0.0 tag must not be created until all mandatory gates are green or an explicit owner-approved exception is written into `docs/v9/RELEASE_GATES.md`.
+
+| Gate | Mandatory evidence | Failure policy |
+|---|---|---|
+| G0 Repository truth | Version, claims ledger, status, limitations, API docs and release notes agree with source/tests | Block release |
+| G1 Build reproducibility | Clean builds on required Windows profiles and Linux CPU | Block release |
+| G2 Runtime correctness | ABI, lifecycle, concurrency, memory cap, error and device-loss tests pass | Block release |
+| G3 Vulkan correctness | Physical GPU run, validation layers, capability/limit tests, no new validation errors | Block stable Vulkan claim |
+| G4 Compiler/migration | HCSIR verifier and every advertised CUDA form has positive/negative/differential tests | Block corresponding compatibility claim |
+| G5 Benchmark validity | Raw samples, metadata, reproducible aggregation, accurate timing labels, README consistency | Block performance claims |
+| G6 AI correctness | Stable adapter lifecycle/resource/cancel tests and independent quality data | Block stable AI claims |
+| G7 UI/UX | All stable workflows end-to-end, keyboard/accessibility, visual screenshot review | Block stable UI claim |
+| G8 REST/MCP | OpenAPI and protocol conformance; real clients; security/error tests | Block API/MCP stable claim |
+| G9 Packaging | Installer and wheel tests, clean install/upgrade/uninstall, SBOM/notices, digests | Block distribution |
+| G10 Supply chain | Dependency/license review, no secrets, verified build provenance and honest signing state | Block release or document approved exception |
+| G11 Hardware matrix | Physical evidence for every claimed vendor/device tier | Restrict claims; do not infer coverage |
+| G12 Reliability | Soak, crash/cancel/recovery and bounded resource tests pass | Block release |
+| G13 Documentation/evidence | Screenshots, test reports, benchmarks, compatibility matrix and release notes indexed | Block release |
+
+### 14.1 Numeric quality targets
+
+Define thresholds after measuring the current baseline; do not invent absolute throughput goals without hardware evidence. The following are mandatory process targets:
+
+- 0 unexplained failures in required CI jobs.
+- 0 new Vulkan validation errors in the qualified hardware lane.
+- 0 undocumented stable-feature placeholders/dead controls.
+- 0 README benchmark values that cannot be regenerated from raw evidence.
+- 0 unlabelled unsupported/experimental compatibility claims.
+- 0 unreviewed critical/high security findings in shipped dependencies.
+- 0 secrets in tracked files and release artifacts.
+- 100% of public stable API routes covered by contract tests.
+- 100% of stable Studio navigation areas covered by at least one E2E test and screenshot.
+- 100% of stable kernels covered by reference correctness tests on every backend they claim.
+- Memory and repeated-load tests reach a stable plateau under the documented cap.
+
+A coverage percentage is not a substitute for correctness; report test counts, exclusions, flaky tests and skips separately.
+
+### 14.2 Release contents
+
+A V9 release should include, where applicable:
+
+- `HCSUDA-Setup-x64.exe` and SHA-256 file;
+- Python wheel(s) for supported targets;
+- SBOM (CycloneDX or SPDX) and third-party notices;
+- build provenance/version manifest;
+- release notes with stable/experimental/unverified/unsupported sections;
+- test/benchmark evidence index;
+- screenshot gallery with exact commit and build identity;
+- compatibility matrix and known limitations;
+- migration/upgrade notes from V8.
+
+Never tag or publish artifacts built from a different SHA than the release commit.
+
+---
+
+## 15. Documentation and repository hygiene
+
+- Keep README product-level and accurate; put deep engineering details in domain docs.
+- Use one source of truth for versions and generated benchmark tables.
+- Mark plans `Active`, `Completed`, `Superseded` or `Historical` with date and SHA.
+- Keep API examples runnable in CI or clearly label them illustrative.
+- Update `docs/KNOWN_LIMITATIONS.md` whenever a limitation changes.
+- Update compatibility matrix when a device, feature, precision, compiler or adapter is newly tested.
+- Update screenshots after UI changes; never leave an outdated screenshot as current proof.
+- Keep generated files deterministic and do not hand-edit them if a generator exists.
+- `git diff --check` must pass before every commit.
+- Do not include build directories, model weights, raw user datasets, local output images or unredacted logs in Git unless explicitly approved.
+- Use conventional, scoped commit messages. Each commit should represent one reviewable slice.
+
+---
+
+## 16. Required commands and verification habits
+
+Use the repository's current presets rather than inventing new command syntax. First inspect `CMakePresets.json`, workflows and scripts. Typical baseline commands on Windows PowerShell:
 
 ```powershell
-git init
-git branch -M main
-git add .
-git status --short
-git diff --cached --check
-git commit -m "chore: initialize HCSUDA compute runtime"
-git remote add origin <confirmed-repository-url>
-git push -u origin main
+ git status --short --branch
+ git rev-parse HEAD
+ cmake --list-presets
+ cmake --preset windows-tests --fresh
+ cmake --build --preset windows-tests --clean-first --parallel 4
+ ctest --preset windows-tests --output-on-failure
+ cmake --preset windows-cpu-only --fresh
+ cmake --build --preset windows-cpu-only --clean-first --parallel 4
+ ctest --preset windows-cpu-only --output-on-failure
+ cmake --preset windows-validation --fresh
+ cmake --build --preset windows-validation --clean-first --parallel 4
+ ctest --preset windows-validation --output-on-failure
+ git diff --check
 ```
 
-Do not use a placeholder URL. Review `git status` and staged diff for secrets and large files before commit.
+Linux CPU-only, using the existing preset:
 
-### 19.3 Release workflow
+```bash
+cmake --preset linux-cpu
+cmake --build --preset linux-cpu --parallel 4
+ctest --preset linux-cpu --output-on-failure
+```
 
-- Tag only after V1 gates pass: `v1.0.0`.
-- Use a GitHub Actions release workflow triggered by a signed/annotated tag or manually approved release event.
-- Attach `HCSUDA-Setup-x64.exe`, SHA-256 checksum file, SBOM, build metadata, and release notes.
-- Add a GitHub Release with stable/experimental/unsupported feature lists.
-- Include screenshots and test evidence in the release body or documentation.
-- Do not write download counts or performance claims unless generated by GitHub or measured.
+Use these as examples, not as a substitute for inspecting the currently supported presets. Do not run every profile after every keystroke; run focused tests first and the full relevant matrix before completing a milestone.
 
----
-
-## 20. Reference documentation and upstream sources
-
-Check these references before implementation and re-check their current versions during Wave 0. They are technical references, not permission to copy proprietary code.
-
-### AMD and reference hardware
-
-- AMD Ryzen 7 7735HS specifications: <https://www.amd.com/en/products/processors/laptop/ryzen/7000-series/amd-ryzen-7-7735hs.html>
-- AMD Software / driver installation guidance: <https://www.amd.com/en/resources/support-articles/faqs/rsx2-install.html>
-- AMD Vulkan driver support and extension release notes: <https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-WIN-VULKAN.html>
-
-### Vulkan and tooling
-
-- Vulkan specification: <https://docs.vulkan.org/spec/latest/>
-- Vulkan guide — memory allocation: <https://docs.vulkan.org/guide/latest/memory_allocation.html>
-- Vulkan `VK_EXT_memory_budget`: <https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_memory_budget.html>
-- Vulkan subgroups: <https://docs.vulkan.org/guide/latest/subgroups.html>
-- LunarG Vulkan SDK: <https://www.lunarg.com/products/vulkan-sdk/>
-
-### CUDA compatibility references
-
-- NVIDIA CUDA platform, PTX and CUBIN overview: <https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html>
-- AMD HIP porting guide: <https://rocm.docs.amd.com/projects/HIP/en/latest/how-to/hip_porting_guide.html>
-- AMD HIPIFY limitations: <https://rocm.docs.amd.com/projects/HIPIFY/en/latest/index.html>
-
-### AI runtime and MCP
-
-- llama.cpp build documentation (Vulkan): <https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md>
-- llama.cpp operation/backend support table: <https://github.com/ggml-org/llama.cpp/blob/master/docs/ops.md>
-- ONNX Runtime Windows guidance: <https://onnxruntime.ai/docs/get-started/with-windows.html>
-- ONNX Runtime DirectML provider status/limitations: <https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html>
-- MCP specification: <https://modelcontextprotocol.io/specification/2025-11-25>
-
-### Release engineering
-
-- GitHub Actions documentation: <https://docs.github.com/actions>
-- GitHub Releases documentation: <https://docs.github.com/repositories/releasing-projects-on-github/about-releases>
-- SPDX: <https://spdx.dev/>
-- CycloneDX: <https://cyclonedx.org/>
-
-Always verify upstream pages and versions. If a reference changes, update the documentation and pin an appropriate tested version.
+For each CI run, record the run ID, head SHA, workflow, job names, conclusion and whether a physical GPU was present. A green run on a CPU-only runner is not Vulkan hardware proof.
 
 ---
 
-## 21. Final operating instruction to the agent
+## 17. Current SOTA references and how to use them
 
-Start at Wave 0. Build HCSUDA as a real, modest, dependable cross-vendor compute platform first. Prioritize **correctness, portability, observable behavior, memory safety, and clear compatibility reporting** over headline feature count.
+Re-check upstream sources before implementing against them. The links below are research inputs, not blanket permission to copy code or make claims. Record the date/version consulted in the relevant ADR or research note.
 
-The reference Radeon 680M system is a valuable first target, but the runtime must remain capability-driven and must not assume all Vulkan GPUs are equivalent. Keep the HDD as the model vault, not as execution memory. Keep the AMD driver intact. Use Vulkan for hardware execution and CPU fallback for portability.
+### 17.1 GPU runtime, compilers and compatibility
 
-The final V1 deliverable is not complete until the installer, runtime, UI, APIs, MCP, diagnostics, tests, English README, license notices, release assets, and compatibility statements all agree with the actual code and actual test evidence.
+- Khronos Vulkan specification (current): <https://registry.khronos.org/vulkan/specs/latest/html/vkspec.html> — memory heaps/types, queues, explicit synchronization, limits and extensions. Treat synchronization and memory visibility as application responsibilities.
+- AMD HIP porting guide: <https://rocm.docs.amd.com/projects/HIP/en/latest/how-to/hip_porting_guide.html> — API/driver/runtime distinctions and migration behavior.
+- AMD HIPIFY documentation: <https://rocm.docs.amd.com/projects/HIPIFY/en/latest/index.html> — Clang AST-based migration vs simpler text replacement; limitations and manual verification.
+- Intel SYCLomatic: <https://github.com/oneapi-src/SYCLomatic> — CUDA-to-SYCL source migration; output still requires developer correction and tests.
+- LLVM MLIR GPU dialect: <https://mlir.llvm.org/docs/Dialects/GPU/> — mid-level GPU launch abstractions; evaluate maturity and stability before adoption.
+- LLVM MLIR Transform dialect: <https://mlir.llvm.org/docs/Dialects/Transform/> — transformation/tuning mechanisms; use as an experiment until validated for HCSUDA needs.
+- NVIDIA CUTLASS documentation: <https://docs.nvidia.com/cutlass/latest/overview.html> — hierarchical tiling, memory movement and mixed-precision GEMM abstractions; NVIDIA-specific examples must not be projected onto generic Vulkan hardware.
+- Hugging Face WebGPU kernels: <https://huggingface.co/blog/webgpu-kernels> — versioned kernel packaging with interface, shader templates, correctness, benchmark cases and instructions. Its published performance comparisons are hardware/workload-specific, not universal speed promises.
 
-**Made with love by HCSMedia & timfromhcs.**
+### 17.2 Profiling and developer UX references
+
+- NVIDIA Nsight Compute: <https://docs.nvidia.com/nsight-compute/NsightCompute/> — kernel metrics, report inspection, source comparison and profiling workflow.
+- AMD Radeon GPU Profiler: <https://gpuopen.com/rgp/> — GPU event timeline, wavefront occupancy and Vulkan/HIP profiling. Confirm current supported GPU/driver matrix before relying on a feature.
+- LM Studio developer API: <https://lmstudio.ai/docs/developer/rest> — local model management, load/unload, authentication, streaming and compatible API surfaces. Use as a product-workflow reference, not a UI to copy.
+- LM Studio server: <https://lmstudio.ai/docs/developer/core/server> — clear local-server status and API entry points.
+- Microsoft Fluent 2 accessibility: <https://fluent2.microsoft.design/accessibility> — hierarchy, focus, keyboard, contrast, responsive behavior and accessible content.
+- WCAG 2.2: <https://www.w3.org/TR/WCAG22/> — normative accessibility acceptance criteria.
+- Playwright visual comparisons: <https://playwright.dev/docs/test-snapshots> — repeatable screenshot baselines; keep browser/OS/runtime stable for meaningful comparisons.
+
+### 17.3 Agentic engineering and evaluation research
+
+- OpenAI, “Harness engineering: leveraging Codex in an agent-first world” (2026): <https://openai.com/index/harness-engineering/> — repository knowledge as a system of record, progressive disclosure, machine-checked docs, observable agent workflows and self-review. It reports that a giant monolithic `AGENTS.md` can crowd out task context and become stale; keep this contract detailed but point to domain-specific living docs.
+- SWE-Bench Pro, ICML 2026 / PMLR: <https://proceedings.mlr.press/v306/deng26f.html> — long-horizon professional software engineering benchmark across active repositories and multiple languages. Use it as a benchmark reference, not a claim that HCSUDA's tiny agent smoke test is comparable.
+- AgentStepper (2026): <https://arxiv.org/abs/2602.06593> — structured agent/tool trajectories, stepwise inspection, breakpoints and inspectable repository changes. Use this to design durable traces and failure reproduction.
+- “Test-Driven Approaches to Software Engineering with Large Language Models” (2026): <https://arxiv.org/abs/2609.12012> — distinguishes TDD, execution-guided refinement and evaluation-only testing; emphasizes independent test oracles and warns that test passing alone does not establish behavioral equivalence.
+
+### 17.4 Research interpretation policy
+
+- Prefer official specifications, primary papers, upstream source and vendor release notes over secondary summaries.
+- Check publication date separately from event date and source revision.
+- Pin code dependencies to tags/commits; do not follow a floating `main` in release builds.
+- Benchmark results must be repeated on HCSUDA-supported hardware. A result from Apple M4, NVIDIA GPU or another runtime is context, not HCSUDA evidence.
+- Record negative findings and trade-offs, not just advantages.
+- If sources disagree, reproduce behavior against the pinned version and document the discrepancy.
+
+---
+
+## 18. Stop conditions, blocker handling and final handoff
+
+The agent may declare the current V9 milestone complete only when its gates are satisfied and the evidence is indexed.
+
+The agent may declare the overall V9 implementation **externally blocked** only after:
+
+1. it completed all independent work that does not require the missing external resource;
+2. it tried up to three distinct, documented approaches for the blocked gate;
+3. it recorded the exact missing resource, owner action required, risk and affected release claims;
+4. it verified that no mock, virtual device, fabricated certificate or stale log is being used as a substitute;
+5. it left a reproducible status/checkpoint and next action.
+
+Final V9 handoff must include:
+
+- exact release commit and tag;
+- links to CI runs for that SHA;
+- test matrix with pass/fail/skip reasons;
+- physical hardware qualification matrix;
+- raw benchmark evidence and generated comparisons;
+- complete Studio screenshot gallery and UI E2E report;
+- REST/OpenAPI and MCP conformance evidence;
+- AI adapter/model evidence with independent evaluation;
+- installer/wheel digests, SBOM and license audit;
+- security and soak-test reports;
+- known limitations and externally blocked items;
+- a concise changelog from V8 to V9;
+- exact reproduction commands for a fresh developer machine.
+
+### Final instruction
+
+Build HCSUDA V9 as a dependable, observable and genuinely usable cross-vendor-oriented compute platform. Prioritize correctness, real hardware evidence, memory safety, compiler semantics, measured performance and honest product behavior. A small number of verified capabilities is better than a long feature list that cannot be reproduced.
+
+**Do not stop because one test fails. Do not keep retrying the same failure without learning. Do not claim success because a command exited zero. Observe, reproduce, research, fix, verify, record, and continue.**
+
+*Made with love by HCSMedia & timfromhcs.*

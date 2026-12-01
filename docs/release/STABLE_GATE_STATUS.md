@@ -5,9 +5,11 @@ This document maps every mandatory gate in `AGENTSv9.md` §14 to real
 evidence or an open external owner boundary (A1–A3 in `docs/release/EXTERNAL_BLOCKERS.md`).
 Masterplan: `docs/v9/MASTERPLAN.md`.
 
-Measured 2026-12-01 (`9.0.0-rc.1`): `windows-tests` **226/228** (2 symlink skips), `windows-cpu-only`,
-`windows-validation` (`VK_LAYER_KHRONOS_validation`, zero errors), and `windows-release` all passed
-`ctest` 2/2; `windows-analyze` exited 0. Native tool tests (`test_rest_framing.py`, `test_stdio.py`,
+Measured 2026-12-01 (`9.0.0-rc.1`): `windows-tests` **231/234** (3 skips), `windows-validation`
+(`VK_LAYER_KHRONOS_validation`, zero errors), `windows-release`, `windows-cpu-only`, and
+`windows-analyze` (`ctest -C Debug`) each passed `ctest` **4/4** after adding `hcs_ui_a11y` and `hcs_ui_keyboard`.
+CPU-only selected 229 tests: 200 passed, 29 skips, 0 failures; the other profiles selected 234:
+231 passed, 3 skips, 0 failures. `V9-034` removed the former `C4996` warning by using `std::ofstream` in the test fixture; all five Windows configure/build commands exited 0 with zero MSVC warnings. `V9-035` qualified `linux-cpu` in Ubuntu WSL (1/1 CTest, 203 passed, 26 skipped, 0 failed of 229) and removed the GCC `-Wparentheses` warning in `src/cli/args.h:78`. Native tool tests (`test_rest_framing.py`, `test_stdio.py`,
 `test_sdk.py` with 12 MCP tools, `test_hcsuda_py.py`) and contract gates (`SECRET_SCAN_PASS`,
 `OPENAPI_PASS`, `SHADER_COVERAGE_PASS` 25/25, `WASM_TEST_PASS` 21 kernels, `ARTIFACT_PASS`,
 `INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`) all passed. V8 Before-vs-After eval gate (`eval_v8_models.py`)
@@ -61,7 +63,7 @@ isolated installer upgrade/uninstall. A1–A3 remain open.
 | Every navigation item present works | **Green** for the present pages | local browser console; UI capture UI-01..05; Translate/Benchmarks/Visualizer/Diagnostics are not advertised as working |
 | Settings persist, validated, have defaults/reset | **Green** | SET-01..06, REST roundtrip |
 | Visualizer shows only measured/queried data | **Green** | measured benchmark values, explicit unavailable state |
-| REST local-only, authenticated, documented | **Green** | API-01..12, OpenAPI 12 paths, token auth, Origin/rate/body limits |
+| REST local-only, authenticated, documented | **Green** | API-01..16, OpenAPI 21 paths, token auth, Origin/rate/body limits; stdio SDK 1.27.2 and header-conformant local HTTP client green, official SDK over HTTP explicitly SKIP |
 | MCP stdio protocol-tested; HTTP secure or omitted | **Green** | MCP-01..10, stdio only; Streamable HTTP not exposed; protocol pinned `2025-11-25` |
 | No unrestricted execution/filesystem tool | **Green** | read-only tool registry; no shell/DLL-load/download tool |
 
@@ -93,4 +95,4 @@ isolated installer upgrade/uninstall. A1–A3 remain open.
 * **A3 — Cross-vendor GPU:** Intel Arc/Iris and NVIDIA devices not available; no cross-vendor claim.
 
 Exact commands and refusal rules: `docs/release/EXTERNAL_BLOCKERS.md`.
-While A1–A3 are open, release copy must say **release candidate**, never stable `v4.0.0`.
+While A1–A3 are open, release copy must say **release candidate**, never stable `v9.0.0`.

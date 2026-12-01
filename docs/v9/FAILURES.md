@@ -1,3 +1,127 @@
 # HCSUDA V9 Failures & Regressions Log
 
-No V9 failures logged yet. All failures encountered during V9 execution will be recorded here with ID, command, environment, classification (`SOURCE_REGRESSION`, `TEST_ORACLE_DEFECT`, `ENVIRONMENT`, etc.), root cause, fix, and regression test.
+## V9-F-001 — V9 control-document count and gate drift
+
+- **Command / observation:** `git diff --check`, `git status --short --branch`, `ctest --preset windows-tests --output-on-failure`, `hcs_tests.exe`.
+- **Environment:** `feat/v9-hardening` @ `d4aae3e`, Windows 11 x64 / Radeon 680M, 2026-12-01.
+- **Expected:** `docs/v9/RELEASE_GATES.md`, `docs/v9/MASTERPLAN.md`, `docs/v9/STATUS.md`, `docs/v9/CLAIMS_LEDGER.md`, README and test matrix agree with the current verified test count and gate coverage.
+- **Actual:** gates still reported `226/228` and `225/227` while the source/test state was `227 passed, 2 skipped, 0 failed (229 selected)`; G11–G13 were absent; `git diff --check` flagged trailing whitespace in the promoted `AGENTS.md`.
+- **Classification:** `SOURCE_REGRESSION` (documentation source drift).
+- **Root cause:** the prior work item added a test and promoted the contract without reconciling all derived status documents.
+- **Fix:** `V9-028` reconciled counts, phase/gate status, evidence index, claims ledger, checkpoint fields and markdown line breaks.
+- **Regression proof:** `git diff --check` clean; re-run `ctest --preset windows-tests` and `windows-validation` with commit-linked logs in `artifacts/v9/d4aae3e/tests/`; status checkpoint in `docs/v9/STATUS.md`.
+
+## V9-F-002 — cropped 390px UI capture misread as responsive overflow
+
+- **Command / observation:** `powershell -File tests/ui/capture_ui.ps1 -ServerExe build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe -Viewport 390,844 -SaveTo artifacts/v9/d4aae3e/screenshots/studio-390x844.png`; manual visual review of the PNG.
+- **Environment:** `d4aae3e`, headless Chrome, Windows 11 x64, 2026-12-01.
+- **Expected:** an honest, uncropped layout verdict at the requested viewport.
+- **Actual:** the PNG is 390px wide, but a headless Chrome probe reported `innerWidth=500`; the image was a crop of a 500px layout, so the apparent overflow was a measurement artifact. At a real 500px viewport the layout reflows cleanly.
+- **Classification:** `TEST_ORACLE_DEFECT` (capture tool cannot emulate widths below Chrome's 500px minimum), not a UI reflow defect.
+- **Root cause:** `--window-size=390,844` sets the screenshot size, not the layout viewport below 500px; the initial conclusion was drawn from a cropped image.
+- **Fix:** V9-030 added a narrow-width CSS rule (verified at 500px) and changed `tests/ui/capture_ui.ps1` to reject widths below 500 with an actionable error; widths below 500 remain `unverified`, not `failed`.
+- **Regression proof:** `-Viewport 390,844` now exits 1 with the minimum-width explanation; `ctest --preset windows-tests` 2/2; 500px screenshot and metadata in `artifacts/v9/d4aae3e/screenshots/`.
+
+## V9-F-003 — a11y regression check asserted an incomplete CSS string
+
+- **Command / observation:** first `ctest --preset windows-tests` after adding `hcs_ui_a11y` → 2/3 targets; `FAIL: visible focus rule`.
+- **Environment:** `d4aae3e` + V9-031/032 working tree, Windows 11 x64, 2026-12-01.
+- **Expected:** the check should assert the exact served focus rule; no product defect was implied.
+- **Actual:** the assertion looked for `:focus { outline:2px solid var(--accent) }` while the CSS contains `:focus { outline:2px solid var(--accent); outline-offset:2px; }`.
+- **Classification:** `TEST_ORACLE_DEFECT` (over-specific assertion in the new checker).
+- **Root cause:** the assertion was written from memory rather than the served HTML text.
+- **Fix:** use the exact served CSS string in `tests/ui/check_a11y.ps1`.
+- **Regression proof:** `ctest --preset windows-tests` and `windows-validation` → 3/3; direct checker run → `PASS: served Studio a11y contract (19 checks)`.
+
+## V9-F-004 — translator silently ignored unsupported source outside the kernel
+
+- **Command / observation:** new fixture `translate_rejects_unsupported_source_outside_kernel` with a valid `__global__` kernel plus a dead `__device__` helper or `template <typename T>` helper.
+- **Environment:** `d4aae3e` working tree, Windows 11 x64 / Linux WSL, 2026-12-01.
+- **Expected:** `HCS_E_TRANSLATION_UNSUPPORTED` and empty HCSIR; a positive control without helpers must return `HCS_SUCCESS`.
+- **Actual (red first):** positive control passed but both helper cases returned `HCS_SUCCESS`, silently dropping unsupported source — a contract §6.2 violation.
+- **Classification:** `SOURCE_REGRESSION` (translation fail-closed gap).
+- **Root cause:** `translate()` only blocked unsupported tokens inside the parsed kernel body and never inspected the rest of the source.
+- **Fix:** scan comment-stripped, whitespace-normalized source for `__device__`, `template<` and `__constant__` before kernel parsing; reject with `HCS_E_TRANSLATION_UNSUPPORTED`.
+- **Regression proof:** fixture now PASS; all six profiles rebuilt and green (Windows 3/3 CTest, Linux 1/1), unit counts 228/230 (CPU-only 197/225, Linux 199/225).
+
+## V9-F-005 — optional HTTP SDK check used obsolete MCP API
+
+- **Command / observation:** `python tests/api/test_rest_framing.py <hcsbridge-rest.exe> --with-sdk` → `ImportError: cannot import name 'Client' from 'mcp'` with installed SDK 1.27.2.
+- **Environment:** Windows 11 x64, Python 3.14, `mcp` 1.27.2, `anyio` 4.14.2, `d4aae3e` working tree, 2026-12-01.
+- **Expected:** an explicit, honest result for the optional experimental local-HTTP MCP SDK check.
+- **Actual:** the script assumed a pre-1.x `mcp.Client` API; after switching to `ClientSession`/`streamable_http_client`, the public SDK still could not negotiate the custom `2026-07-28` header protocol and the check raised an `ExceptionGroup`.
+- **Classification:** `TEST_ORACLE_DEFECT` with an upstream-protocol mismatch on an experimental transport.
+- **Root cause:** the optional check was written against a different SDK API and protocol negotiation model than the pinned SDK provides.
+- **Fix:** version-aware client selection plus `mcp_http_sdk_optional()` that reports `MCP_HTTP_SDK_SKIP` instead of crashing; documented as unverified in `G8` and `EVIDENCE_INDEX.md`. Stdio SDK conformance remains PASS.
+- **Regression proof:** `OPENAPI_PASS`, REST framing/stdio/SDK PASS, HTTP SDK `SKIP` with exit 0; evidence in `artifacts/v9/d4aae3e/api/api-conformance.md`.
+
+## V9-F-006 — soak harness doubled the tests directory in the script path
+
+- **Command / observation:** first run of `tests/reliability/soak_local_apis.ps1` → Python error `can't open file 'D:\HCSUDA\tests\tests\mcp\test_stdio.py'`.
+- **Environment:** Windows 11 x64, `d4aae3e` working tree, 2026-12-01.
+- **Expected:** the harness should locate the repository-root `tests/mcp/test_stdio.py`.
+- **Actual:** `$repo` was set to the parent of `$PSScriptRoot` (`tests/`), then joined with `tests/mcp/...` again.
+- **Classification:** `TEST_ORACLE_DEFECT` (path construction in the new harness), detected at 2 iterations before the full run.
+- **Fix:** derive the repository root by taking the parent twice from `$PSScriptRoot`.
+- **Regression proof:** bounded 20-cycle run exit 0; evidence JSON contains 20 REST and 10 MCP samples, all requests 200, plateau 0% growth.
+
+## V9-F-007 — cancel check raced a single fast job
+
+- **Command / observation:** first `tests/reliability/check_cancel_timeout.py` run → `409 job_terminal` instead of `202 cancellation_requested`.
+- **Environment:** Windows 11 x64, `d4aae3e` working tree, 2026-12-01.
+- **Expected:** a queued/running job can be cancelled with 202 and reaches state `cancelled`.
+- **Actual:** the single target job completed before the DELETE arrived; 409 was correct server behaviour but did not exercise cancellation.
+- **Classification:** `TEST_ORACLE_DEFECT` (non-deterministic fixture timing), not a server defect.
+- **Fix:** queue eight bounded 62,400-byte jobs before the target so it is demonstrably queued; assert the 62,400-byte source stays below the 64 KiB service cap.
+- **Regression proof:** final run → `cancel_status=202`, `final_state=cancelled`, `observed_states=['cancelled']`, MCP stdio exit 0, 0 orphan processes; evidence in `artifacts/v9/d4aae3e/reliability/cancel-timeout.json`.
+
+## V9-F-008 — toy model weights tracked despite ignore rules
+
+- **Command / observation:** `python scripts/check_supply_chain.py` → exit 1 listing `models/trained/hcsuda-dense-scratch-q8.bin` and `models/trained/hcsuda-moe-scratch-q8.bin` in `git ls-files`.
+- **Environment:** `d4aae3e` working tree, 2026-12-01, Windows 11 x64.
+- **Expected:** no model weights or large binaries in Git; `.gitignore` already declares `/models/` and `*.bin`.
+- **Actual:** two small toy checkpoints (496,160 and 430,206 bytes) were committed in earlier releases and remained tracked.
+- **Classification:** `SOURCE_REGRESSION` (repository hygiene / supply-chain policy).
+- **Root cause:** files were committed before the ignore rule and never untracked.
+- **Fix:** added `scripts/check_supply_chain.py` as a repeatable gate and used `git rm --cached` to untrack the two files; local copies were verified to still exist. The change is staged, not committed.
+- **Regression proof:** supply-chain gate now exits 0 with only `webgpu-demo/kernel.wasm` tracked; secret scan and artifact gate still PASS; evidence in `artifacts/v9/d4aae3e/supply/supply-chain.md`.
+
+## V9-F-009 — wheel smoke used stale source/target paths
+
+- **Command / observation:** first isolated install imported `...\AppData\Roaming\Python\Python314\site-packages\hcsuda\__init__.py` instead of the `--target` directory, and the rebuilt wheel still carried the old marketing description.
+- **Environment:** Windows 11 x64, Python 3.14 / pip 26.2.2, clean staged-index export at `C:\Users\hcsme\AppData\Local\Temp\kilo\hcsuda-clean-v9`, 2026-12-01.
+- **Expected:** import from the isolated target only, and METADATA matching the corrected `pyproject.toml`.
+- **Actual:** the wheel/target paths were created in the main repo instead of the export, and `git checkout-index` without `-f` refused to overwrite existing files in the export.
+- **Classification:** `TEST_ORACLE_DEFECT` (harness path and stale-export handling), not a wheel defect.
+- **Fix:** rebuild/install with explicit absolute paths inside the export, use `git checkout-index -f` for the two changed Python docs, and assert both `hcsuda.__file__` and the METADATA `Summary` line.
+- **Regression proof:** final smoke `WHEEL_SMOKE_PASS`, `DESC_OK`, import from `wheel-install5`, METADATA begins `HCSUDA pure-Python fallback`; evidence in `artifacts/v9/d4aae3e/python/wheel-smoke.md`.
+
+## V9-F-010 — doc-consistency gate hard-coded the old CTest target count
+
+- **Command / observation:** `scripts/check-doc-consistency.ps1` → exit 1 `current test count not found in TEST_MATRIX` although the matrix held `3/3 CTest targets passed; 230/233 HCS tests passed`.
+- **Environment:** `d4aae3e` working tree, Windows 11 x64, 2026-12-01.
+- **Expected:** the gate should read the current count regardless of how many CTest targets exist.
+- **Actual:** the regex required exactly `2/2 CTest targets`, which became stale when `hcs_ui_a11y` was added in `V9-032`.
+- **Classification:** `TEST_ORACLE_DEFECT` (over-specific gate regex).
+- **Fix:** accept `\d+/\d+ CTest targets` and reconcile current-state release documents to `v9.0.0-rc.1` / `230/233`; historical rows were labelled, not rewritten.
+- **Regression proof:** `DOC_CONSISTENCY_PASS version=9.0.0-rc.1 tag=v9.0.0-rc.1 tests=230/233`, `DOC_GATE_REGRESSION_PASS`, `VERSION_MANIFEST_PASS`, supply gate `failures: []`; evidence in `artifacts/v9/d4aae3e/docs/doc-consistency.md`.
+
+## V9-F-011 — README benchmark table used stale V8 values and inverted speedup label
+
+- **Command / observation:** `python scripts/generate_v9_bench_table.py` produced eight rows that differed from the README table, which still cited V8 baselines and labelled `CPU/Vulkan` as `Vulkan/CPU`.
+- **Environment:** `d4aae3e` working tree, Windows 11 x64, 2026-12-01.
+- **Expected:** README numbers must be regenerated from the V9 raw JSON and the timing/labels must match the generator.
+- **Actual:** e.g. `vecadd_f32` README `0.2825 ms / 3.63x` versus generated `0.2895 ms / 3.53x`, and the speedup column heading implied the inverse ratio.
+- **Classification:** `SOURCE_REGRESSION` (documentation/benchmark drift).
+- **Fix:** README table replaced with exact generator output from the V9 baselines; generator heading changed to `Speedup (CPU / Vulkan)`; raw links changed from V8 to V9; `scripts/check_bench_table.py` added as a repeatable drift gate.
+- **Regression proof:** `BENCH_TABLE_PASS rows=8`, `DOC_CONSISTENCY_PASS`; generated table stored at `artifacts/v9/d4aae3e/benchmarks/generated-table.md`.
+
+## V9-F-012 — HCSIR fixture used a non-existent assertion macro
+
+- **Command / observation:** first `cmake --build --preset windows-tests` after adding `ir_negative_diagnostics_carry_source_lines` → `error C3861: 'CHECK_EQ_MSG': identifier not found`.
+- **Environment:** `d4aae3e` working tree, MSVC 19.44, 2026-12-01.
+- **Expected:** the new fixture should compile and report real assertion failures only.
+- **Actual:** `test_framework.h` provides `CHECK_MSG`, not `CHECK_EQ_MSG`.
+- **Classification:** `TEST_ORACLE_DEFECT` (wrong macro name in the new fixture).
+- **Fix:** use `CHECK_MSG(compile(...) == expected, case_name)`.
+- **Regression proof:** fixture PASS; all six profiles green (`231/234` Windows, `200/229` CPU-only, `203/229` Linux); no source change was required.

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "vecadd_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "c[i] = a[i] + b[i] for 0 <= i < n",
+  "inputs": [
+    { "name": "a", "dtype": "f32", "address_space": "storage" },
+    { "name": "b", "dtype": "f32", "address_space": "storage" }
+  ],
+  "outputs": [
+    { "name": "c", "dtype": "f32", "address_space": "storage" }
+  ],
+  "shape": { "rank": 1, "element_count_parameter": "n", "alignment_bytes": 4 },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32",
+    "absolute_tolerance": 0.00001,
+    "relative_tolerance": 0.00001
+  },
+  "dispatch": { "local_size_x": 64 },
+  "backends": [
+    { "backend": "cpu", "status": "verified", "test_id": "vecadd_f32_cpu_reference" },
+    { "backend": "vulkan", "status": "verified", "test_id": "vecadd_f32_vulkan_reference" }
+  ],
+  "required_vulkan_features": [],
+  "benchmarks": [
+    "benchmarks/baselines/radeon680m-2026-12-01-v9.json",
+    "benchmarks/baselines/ryzen7735hs-cpu-2026-12-01-v9.json"
+  ],
+  "limits": "n is uint32; buffer sizes are n*4 bytes and 4-byte aligned",
+  "known_limitations": "V1 uses host-visible coherent buffers; no device-local staging path is claimed"
+}

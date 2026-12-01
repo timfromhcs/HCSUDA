@@ -1,10 +1,413 @@
 # HCSUDA V9 Status
 
-- **UTC Timestamp:** `2026-12-01T13:41:00Z`
-- **Europe/Berlin Timestamp:** `2026-12-01T14:41:00+01:00`
-- **Branch:** `feat/v9-phase0`
-- **Baseline SHA:** `87991ca5016c458242a7231e957817cbfee52d76` (`main`)
-- **Work Items Completed:**
-  - `V9-001`..`V9-019`: Phases 0–6 complete (`226/228` tests, `windows-validation` zero errors, REST/MCP/SDK `sdk=1.27.2`, `v9` baselines with `timing_mode`).
-  - `V9-020`..`V9-023`: Phase 7–9 `v9.0.0-rc.1` release candidate built across all 5 CMake presets (`windows-tests`, `windows-release`, `windows-cpu-only`, `windows-validation`, `windows-analyze`), `hcsuda-9.0.0rc1-py3-none-any.whl`, `HCSUDA-Setup-x64.exe` (`39c66a1845106072a2e1a20e98ac7225fea26d83df7ede376da0250bdbde7f1a`), `ARTIFACT_PASS`, `INSTALLER_TEST_PASS`, `UPGRADE_TEST_PASS`.
-- **External Blockers:** A1 (OV/EV Authenticode certificate), A2 (disposable clean Windows 11 VM), A3 (physical Intel/NVIDIA GPU hardware). Per `AGENTSv9.md` §0.2, `v9.0.0-rc.1` is produced rather than labeling `V9.0.0 Stable` before owner sign-off / A1–A3 resolution.
+## Checkpoint `V9-055` — keyboard check wired into CTest
+
+- **UTC Timestamp:** `2026-12-01T17:22:04Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T18:22:04+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; reviewed work staged by owner-decision hold, no commit
+- **Work item / intended behavior:** make the V9-054 keyboard traversal repeatable as a regular CTest target with explicit skips when Python/browser dependencies are absent.
+- **Files changed:** `tests/ui/check_keyboard.ps1` (new wrapper: Python/websocket/browser discovery with `SKIP` exits), `CMakeLists.txt` (`hcs_ui_keyboard`, 120 s timeout), `README.md`, `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/release/RELEASE_CHECKLIST.md`, `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,UI_TEST_MATRIX,STATUS}.md`, refreshed test logs.
+- **Tests actually run:** reconfigured and rebuilt all presets; Windows `windows-tests`, `windows-validation`, `windows-cpu-only`, `windows-release`, `windows-analyze` → **4/4 CTest targets**, unit counts unchanged (`231/234`, CPU-only `200/229`); Linux stays 1/1 because the UI targets are `WIN32`-gated; `hcs_ui_keyboard` took ~4.7–5.1 s per profile; `DOC_CONSISTENCY_PASS ... tests=231/234`, `BENCH_TABLE_PASS`, `git diff --check` clean.
+- **Correction:** earlier checkpoints and historical evidence rows that say "3/3 CTest targets" describe the pre-`hcs_ui_keyboard` state; current state is 4/4 on Windows. Historical rows were labelled rather than rewritten.
+- **Failure IDs:** none added.
+- **Regressions / unverified:** no product source changed; keyboard check skips on machines without Python websocket-client or a supported browser; screen-reader, 200%-zoom, sub-500 and all-route checks remain open; A1–A3 unchanged.
+- **Next single work item:** `V9-056` — choose a different bounded gate (for example cancel/device-loss recovery evidence or a reproducible UI route sweep) rather than further count-only work.
+- **Blockers:** owner commit/PR decision and A1–A3 unchanged.
+
+## Checkpoint `V9-054` — keyboard/focus traversal
+
+- **UTC Timestamp:** `2026-12-01T17:14:22Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T18:14:22+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; reviewed work staged by owner-decision hold, no commit
+- **Work item / intended behavior:** close the keyboard-traversal gap with a bounded, real-browser check instead of a static CSS assertion.
+- **Files changed:** `tests/ui/check_keyboard.py` (new CDP harness: 40 Tab presses, focus-name/outline/viewport assertions, bounded timeouts and process-tree cleanup), `artifacts/v9/d4aae3e/accessibility/keyboard-traversal.json`, `docs/TEST_MATRIX.md` (UI-06), `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,UI_TEST_MATRIX,STATUS}.md`.
+- **Tests actually run:** script against live `hcsbridge-rest.exe` + headless Chrome → `{"distinct_focusable":26,"failures":[],"result":"PASS"}`, exit 0; sequence starts Overview → AI & Flux Studio → Model Vault → CUDA Migration → MCP & API → Settings & Safety → Refresh Telemetry → Width (W), all `solid` outlines; `git diff --check` clean.
+- **Failure IDs:** none added; no product defect found.
+- **Regressions / unverified:** standalone script is not wired into CTest; screen-reader, 200%-zoom, all-route and sub-500 checks remain open, so G7 stays Partial; A1–A3 unchanged.
+- **Next single work item:** `V9-055` — either wire this keyboard check into CTest with a browser/dependency-aware skip, or move to a different gate (e.g. bounded device-loss/cancel recovery). Choose based on whether adding a fourth CTest target is worth another count sweep.
+- **Blockers:** owner commit/PR decision and A1–A3 unchanged.
+
+## Checkpoint `V9-053` — extended HCSIR declaration diagnostics
+
+- **UTC Timestamp:** `2026-12-01T17:08:29Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T18:08:29+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; reviewed work staged by owner-decision hold, no commit
+- **Work item / intended behavior:** extend the HCSIR negative fixture from five to nine cases, adding invalid buffer name, duplicate buffer index, unsupported parameter type and unsupported buffer type with line+reason assertions.
+- **Files changed:** `tests/unit/test_ir.cpp`, `docs/TEST_MATRIX.md` (IR-21), `docs/v9/{RELEASE_GATES,STATUS}.md`, refreshed commit-linked test logs.
+- **Tests actually run:** fixture PASS with all nine cases; all six profiles green (`231/234` Windows, `200/229` CPU-only, `203/229` Linux) with zero warnings; `git diff --check` clean.
+- **Failure IDs:** none added; no product defect found.
+- **Regressions / unverified:** counts unchanged because cases were added to one table-driven test; column-level spans and full grammar fuzzing remain open; A1–A3 unchanged.
+- **Next single work item:** `V9-054` — choose a new P1 gap (for example a bounded device-loss/cancel recovery fixture or a full keyboard-traversal check) rather than adding more of the same HCSIR cases without new evidence.
+- **Blockers:** owner commit/PR decision and A1–A3 unchanged.
+
+## Checkpoint `V9-052` — HCSIR negative diagnostic fixtures
+
+- **UTC Timestamp:** `2026-12-01T16:54:50Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T17:54:50+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; reviewed work staged by owner-decision hold, no commit
+- **Work item / intended behavior:** pin deterministic HCSIR parser diagnostics (source line + reason) for five malformed constructs (gate G4).
+- **Files changed:** `tests/unit/test_ir.cpp` (new table-driven `ir_negative_diagnostics_carry_source_lines`), `docs/TEST_MATRIX.md` (IR-21 and count updates), `docs/v9/{EVIDENCE_INDEX,FAILURES,RELEASE_GATES,STATUS}.md`, `README.md`, `docs/AGENT_STATUS.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/release/RELEASE_CHECKLIST.md`, `docs/v9/CLAIMS_LEDGER.md`, `artifacts/v9/d4aae3e/accessibility/a11y-checks.md`, refreshed test logs.
+- **Tests actually run:** first build failed on non-existent `CHECK_EQ_MSG` macro (`V9-F-012`); after fixing to `CHECK_MSG`, fixture PASS and all six profiles green (`231 passed, 3 skipped, 0 failed (234 selected)` Windows, CPU-only `200/229`, Linux `203/229`), zero warnings; `DOC_CONSISTENCY_PASS ... tests=231/234`, `BENCH_TABLE_PASS`, supply gate `failures: []`, `git diff --check` clean.
+- **Failure IDs:** `V9-F-012` added and resolved (`TEST_ORACLE_DEFECT`).
+- **Regressions / unverified:** no verifier source change was needed; diagnostics were already line-accurate for the tested subset. Column-level spans, full grammar fuzzing and SPIR-V validation claims are not added here; A1–A3 unchanged.
+- **Next single work item:** `V9-053` — extend HCSIR negative fixtures to one additional class where diagnostics may be missing (e.g., duplicate block label or invalid buffer name), or select a different P1 gate if the verifier remains green without changes.
+- **Blockers:** owner commit/PR decision and A1–A3 unchanged.
+
+## Checkpoint `V9-051` — benchmark table reproducibility
+
+- **UTC Timestamp:** `2026-12-01T16:37:52Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T17:37:52+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; reviewed work staged by owner-decision hold, no commit
+- **Work item / intended behavior:** make README benchmark values traceable to raw V9 JSON instead of stale V8 numbers (gate G5).
+- **Files changed:** `README.md` (V9 table, correct speedup label, raw links and timing note), `scripts/generate_v9_bench_table.py` (GPU/CPU speedup heading), `scripts/check_bench_table.py` (new fail-closed drift gate), `artifacts/v9/d4aae3e/benchmarks/generated-table.md`, `docs/TEST_MATRIX.md` (BENCH-09), `docs/v9/{EVIDENCE_INDEX,FAILURES,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** generator output compared against README slice → `BENCH_TABLE_MATCH_PASS` after correction; `python scripts/check_bench_table.py` → `BENCH_TABLE_PASS rows=8`; `DOC_CONSISTENCY_PASS ... tests=230/233`; `git diff --check` clean.
+- **Failure IDs:** `V9-F-011` added and resolved (`SOURCE_REGRESSION`, stale benchmark documentation).
+- **Regressions / unverified:** no product source changed; timing remains host wall-clock submit+wait, not GPU timestamps; A1–A3 unchanged.
+- **Next single work item:** `V9-052` — HCSIR verifier negative fixtures with source-span diagnostics (G4), test-first; do not claim broader IR stability than the tested subset.
+- **Blockers:** owner commit/PR decision and A1–A3 unchanged.
+
+## Checkpoint `V9-050` — staged diff review and RC handoff
+
+- **UTC Timestamp:** `2026-12-01T15:59:11Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:59:11+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; reviewed work staged, **no commit/PR/tag**
+- **Work item / intended behavior:** review the complete staged change set, remove hygiene blockers, and produce an owner-facing release-candidate handoff with exact commands and unresolved gates.
+- **Files changed:** `docs/v9/RELEASE_CANDIDATE_HANDOFF.md` (new), `docs/v9/{EVIDENCE_INDEX,STATUS}.md`, whitespace-only normalization in `docs/historical/AGENTS_V1.md` so `git diff --cached --check` passes.
+- **Tests actually run:** supply-chain gate `failures: []`; doc gate `DOC_CONSISTENCY_PASS version=9.0.0-rc.1 tag=v9.0.0-rc.1 tests=230/233`; version manifest PASS; `git diff --check` and `git diff --cached --check` clean; staged diff 45 files (+3,799/−1,358) before handoff. Evidence artifacts are intentionally ignored by Git and must be published as CI/release assets by the owner.
+- **Failure IDs:** none added; `V9-F-001`..`V9-F-010` remain resolved.
+- **Regressions / unverified:** RC only; A1 signing, A2 clean VM, A3 physical Intel/NVIDIA remain open; no native wheel binding, no full WCAG audit, no sub-500 UI verification, no crash/device-loss recovery claim.
+- **Next single work item:** none without owner direction — the next action is the owner's explicit decision to commit/PR this staged RC or to assign a new bounded work item. Do not tag stable `v9.0.0` while A1–A3 are open.
+- **Blockers:** owner approval for commit/PR; A1–A3 externally blocked.
+
+## Checkpoint `V9-049` — documentation consistency reconciliation
+
+- **UTC Timestamp:** `2026-12-01T15:54:20Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:54:20+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; reviewed work staged, no commit
+- **Work item / intended behavior:** make the durable-state gates pass again and remove stale current-state claims created by the long session.
+- **Files changed:** `scripts/check-doc-consistency.ps1` (accept any CTest target count), `docs/release/RELEASE_CHECKLIST.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/AGENT_STATUS.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/TEST_MATRIX.md` (DOC-01 historical, DOC-03 current), `artifacts/v9/d4aae3e/docs/doc-consistency.md`, `docs/v9/{EVIDENCE_INDEX,FAILURES,STATUS}.md`.
+- **Tests actually run:** first doc gate failed on the hard-coded `2/2` regex (`V9-F-010`); after fix `DOC_CONSISTENCY_PASS version=9.0.0-rc.1 tag=v9.0.0-rc.1 tests=230/233`, `DOC_GATE_REGRESSION_PASS`, `VERSION_MANIFEST_PASS`, supply-chain gate `failures: []`; `git diff --check` clean.
+- **Failure IDs:** `V9-F-010` added and resolved (`TEST_ORACLE_DEFECT`).
+- **Regressions / unverified:** no product source changed; historical V1–V4 rows were labelled rather than rewritten; A1–A3 unchanged.
+- **Next single work item:** `V9-050` — review the complete staged diff and produce a release-candidate handoff/checklist with exact verification commands, residual blockers and the explicit commit/PR decision awaiting owner approval.
+- **Blockers:** A1–A3 remain owner-only.
+
+## Checkpoint `V9-048` — per-user installer sandbox smoke
+
+- **UTC Timestamp:** `2026-12-01T15:50:06Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:50:06+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; reviewed work staged, no commit
+- **Work item / intended behavior:** exercise install/reinstall/uninstall in a per-user sandbox with fake model data and verify no system Vulkan loader change.
+- **Files changed:** `tests/installer/test_per_user_sandbox.ps1` (new bounded harness), `artifacts/v9/d4aae3e/install/per-user-sandbox.md`, `docs/TEST_MATRIX.md` (INS-03), `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** sandboxed PowerShell test → `PER_USER_INSTALLER_PASS install_cycles=2 vault_hash=3F2F4842DE9C1951 system_files_checked=1`, exit 0; fake vault SHA-256 and install-dir sentinel unchanged after reinstall/uninstall; installed `hcsdoctor --json` reported `HCSUDA`; `vulkan-1.dll` SHA-256 unchanged; sandbox directory verified removed; `git diff --check` clean.
+- **Regressions / unverified:** no ICD JSON files were present in `System32`, so only the loader was hashed; no clean disposable VM (A2), no physical Intel/NVIDIA (A3), no signing (A1).
+- **Failure IDs:** none added.
+- **Next single work item:** `V9-049` — run the repository doc-consistency gate and reconcile any stale version/count claims introduced by the long V9 session; do not promote A1–A3.
+- **Blockers:** A1–A3 unchanged.
+
+## Checkpoint `V9-047` — wheel/install smoke from clean export
+
+- **UTC Timestamp:** `2026-12-01T15:47:41Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:47:41+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; reviewed work staged, no commit
+- **Work item / intended behavior:** verify the published wheel can be built and used in isolation from the clean staged-index export, and make its thin-fallback status truthful.
+- **Files changed:** `python/README.md`, `python/pyproject.toml` (honest pure-Python fallback wording), `artifacts/v9/d4aae3e/python/wheel-smoke.md`, `docs/TEST_MATRIX.md` (WHEEL-01), `docs/v9/{EVIDENCE_INDEX,FAILURES,RELEASE_GATES,STATUS}.md`. A stray `D:\HCSUDA\wheelhouse2` created by the first harness mistake was removed.
+- **Tests actually run:** wheel built from forced-updated clean-export sources → `hcsuda-9.0.0rc1-py3-none-any.whl`; METADATA `Summary` checked; isolated `--target` install imported from the target; `WHEEL_SMOKE_PASS` with `package_version=9.0.0-rc.1`, `native_loaded=False`, Q8_0 roundtrip 70 values, `DESC_OK`; `VERSION_MANIFEST_PASS`; `git diff --check` clean.
+- **Failure IDs:** `V9-F-009` added and resolved (`TEST_ORACLE_DEFECT`: wrong wheel/target paths and stale `checkout-index` without `-f`).
+- **Regressions / unverified:** no native DLL is shipped or discovered, so no native device probe, Vulkan dispatch or native CPU kernel operation is claimed from the wheel; installer signing still blocked (A1).
+- **Next single work item:** `V9-048` — installer per-user sandbox smoke: install/upgrade/uninstall with a fake model vault, verify user data preserved and system Vulkan loader/ICD files unchanged; keep clean disposable VM (A2) explicitly open.
+- **Blockers:** A1–A3 unchanged.
+
+## Checkpoint `V9-046` — clean staged-index build verification
+
+- **UTC Timestamp:** `2026-12-01T15:35:25Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:35:25+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; all reviewed work staged, no commit
+- **Work item / intended behavior:** prove the staged file set configures, builds and tests without the two removed toy-model binaries and without untracked local helpers.
+- **Files changed:** `artifacts/v9/d4aae3e/build/clean-export.md`, `docs/TEST_MATRIX.md` (CLEAN-01), `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`. No source changes in this slice.
+- **Tests actually run:** `git add -u` plus explicit new build/test files; `git checkout-index -a --prefix=C:\Users\hcsme\AppData\Local\Temp\kilo\hcsuda-clean-v9\`; verified no `models/trained/*.bin` in export; `cmake --preset windows-tests --fresh`, `cmake --build --preset windows-tests --parallel 4`, `ctest --preset windows-tests --output-on-failure` → exit 0, 3/3; `hcs_tests.exe` → `230 passed, 3 skipped, 0 failed (233 selected)`, identical to working tree. MSBuild `MSB8029` warnings only because the export is under TEMP; no C++/shader warnings. `git diff --check` clean.
+- **Regressions / unverified:** not a clean VM, fresh commit clone, or new hardware; A1–A3 unchanged.
+- **Failure IDs:** none added; `V9-F-008` fix is now covered by clean-export evidence.
+- **Next single work item:** `V9-047` — wheel/install smoke from the clean staged-index export (import, version, device probe, one CPU op) or document the exact environment limitation; do not claim installer signing.
+- **Blockers:** none new beyond A1–A3.
+
+## Checkpoint `V9-045` — supply-chain gate and index cleanup
+
+- **UTC Timestamp:** `2026-12-01T15:31:35Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:31:35+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`; two index removals staged (see below), no commit
+- **Work item / intended behavior:** make supply-chain verification repeatable and remove tracked binary/model payloads without deleting local work.
+- **Files changed:** `scripts/check_supply_chain.py` (new deterministic gate), staged `git rm --cached` for `models/trained/hcsuda-dense-scratch-q8.bin` and `models/trained/hcsuda-moe-scratch-q8.bin`, `artifacts/v9/d4aae3e/supply/supply-chain.md`, `docs/TEST_MATRIX.md` (SEC-03), `docs/v9/{EVIDENCE_INDEX,FAILURES,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** `check-secrets.ps1` → `SECRET_SCAN_PASS (311 tracked files)`; `check-artifact.ps1` → `ARTIFACT_PASS sha256=39c66a1845106072`; supply gate before cleanup → exit 1 listing two tracked model binaries; after `git rm --cached` → exit 0 with only `webgpu-demo/kernel.wasm` allowed; both local model files verified present (`Test-Path True`); `git diff --check` clean. No build/test target references the removed binaries; only the optional eval demo expects them locally.
+- **Failure IDs:** `V9-F-008` added and resolved (`SOURCE_REGRESSION`); fix is staged, not committed.
+- **Regressions / unverified:** staged index change will only take effect in a commit; signing remains externally blocked (A1); A2/A3 unchanged.
+- **Next single work item:** `V9-046` — verify a clean checkout without the untracked model binaries still configures, builds and tests (using a bounded temporary worktree/copy if available), or record the exact environment limitation; do not claim clean-checkout success from the current dirty tree.
+- **Blockers:** none new beyond A1–A3.
+
+## Checkpoint `V9-044` — model-vault path-safety fixtures
+
+- **UTC Timestamp:** `2026-12-01T15:27:20Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:27:20+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** add bounded negative fixtures for untrusted catalog paths and symlinked models without touching files outside a temporary sandbox.
+- **Files changed:** `tests/unit/test_model_vault.cpp` (two new fixtures), `artifacts/v9/d4aae3e/security/model-vault-paths.md`, `docs/TEST_MATRIX.md` (SEC-02 and updated counts), `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`, `README.md`, `docs/AGENT_STATUS.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/v9/CLAIMS_LEDGER.md`, `artifacts/v9/d4aae3e/accessibility/a11y-checks.md`, refreshed test logs.
+- **Tests actually run:** Windows fixtures — `model_vault_catalog_rejects_dotdot_with_verified_flag` PASS, symlink fixture SKIP (filesystem forbids creation); all six profiles green (`230 passed, 3 skipped, 0 failed (233 selected)` Windows; CPU-only `199/228`; Linux WSL `202/228` where the symlink fixture ran and passed); zero warnings; `git diff --check` clean.
+- **Failure IDs:** none added; no product defect found — existing path canonicalization and `is_symlink` checks held.
+- **Regressions / unverified:** symlink-to-outside behaviour remains unverified on this Windows filesystem but is labelled SKIP, not PASS; A1–A3 unchanged.
+- **Next single work item:** `V9-045` — re-run supply-chain checks (secret scan, license/SBOM presence, dependency notices) and reconcile any stale output; do not claim Authenticode signing without A1.
+- **Blockers:** none new.
+
+## Checkpoint `V9-043` — bounded cancel/timeout evidence
+
+- **UTC Timestamp:** `2026-12-01T15:18:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:18:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** prove job cancellation and MCP session termination with bounded inputs, explicit timeout, and no child-process leaks.
+- **Files changed:** `tests/reliability/check_cancel_timeout.py` (stdlib harness: 8 queued 62,400-byte jobs, target DELETE, 20 x 50 ms polling, unknown-job 404, MCP stdio subprocess, before/after process counts), `artifacts/v9/d4aae3e/reliability/cancel-timeout.json`, `docs/TEST_MATRIX.md` (REL-02), `docs/v9/{EVIDENCE_INDEX,FAILURES,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** first run returned correct `409 job_terminal` but did not exercise cancellation (`V9-F-007`); after queueing eight jobs, `cancel_status=202`, `final_state=cancelled`, `observed_states=['cancelled']`, `mcp_stdio_exit=0`, `orphan_rest_delta=0`, `orphan_mcp_delta=0`, socket timeout 5 s; JSON parsed by Python stdlib; `git diff --check` clean.
+- **Failure IDs:** `V9-F-007` added and resolved (`TEST_ORACLE_DEFECT`).
+- **Regressions / unverified:** no server code changed; crash/device-loss cancellation remains unverified and is not claimed by G12; A1–A3 unchanged.
+- **Next single work item:** `V9-044` — bounded model-vault path-traversal/reparse-point negative fixtures (security gate G0/G10), with structured errors and no file deletion.
+- **Blockers:** none new.
+
+## Checkpoint `V9-042` — bounded local API reliability soak
+
+- **UTC Timestamp:** `2026-12-01T15:11:40Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:11:40+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** exercise repeated REST and MCP session lifecycles under a bounded iteration budget with a pre-declared memory-plateau rule.
+- **Files changed:** `tests/reliability/soak_local_apis.ps1` (new bounded harness: 1..100 iterations, free loopback port, throwaway token, per-iteration working-set samples, JSON output, plateau rule), `artifacts/v9/d4aae3e/reliability/local-api-soak.json`, `docs/TEST_MATRIX.md` (SOAK-05), `docs/v9/{EVIDENCE_INDEX,FAILURES,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** first 2-iteration probe exposed a doubled `tests/tests` path (`V9-F-006`); after fix, 20 iterations → `SOAK_REST_LIFECYCLES=20 median_last10_mib=34.43 last_mib=34.43 growth_pct=0.00 plateau=True all_200=True`, `SOAK_MCP_SESSIONS=10 all_pass=True`, exit 0; JSON parsed by Python stdlib (20 REST + 10 MCP samples); `git diff --check` clean.
+- **Failure IDs:** `V9-F-006` added and resolved (`TEST_ORACLE_DEFECT`).
+- **Regressions / unverified:** no server code changed; this is a loopback API lifecycle soak only — crash/device-loss recovery, adversarial loads and long-duration stability remain open; A1–A3 unchanged.
+- **Next single work item:** `V9-043` — bounded cancellation/timeout check for translation jobs and MCP stdio (no orphan child processes, documented timeout codes), with a small evidence JSON; do not claim general soak coverage from it.
+- **Blockers:** none new.
+
+## Checkpoint `V9-041` — local header-conformant MCP HTTP client
+
+- **UTC Timestamp:** `2026-12-01T15:07:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:07:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** replace the HTTP-transport verification gap with a real local client that speaks the documented header protocol, without claiming official SDK support.
+- **Files changed:** `tests/api/test_rest_framing.py` (`mcp_http_local_client`: discover/tools-list/tools-call with `MCP-Protocol-Version`, `Mcp-Method`, encoded `Mcp-Name`), `artifacts/v9/d4aae3e/api/api-conformance.md`, `docs/TEST_MATRIX.md` (API-15 PASS, API-16 SDK SKIP), `docs/release/STABLE_GATE_STATUS.md`, `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** REST framing script → `REST_HTTP_FRAMING_PASS`, `MCP_HTTP_LOOPBACK_PASS`, `MCP_HTTP_LOCAL_CLIENT_PASS`, `REST_TRANSLATION_JOBS_PASS`; `--with-sdk` → local client PASS plus explicit `MCP_HTTP_SDK_SKIP`; stdio framing/modern smoke and SDK 1.27.2 PASS; `OPENAPI_PASS (21 paths)`; `git diff --check` clean.
+- **Failure IDs:** none new; first local-client attempt failed on the plain `Mcp-Name` header, corrected to the RFC-2047 base64 form already required by the protocol (`V9-F-005` remains resolved).
+- **Regressions / unverified:** no server code changed; official SDK over HTTP is still SKIP and is not a green claim; A1–A3 unchanged.
+- **Next single work item:** `V9-042` — bounded reliability slice: repeated REST/MCP session lifecycle and cancel/timeout checks with recorded sample counts and memory plateau, or document an environment limit if the harness is unavailable.
+- **Blockers:** none new.
+
+## Checkpoint `V9-040` — REST/MCP conformance re-check
+
+- **UTC Timestamp:** `2026-12-01T15:02:22Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T16:02:22+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** re-run real REST/MCP client conformance against the current binaries, remove outdated API claims, and avoid false PASS for the experimental local-HTTP transport.
+- **Files changed:** `tests/api/test_rest_framing.py` (version-aware SDK selection and explicit `MCP_HTTP_SDK_SKIP`), `artifacts/v9/d4aae3e/api/api-conformance.md`, `docs/TEST_MATRIX.md` (21 paths, API-13..15), `docs/release/STABLE_GATE_STATUS.md`, `docs/v9/{EVIDENCE_INDEX,FAILURES,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** `scripts/check-openapi.ps1` → `OPENAPI_PASS (21 paths, 8 required endpoints)`; REST framing script → framing/loopback MCP/jobs PASS; `test_stdio.py` → framing + modern stdio PASS; `test_sdk.py` → `MCP_SDK_SMOKE_PASS sdk=1.27.2`; `--with-sdk` → explicit `MCP_HTTP_SDK_SKIP` after fixing the obsolete `mcp.Client` import; `git diff --check` clean.
+- **Failure IDs:** `V9-F-005` added and resolved as `TEST_ORACLE_DEFECT` with an upstream protocol mismatch; HTTP transport remains unverified rather than green.
+- **Regressions / unverified:** no server code changed; stdio and loopback contracts unchanged; official SDK cannot negotiate the custom `2026-07-28` local-HTTP protocol, so G8 is not green for that transport. A1–A3 unchanged.
+- **Next single work item:** `V9-041` — either add a minimal documented HTTP MCP conformance client that sends the required headers (turning SKIP into a real local check) or move to reliability/soak evidence; choose after confirming the header contract in `mcp_server.cpp`.
+- **Blockers:** none new; external A1–A3 remain owner-only.
+
+## Checkpoint `V9-039` — reduction and GEMM kernel manifests
+
+- **UTC Timestamp:** `2026-12-01T14:57:07Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:57:07+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** extend the kernel contract set to a chunk-local reduction and a tiled GEMM, keeping shape/precision/dispatch verified against the live registry.
+- **Files changed:** `tests/fixtures/kernels/reduce_sum_f32.manifest.json`, `tests/fixtures/kernels/matmul_f32.manifest.json`, `tests/unit/test_kernel_registry.cpp` (three-entry table, renamed `kernel_manifests_match_registry`), `docs/v9/{DECISIONS,EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`, `docs/TEST_MATRIX.md`, refreshed commit-linked logs.
+- **Tests actually run:** red state first with two missing manifests (228 passed, 1 failed of 231); Python stdlib `json.load` accepted all three manifests; green state `229 passed, 2 skipped, 0 failed (231 selected)` on all four Vulkan/Release Windows profiles, `198/226` CPU-only, `200/226` Linux WSL; Windows CTest 3/3, Linux 1/1, zero warnings; `git diff --check` clean.
+- **Failure IDs:** none added; red state was the expected missing-fixture condition. `V9-F-001`..`V9-F-004` remain resolved.
+- **Regressions / unverified:** counts unchanged from `V9-038` because two cases were refactored into one table-driven test; only three of 25 advertised kernels have manifests, and no batched/mixed-precision claims were added. A1–A3 unchanged.
+- **Next single work item:** `V9-040` — add the next shape class (e.g. `scan_f32` / `dot_f32`) to the manifest table only if its registry metadata and benchmark metadata are verified; otherwise move to a different P1 gate (REST/MCP conformance or reliability) and record why.
+- **Blockers:** none new.
+
+## Checkpoint `V9-038` — vecadd kernel contract manifest
+
+- **UTC Timestamp:** `2026-12-01T14:51:31Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:51:31+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** define a machine-readable contract for one stable kernel and bind it to the live registry so drift fails closed (contract §7.1).
+- **Files changed:** `tests/fixtures/kernels/vecadd_f32.manifest.json` (new schema-v1 contract: semantics, f32 shape/precision, dispatch 64, CPU/Vulkan verification, test IDs, benchmark paths, limits), `tests/unit/test_kernel_registry.cpp` (new registry cross-check), `docs/v9/{DECISIONS,EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`, `docs/TEST_MATRIX.md`, `docs/release/STABLE_GATE_STATUS.md`, `README.md`, `docs/AGENT_STATUS.md`, `docs/v9/CLAIMS_LEDGER.md`, `artifacts/v9/d4aae3e/accessibility/a11y-checks.md`, refreshed commit-linked logs.
+- **Tests actually run:** red state first (manifest missing → 228 passed, 1 failed of 231); Python stdlib `json.load` → `JSON_OK vecadd_f32 stable 64`; after fixture: `229 passed, 2 skipped, 0 failed (231 selected)` on Windows Vulkan/validation/release/analyze, `198/226` on CPU-only, `200/226` on Linux WSL; all Windows presets 3/3 CTest, Linux 1/1, zero warnings; `git diff --check` clean.
+- **Failure IDs:** none added; red state was the expected missing-fixture condition, not a product defect. `V9-F-001`..`V9-F-004` remain resolved.
+- **Regressions / unverified:** only `vecadd_f32` has a contract manifest so far; the other 24 advertised kernels remain unmanifested and must not be described as contract-complete. A1–A3 unchanged.
+- **Next single work item:** `V9-039` — add manifests for one representative reduction (`reduce_sum_f32`) and one other shape class (e.g. `matmul_f32`), keeping the same schema and registry cross-check; update status only after green tests.
+- **Blockers:** none new.
+
+## Checkpoint `V9-037` — CUDA translator fails closed outside the kernel
+
+- **UTC Timestamp:** `2026-12-01T14:43:19Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:43:19+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** add a test-first negative fixture proving unsupported CUDA source outside `__global__` is not silently dropped (contract §6.2 / gate G4).
+- **Files changed:** `tests/unit/test_translate.cpp` (new `translate_rejects_unsupported_source_outside_kernel` with positive control and two negative cases), `src/translation/cuda_source/translator.cpp` (source-level fail-closed scan for `__device__`, `template<`, `__constant__`), `README.md`, `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/v9/{CLAIMS_LEDGER,EVIDENCE_INDEX,FAILURES,RELEASE_GATES,STATUS}.md`, `artifacts/v9/d4aae3e/accessibility/a11y-checks.md`, refreshed commit-linked test logs.
+- **Tests actually run:** red state confirmed (227 passed, 1 failed of 230; positive control passed, helper cases returned `HCS_SUCCESS`); after fix: `228 passed, 2 skipped, 0 failed (230 selected)` on `windows-tests`, `windows-validation`, `windows-release`, `windows-analyze`; CPU-only `197/225`; Linux WSL `199/225`; all six profiles 3/3 CTest on Windows and 1/1 on Linux, zero warnings; `git diff --check` clean.
+- **Failure IDs:** `V9-F-004` added and resolved (`SOURCE_REGRESSION`); `V9-F-001`..`V9-F-003` remain resolved.
+- **Regressions / unverified:** no behavioural regression in translation positives (same suite green); historical checkpoints above intentionally retain their older counts — current counts are those in this checkpoint and the current-state docs; A1–A3 unchanged.
+- **Next single work item:** `V9-038` — machine-readable kernel contract manifest for one stable kernel (start with `vecadd`), with a test that manifest ID/shape/precision match the registry; expand only after that slice is green.
+- **Blockers:** none new; external A1–A3 remain owner-only.
+
+## Checkpoint `V9-036` — Windows matrix re-verified after header fix
+
+- **UTC Timestamp:** `2026-12-01T14:32:12Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:32:12+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** close the `V9-035` follow-up by rebuilding every remaining Windows preset after the `src/cli/args.h` change and confirming no warning/count regression.
+- **Files changed:** refreshed build/CTest logs for `windows-validation`, `windows-cpu-only`, `windows-release`, `windows-analyze` under `artifacts/v9/d4aae3e/tests/`; this checkpoint. No source changes in this slice.
+- **Tests actually run:** rebuild + CTest for the four remaining presets — all exit 0, all 3/3 CTest targets; analyze via `ctest --test-dir build/windows-analyze -C Debug`; no `warning`/`error` lines in any build log; `git diff --check` clean.
+- **Regressions / unverified:** none observed; A1–A3 unchanged.
+- **Failure IDs:** none added; `V9-F-001`..`V9-F-003` remain resolved.
+- **Next single work item:** `V9-037` — choose one substantive P1 gate slice: kernel contract manifests (G3/G7) or HCSIR/CUDA negative fixtures (G4), starting with a small test-first fixture set; do not reopen external A1–A3.
+- **Blockers:** none new.
+
+## Checkpoint `V9-035` — Linux CPU qualification in WSL
+
+> **Correction (`V9-036`):** all remaining Windows presets were subsequently rebuilt after the `args.h` change and passed 3/3 with zero warnings; the "not rebuilt" caveat in this checkpoint is resolved.
+
+- **UTC Timestamp:** `2026-12-01T14:29:36Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:29:36+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** qualify the `linux-cpu` preset on available Linux tooling and reconcile build-matrix evidence; no cross-vendor or clean-VM claim.
+- **Files changed:** `src/cli/args.h` (explicit parentheses around `!scan && !convert`, semantics preserved), `artifacts/v9/d4aae3e/tests/linux-cpu.log`, `docs/TEST_MATRIX.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/v9/{COMPATIBILITY_MATRIX,EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** Ubuntu WSL toolchain probe (`cmake 4.2.3`, `ninja 1.13.2`, `g++ 15.2.0`); `cmake --preset linux-cpu`, `cmake --build --preset linux-cpu --parallel 4`, `ctest --preset linux-cpu --output-on-failure` → exit 0, 1/1 target, 198 passed, 26 skips, 0 failures (224 selected). Rebuild after the parser warning fix produced zero GCC warnings. `windows-tests` rebuild + CTest 3/3 after the same header change; `git diff --check` clean.
+- **Regressions / unverified:** Windows presets other than `windows-tests` were not rebuilt after the `args.h` change (header is used by tools/tests, but 3/3 on `windows-tests` covers the compiled consumer); WSL is not a clean-disposable-VM substitute (A2); A1/A3 unchanged.
+- **Failure IDs:** none added; `V9-F-001`..`V9-F-003` remain resolved.
+- **Next single work item:** `V9-036` — rebuild the remaining Windows presets after the `src/cli/args.h` change and confirm 3/3 plus zero warnings; then consider kernel manifests or HCSIR negative fixtures as the next substantive gate work.
+- **Blockers:** A1–A3 unchanged; build-matrix confirmation remains independent work.
+
+## Checkpoint `V9-034` — zero-warning test fixture
+
+- **UTC Timestamp:** `2026-12-01T14:23:52Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:23:52+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** remove the non-blocking `C4996` warning without changing test semantics, then re-verify every affected profile.
+- **Files changed:** `tests/unit/test_train_and_compat.cpp` (`fopen`/`fwrite`/`fclose` replaced by `std::ofstream` with `is_open`/`fail` checks); `docs/TEST_MATRIX.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`; five build logs under `artifacts/v9/d4aae3e/tests/`.
+- **Tests actually run:** rebuild + full CTest for all five Windows presets — `windows-tests`, `windows-validation`, `windows-release`, `windows-cpu-only` (3/3 each) and `windows-analyze` (`ctest -C Debug`, 3/3); no `warning` or `error` lines in any build log; `git diff --check` clean.
+- **Regressions / unverified:** no behaviour change intended; unit counts unchanged (227/229 or 196/224 CPU-only); Linux CPU preset still not re-run this session; external blockers A1–A3 unchanged.
+- **Failure IDs:** none added; `V9-F-001`..`V9-F-003` remain resolved.
+- **Next single work item:** `V9-035` — re-run the Linux CPU preset (`cmake --preset linux-cpu`, build, `ctest --preset linux-cpu`) if the WSL/Linux toolchain is available; otherwise record it as an environment limitation and select the next independent gate (kernel manifests or HCSIR negative fixtures).
+- **Blockers:** A1–A3 unchanged; Linux CPU availability is the only new environment question.
+
+## Checkpoint `V9-033` — full Windows build-matrix requalification
+
+> **Correction (`V9-034`):** the C4996 warning noted here was removed; all five Windows presets now build with zero MSVC warnings. Counts and 3/3 results are unchanged.
+
+- **UTC Timestamp:** `2026-12-01T14:21:15Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:21:15+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** re-run the remaining supported Windows presets with `hcs_ui_a11y` present and reconcile every derived count statement.
+- **Files changed:** `artifacts/v9/d4aae3e/tests/windows-cpu-only.log`, `windows-release.log`, `windows-analyze-configure.log`, `windows-analyze-build.log`, `windows-analyze-ctest.log`; `docs/TEST_MATRIX.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** configure + build + `ctest --output-on-failure` for `windows-cpu-only` (3/3; 196 passed, 28 skipped, 224 selected) and `windows-release` (3/3; 227/229); `windows-analyze` configure + build exit 0 and `ctest --test-dir build/windows-analyze -C Debug --output-on-failure` 3/3 (227/229). `windows-tests` and `windows-validation` were already at 3/3 in V9-032. `git diff --check` clean.
+- **Regressions / unverified:** one pre-existing non-blocking `C4996` warning (`fopen`) in `tests/unit/test_train_and_compat.cpp:219` appeared in CPU-only, Release and Analyze builds; Linux CPU preset not re-run this session. No new failures; no claim about A1–A3 changed.
+- **Failure IDs:** none added; `V9-F-001`..`V9-F-003` remain resolved.
+- **Next single work item:** `V9-034` — eliminate the `C4996` warning in `test_train_and_compat.cpp` using a safe API, then re-run the affected profiles and confirm zero MSVC warnings; keep the change confined to that fixture.
+- **Blockers:** A1–A3 unchanged; warning cleanup and Linux CPU verification remain independent work.
+
+## Checkpoint `V9-032` — repeatable accessibility regression check
+
+- **UTC Timestamp:** `2026-12-01T14:12:57Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:12:57+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** make the V9-031 accessibility assertions repeatable and machine-checked, and keep all derived test-count documents consistent.
+- **Files changed:** `tests/ui/check_a11y.ps1` (new served-DOM + contrast checker, 19 assertions, bounded loopback server with cleanup), `CMakeLists.txt` (`hcs_ui_a11y` CTest target, 90s timeout), `README.md`, `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/v9/{EVIDENCE_INDEX,RELEASE_GATES,UI_TEST_MATRIX,FAILURES,STATUS}.md`, `artifacts/v9/d4aae3e/accessibility/a11y-checks.md`, both commit-linked CTest logs refreshed.
+- **Tests actually run:** `cmake --preset windows-tests`, `--build --preset windows-tests --parallel 4`, `ctest --preset windows-tests --output-on-failure` → 3/3; same three commands for `windows-validation` → 3/3; direct checker → `PASS: served Studio a11y contract (19 checks)`; `git diff --check` clean.
+- **Failure IDs:** `V9-F-003` added and resolved (`TEST_ORACLE_DEFECT`: over-specific focus-rule assertion); `V9-F-001`/`V9-F-002` remain resolved.
+- **Regressions / unverified:** CPU-only, Release and Analyze were not re-run after adding the third CTest target and are explicitly marked not re-qualified at 3/3; no keyboard traversal, screen-reader run, 200%-zoom test or full WCAG audit — G7/G13 remain Partial.
+- **Next single work item:** `V9-033` — re-run the remaining supported presets (`windows-cpu-only`, `windows-release`, `windows-analyze`) with the new CTest target, save commit-linked logs, and reconcile any count drift; do not touch external A1–A3 gates.
+- **Blockers:** A1–A3 unchanged; build-matrix and documentation work remains possible without them.
+
+## Checkpoint `V9-031` — scoped Studio accessibility verification
+
+- **UTC Timestamp:** `2026-12-01T14:08:50Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:08:50+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** make focus, control names and dynamic result states perceivable in the embedded Studio UI; record only what was actually verified.
+- **Files changed:** `src/api/rest/ui_page.cpp` (visible `:focus` outline, `aria-pressed` on tabs, explicit Width/Height labels, `aria-label` for operation select and CUDA textarea, `aria-live` on six dynamic regions, labelled settings controls), `artifacts/v9/d4aae3e/accessibility/a11y-checks.md`, `artifacts/v9/d4aae3e/screenshots/studio-1440x900-after-a11y.png`, `docs/v9/{UI_TEST_MATRIX,EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`.
+- **Tests actually run:** `cmake --build --preset windows-tests --parallel 4` exit 0; `ctest --preset windows-tests --output-on-failure` 2/2; live `/ui/` served-DOM assertions (aria-pressed 1 true / 5 false, aria-live 6, labels and focus rule present); WCAG contrast calculation for seven pairs (18.14, 7.47, 8.45, 11.42, 9.41, 10.84, 8.86 — all >=4.5:1); 1440x900 re-capture exit 0 with visual review; `git diff --check` clean.
+- **Regressions / unverified:** no layout regression observed; no automated keyboard traversal, screen-reader run, 200%-zoom test, full WCAG 2.2 AA audit or all-route screenshot sweep — G7/G13 stay Partial.
+- **Failure IDs:** no new failure; `V9-F-002` remains a resolved test-oracle defect, `V9-F-001` resolved.
+- **Next single work item:** `V9-032` — add a repeatable served-DOM accessibility regression check (`scripts/check-ui-a11y.ps1` or a CTest target) for the verified attributes, run it against the built server, and record the exact command; do not claim full WCAG conformance.
+- **Blockers:** A1–A3 unchanged; regression tooling and documentation work remains possible without them.
+
+## Checkpoint `V9-030` — narrow-layout CSS and capture-oracle correction
+
+- **UTC Timestamp:** `2026-12-01T14:04:44Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:04:44+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** remove horizontal clipping at the smallest viewable width and avoid false UI verdicts from cropped screenshots.
+- **Files changed:** `src/api/rest/ui_page.cpp` (max-width:640px rules for header/nav/grid/tables/inputs), `tests/ui/capture_ui.ps1` (reject widths below 500, document Chrome minimum), `artifacts/v9/d4aae3e/screenshots/studio-500x844-viewport-probe.png` and `metadata.json`, `docs/v9/{UI_TEST_MATRIX,EVIDENCE_INDEX,RELEASE_GATES,FAILURES,STATUS}.md`.
+- **Tests actually run:** `cmake --build --preset windows-tests --parallel 4` exit 0 (recompiled `ui_page.cpp` and generated SPIR-V); `ctest --preset windows-tests --output-on-failure` 2/2; served `/ui/` HTML confirmed to contain the media query; Chrome headless probe reported `innerWidth=500` for a 390px window; 500x844 capture exit 0 and visually clean; `-Viewport 390,844` now exits 1 with an actionable error; `git diff --check` clean.
+- **Visual review:** at 500x844 navigation wraps into two rows, the device/memory tables fit and the status badge is fully visible. Desktop 1440x900/1280x800 remain clean (media query does not apply there).
+- **Failure IDs:** `V9-F-002` reclassified from `SOURCE_REGRESSION` to `TEST_ORACLE_DEFECT` — the earlier "overflow" was a crop of a 500px layout, not a UI failure; `V9-F-001` remains resolved.
+- **Regressions / unverified:** widths below 500 remain unverified and no responsive support is claimed there; no keyboard, focus, contrast or 200%-zoom sweep performed; G7/G13 stay Partial.
+- **Next single work item:** `V9-031` — bounded keyboard/accessibility sweep of the stable Studio routes (focus order, visible focus, labels, status text not colour-only), record results in `UI_TEST_MATRIX.md`; fix only concrete failures with re-verification.
+- **Blockers:** A1–A3 unchanged; accessibility and documentation work remains possible without them.
+
+## Checkpoint `V9-029` — versioned UI evidence and narrow-layout defect
+
+> **Correction (`V9-030`):** the 390x844 observation was a cropped capture, not a UI defect; `V9-F-002` is now classified `TEST_ORACLE_DEFECT`. The original screenshots are retained as evidence of the tool limitation.
+
+- **UTC Timestamp:** `2026-12-01T14:00:37Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T15:00:37+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (working tree not committed)
+- **Work item / intended behavior:** capture real Studio screenshots at defined viewports, visually inspect them, and record only verified status; no claim of narrow responsive support without evidence.
+- **Files changed:** `tests/ui/capture_ui.ps1` (optional `-Viewport W,H` with range validation, default `1280,900` preserved, PASS line includes viewport); `artifacts/v9/d4aae3e/screenshots/{studio-1440x900.png,studio-1280x800.png,studio-390x844.png,metadata.json}`; `docs/v9/{UI_TEST_MATRIX,EVIDENCE_INDEX,RELEASE_GATES,FAILURES,STATUS}.md`.
+- **Tests actually run:** invalid viewport `-Viewport bad` -> exit 1 with actionable error; headless Chrome captures at 1440,900 / 1280,800 / 390,844 -> exit 0 with PNG magic-byte and size checks; `ctest --preset windows-tests --output-on-failure` -> 2/2 after the script change; `git diff --check` clean.
+- **Visual review:** 1440x900 and 1280x800 clean (live version `9.0.0-rc.1`, devices and memory tables readable). 390x844 has horizontal overflow in header/navigation/tables and a truncated status badge -> `V9-F-002`; G7/G13 downgraded to Partial.
+- **Regressions / unverified:** narrow layout defect open; no keyboard, focus, contrast or 200%-zoom sweep performed; CTest screenshot remains temporary but now has versioned, commit-linked desktop evidence.
+- **Failure IDs:** added `V9-F-002`; `V9-F-001` remains resolved with regression proof.
+- **Next single work item:** `V9-030` — add a narrow-width CSS rule to the embedded Studio UI, rebuild, re-capture `390,844` into the same commit-linked screenshot path, visually inspect, then update `UI_TEST_MATRIX.md`, `RELEASE_GATES.md` and `FAILURES.md` only if the defect is actually gone.
+- **Blockers:** A1–A3 unchanged; independent UI work remains possible without them.
+
+## Checkpoint `V9-028` — V9 control-document reconciliation
+
+- **UTC Timestamp:** `2026-12-01T13:57:18Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T14:57:18+01:00`
+- **Branch:** `feat/v9-hardening`
+- **Baseline SHA:** `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (`main`, tag `v9.0.0-rc.1`)
+- **Current HEAD SHA:** `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32` (no new commit; working tree has reviewed, uncommitted changes)
+- **Active contract:** `AGENTS.md`; `AGENTSv9.md` is the labelled ratification snapshot (ADR-V9-001)
+
+### Work items
+
+- `V9-001`..`V9-023`: Phases 0–9, `v9.0.0-rc.1` merged in `d4aae3e`, PR #2 Cloud CI 9/9 green.
+- `V9-024`..`V9-027` (prior agent, uncommitted): added `stress_vulkan_bounded_buffer_churn_stays_under_cap`, updated test counts to `227/229`, archived the V1 contract in `docs/historical/AGENTS_V1.md`, promoted the V9 contract to `AGENTS.md`.
+- `V9-028` (this item): intended behavior — every V9 control document must agree with the re-verified source/test state; no release claim may be promoted without evidence.
+
+### Files changed and reason
+
+- `docs/v9/RELEASE_GATES.md`: corrected stale `226/228` / `225/227` counts, added G11–G13, marked partial/blocked gates honestly.
+- `docs/v9/MASTERPLAN.md`: phase statuses aligned with commit evidence; corrected device name; contract pointer updated.
+- `docs/v9/STATUS.md`: full §2.3 checkpoint restored (this file).
+- `docs/v9/EVIDENCE_INDEX.md`: indexed V9 test logs, V9 baselines, RC1 artifacts and historical/demo evidence with statuses.
+- `docs/v9/CLAIMS_LEDGER.md`: current verified test count `227/229` with 2 symlink skips.
+- `docs/v9/UI_TEST_MATRIX.md`: clarified that live capture is temporary and the versioned gallery remains open.
+- `docs/v9/DECISIONS.md`: fixed display encoding, clarified active contract, added ADR-V9-003 (commit-linked evidence and honest release tier).
+- `AGENTS.md` / `AGENTSv9.md`: removed trailing whitespace (markdown `<br>` line breaks), labelled snapshot, recorded resolved baseline-gap status.
+- `artifacts/v9/d4aae3e/tests/windows-tests.log`, `.../windows-validation.log`: commit-linked CTest evidence copied from build directories.
+
+### Tests and builds actually run
+
+- `cmake --build --preset windows-tests --parallel 4` → exit 0 (incremental rebuild after stress-test change).
+- `ctest --preset windows-tests --output-on-failure` → 2/2 CTest targets passed.
+- `build/windows-tests/RelWithDebInfo/hcs_tests.exe` → `227 tests passed, 2 skipped, 0 failed (229 selected)`; `stress_vulkan_bounded_buffer_churn_stays_under_cap` PASS.
+- `cmake --build --preset windows-validation --parallel 4` → exit 0; `ctest --preset windows-validation --output-on-failure` → 2/2; `hcs_tests.exe` → `227 passed, 2 skipped, 0 failed (229 selected)`, `VK_LAYER_KHRONOS_validation` enabled, no new validation errors.
+- `git diff --check` → clean (no trailing whitespace or blank-line-at-EOF issues).
+- Environment: Windows 11 Pro 10.0.26200, Ryzen 7 7735HS, Radeon 680M (UMA), Vulkan 1.4.315, MSVC 19.44 / MSBuild 17.14.40.
+
+### Regressions, unverified effects and failures
+
+- No source regression found; the prior agent's stress test passes in both verified profiles.
+- `V9-F-001` (doc drift, classification `SOURCE_REGRESSION`): stale gate/test counts and missing G11–G13; fixed in `V9-028`, regression guard is this checkpoint plus `EVIDENCE_INDEX.md`.
+- Unverified: A1 signing, A2 clean disposable VM, A3 physical Intel/NVIDIA hardware; temporary UI screenshot, versioned V9 screenshot gallery (G13), V9-specific soak (G12).
+
+### Next single work item
+
+`V9-029`: version and capture a commit-linked V9 Studio screenshot set (1440x900, 1280x800) into `artifacts/v9/<commit>/screenshots/`, visually inspect it, and update `UI_TEST_MATRIX.md` / G13 only after inspection. Do not claim accessibility conformance without a keyboard/contrast sweep.
+
+### Blockers and remaining independent work
+
+- External blockers A1–A3 remain owner-only; no mock, virtual GPU or fabricated certificate was used as a substitute.
+- Independent work remains possible: screenshot versioning and visual review, HCSIR/CUDA negative fixtures, kernel contract manifests, documentation drift checks, and bounded reliability tests.
+- Commit policy: changes are left uncommitted because the owner did not explicitly authorize a commit in this session; the tree is clean under `git diff --check` and ready for a focused commit on request.

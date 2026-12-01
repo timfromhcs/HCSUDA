@@ -26,7 +26,7 @@ if ($identity -ne $version -and $identity -notmatch ('^' + [regex]::Escape($vers
 $tag = "v$identity"
 
 $matrix = Read-Text 'docs\TEST_MATRIX.md'
-if ($matrix -match 'Last result: \*\*2/2 CTest targets passed; (\d+/\d+) HCS tests passed\*\*') {
+if ($matrix -match 'Last result: \*\*\d+/\d+ CTest targets passed; (\d+/\d+) HCS tests passed\*\*') {
     $canonicalTests = $Matches[1]
 } else { throw 'current test count not found in TEST_MATRIX' }
 

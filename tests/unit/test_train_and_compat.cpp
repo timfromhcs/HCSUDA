@@ -216,12 +216,13 @@ HCS_TEST(scratch_moe_training_with_custom_jsonl_reduces_loss)
     std::filesystem::create_directories(dir);
     const auto jsonl = dir / "train.jsonl";
     {
-        FILE* f = std::fopen(jsonl.string().c_str(), "wb");
-        CHECK(f != nullptr);
-        const char* sample = "{\"prompt\":\"probe device\",\"completion\":\"hcsdoctor --json\"}\n"
-                             "{\"prompt\":\"run bench\",\"completion\":\"hcsbench --iters 20\"}\n";
-        std::fwrite(sample, 1, std::strlen(sample), f);
-        std::fclose(f);
+        std::ofstream out(jsonl, std::ios::binary);
+        CHECK(out.is_open());
+        const std::string sample = "{\"prompt\":\"probe device\",\"completion\":\"hcsdoctor --json\"}\n"
+                                   "{\"prompt\":\"run bench\",\"completion\":\"hcsbench --iters 20\"}\n";
+        out.write(sample.data(), static_cast<std::streamsize>(sample.size()));
+        out.close();
+        CHECK(!out.fail());
     }
     hcs::train::ScratchTrainConfig cfg;
     cfg.arch = "moe";

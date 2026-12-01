@@ -515,3 +515,26 @@ HCS_TEST(translate_rejects_warp_intrinsics_and_cublas_calls)
         CHECK(hcsir.empty());
     }
 }
+
+HCS_TEST(translate_rejects_unsupported_source_outside_kernel)
+{
+    const std::string kernel =
+        "__global__ void helper_k(float* a, float* c, float alpha, int n) { "
+        "int i = blockIdx.x * blockDim.x + threadIdx.x; "
+        "if (i < n) { c[i] = alpha * a[i]; } }";
+    std::string validHcsir;
+    CHECK_EQ(hcs::cudatranslate::translate(kernel.data(), kernel.size(), &validHcsir, nullptr),
+             HCS_SUCCESS);
+    CHECK(!validHcsir.empty());
+    const std::string unsupported[] = {
+        std::string("__device__ float helper(float x) { return x + 1.0f; }\n") + kernel,
+        std::string("template <typename T> T id(T x) { return x; }\n") + kernel,
+    };
+    for (const auto& source : unsupported) {
+        std::string hcsir;
+        CHECK_MSG(hcs::cudatranslate::translate(source.data(), source.size(), &hcsir, nullptr) ==
+                      HCS_E_TRANSLATION_UNSUPPORTED,
+                  source);
+        CHECK(hcsir.empty());
+    }
+}

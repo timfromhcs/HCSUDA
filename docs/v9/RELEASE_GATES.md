@@ -1,15 +1,27 @@
 # HCSUDA V9 Release Gates
 
+> **Snapshot:** 2026-12-01, branch `feat/v9-hardening`, baseline `d4aae3e` (`v9.0.0-rc.1`).
+> **Evidence commands:** `cmake --build --preset windows-tests --parallel 4`,
+> `ctest --preset windows-tests --output-on-failure`, and the same pair for
+> `windows-validation` / `windows-cpu-only` / `windows-release`; `windows-analyze` build only.
+> **Active contract:** `AGENTS.md`; `AGENTSv9.md` is the labelled ratification snapshot (ADR-V9-001).
+
 | Gate | Description | Status |
 |---|---|---|
-| G0 | Repository truth (versions, claims ledger, limitations, API docs) | Green (`VERSION_MANIFEST_PASS`, `DOC_CONSISTENCY_PASS`, `CLAIMS_LEDGER.md`) |
-| G1 | Build reproducibility (`windows-tests`, `cpu-only`, `validation`, `release`, `analyze`, Linux CPU) | Green on `feat/v9-phase0` / V8 baseline |
-| G2 | Runtime correctness (ABI, lifecycle, memory cap, concurrency) | Green (`226/228` in `windows-tests`, 2 symlink skips) |
-| G3 | Vulkan correctness (Radeon 680M + validation layers) | Green (`windows-validation` zero errors, `225/227`) |
-| G4 | Compiler/migration (HCSIR verifier, CUDA source subset, PTX experimental) | Green (`51` compiler/translation tests, `translate_rejects_warp_intrinsics_and_cublas_calls`) |
-| G5 | Benchmark validity (raw JSON + reproducible script + `timing_mode: wall_clock_submit_and_wait`) | Green (`radeon680m-2026-12-01-v9.json`, `ryzen7735hs-cpu-2026-12-01-v9.json`) |
-| G6 | AI correctness (true 80/10/10 record split + honest `HCSQ8V1` / demo labels) | Green (`eval_v8_models.py` on held-out 10% test records) |
-| G7 | UI/UX (`HCSUDA Studio` branding, `hcs_ui_capture`) | Green (`hcs_ui_capture` passed) |
-| G8 | REST/MCP (OpenAPI 21 paths, `test_rest_framing.py`, `test_stdio.py`, `test_sdk.py`) | Green (`sdk=1.27.2`) |
-| G9 | Packaging & installer (`HCSUDA-Setup-x64.exe`, wheel, SBOM, SHA-256) | Green on V8 baseline; ready for V9.0.0 bump |
-| G10 | Supply chain & signing (A1 unsigned; A2 clean VM; A3 Intel/NVIDIA) | Externally Blocked (A1–A3) |
+| G0 | Repository truth (versions, claims ledger, limitations, API docs) | Green after V9-028: version manifest and test counts reconciled across README, `AGENT_STATUS`, `TEST_MATRIX`, `STABLE_GATE_STATUS`, `CLAIMS_LEDGER`; `git diff --check` clean |
+| G1 | Build reproducibility (`windows-tests`, `cpu-only`, `validation`, `release`, `analyze`, Linux CPU) | Green on `d4aae3e`/`9.0.0-rc.1`; all five Windows presets re-verified at 4/4 CTest targets after `hcs_ui_a11y` and `hcs_ui_keyboard` (analyze via `ctest -C Debug`); zero MSVC warnings after `V9-034`; `linux-cpu` qualified in Ubuntu WSL at 1/1 CTest with zero GCC warnings after `V9-035`; `V9-046` staged-index clean export built and passed 3/3 then (current 4/4) with identical counts then (230/233; current 231/234; MSB8029 path-placement warnings only) |
+| G2 | Runtime correctness (ABI, lifecycle, memory cap, concurrency) | Green: `231 passed, 3 skipped, 0 failed (234 selected)` in `windows-tests` and `windows-validation`; includes 60 MiB churn under 8 MiB cap; three kernel contract manifests (`vecadd_f32`, `reduce_sum_f32`, `matmul_f32`) are registry-tied (`V9-038`/`V9-039`); model-vault `..` traversal fixture passes, symlink fixture skipped on this filesystem |
+| G3 | Vulkan correctness (Radeon 680M + validation layers) | Green on AMD Radeon 680M / Vulkan 1.4.315 with `VK_LAYER_KHRONOS_validation`; zero new validation errors; no Intel/NVIDIA evidence (A3) |
+| G4 | Compiler/migration (HCSIR verifier, CUDA source subset, PTX experimental) | Green for tested subset; `translate_rejects_warp_intrinsics_and_cublas_calls` and `translate_rejects_unsupported_source_outside_kernel` fail closed with a positive control; `ir_negative_diagnostics_carry_source_lines` verifies line+reason for nine malformed IR cases; PTX remains `experimental` |
+| G5 | Benchmark validity (raw JSON + reproducible script + `timing_mode: wall_clock_submit_and_wait`) | Green: `V9-051` regenerated the V9 table from raw JSON, corrected stale V8 README numbers and the CPU/Vulkan speedup label; `BENCH_TABLE_PASS rows=8`; submit+wait timing is not labelled as device timestamp time |
+| G6 | AI correctness (true 80/10/10 record split + honest `HCSQ8V1` / demo labels) | Green for labelled demos and held-out record split; no general-purpose LLM/image generator claim |
+| G7 | UI/UX (`HCSUDA Studio` branding, `hcs_ui_capture`) | Partial: live capture passes; desktop 1440x900/1280x800 and 500x844 layouts visually clean; V9-031 verified focus ring, labels, tab state, six live regions and seven contrast pairs >=4.5:1; CTest `hcs_ui_keyboard` verified 40 Tab presses / 26 focusable controls with names and visible outlines; screen reader, 200% zoom and full route gallery remain open |
+| G8 | REST/MCP (OpenAPI 21 paths, framing/stdio/SDK tests) | Green for loopback HTTP with documented headers (`MCP_HTTP_LOCAL_CLIENT_PASS`) and MCP stdio with official SDK 1.27.2; official SDK over the experimental local-HTTP transport remains `SKIP` because it cannot negotiate the custom 2026-07-28 header protocol — do not report SDK HTTP conformance; no external suite claim |
+| G9 | Packaging & installer (`HCSUDA-Setup-x64.exe`, wheel, SBOM, SHA-256) | Green for unsigned RC1 artifact and upgrade test; `V9-047` wheel smoke passed from clean export (import/version/platform/Q8_0, `native_loaded=False`, honest METADATA); `V9-048` per-user sandbox install/reinstall/uninstall preserved fake vault data and left `vulkan-1.dll` hash unchanged; no native binding or signing claim; signing remains blocked (A1) |
+| G10 | Supply chain & signing (A1 unsigned; A2 clean VM; A3 Intel/NVIDIA) | Non-signature checks green: secret scan 311 files, artifact SHA-256/import scan, SBOM 5 components, notices present, no tracked model weights after `V9-045` (only `webgpu-demo/kernel.wasm` allowed). Signing is still externally blocked (A1–A3); never mark as green without owner evidence |
+| G11 | Hardware matrix | Partial: Windows/AMD UMA + CPU verified; AMD discrete, Intel and NVIDIA unverified/externally blocked (A3) |
+| G12 | Reliability (soak, cancel/recovery, bounded resources) | Partial: `V9-042` bounded local API soak — 20 REST lifecycles (3 requests each, all 200) and 10 MCP stdio sessions, memory plateau 0% growth under rule `last <= 110% of last-10 median`; bounded 60 MiB churn test and `V9-043` cancel check (202 → `cancelled`, MCP stdio exit 0, 0 orphans) also pass. Crash/device-loss cancellation and older soak logs are not V9 qualification |
+| G13 | Documentation/evidence | Partial: benchmarks/index current; V9 desktop and 500px screenshots with metadata versioned under `artifacts/v9/d4aae3e/screenshots/`; cropped sub-500 captures labelled as tool limitation; full gallery and accessibility review still open |
+
+A `v9.0.0` **Stable** tag requires owner sign-off or a documented exception for A1–A3;
+`v9.0.0-rc.1` may be shipped with these gates open and visible.

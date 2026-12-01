@@ -33,6 +33,7 @@ std::string uiPage(const std::string& token)
     --accent:#14e6d0; --blue:#38bdf8; --violet:#8b5cf6; --warn:#fbbf24; --ok:#34d399;
   }
   * { box-sizing:border-box; }
+  :focus { outline:2px solid var(--accent); outline-offset:2px; }
   body {
     margin:0; color:var(--text); font:14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
     background:
@@ -100,6 +101,21 @@ std::string uiPage(const std::string& token)
   .error { color:#ff8f8f; font-weight:600; }
   .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; }
   .hidden { display:none; }
+  @media (max-width:640px) {
+    header { padding:10px 14px; gap:8px; }
+    .brand { min-width:0; flex-wrap:wrap; gap:8px; }
+    h1 { font-size:16px; overflow-wrap:anywhere; }
+    .tag { display:block; margin-left:0; }
+    nav { flex:1 1 100%; min-width:0; }
+    .tab-btn { padding:8px 10px; }
+    main { padding:14px 14px 40px; }
+    .grid { grid-template-columns:1fr; gap:12px; }
+    section { padding:14px; }
+    h2 { flex-wrap:wrap; gap:8px; }
+    table { table-layout:fixed; }
+    th,td { padding:6px; overflow-wrap:anywhere; }
+    input, select, textarea { max-width:100%; }
+  }
 </style>
 </head>
 <body>
@@ -112,24 +128,24 @@ std::string uiPage(const std::string& token)
     </div>
   </div>
   <nav id="tabs">
-    <button class="tab-btn active" data-tab="all">Overview</button>
-    <button class="tab-btn" data-tab="studio">AI &amp; Flux Studio</button>
-    <button class="tab-btn" data-tab="models">Model Vault</button>
-    <button class="tab-btn" data-tab="migrate">CUDA Migration</button>
-    <button class="tab-btn" data-tab="mcp-tab">MCP &amp; API</button>
-    <button class="tab-btn" data-tab="settings-tab">Settings &amp; Safety</button>
+    <button class="tab-btn active" data-tab="all" aria-pressed="true">Overview</button>
+    <button class="tab-btn" data-tab="studio" aria-pressed="false">AI &amp; Flux Studio</button>
+    <button class="tab-btn" data-tab="models" aria-pressed="false">Model Vault</button>
+    <button class="tab-btn" data-tab="migrate" aria-pressed="false">CUDA Migration</button>
+    <button class="tab-btn" data-tab="mcp-tab" aria-pressed="false">MCP &amp; API</button>
+    <button class="tab-btn" data-tab="settings-tab" aria-pressed="false">Settings &amp; Safety</button>
   </nav>
 </header>
 <main>
  <div data-panel="all">
   <section>
    <h2>Dashboard <span class="pill pill-ok">Loopback Authenticated</span></h2>
-   <div id="status">Loading…</div>
+    <div id="status" aria-live="polite">Loading…</div>
    <div class="row">
     <button class="primary" id="refresh">Refresh Telemetry</button>
     <span class="note">Every value is queried live from Vulkan/CPU. Unavailable sensors report “Not exposed by this driver/API”.</span>
    </div>
-   <p class="error" id="error"></p>
+    <p class="error" id="error" role="status" aria-live="polite"></p>
   </section>
   <div class="grid">
    <section><h2>Compute Devices</h2><div id="devices">Loading…</div></section>
@@ -147,13 +163,13 @@ std::string uiPage(const std::string& token)
    <section>
     <h2>ImageStudio 1:1 &amp; Transform Lab</h2>
     <div class="row">
-     <label>W <input id="fitW" type="number" value="1920" min="64" max="8192" style="width:90px"></label>
-     <label>H <input id="fitH" type="number" value="1080" min="64" max="8192" style="width:90px"></label>
+     <label for="fitW">Width (W) <input id="fitW" type="number" value="1920" min="64" max="8192" style="width:90px"></label>
+     <label for="fitH">Height (H) <input id="fitH" type="number" value="1080" min="64" max="8192" style="width:90px"></label>
      <button class="primary" id="runFit">Compute 16px Grid</button>
-     <select id="editOp"><option value="upscale2x">2x Upscale + Grade</option><option value="rotate90">Rotate 90°</option><option value="flip_h">Flip H</option><option value="grayscale">Grayscale</option><option value="sharpen">Sharpen</option><option value="crop">Crop 32×32</option></select>
+     <select id="editOp" aria-label="Image transform operation"><option value="upscale2x">2x Upscale + Grade</option><option value="rotate90">Rotate 90°</option><option value="flip_h">Flip H</option><option value="grayscale">Grayscale</option><option value="sharpen">Sharpen</option><option value="crop">Crop 32×32</option></select>
      <button class="secondary" id="runEdit">Run Image Transform</button>
     </div>
-    <pre id="fitOut">{"src":[1920,1080],"fit":[1024,576],"align":16}</pre>
+     <pre id="fitOut" aria-live="polite">{"src":[1920,1080],"fit":[1024,576],"align":16}</pre>
    </section>
   </div>
   <div class="grid">
@@ -163,7 +179,7 @@ std::string uiPage(const std::string& token)
      <button class="primary" id="runQlora">Run 4-bit QLoRA Step (Vulkan)</button>
      <span class="note">Quantizes base to Q4_0 via <code>HddRamStreamBuffer</code> &amp; trains LoRA adapter.</span>
     </div>
-    <pre id="qloraOut">Click "Run 4-bit QLoRA Step" to train locally on Vulkan/CPU.</pre>
+     <pre id="qloraOut" aria-live="polite">Click "Run 4-bit QLoRA Step" to train locally on Vulkan/CPU.</pre>
    </section>
    <section>
     <h2>Live Voice / Mic &amp; <code>hcscoder</code> Agent</h2>
@@ -172,7 +188,7 @@ std::string uiPage(const std::string& token)
      <button class="secondary" id="micStop" disabled>Stop Mic</button>
      <button class="secondary" id="ttsSpeak">Speak Status (Browser TTS)</button>
     </div>
-    <pre id="voiceOut">Mic idle. Local STT (whisper.cpp) &amp; TTS (piper/onnx) ready via hcscoder / hcsuda.</pre>
+     <pre id="voiceOut" aria-live="polite">Mic idle. Local STT (whisper.cpp) &amp; TTS (piper/onnx) ready via hcscoder / hcsuda.</pre>
    </section>
   </div>
   <section>
@@ -196,7 +212,7 @@ hcsuda tts --model D:\HCSModels\tts\de_DE-thorsten-medium.onnx --text "Hello fro
  <div data-panel="migrate">
   <section>
    <h2>CUDA Source Migration &amp; HCSIR Scanner (<code>hcsport</code>)</h2>
-   <textarea id="cudaSrc" rows="4">__global__ void vecadd(const float* a, const float* b, float* c, int n) {
+    <textarea id="cudaSrc" aria-label="CUDA source to migrate" rows="4">__global__ void vecadd(const float* a, const float* b, float* c, int n) {
   int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i &lt; n) c[i] = a[i] + b[i];
 }</textarea>
@@ -205,7 +221,7 @@ hcsuda tts --model D:\HCSModels\tts\de_DE-thorsten-medium.onnx --text "Hello fro
     <button class="secondary" id="submitJob">Queue Async Translation Job</button>
     <span class="note">13 supported CUDA source forms; CUBIN/SASS binaries remain unsupported.</span>
    </div>
-   <pre id="translateOut">Click "Scan &amp; Translate to HCSIR" to run live analysis.</pre>
+    <pre id="translateOut" aria-live="polite">Click "Scan &amp; Translate to HCSIR" to run live analysis.</pre>
   </section>
  </div>
 
@@ -273,7 +289,10 @@ function table(rows, columns) {
 }
 document.querySelectorAll('#tabs .tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('#tabs .tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#tabs .tab-btn').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
     btn.classList.add('active');
     const target = btn.dataset.tab;
     document.querySelectorAll('main > div[data-panel]').forEach(p => {
@@ -333,14 +352,14 @@ async function loadSettings() {
   try {
     const s = await get('/api/v1/settings');
     document.getElementById('settings').innerHTML =
-      '<label>Backend policy <select id="pol"><option value="0">Auto</option>' +
+      '<label for="pol">Backend policy <select id="pol"><option value="0">Auto</option>' +
       '<option value="1">Vulkan</option><option value="2">CPU</option></select></label> ' +
-      'Memory cap (MiB) <input id="cap" type="number" min="0" max="65536" value="' + s.memory_cap_mib + '"> ' +
-      'CPU threads <input id="threads" type="number" min="0" max="256" value="' + s.cpu_threads + '"> ' +
-      'Theme <select id="theme"><option value="dark">Dark</option>' +
-      '<option value="light">Light</option></select> ' +
-      'Prefetch <select id="pref"><option value="off">Off</option>' +
-      '<option value="conservative">Conservative</option><option value="adaptive">Adaptive</option></select> ' +
+      '<label for="cap">Memory cap (MiB) <input id="cap" type="number" min="0" max="65536" value="' + s.memory_cap_mib + '"></label> ' +
+      '<label for="threads">CPU threads <input id="threads" type="number" min="0" max="256" value="' + s.cpu_threads + '"></label> ' +
+      '<label for="theme">Theme <select id="theme"><option value="dark">Dark</option>' +
+      '<option value="light">Light</option></select></label> ' +
+      '<label for="pref">Prefetch <select id="pref"><option value="off">Off</option>' +
+      '<option value="conservative">Conservative</option><option value="adaptive">Adaptive</option></select></label> ' +
       '<p class="note">Model dir: ' + esc(s.model_dir || 'not set') + ' · API port: ' + s.api_port +
       ' · Start with Windows: ' + s.start_with_windows + ' · Update check: ' + s.update_check + '</p>';
     document.getElementById('pol').value = String(s.backend_policy);

@@ -359,6 +359,16 @@ if(HCS_BUILD_TESTS)
                     -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/capture_ui.ps1"
                     -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
         set_tests_properties(hcs_ui_capture PROPERTIES TIMEOUT 90)
+        add_test(NAME hcs_ui_a11y
+            COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+                    -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_a11y.ps1"
+                    -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
+        set_tests_properties(hcs_ui_a11y PROPERTIES TIMEOUT 90)
+        add_test(NAME hcs_ui_keyboard
+            COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+                    -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_keyboard.ps1"
+                    -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
+        set_tests_properties(hcs_ui_keyboard PROPERTIES TIMEOUT 120)
     endif()
 endif()
 
