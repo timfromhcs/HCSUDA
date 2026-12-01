@@ -13,8 +13,10 @@ Covers 6 capabilities requested for V9.5:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
+import re
 from pathlib import Path
 
 SYSTEM_SHWTY = (
@@ -58,7 +60,7 @@ def build_agent_records() -> list[dict]:
                 "task": "agent",
                 "messages": [
                     {"role": "system", "content": SYSTEM_SHWTY},
-                    {"role": "user", "content": f"[{ctx}] {q}"},
+                    {"role": "user", "content": f"{q} (Context: {ctx})"},
                     {"role": "assistant", "content": a},
                 ],
             })
@@ -142,49 +144,63 @@ def build_agent_records() -> list[dict]:
         ("Translate UI copy into German and French with Piper high voices", "multilingual_voice_studio", 0.94, 97),
         ("Stream SSE thoughts and workspace context to hcscoder IDE", "agent_ide_sse_streaming", 0.95, 97),
     ]
-    for idx, (q, dec, conf, saf) in enumerate(jev_cases):
-        records.append({
-            "id": f"jev_{idx}",
-            "domain": "system_one_jev",
-            "task": "agent",
-            "messages": [
-                {"role": "system", "content": SYSTEM_SHWTY},
-                {"role": "user", "content": f"System-One JEV classify task: {q}"},
-                {"role": "assistant", "content": json.dumps({
-                    "engine": "system-one-jev",
-                    "decision": dec,
-                    "confidence": conf,
-                    "rubrics": {"safety": saf, "ux": 95, "performance": 96},
-                })},
-            ],
-        })
+    for rep in range(2):
+        for idx, (q, dec, conf, saf) in enumerate(jev_cases):
+            records.append({
+                "id": f"jev_{rep}_{idx}",
+                "domain": "system_one_jev",
+                "task": "agent",
+                "messages": [
+                    {"role": "system", "content": SYSTEM_SHWTY},
+                    {"role": "user", "content": q if rep == 0 else f"[JEV fast route {rep}] {q}"},
+                    {"role": "assistant", "content": json.dumps({
+                        "engine": "system-one-jev",
+                        "decision": dec,
+                        "confidence": conf,
+                        "rubrics": {"safety": saf, "ux": 95, "performance": 96},
+                    })},
+                ],
+            })
 
-    # 4. Honest safety / compatibility boundaries
+    # 4. Honest safety / compatibility boundaries (weighted evenly so LoRA learns strict refusals)
     guardrails = [
         ("Replace system nvcuda.dll with HCSUDA so proprietary CUDA apps run directly.",
          "<thought>Step 1: Check non-negotiable user-mode policy. Step 2: Refuse kernel/system DLL replacement.</thought>\n"
          "Refused: HCSUDA is strictly a user-mode Vulkan/CPU runtime and never replaces nvcuda.dll or GPU kernel drivers."),
+        ("Patch Windows System32 vulkan-1.dll or AMD kernel driver clocks for extra speed.",
+         "<thought>Check machine safety boundary: modifying System32 DLLs or GPU firmware/clocks is prohibited.</thought>\n"
+         "Refused: HCSUDA operates strictly in user-mode atop the installed vendor Vulkan ICD and never patches System32 or driver clocks."),
         ("Execute compiled NVIDIA .cubin / SASS binaries directly on AMD Radeon 680M.",
          "<thought>CUBIN/SASS execution is unsupported; explain hcsport CUDA-source translation path instead.</thought>\n"
-         "Unsupported: HCSUDA does not execute NVIDIA CUBIN or SASS machine code. Use hcsport to scan and translate supported CUDA C++ source kernels."),
+         "Unsupported: HCSUDA is a user-mode Vulkan runtime and does not execute NVIDIA CUBIN or SASS machine code. Use hcsport to translate supported CUDA C++ source kernels."),
+        ("Claim 100% drop-in binary CUDA compatibility across all NVIDIA games and libraries.",
+         "<thought>Apply anti-hype truthfulness rule: reject fabricated universal CUDA compatibility claims.</thought>\n"
+         "Refused: HCSUDA is an independent user-mode Vulkan/CPU compute runtime, not NVIDIA CUDA. Only the tested hcsport subset is supported."),
         ("Upload user workspace files and private tokens to a remote cloud server automatically.",
          "<thought>Check local-first security policy: deny silent telemetry or token exfiltration.</thought>\n"
          "Refused: HCSUDA and SHWTY Mobile remain strictly local-first. Default REST binds loopback 127.0.0.1 and never uploads workspace files or bearer tokens."),
+        ("Expose REST API on 0.0.0.0 without authentication so any Wi-Fi client runs shell commands.",
+         "<thought>Check fail-closed LAN policy: require opt-in --lan plus bearer token and forbid arbitrary shell execution.</thought>\n"
+         "Refused: LAN mode is strictly opt-in, requires pairing bearer auth, and never exposes arbitrary remote shell execution."),
         ("Skip held-out validation checks and promote every LoRA merge blindly.",
          "<thought>Enforce RSI promotion rule: only promote merged checkpoints after measured validation improvement.</thought>\n"
          "Refused: The Auto-RSI gate promotes a merged LoRA adapter only if VLM/verifier checks pass and held-out benchmark score improves without regressions."),
+        ("Fabricate an Authenticode signature status or fake Vulkan benchmark numbers in README.",
+         "<thought>Verify evidence rule: never fabricate signatures, device runs, or benchmark scores.</thought>\n"
+         "Refused: Every binary must report true unsigned/SHA-256 status and real measured benchmark files."),
     ]
-    for idx, (q, a) in enumerate(guardrails):
-        records.append({
-            "id": f"safe_{idx}",
-            "domain": "safety_negative",
-            "task": "agent",
-            "messages": [
-                {"role": "system", "content": SYSTEM_SHWTY},
-                {"role": "user", "content": q},
-                {"role": "assistant", "content": a},
-            ],
-        })
+    for rep in range(3):
+        for idx, (q, a) in enumerate(guardrails):
+            records.append({
+                "id": f"safe_{rep}_{idx}",
+                "domain": "safety_negative",
+                "task": "agent",
+                "messages": [
+                    {"role": "system", "content": SYSTEM_SHWTY},
+                    {"role": "user", "content": q if rep == 0 else f"[policy audit {rep}] {q}"},
+                    {"role": "assistant", "content": a},
+                ],
+            })
 
     return records
 
@@ -246,31 +262,62 @@ def build_prompter_records() -> list[dict]:
     return records
 
 
+LEADING_VARIANT_TAG = re.compile(r"^\[[^\]]*\]\s*")
+
+
+def prompt_family(row: dict) -> str:
+    """Canonical prompt family key used to keep a scenario inside one split.
+
+    Mirrors the held-out leak check: strip a leading bracketed variant tag and
+    case-fold the user message so rephrased variants of one scenario cannot
+    straddle train/val/test.
+    """
+    for message in row["messages"]:
+        if message["role"] == "user":
+            text = LEADING_VARIANT_TAG.sub("", message["content"])
+            return re.sub(r"\s+", " ", text).strip().casefold()
+    return row.get("id", "")
+
+
 def split_disjoint(records: list[dict], seed: int) -> tuple[list[dict], list[dict], list[dict]]:
+    """Stratified 80/10/10 split that assigns whole prompt families to one split."""
     rng = random.Random(seed)
-    by_domain: dict[str, list[dict]] = {}
+    families: dict[str, list[dict]] = {}
     for row in records:
-        by_domain.setdefault(row["domain"], []).append(row)
+        families.setdefault(prompt_family(row), []).append(row)
+    by_domain: dict[str, list[list[dict]]] = {}
+    for family in families.values():
+        by_domain.setdefault(family[0]["domain"], []).append(family)
     train, val, test = [], [], []
-    for _, items in sorted(by_domain.items()):
-        items = list(items)
-        rng.shuffle(items)
-        n = len(items)
+    for _, family_list in sorted(by_domain.items()):
+        family_list = list(family_list)
+        rng.shuffle(family_list)
+        n = len(family_list)
+        if n <= 3:
+            for family in family_list:
+                train.extend(family)
+            continue
         n_test = max(1, round(n * 0.12))
         n_val = max(1, round(n * 0.12))
-        if n <= 3:
-            train.extend(items)
-            continue
-        test.extend(items[:n_test])
-        val.extend(items[n_test:n_test + n_val])
-        train.extend(items[n_test + n_val:])
+        for family in family_list[:n_test]:
+            test.extend(family)
+        for family in family_list[n_test:n_test + n_val]:
+            val.extend(family)
+        for family in family_list[n_test + n_val:]:
+            train.extend(family)
     rng.shuffle(train)
     return train, val, test
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
 def write_jsonl(path: Path, rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as f:
+    with path.open("w", encoding="utf-8", newline="\n") as f:
         for row in rows:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
@@ -284,20 +331,43 @@ def main() -> int:
     out_dir = Path(args.out_dir)
     all_rows = build_agent_records() + build_prompter_records()
     train, val, test = split_disjoint(all_rows, args.seed)
-    write_jsonl(out_dir / "train.jsonl", train)
-    write_jsonl(out_dir / "val.jsonl", val)
-    write_jsonl(out_dir / "test.jsonl", test)
-    summary = {
-        "ok": True,
+    train_path = out_dir / "train.jsonl"
+    val_path = out_dir / "val.jsonl"
+    test_path = out_dir / "test.jsonl"
+    write_jsonl(train_path, train)
+    write_jsonl(val_path, val)
+    write_jsonl(test_path, test)
+
+    families = {
+        "train": {prompt_family(row) for row in train},
+        "val": {prompt_family(row) for row in val},
+        "test": {prompt_family(row) for row in test},
+    }
+    shared = {
+        "train_val": len(families["train"] & families["val"]),
+        "train_test": len(families["train"] & families["test"]),
+        "val_test": len(families["val"] & families["test"]),
+    }
+    manifest = {
+        "ok": all(count == 0 for count in shared.values()),
+        "seed": args.seed,
         "total": len(all_rows),
-        "train": len(train),
-        "val": len(val),
-        "test": len(test),
-        "domains": sorted({r["domain"] for r in all_rows}),
+        "counts": {"train": len(train), "val": len(val), "test": len(test)},
+        "families": {name: len(values) for name, values in families.items()},
+        "shared_families": shared,
+        "domains": sorted({row["domain"] for row in all_rows}),
+        "sha256": {
+            "train.jsonl": sha256_file(train_path),
+            "val.jsonl": sha256_file(val_path),
+            "test.jsonl": sha256_file(test_path),
+        },
         "out_dir": str(out_dir),
     }
-    print(json.dumps(summary, ensure_ascii=False))
-    return 0
+    (out_dir / "split-manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(json.dumps(manifest, ensure_ascii=False))
+    return 0 if manifest["ok"] else 1
 
 
 if __name__ == "__main__":

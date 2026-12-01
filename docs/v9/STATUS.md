@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-009b` — prompt-family-disjoint splits (`V9.5-F-002` resolved)
+
+- **Timestamps:** `2026-12-01T21:52:54Z` / `2026-12-01T22:52:54+01:00`.
+- **Branch and baseline:** `feat/v9.5`, starting HEAD `683dbfc7e10cf00bd620a1d50660b65f9c3fb2fa` (20 commits ahead of `main` at `d4aae3e144fd3bc718dd37d240db6b8f98a2ad32`). No parallel agents; the inherited working-tree edit to the generator was inspected and built upon, not discarded.
+- **Work item:** close `V9.5-F-002` — the synthetic 80/10/10 split leaked prompt families across train/val/test (measured 6 / 7 / 2 shared). Deliver a prompt-family grouped split, a disjointness test, and fingerprinted split evidence before any retrain.
+- **Files changed:** `scripts/generate_shwty_dataset.py` (family key + grouped `split_disjoint`, inline-context identity prompts, byte-stable LF `write_jsonl`, `split-manifest.json` with SHA-256 fingerprints and fail-closed leak check), `tests/inference/test_shwty_dataset_split.py` (new, 4 tests), `docs/v9/FAILURES.md` (`V9.5-F-002` resolved), this checkpoint, `docs/v9/EVIDENCE_INDEX.md`, and the local evidence `artifacts/v9.5/dataset/{split-manifest.json,dataset-regeneration.md}`.
+- **Tests actually run:** `python -B tests/inference/test_shwty_dataset_split.py` -> 4 passed; independent leak detector (strip leading bracketed tag, case-fold) on the regenerated splits -> `train/val 0`, `train/test 0`, `val/test 0`; `python -B tests/inference/test_manifest.py` -> `MODEL_MANIFEST_FILE_GATE_PASS`; `python -B tests/inference/test_v95_benchmark_runner.py` -> 3 passed; two generator runs to different directories produced identical bytes (`train.jsonl` SHA-256 `eea0e8ad…005bf7`). No C++ source changed, so no rebuild was required for this slice.
+- **Evidence:** regenerated corpus at `D:\HCSModels\train\shwty_data` (124 records -> train 94 / val 15 / test 15; 76 / 12 / 12 families) with `shared_families` all zero and per-file SHA-256 in `artifacts/v9.5/dataset/split-manifest.json`; pre-fix corpus preserved at `D:\HCSModels\train\shwty_data_pre_f002`.
+- **Regressions / unverified:** the existing `shwty-mobile-agent` adapter still predates these splits, so its training corpus is unverified and the benchmark stays labelled a keyword smoke test. The C++/UI presets were not re-run because no C++ or UI source changed in this slice.
+- **Failure IDs:** `V9.5-F-002` resolved (`TEST_ORACLE_DEFECT`).
+- **Next single work item:** `V9.5-009c` — retrain the SHWTY Mobile agent and SD-Turbo prompter LoRAs against the fingerprinted splits and record fresh held-out evidence (tool-call F1, identity adherence, EN/DE/FR, JEV), replacing the keyword smoke benchmark.
+- **Blockers:** V9 Stable external gates A1–A3 remain owner-only (Authenticode certificate, clean disposable Windows VM, physical Intel/NVIDIA hardware); none block this slice.
+
 ## Checkpoint `V9.5-009` — benchmark runner verification
 
 - **Timestamps:** `2026-12-01T20:25:38Z` / `2026-12-01T21:25:38+01:00` (benchmark report).

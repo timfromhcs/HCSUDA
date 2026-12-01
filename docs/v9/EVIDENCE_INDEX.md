@@ -5,9 +5,12 @@ Statuses distinguish `verified`, `smoke-tested`, `demo/synthetic`, and `external
 
 The [V9.5 benchmark checkpoint](STATUS.md#checkpoint-v95009--benchmark-runner-verification) indexes the local device inventory, CPU/Vulkan compute report, CPU model smoke results, and Windows test log under `artifacts/v9.5/39f4627/`.
 
+The [V9.5-009b split-fix checkpoint](STATUS.md#checkpoint-v95009b--prompt-family-disjoint-splits-v95-f-002-resolved) indexes the prompt-family-disjoint split manifest and determinism evidence under `artifacts/v9.5/dataset/`.
+
 | Artifact | Path | Commit / Date | Status |
 |---|---|---|---|
 | Kernel contract manifests (25/25) | `tests/fixtures/kernels/*.manifest.json` | `34f13ac`+ / 2026-12-01 | Verified machine-readable JSON for all 25 built-in kernels; `kernel_manifests_match_registry` ties id/dtype (`f32`/`u32`)/local size/CPU+Vulkan test IDs to `hcsEnumerateKernels` (`V9-060`) |
+| Prompt-family-disjoint SHWTY splits | `artifacts/v9.5/dataset/split-manifest.json`, `artifacts/v9.5/dataset/dataset-regeneration.md`, `tests/inference/test_shwty_dataset_split.py` | `683dbfc`+ / 2026-12-01 | Verified: 124 records -> 94/15/15 with `shared_families` all zero, byte-stable SHA-256 fingerprints, 4 regression tests; `V9.5-F-002` resolved (`V9.5-009b`) |
 | Realistic TTS IPA helper & HF voice inventory | `scripts/hcs_tts_onnx.py`, `scripts/requirements-tts.txt`, `tests/inference/test_tts_helper.py` | `9e24434`+ / 2026-12-01 | Kokoro-82M `model_quantized.onnx` (92.4 MB, Apache-2.0) + 12 voices & Piper High DE/EN (113.9 MB each, MIT) pulled to `D:\HCSModels\tts` (outside Git); `ipa_espeak` phonemization + `hcsinfer tts` verified (`V9-061`) |
 | HF compact STT & small LLM round-trip | `artifacts/v9/d4aae3e/ai/hf-voice-stt-llm.json` | `eb0d193` / 2026-12-01 | `whisper-cli.exe` (`ggml-vulkan`, Radeon 680M) built in `D:\HCSScratch\build-whisper-vk`; `ggml-base-q5_1.bin` & `ggml-small-q8_0.bin` (MIT), `SmolLM2-360M-Q8_0` & `Qwen2.5-0.5B-Q4_K_M` (Apache-2.0) pulled outside Git; Kokoro/Piper→Whisper STT round-trip + LLM verified (`V9-062`) |
 | V9 Windows test log | `artifacts/v9/d4aae3e/tests/windows-tests.log` | `d4aae3e` / 2026-12-01 | Verified: 231 passed, 3 skips, 0 failed (234 selected); ctest 4/4 including `hcs_ui_a11y`; bounded-cap churn test |
