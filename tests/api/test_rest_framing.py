@@ -1,10 +1,12 @@
 """Verify HTTP framing on the real server through its loopback socket."""
 
+import base64
 import json
 import socket
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 
 
 HOST = "127.0.0.1"
@@ -32,12 +34,13 @@ def request(port, method, target, headers, body=b"", *, fragmented=False):
     return bytes(response)
 
 
-def main():
+@contextmanager
+def running_server(*flags):
     with socket.socket() as reserve:
         reserve.bind((HOST, 0))
         port = reserve.getsockname()[1]
     with subprocess.Popen(
-        [sys.argv[1], "--port", str(port), "--token", TOKEN],
+        [sys.argv[1], "--port", str(port), "--token", TOKEN, *flags],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -53,27 +56,104 @@ def main():
             else:
                 raise RuntimeError("loopback server did not start")
 
-            body = b"__global__ void probe() {}"
-            auth = local + f"Authorization: Bearer {TOKEN}\r\n"
-            reply = request(
-                port, "POST", "/api/v1/translation/scan",
-                auth + f"content-length: {len(body)}\r\n", body, fragmented=True,
-            )
-            assert reply.startswith(b"HTTP/1.1 200 "), reply
-            assert json.loads(reply.split(b"\r\n\r\n", 1)[1])["bytes"] == len(body)
-            assert request(
-                port, "GET", "/api/v1/health", "Host: example.invalid\r\n"
-            ).startswith(b"HTTP/1.1 403 ")
-            assert request(
-                port, "GET", "/api/v1/health", local + "Content-Length: 0\r\nCONTENT-LENGTH: 0\r\n"
-            ).startswith(b"HTTP/1.1 400 ")
-            assert request(
-                port, "GET", "/api/v1/health", local + "Content-Length: 65537\r\n"
-            ).startswith(b"HTTP/1.1 413 ")
+            yield port, local
         finally:
             server.terminate()
+
+
+def main():
+    with running_server() as (port, local):
+        body = b"__global__ void probe() {}"
+        auth = local + f"Authorization: Bearer {TOKEN}\r\n"
+        reply = request(
+            port, "POST", "/api/v1/translation/scan",
+            auth + f"content-length: {len(body)}\r\n", body, fragmented=True,
+        )
+        assert reply.startswith(b"HTTP/1.1 200 "), reply
+        assert json.loads(reply.split(b"\r\n\r\n", 1)[1])["bytes"] == len(body)
+        assert request(
+            port, "GET", "/api/v1/health", "Host: example.invalid\r\n"
+        ).startswith(b"HTTP/1.1 403 ")
+        assert request(
+            port, "GET", "/api/v1/health", local + "Content-Length: 0\r\nCONTENT-LENGTH: 0\r\n"
+        ).startswith(b"HTTP/1.1 400 ")
+        assert request(
+            port, "GET", "/api/v1/health", local + "Content-Length: 65537\r\n"
+        ).startswith(b"HTTP/1.1 413 ")
+        assert request(port, "POST", "/mcp", auth).startswith(b"HTTP/1.1 404 ")
     print("REST_HTTP_FRAMING_PASS")
+
+
+def mcp_http():
+    with running_server("--experimental-mcp-http") as (port, local):
+        auth = local + f"Authorization: Bearer {TOKEN}\r\n"
+
+        def post(method="server/discover", version="2026-07-28", routing=None,
+                 header_name=None, extra="", authenticated=True, **params):
+            params["_meta"] = {
+                "io.modelcontextprotocol/protocolVersion": version,
+                "io.modelcontextprotocol/clientCapabilities": {},
+            }
+            body = json.dumps({
+                "jsonrpc": "2.0", "id": 8, "method": method, "params": params
+            }).encode("utf-8")
+            headers = (
+                (auth if authenticated else local)
+                + f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
+                + f"MCP-Protocol-Version: {version}\r\nMcp-Method: {routing or method}\r\n"
+                + (f"Mcp-Name: {header_name}\r\n" if header_name is not None else "")
+                + extra
+            )
+            reply = request(port, "POST", "/mcp", headers, body)
+            status = int(reply.split(b" ", 2)[1])
+            return status, json.loads(reply.split(b"\r\n\r\n", 1)[1])
+
+        status, reply = post()
+        assert status == 200 and reply["result"]["supportedVersions"] == ["2026-07-28"]
+        assert post(authenticated=False)[0] == 401
+        assert post(extra="Origin: http://example.invalid\r\n")[0] == 403
+        assert post(extra="MCP-METHOD: server/discover\r\n")[0] == 400
+        status, reply = post(routing="tools/list")
+        assert status == 400 and reply["error"]["code"] == -32020
+        status, reply = post(version="1900-01-01")
+        assert status == 400 and reply["error"]["data"]["supported"] == ["2026-07-28"]
+        encoded_name = base64.b64encode(b"hcsuda_status").decode("ascii")
+        status, reply = post("tools/call", header_name=f"=?base64?{encoded_name}?=",
+                             name="hcsuda_status")
+        assert status == 200 and reply["result"]["isError"] is False
+        status, reply = post("tools/call", header_name="different", name="hcsuda_status")
+        assert status == 400 and reply["error"]["code"] == -32020
+        reply = request(port, "GET", "/mcp", auth)
+        assert reply.startswith(b"HTTP/1.1 405 ") and b"Allow: POST\r\n" in reply
+    print("MCP_HTTP_LOOPBACK_PASS")
+
+
+def mcp_http_sdk():
+    import anyio
+    import httpx2
+    from mcp import Client
+    from mcp.client.streamable_http import streamable_http_client
+
+    async def verify(port):
+        async with httpx2.AsyncClient(
+            headers={"Authorization": f"Bearer {TOKEN}"}, trust_env=False
+        ) as http_client:
+            transport = streamable_http_client(
+                f"http://{HOST}:{port}/mcp", http_client=http_client
+            )
+            async with Client(transport) as client:
+                assert client.protocol_version == "2026-07-28"
+                assert len((await client.list_tools()).tools) == 7
+                status = await client.call_tool("hcsuda_status", {})
+                assert json.loads(status.content[0].text)["product"] == "HCSUDA"
+
+    with running_server("--experimental-mcp-http") as (port, _):
+        anyio.run(verify, port)
+    print("MCP_HTTP_SDK_SMOKE_PASS")
 
 
 if __name__ == "__main__":
     main()
+    mcp_http()
+    if "--with-sdk" in sys.argv[2:]:
+        mcp_http_sdk()

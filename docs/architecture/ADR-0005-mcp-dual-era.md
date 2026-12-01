@@ -24,6 +24,11 @@ existing `initialize` handler would break the legacy lifecycle.
 - Qualify modern stdio first through native process and protocol tests. Keep HTTP
   a separate opt-in binding with loopback defaults and per-request authorization.
   Require Origin and routing-header validation and body limits before enabling it.
+- The HTTP experiment uses `POST /mcp` on the existing loopback listener when
+  `--experimental-mcp-http` is set. It reuses bearer authentication, Host/Origin
+  policy and the REST body/rate limits. It uses JSON replies for discovery and
+  the read-only tool inventory. It advertises `2026-07-28` over HTTP. Legacy
+  handshakes remain available over stdio.
 - Consider Tasks and Apps as explicit extensions after a job runner and
   cancellation behavior have separate evidence.
 

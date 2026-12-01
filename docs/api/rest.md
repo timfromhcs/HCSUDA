@@ -20,6 +20,7 @@ prints it to stderr. No token is hardcoded or stored in the repository.
 | GET | `/api/v1/settings` | bearer | validated settings with safe defaults |
 | POST | `/api/v1/settings` | bearer | validate, persist and return settings (64 KiB body limit) |
 | POST | `/api/v1/settings/reset` | bearer | restore defaults and persist |
+| POST | `/mcp` | bearer | experimental MCP `2026-07-28` with `--experimental-mcp-http` |
 | anything else | — | — | 404 JSON |
 
 There is **no** endpoint for arbitrary code execution, shell commands, DLL loading, model
@@ -58,8 +59,8 @@ Invoke-RestMethod http://127.0.0.1:8710/api/v1/devices `
 
 * OpenAPI 3.1 document generation at runtime — the checked-in `docs/api/openapi.json` is the
   current machine-readable contract.
-* Benchmark endpoints, translation endpoints, authentication token rotation.
-* Streamable HTTP MCP / remote binding / TLS.
+* Benchmark endpoints, translation execution, authentication token rotation.
+* Remote binding, TLS and streaming MCP responses.
 * Model import/load/inference endpoints; only safe catalog metadata listing is implemented.
 
 ## Evidence

@@ -131,14 +131,18 @@ std::string errorBody(int status, const char* code, const std::string& message)
            "\",\"message\":\"" + message + "\"}}";
 }
 
-std::string response(int status, const std::string& body)
+std::string response(int status, const std::string& body,
+                     std::string_view additionalHeaders = {})
 {
     const char* reason = status == 200   ? "OK"
                          : status == 400 ? "Bad Request"
                          : status == 401 ? "Unauthorized"
                          : status == 403 ? "Forbidden"
                          : status == 404 ? "Not Found"
+                         : status == 405 ? "Method Not Allowed"
+                         : status == 409 ? "Conflict"
                          : status == 413 ? "Payload Too Large"
+                         : status == 415 ? "Unsupported Media Type"
                          : status == 429 ? "Too Many Requests"
                                          : "Internal Server Error";
     std::string out = "HTTP/1.1 " + std::to_string(status) + " " + reason + "\r\n";
@@ -146,6 +150,7 @@ std::string response(int status, const std::string& body)
     out += "Content-Length: " + std::to_string(body.size()) + "\r\n";
     out += "X-Content-Type-Options: nosniff\r\n";
     out += "Cache-Control: no-store\r\n";
+    out += additionalHeaders;
     out += "Connection: close\r\n\r\n";
     out += body;
     return out;
@@ -190,7 +195,8 @@ std::string headerValue(const std::string& headers, const std::string& name)
             while (i < line.size() && std::isspace(static_cast<unsigned char>(line[i]))) {
                 ++i;
             }
-            return line.substr(i);
+            const size_t last = line.find_last_not_of(" \t");
+            return last == std::string::npos || last < i ? std::string{} : line.substr(i, last - i + 1);
         }
         if (lineEnd == std::string::npos) {
             break;
@@ -331,6 +337,10 @@ RequestFrame parseRequestFrame(std::string_view bytes)
     bool originSeen = false;
     bool authorizationSeen = false;
     bool hostSeen = false;
+    constexpr std::string_view mcpHeaders[] = {
+        "mcp-protocol-version", "mcp-method", "mcp-name", "content-type",
+    };
+    bool mcpHeaderSeen[std::size(mcpHeaders)]{};
     size_t lineStart = requestLineEnd + 2;
     while (lineStart < headerEnd) {
         const size_t lineEnd = bytes.find("\r\n", lineStart);
@@ -382,6 +392,15 @@ RequestFrame parseRequestFrame(std::string_view bytes)
                 return setStatus(FrameStatus::invalid);
             }
             authorizationSeen = true;
+        }
+        for (size_t i = 0; i < std::size(mcpHeaders); ++i) {
+            if (fieldNameIs(name, mcpHeaders[i])) {
+                if (mcpHeaderSeen[i]) {
+                    return setStatus(FrameStatus::invalid);
+                }
+                mcpHeaderSeen[i] = true;
+                break;
+            }
         }
     }
     if (version == "HTTP/1.1" && !hostSeen) {
@@ -500,6 +519,27 @@ std::string handleRequest(const std::string& method, const std::string& target,
             !constantTimeEquals(authorization.substr(prefix.size()), config.token)) {
             return response(401, errorBody(401, "unauthorized", "valid bearer token required"));
         }
+    }
+
+    if (path == "/mcp" && config.experimentalMcpHttp) {
+        if (method != "POST") {
+            return response(405, errorBody(405, "method_not_allowed", "MCP accepts POST"),
+                            "Allow: POST\r\n");
+        }
+        const auto contentType = headerValue(headers, "Content-Type");
+        auto media = std::string_view(contentType).substr(0, contentType.find(';'));
+        while (!media.empty() && (media.back() == ' ' || media.back() == '\t')) {
+            media.remove_suffix(1);
+        }
+        if (!fieldNameIs(media, "application/json")) {
+            return response(415, errorBody(415, "unsupported_media_type", "MCP requires application/json"));
+        }
+        const auto result = hcs::mcp::handleHttp(body, {
+            headerValue(headers, "MCP-Protocol-Version"),
+            headerValue(headers, "Mcp-Method"),
+            headerValue(headers, "Mcp-Name"),
+        });
+        return response(result.status, result.body);
     }
 
     if (method == "POST" && path == "/api/v1/translation/scan") {

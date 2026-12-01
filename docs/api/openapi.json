@@ -46,6 +46,45 @@
     }
   ],
   "paths": {
+    "/mcp": {
+      "post": {
+        "summary": "Experimental MCP 2026-07-28 over loopback HTTP",
+        "description": "Requires hcsbridge-rest --experimental-mcp-http. Returns single JSON replies for server discovery and the read-only tool inventory.",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"name": "MCP-Protocol-Version", "in": "header", "required": true, "schema": {"type": "string"}},
+          {"name": "Mcp-Method", "in": "header", "required": true, "schema": {"type": "string"}},
+          {"name": "Mcp-Name", "in": "header", "description": "Required for tools/call, prompts/get and resources/read.", "schema": {"type": "string"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["jsonrpc", "id", "method", "params"],
+                "properties": {
+                  "jsonrpc": {"const": "2.0"},
+                  "id": {"type": ["string", "integer"]},
+                  "method": {"type": "string"},
+                  "params": {"type": "object", "required": ["_meta"]}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "JSON-RPC result"},
+          "400": {"description": "Invalid request, metadata or routing headers"},
+          "401": {"description": "Bearer token required"},
+          "403": {"description": "Host or Origin blocked"},
+          "404": {"description": "MCP disabled or method unavailable"},
+          "413": {"description": "Request exceeds size limits"},
+          "415": {"description": "Expected application/json"},
+          "429": {"description": "Rate limit exceeded"}
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "security": [],

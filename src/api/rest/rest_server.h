@@ -26,6 +26,7 @@ struct RestConfig {
     std::string token;
     std::string bindAddress = "127.0.0.1";
     std::string settingsDir; /* empty = %LOCALAPPDATA%\HCSUDA */
+    bool experimentalMcpHttp = false;
 };
 
 enum class FrameStatus { incomplete, complete, invalid, tooLarge };

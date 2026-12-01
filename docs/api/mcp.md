@@ -35,8 +35,7 @@ kernel compilation tool. Tool arguments are not used to open files or make netwo
 The in-process handler `hcs::mcp::handle(line)` processes exactly one message and is unit-tested
 without spawning a process. The executable owns runtime init/shutdown and relays one line at a
 time. It discards the rest of an oversized line and continues with the next frame using bounded
-input storage. Streamable HTTP transport is **not implemented**; the local REST API is a
-separate wave.
+input storage. The separate REST executable offers the opt-in loopback HTTP binding below.
 
 ## Evidence
 
@@ -52,8 +51,21 @@ and read-only tool listing/calls using `2026-07-28` request metadata. The proces
 covers discovery, supported-version errors, missing metadata, cache hints, the modern
 result envelope, and the legacy initialize fallback. The official Python SDK 2.3.0
 successfully discovered and invoked tools in both eras, and SDK 1.27.2 exercised the
-legacy path. Full protocol conformance and Streamable HTTP remain open.
+legacy path. Full protocol conformance remains open.
 See [ADR 0005](../architecture/ADR-0005-mcp-dual-era.md).
+
+## Experimental loopback HTTP
+
+Start `hcsbridge-rest.exe --port 8710 --experimental-mcp-http` and use the per-process bearer
+token with `http://127.0.0.1:8710/mcp`. The route serves `2026-07-28` discovery and read-only
+tools with JSON replies. It validates Host, Origin, body size, bearer auth and the mirrored
+`MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers before tool dispatch.
+
+The HTTP subset has no SSE streams or job endpoints. The legacy lifecycle is available
+over stdio. The [OpenAPI document](openapi.json) describes the experimental POST route.
+The native loopback test covers authentication, routing-header rejection and tool calls.
+With SDK 2.3.0 installed, pass `--with-sdk` to `tests/api/test_rest_framing.py` to exercise
+discovery and tool calls through the SDK's HTTP transport.
 Manual end-to-end check:
 
 ```powershell

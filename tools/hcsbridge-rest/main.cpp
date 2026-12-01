@@ -60,8 +60,10 @@ int main(int argc, char** argv)
                 std::fprintf(stderr, "token must be 64 hex characters\n");
                 return 2;
             }
+        } else if (std::strcmp(argv[i], "--experimental-mcp-http") == 0) {
+            config.experimentalMcpHttp = true;
         } else if (std::strcmp(argv[i], "--help") == 0) {
-            std::printf("usage: hcsbridge-rest [--port N] [--token 64-hex]\n");
+            std::printf("usage: hcsbridge-rest [--port N] [--token 64-hex] [--experimental-mcp-http]\n");
             return 0;
         }
     }

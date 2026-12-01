@@ -14,4 +14,17 @@ extern const char* kProtocolVersion;
  * protocol testable without spawning a process. */
 std::string handle(const std::string& line, bool experimentalModern = false);
 
+struct HttpRouting {
+    std::string version;
+    std::string method;
+    std::string name;
+};
+
+struct HttpReply {
+    int status = 200;
+    std::string body;
+};
+
+HttpReply handleHttp(const std::string& body, const HttpRouting& routing);
+
 } // namespace hcs::mcp

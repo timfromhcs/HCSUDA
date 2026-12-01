@@ -199,9 +199,13 @@ std::string serverInfo()
            quoted("version", hcsGetVersionString()) + "}";
 }
 
-std::string supportedVersions()
+std::string supportedVersions(bool allowLegacy)
 {
-    return "[\"" + std::string(kModernProtocolVersion) + "\",\"" + kProtocolVersion + "\"]";
+    std::string versions = "[\"" + std::string(kModernProtocolVersion) + "\"";
+    if (allowLegacy) {
+        versions += ",\"" + std::string(kProtocolVersion) + "\"";
+    }
+    return versions + "]";
 }
 
 std::string modernReply(const std::string& id, const std::string& result, bool cacheable = false)
@@ -578,34 +582,84 @@ private:
     size_t pos_ = 0;
 };
 
-} // namespace
-
-std::string handle(const std::string& line, bool experimentalModern)
+bool routingNameMatches(std::string_view header, const std::string& name)
 {
+    constexpr std::string_view prefix = "=?base64?";
+    constexpr std::string_view alphabet =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    if (!header.starts_with(prefix) || !header.ends_with("?=")) {
+        return header == name;
+    }
+    if (header.size() <= prefix.size() + 2) {
+        return false;
+    }
+    header.remove_prefix(prefix.size());
+    header.remove_suffix(2);
+    if (header.size() % 4 != 0) {
+        return false;
+    }
+    std::string decoded;
+    for (size_t i = 0; i < header.size(); i += 4) {
+        const auto group = header.substr(i, 4);
+        const bool last = i + 4 == header.size();
+        const size_t first = alphabet.find(group[0]);
+        const size_t second = alphabet.find(group[1]);
+        if (first == std::string_view::npos || second == std::string_view::npos) {
+            return false;
+        }
+        decoded.push_back(static_cast<char>((first << 2) | (second >> 4)));
+        if (group[2] == '=') {
+            return last && group[3] == '=' && (second & 15u) == 0 && decoded == name;
+        }
+        const size_t third = alphabet.find(group[2]);
+        if (third == std::string_view::npos) {
+            return false;
+        }
+        decoded.push_back(static_cast<char>(((second & 15u) << 4) | (third >> 2)));
+        if (group[3] == '=') {
+            return last && (third & 3u) == 0 && decoded == name;
+        }
+        const size_t fourth = alphabet.find(group[3]);
+        if (fourth == std::string_view::npos) {
+            return false;
+        }
+        decoded.push_back(static_cast<char>(((third & 3u) << 6) | fourth));
+    }
+    return decoded == name;
+}
+
+std::string handleMessage(const std::string& line, bool experimentalModern,
+                          const HttpRouting* routing, int& httpStatus)
+{
+    const auto requestError = [&httpStatus](const std::string& id, int code,
+                                            const std::string& message) {
+        httpStatus = code == -32601 ? 404 : 400;
+        return errorReply(id, code, message);
+    };
     if (line.empty() || line.size() > kMaxMessageBytes) {
-        return errorReply("null", -32600, "invalid request size");
+        return requestError("null", -32600, "invalid request size");
     }
     if (tooDeep(line)) {
-        return errorReply("null", -32600, "JSON nesting exceeds the limit");
+        return requestError("null", -32600, "JSON nesting exceeds the limit");
     }
     size_t first = 0;
     while (first < line.size() && std::isspace(static_cast<unsigned char>(line[first]))) {
         ++first;
     }
     if (first < line.size() && line[first] == '[') {
-        return errorReply("null", -32600, "JSON-RPC batch requests are not supported");
+        return requestError("null", -32600, "JSON-RPC batch requests are not supported");
     }
     if (!JsonSyntax(line).objectMessage()) {
-        return errorReply("null", -32700, "parse error: message is not a JSON object");
+        return requestError("null", -32700, "parse error: message is not a JSON object");
     }
     if (stringAt(line, keyValueStart(line, "jsonrpc")) != "2.0") {
-        return errorReply("null", -32600,
+        return requestError("null", -32600,
                           "invalid JSON-RPC 2.0 request envelope (single object, version 2.0)");
     }
     const std::string method = stringAt(line, keyValueStart(line, "method"));
     const std::string id = idField(line);
     if (method.empty()) {
-        return errorReply(id, -32600, "missing method");
+        return requestError(id, -32600, "missing method");
     }
 
     const auto params = objectAt(line, keyValueStart(line, "params"));
@@ -614,24 +668,42 @@ std::string handle(const std::string& line, bool experimentalModern)
         const auto meta = objectAt(params, keyValueStart(params, "_meta"));
         const size_t versionField = keyValueStart(meta, kVersionKey);
         const size_t capabilitiesField = keyValueStart(meta, kCapabilitiesKey);
-        modern = method == "server/discover" || versionField != std::string::npos ||
+        modern = routing || method == "server/discover" || versionField != std::string::npos ||
                  capabilitiesField != std::string::npos;
         if (modern) {
             const std::string version = stringAt(meta, versionField);
+            if (routing) {
+                if (routing->version.empty() || routing->method != method ||
+                    (!version.empty() && routing->version != version)) {
+                    return requestError(id, -32020, "MCP version or method header does not match");
+                }
+                const bool namesTool = method == "tools/call" || method == "prompts/get";
+                const bool namesResource = method == "resources/read";
+                if (namesTool || namesResource) {
+                    const auto name = stringAt(params, keyValueStart(params, namesTool ? "name" : "uri"));
+                    if (routing->name.empty() || !routingNameMatches(routing->name, name)) {
+                        return requestError(id, -32020, "Mcp-Name header does not match");
+                    }
+                }
+                if (id == "null") {
+                    return requestError(id, -32600, "HTTP MCP expects a request with an ID");
+                }
+            }
             if (version.empty()) {
-                return errorReply(id, -32602, "modern request requires a protocol version");
+                return requestError(id, -32602, "modern request requires a protocol version");
             }
             if (version != kModernProtocolVersion) {
+                httpStatus = 400;
                 return "{\"jsonrpc\":\"2.0\",\"id\":" + id +
                        ",\"error\":{\"code\":-32022,\"message\":\"Unsupported protocol version\","
-                       "\"data\":{\"supported\":" + supportedVersions() + "," +
+                       "\"data\":{\"supported\":" + supportedVersions(!routing) + "," +
                        quoted("requested", version) + "}}}";
             }
             if (objectAt(meta, capabilitiesField).empty()) {
-                return errorReply(id, -32602, "modern request requires client capabilities");
+                return requestError(id, -32602, "modern request requires client capabilities");
             }
             if (method == "server/discover") {
-                return modernReply(id, "{\"supportedVersions\":" + supportedVersions() +
+                return modernReply(id, "{\"supportedVersions\":" + supportedVersions(!routing) +
                                            ",\"capabilities\":{\"tools\":{}}}", true);
             }
         }
@@ -639,13 +711,13 @@ std::string handle(const std::string& line, bool experimentalModern)
 
     if (method == "initialize") {
         if (modern) {
-            return errorReply(id, -32601, "initialize is unavailable on the modern protocol");
+            return requestError(id, -32601, "initialize is unavailable on the modern protocol");
         }
         return reply(id, "{\"protocolVersion\":\"" + std::string(kProtocolVersion) +
                              "\",\"capabilities\":{\"tools\":{}},\"serverInfo\":" +
                              serverInfo() + "}");
     }
-    if (method == "notifications/initialized") {
+    if (!routing && method == "notifications/initialized") {
         return {}; /* notifications have no reply, ever */
     }
     if (method == "tools/list") {
@@ -654,19 +726,19 @@ std::string handle(const std::string& line, bool experimentalModern)
     if (method == "tools/call") {
         const size_t nameStart = keyValueStart(params, "name");
         if (nameStart >= params.size() || params[nameStart] != '"') {
-            return errorReply(id, -32602, "tools/call requires a string \"name\"");
+            return requestError(id, -32602, "tools/call requires a string \"name\"");
         }
         const size_t argsStart = keyValueStart(params, "arguments");
         const auto arguments = objectAt(params, argsStart);
         if (argsStart != std::string::npos && arguments.empty()) {
-            return errorReply(id, -32602, "tools/call \"arguments\" must be an object");
+            return requestError(id, -32602, "tools/call \"arguments\" must be an object");
         }
         const std::string name = stringAt(params, nameStart);
         std::string payload;
         if (name.empty()) {
             /* JSON-RPC 2.0: a structurally valid request with a missing required
              * parameter is -32602 (invalid params), not -32601 (method not found). */
-            return errorReply(id, -32602, "tools/call requires a non-empty \\\"name\\\" string");
+            return requestError(id, -32602, "tools/call requires a non-empty \"name\" string");
         }
         if (name == "hcsuda_status") {
             payload = statusPayload();
@@ -683,7 +755,7 @@ std::string handle(const std::string& line, bool experimentalModern)
         } else if (name == "hcsuda_inspect_model") {
             payload = inspectModelPayload(stringAt(arguments, keyValueStart(arguments, "model_id")));
         } else {
-            return errorReply(id, modern ? -32602 : -32601, "unknown tool: " + name);
+            return requestError(id, modern ? -32602 : -32601, "unknown tool: " + name);
         }
         const std::string result = "{\"content\":[{\"type\":\"text\",\"text\":\"" +
                                    escape(payload) + "\"}],\"isError\":false}";
@@ -695,7 +767,22 @@ std::string handle(const std::string& line, bool experimentalModern)
     if (!modern && method == "prompts/list") {
         return reply(id, "{\"prompts\":[]}");
     }
-    return errorReply(id, -32601, "method not found: " + method);
+    return requestError(id, -32601, "method not found: " + method);
+}
+
+} // namespace
+
+std::string handle(const std::string& line, bool experimentalModern)
+{
+    int unused = 0;
+    return handleMessage(line, experimentalModern, nullptr, unused);
+}
+
+HttpReply handleHttp(const std::string& body, const HttpRouting& routing)
+{
+    HttpReply reply;
+    reply.body = handleMessage(body, true, &routing, reply.status);
+    return reply;
 }
 
 } // namespace hcs::mcp
