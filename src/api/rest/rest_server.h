@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace hcs::rest {
 
@@ -26,6 +27,22 @@ struct RestConfig {
     std::string bindAddress = "127.0.0.1";
     std::string settingsDir; /* empty = %LOCALAPPDATA%\HCSUDA */
 };
+
+enum class FrameStatus { incomplete, complete, invalid, tooLarge };
+
+struct RequestFrame {
+    FrameStatus status = FrameStatus::incomplete;
+    std::string_view method;
+    std::string_view target;
+    std::string_view headers;
+    std::string_view body;
+    std::string_view host;
+};
+
+/* Views reference the caller's input buffer. One HTTP/1.x request per connection. */
+RequestFrame parseRequestFrame(std::string_view bytes);
+std::string respondToFrame(const RequestFrame& frame, const RestConfig& config,
+                           RateLimitState* limiter);
 
 /* Cryptographically random per-process token (hex, 64 chars). Never a hardcoded default. */
 std::string generateToken();

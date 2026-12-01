@@ -10,6 +10,7 @@
 #include "translation/cuda_source/scanner.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
@@ -21,6 +22,42 @@ namespace hcs::rest {
 namespace {
 
 constexpr size_t kMaxTargetBytes = 8u << 10;
+constexpr size_t kMaxHeaderBytes = 16u << 10;
+
+bool fieldNameIs(std::string_view name, std::string_view expectedLowercase)
+{
+    return name.size() == expectedLowercase.size() &&
+           std::equal(name.begin(), name.end(), expectedLowercase.begin(),
+                      [](unsigned char a, unsigned char b) { return std::tolower(a) == b; });
+}
+
+bool allowedHost(std::string_view host, uint16_t port)
+{
+    if (host.empty()) {
+        return true; // HTTP/1.0 requests may omit Host.
+    }
+    const size_t colon = host.find(':');
+    const auto name = host.substr(0, colon);
+    if (name != "127.0.0.1" && !fieldNameIs(name, "localhost")) {
+        return false;
+    }
+    if (colon == std::string_view::npos) {
+        return true;
+    }
+    const auto value = host.substr(colon + 1);
+    unsigned parsed = 0;
+    const auto result = std::from_chars(value.data(), value.data() + value.size(), parsed);
+    return result.ec == std::errc{} && result.ptr == value.data() + value.size() && parsed == port;
+}
+
+bool validFieldName(std::string_view name)
+{
+    static constexpr std::string_view symbols = "!#$%&'*+-.^`_|~";
+    return !name.empty() && std::all_of(name.begin(), name.end(), [](unsigned char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+               (c >= '0' && c <= '9') || symbols.find(c) != std::string_view::npos;
+    });
+}
 
 /* Minimal structural check for JSON object request bodies. The settings parser extracts
  * known fields but does not validate JSON itself, so a truncated body must be rejected
@@ -248,6 +285,134 @@ std::string budgetsJson()
 }
 
 } // namespace
+
+RequestFrame parseRequestFrame(std::string_view bytes)
+{
+    RequestFrame frame;
+    const auto setStatus = [&frame](FrameStatus status) {
+        frame.status = status;
+        return frame;
+    };
+    const size_t headerEnd = bytes.find("\r\n\r\n");
+    if (headerEnd == std::string_view::npos) {
+        return setStatus(bytes.size() >= kMaxHeaderBytes ? FrameStatus::tooLarge
+                                                         : FrameStatus::incomplete);
+    }
+    const size_t bodyStart = headerEnd + 4;
+    if (bodyStart > kMaxHeaderBytes) {
+        return setStatus(FrameStatus::tooLarge);
+    }
+    const size_t requestLineEnd = bytes.find("\r\n");
+    const auto requestLine = bytes.substr(0, requestLineEnd);
+    const size_t firstSpace = requestLine.find(' ');
+    if (firstSpace == 0 || firstSpace == std::string_view::npos) {
+        return setStatus(FrameStatus::invalid);
+    }
+    const size_t secondSpace = requestLine.find(' ', firstSpace + 1);
+    if (secondSpace == firstSpace + 1 || secondSpace == std::string_view::npos) {
+        return setStatus(FrameStatus::invalid);
+    }
+    const auto version = requestLine.substr(secondSpace + 1);
+    if (version != "HTTP/1.1" && version != "HTTP/1.0") {
+        return setStatus(FrameStatus::invalid);
+    }
+    frame.method = requestLine.substr(0, firstSpace);
+    frame.target = requestLine.substr(firstSpace + 1, secondSpace - firstSpace - 1);
+    frame.headers = bytes.substr(requestLineEnd + 2, headerEnd + 2 - (requestLineEnd + 2));
+    if (!validFieldName(frame.method) || !frame.target.starts_with('/') ||
+        std::any_of(frame.target.begin(), frame.target.end(), [](unsigned char c) {
+            return c <= 0x20 || c == 0x7f;
+        })) {
+        return setStatus(FrameStatus::invalid);
+    }
+
+    size_t contentLength = 0;
+    bool lengthSeen = false;
+    bool originSeen = false;
+    bool authorizationSeen = false;
+    bool hostSeen = false;
+    size_t lineStart = requestLineEnd + 2;
+    while (lineStart < headerEnd) {
+        const size_t lineEnd = bytes.find("\r\n", lineStart);
+        const auto line = bytes.substr(lineStart, lineEnd - lineStart);
+        lineStart = lineEnd + 2;
+        const size_t colon = line.find(':');
+        const auto name = line.substr(0, colon);
+        if (colon == std::string_view::npos || !validFieldName(name)) {
+            return setStatus(FrameStatus::invalid);
+        }
+        auto value = line.substr(colon + 1);
+        while (!value.empty() && (value.front() == ' ' || value.front() == '\t')) {
+            value.remove_prefix(1);
+        }
+        while (!value.empty() && (value.back() == ' ' || value.back() == '\t')) {
+            value.remove_suffix(1);
+        }
+        if (std::any_of(value.begin(), value.end(), [](unsigned char c) {
+                return (c < 0x20 && c != '\t') || c == 0x7f;
+            }) || fieldNameIs(name, "transfer-encoding")) {
+            return setStatus(FrameStatus::invalid);
+        }
+        if (fieldNameIs(name, "content-length")) {
+            if (lengthSeen) {
+                return setStatus(FrameStatus::invalid);
+            }
+            lengthSeen = true;
+            const auto result = std::from_chars(value.data(), value.data() + value.size(),
+                                                contentLength);
+            if (result.ec == std::errc::result_out_of_range || contentLength > kMaxRequestBytes) {
+                return setStatus(FrameStatus::tooLarge);
+            }
+            if (result.ec != std::errc{} || result.ptr != value.data() + value.size()) {
+                return setStatus(FrameStatus::invalid);
+            }
+        } else if (fieldNameIs(name, "host")) {
+            if (hostSeen || value.empty()) {
+                return setStatus(FrameStatus::invalid);
+            }
+            hostSeen = true;
+            frame.host = value;
+        } else if (fieldNameIs(name, "origin")) {
+            if (originSeen || value.empty()) {
+                return setStatus(FrameStatus::invalid);
+            }
+            originSeen = true;
+        } else if (fieldNameIs(name, "authorization")) {
+            if (authorizationSeen) {
+                return setStatus(FrameStatus::invalid);
+            }
+            authorizationSeen = true;
+        }
+    }
+    if (version == "HTTP/1.1" && !hostSeen) {
+        return setStatus(FrameStatus::invalid);
+    }
+    const size_t available = bytes.size() - bodyStart;
+    if (available < contentLength) {
+        return setStatus(FrameStatus::incomplete);
+    }
+    if (available > contentLength) {
+        return setStatus(FrameStatus::invalid);
+    }
+    frame.body = bytes.substr(bodyStart, contentLength);
+    return setStatus(FrameStatus::complete);
+}
+
+std::string respondToFrame(const RequestFrame& frame, const RestConfig& config,
+                           RateLimitState* limiter)
+{
+    if (frame.status == FrameStatus::tooLarge) {
+        return response(413, errorBody(413, "payload_too_large", "HTTP headers or body exceed limits"));
+    }
+    if (frame.status != FrameStatus::complete) {
+        return response(400, errorBody(400, "invalid_http", "invalid or incomplete HTTP request"));
+    }
+    if (!allowedHost(frame.host, config.port)) {
+        return response(403, errorBody(403, "security_policy", "non-loopback Host is blocked"));
+    }
+    return handleRequest(std::string(frame.method), std::string(frame.target),
+                         std::string(frame.headers), std::string(frame.body), config, limiter);
+}
 
 std::string generateToken()
 {

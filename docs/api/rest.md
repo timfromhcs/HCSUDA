@@ -28,17 +28,20 @@ download or unrestricted file access. `POST /api/v1/jobs/compute` is intentional
 ## Security controls implemented
 
 * Bind to `INADDR_LOOPBACK` only.
+* The socket accepts loopback Host names and the actual listener port. HTTP/1.1 requires Host.
 * Constant-time bearer-token comparison; missing/wrong token → 401.
 * `Origin` header accepted only from `localhost`/`127.0.0.1`/`[::1]` (any port) → otherwise 403.
-* Request body limited to 64 KiB → otherwise 413.
+* HTTP headers are limited to 16 KiB and the body to 64 KiB → otherwise 413.
+* `Content-Length` is case-insensitive. Ambiguous lengths, transfer coding, duplicate
+  security headers and incomplete frames are rejected before reaching a route.
 * Target path rejects `..` and backslashes → 400.
 * `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Connection: close`.
 * Process-wide fixed-window rate limit: 120 requests per 10 s → HTTP 429 (`rate_limited`);
   `/api/v1/health` stays available for monitoring.
 * Errors are structured JSON with `status`, `code` and `message`.
 
-The server reads at most `kMaxRequestBytes + 1` bytes per connection, so a hostile client cannot
-make it buffer unbounded data. TLS is not used: the service is local-only by design.
+The listener bounds request reception and response writes with socket timeouts. It serves
+one request per connection. The loopback transport uses HTTP.
 
 ## Usage
 
@@ -66,3 +69,5 @@ cross-origin rejection, oversized bodies, path traversal, unknown routes, rate l
 listing and real device/budget data (REST-01..07). Live loopback checks returned `health=200`,
 `unauthorized=401`, `devices=200` with real Radeon 680M and CPU records, and
 `models.configured=false`, `models.count=0`.
+Run `python tests/api/test_rest_framing.py build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe`
+to verify native loopback framing, body fragmentation and the Host policy.

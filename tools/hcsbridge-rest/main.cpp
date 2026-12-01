@@ -15,6 +15,7 @@
 #include <ws2tcpip.h>
 
 #include <csignal>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -120,52 +121,34 @@ int main(int argc, char** argv)
         if (client == INVALID_SOCKET) {
             break;
         }
+        constexpr DWORD timeoutMs = 5000;
+        if (::setsockopt(client, SOL_SOCKET, SO_RCVTIMEO,
+                         reinterpret_cast<const char*>(&timeoutMs), sizeof(timeoutMs)) == SOCKET_ERROR ||
+            ::setsockopt(client, SOL_SOCKET, SO_SNDTIMEO,
+                         reinterpret_cast<const char*>(&timeoutMs), sizeof(timeoutMs)) == SOCKET_ERROR) {
+            std::fprintf(stderr, "connection timeout configuration failed (Winsock %d)\n",
+                         WSAGetLastError());
+            closesocket(client);
+            continue;
+        }
+        const auto deadline = std::chrono::steady_clock::now() +
+                              std::chrono::milliseconds(timeoutMs);
         std::string request;
+        hcs::rest::RequestFrame frame;
         char chunk[4096];
-        size_t headerEnd = std::string::npos;
-        size_t contentLength = 0;
-        while (request.size() <= hcs::rest::kMaxRequestBytes) {
+        while (std::chrono::steady_clock::now() < deadline) {
             const int read = ::recv(client, chunk, sizeof(chunk), 0);
             if (read <= 0) {
                 break;
             }
             request.append(chunk, static_cast<size_t>(read));
-            if (headerEnd == std::string::npos) {
-                headerEnd = request.find("\r\n\r\n");
-                if (headerEnd != std::string::npos) {
-                    const std::string headers = request.substr(0, headerEnd);
-                    const size_t marker = headers.find("Content-Length:");
-                    if (marker != std::string::npos) {
-                        contentLength = std::strtoul(headers.c_str() + marker + 15, nullptr, 10);
-                    }
-                }
-            }
-            if (headerEnd != std::string::npos &&
-                request.size() >= headerEnd + 4 + contentLength) {
+            frame = hcs::rest::parseRequestFrame(request);
+            if (frame.status != hcs::rest::FrameStatus::incomplete) {
                 break;
             }
         }
 
-        std::string method, target, headers, body;
-        if (headerEnd != std::string::npos) {
-            headers = request.substr(0, headerEnd);
-            const size_t firstLineEnd = headers.find("\r\n");
-            const std::string firstLine = headers.substr(0, firstLineEnd);
-            const size_t space = firstLine.find(' ');
-            if (space != std::string::npos) {
-                method = firstLine.substr(0, space);
-                const size_t second = firstLine.find(' ', space + 1);
-                target = firstLine.substr(space + 1, second == std::string::npos
-                                                         ? std::string::npos
-                                                         : second - space - 1);
-            }
-            const size_t bodyStart = headerEnd + 4;
-            if (request.size() > bodyStart) {
-                body = request.substr(bodyStart);
-            }
-        }
-        const std::string answer =
-            hcs::rest::handleRequest(method, target, headers, body, config, &limiter);
+        const std::string answer = hcs::rest::respondToFrame(frame, config, &limiter);
         sendAll(client, answer);
         closesocket(client);
     }
