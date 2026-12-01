@@ -452,6 +452,7 @@ HCS_TEST(rest_ide_jev_and_agent_stream_contract)
     CHECK_MSG(sse.find("event: thought") != std::string::npos, sse);
     CHECK_MSG(sse.find("event: tool_call") != std::string::npos, sse);
     CHECK_MSG(sse.find("event: token") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: rsi") != std::string::npos, sse);
     CHECK_MSG(sse.find("event: done") != std::string::npos, sse);
     hcsShutdown();
 }
@@ -486,5 +487,42 @@ HCS_TEST(rest_sd_turbo_vlm_sort_and_rsi_contract)
         "POST", "/api/v1/rsi/cycle", auth, "{\"strategy\":\"ties\"}", config);
     CHECK(statusIs(rsi, 200));
     CHECK_MSG(rsi.find("\"merge_strategy\":\"ties\"") != std::string::npos, rsi);
+    CHECK_MSG(rsi.find("\"scope\":\"bounded_synthetic_qlora_cycle\"") != std::string::npos, rsi);
+    // Promotion is a measured verdict, never a hard-coded claim.
+    CHECK_MSG(rsi.find("\"promoted\":") != std::string::npos, rsi);
+    CHECK_MSG(rsi.find("\"initial_loss\":") != std::string::npos, rsi);
+    CHECK_MSG(rsi.find("\"final_loss\":") != std::string::npos, rsi);
+    CHECK_MSG(rsi.find("jev_score") == std::string::npos, rsi);
     hcsShutdown();
+}
+
+/* The Auto-RSI toggle must actually drive the agent stream, not merely persist. */
+HCS_TEST(rest_auto_rsi_toggle_drives_agent_stream)
+{
+    const auto tmp = std::filesystem::temp_directory_path() /
+                     ("hcs-rsi-settings-" + hcs::rest::generateToken().substr(0, 12));
+    std::filesystem::create_directories(tmp);
+    hcs::rest::RestConfig config;
+    config.token = "token";
+    config.settingsDir = tmp.string();
+    const std::string auth = authHeader("token");
+
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    const std::string off = hcs::rest::handleRequest(
+        "POST", "/api/v1/agent/stream", auth, "{\"prompt\":\"who are you\"}", config);
+    CHECK(statusIs(off, 200));
+    CHECK_MSG(off.find("event: rsi") != std::string::npos, off);
+    CHECK_MSG(off.find("\"enabled\":false") != std::string::npos, off);
+
+    const std::string saved = hcs::rest::handleRequest(
+        "POST", "/api/v1/settings", auth, "{\"auto_rsi_after_task\":true}", config);
+    CHECK(statusIs(saved, 200));
+    const std::string on = hcs::rest::handleRequest(
+        "POST", "/api/v1/agent/stream", auth, "{\"prompt\":\"who are you\"}", config);
+    CHECK(statusIs(on, 200));
+    CHECK_MSG(on.find("\"enabled\":true") != std::string::npos, on);
+    CHECK_MSG(on.find("\"cycle_ok\":true") != std::string::npos, on);
+
+    hcsShutdown();
+    std::filesystem::remove_all(tmp);
 }

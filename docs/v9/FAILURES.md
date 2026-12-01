@@ -162,3 +162,12 @@
 - **Classification:** `RESOURCE_LIMIT` (host memory pressure → Rust allocator abort) plus `TEST_ORACLE_DEFECT` (stale artifact read as success).
 - **Fix:** `train_shwty_lora.py` and `hcs_lora_merge.py` delete any pre-existing report at start so only a completed run writes one, and embed a `provenance` block (split/adapter/GGUF SHA-256s). `hcs_lora_merge.py` now writes the three candidate adapters to disk and frees them (`del candidates; gc.collect()`) before loading the base model, and releases each evaluation model (`del pm, base; gc.collect()`), lowering peak memory.
 - **Regression proof:** agent retrain `artifacts/v9.5/train/retrain-agent-retry.log` (`agent_retry_exit=0`, 70 examples, `provenance.sha256_train.jsonl = eea0e8ad…`); merge `artifacts/v9.5/train/merge-f002-retry2.log` (`merge_exit=0`, winner `slerp`, `merged_gguf_sha256 = b67fdd02…`). The first (unfixed) merge aborts at 87% are kept in `merge-f002.log` / `merge-f002-retry.log`.
+
+## V9.5-F-004 — RSI endpoint reported an unconditional promotion and the Auto-RSI toggle was inert
+
+- **Observation:** `POST /api/v1/rsi/cycle` returned `"promoted":true,"jev_score":0.94` for every successful run regardless of the measured loss, and `auto_rsi_after_task` was read and written by the Studio UI but never consumed by `/api/v1/agent/stream`, so the "Auto-RSI Loop after Task" toggle had no effect.
+- **Environment:** `feat/v9.5` @ `683dbfc`, Windows 11 x64, 2026-12-01.
+- **Expected:** promotion reflects a measured validation-loss improvement, and an enabled toggle changes observable agent behaviour (contract §0.1 rule 1 evidence-before-claims, rule 14 no dead controls).
+- **Classification:** `SOURCE_REGRESSION` (misleading API claim plus dead UI control).
+- **Fix:** `/api/v1/rsi/cycle` derives `promoted` from `final_loss < initial_loss`, returns `initial_loss`/`final_loss`/`loss_gain` and `scope: bounded_synthetic_qlora_cycle`, and no longer fabricates `jev_score`; `/api/v1/agent/stream` loads the settings and emits an `event: rsi` carrying the real bounded-cycle result (`enabled`, `cycle_ok`, `promoted`, losses) or `"enabled":false` when off.
+- **Regression proof:** `tests/unit/test_rest.cpp` — `rest_sd_turbo_vlm_sort_and_rsi_contract` (asserts scope/losses and absence of `jev_score`) and `rest_auto_rsi_toggle_drives_agent_stream` (off → `enabled:false`; after `POST /api/v1/settings {"auto_rsi_after_task":true}` → `enabled:true`, `cycle_ok:true`); `hcs_tests.exe` 243 passed, 3 skipped, 0 failed (246 selected); `ctest --preset windows-tests` 7/7 including `hcs_ui_e2e`.

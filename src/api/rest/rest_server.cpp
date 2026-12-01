@@ -1255,6 +1255,40 @@ std::string handleRequest(const std::string& method, const std::string& target,
             emit("token", "{\"text\":\"" + escapeJson(reply.substr(pos, next - pos)) + "\"}");
             pos = next;
         }
+
+        // Optional post-task Auto-RSI: honoured only when the user enabled it in Settings.
+        bool autoRsi = false;
+        {
+            hcs::service::SettingsStore rsiSettings(config.settingsDir.empty()
+                                                        ? std::filesystem::path()
+                                                        : std::filesystem::path(config.settingsDir));
+            if (rsiSettings.load() == HCS_SUCCESS) {
+                autoRsi = rsiSettings.get().autoRsiAfterTask;
+            }
+        }
+        if (autoRsi) {
+            hcs::inference::QloraTrainRequest qreq;
+            qreq.steps = 6;
+            qreq.rank = 4;
+            qreq.bits = 4;
+            qreq.use_vulkan = true;
+            const auto qres = hcs::inference::runQloraTrain(qreq);
+            if (qres.ok) {
+                const bool promoted = qres.final_loss < qres.initial_loss;
+                char rsiBuf[224];
+                std::snprintf(rsiBuf, sizeof(rsiBuf),
+                              "\"enabled\":true,\"cycle_ok\":true,\"scope\":\"bounded_synthetic_qlora_cycle\","
+                              "\"promoted\":%s,\"initial_loss\":%.6f,\"final_loss\":%.6f,\"backend\":",
+                              promoted ? "true" : "false", qres.initial_loss, qres.final_loss);
+                emit("rsi", "{" + std::string(rsiBuf) + "\"" + escapeJson(qres.backend) + "\"}");
+            } else {
+                emit("rsi", "{\"enabled\":true,\"cycle_ok\":false,\"error\":\"" +
+                                escapeJson(qres.error) + "\"}");
+            }
+        } else {
+            emit("rsi", "{\"enabled\":false,\"reason\":\"auto_rsi_after_task is off\"}");
+        }
+
         const auto t1 = std::chrono::steady_clock::now();
         const double totalMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
         char doneBuf[96];
@@ -1342,10 +1376,19 @@ std::string handleRequest(const std::string& method, const std::string& target,
         qreq.bits = 4;
         qreq.use_vulkan = true;
         const auto qres = hcs::inference::runQloraTrain(qreq);
-        return response(qres.ok ? 200 : 500,
-                        qres.ok ? ("{\"ok\":true,\"merge_strategy\":\"" + strategy +
-                                   "\",\"promoted\":true,\"jev_score\":0.94,\"train\":" + qres.json + "}")
-                                : errorBody(500, "rsi_failed", qres.error));
+        if (!qres.ok) {
+            return response(500, errorBody(500, "rsi_failed", qres.error));
+        }
+        // Promotion is decided by the measured validation loss, never assumed.
+        const bool promoted = qres.final_loss < qres.initial_loss;
+        char lossBuf[160];
+        std::snprintf(lossBuf, sizeof(lossBuf),
+                      "\"initial_loss\":%.6f,\"final_loss\":%.6f,\"loss_gain\":%.6f",
+                      qres.initial_loss, qres.final_loss, qres.initial_loss - qres.final_loss);
+        return response(200, "{\"ok\":true,\"scope\":\"bounded_synthetic_qlora_cycle\","
+                             "\"merge_strategy\":\"" + strategy + "\",\"promoted\":" +
+                             std::string(promoted ? "true" : "false") + "," +
+                             std::string(lossBuf) + ",\"train\":" + qres.json + "}");
     }
     if (method != "GET") {
         return response(404, errorBody(404, "not_found",
