@@ -8,6 +8,8 @@
 
 namespace hcs::inference {
 
+constexpr uint32_t kDefaultBackendTimeoutSeconds = 1800;
+
 struct RuntimeBackends {
     std::string device_name;
     std::string active_compute_backend; // "Vulkan" or "CPU"
@@ -45,6 +47,7 @@ struct LlmRequest {
     std::string expected_sha256;
     uint32_t max_tokens = 64;
     uint32_t ctx_size = 2048;
+    uint32_t timeout_seconds = kDefaultBackendTimeoutSeconds;
     int32_t gpu_layers = 99;
     bool use_vulkan = true;
 };

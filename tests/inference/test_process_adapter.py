@@ -19,8 +19,10 @@ with tempfile.TemporaryDirectory(prefix="hcsuda-inference-") as directory:
     model = root / "model fixture.gguf"
     backend.write_text(
         "#!/usr/bin/env python3\n"
-        "import json, os, sys\n"
-        "if os.environ.get('HCSUDA_TEST_OUTPUT'):\n"
+        "import json, os, sys, time\n"
+        "if os.environ.get('HCSUDA_TEST_SLEEP'):\n"
+        "    time.sleep(5)\n"
+        "elif os.environ.get('HCSUDA_TEST_OUTPUT'):\n"
         "    sys.stdout.write('x' * ((2 << 20) + 1))\n"
         "else:\n"
         "    print(json.dumps(sys.argv[1:]))\n",
@@ -52,5 +54,10 @@ with tempfile.TemporaryDirectory(prefix="hcsuda-inference-") as directory:
     oversized = run(env=dict(environment, HCSUDA_TEST_OUTPUT="1"))
     assert oversized.returncode == 1 and "output exceeded 2 MiB" in oversized.stderr
     assert len(oversized.stdout.encode("utf-8")) <= (2 << 20) + 1
+
+    timeout = run("--timeout-seconds", "1", env=dict(environment, HCSUDA_TEST_SLEEP="1"))
+    assert timeout.returncode == 1 and "backend process timed out" in timeout.stderr, timeout
+    invalid_timeout = run("--timeout-seconds", "0")
+    assert invalid_timeout.returncode == 2 and "--timeout-seconds" in invalid_timeout.stderr
 
 print("INFERENCE_PROCESS_ADAPTER_PASS")

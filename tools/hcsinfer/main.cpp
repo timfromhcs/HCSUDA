@@ -3,6 +3,7 @@
 #include "inference/train_adapter/train_adapter.h"
 #include "memory/hdd_ram_buffer.h"
 
+#include <charconv>
 #include <chrono>
 
 #include <cstdio>
@@ -10,6 +11,7 @@
 #include <cstring>
 #include <filesystem>
 #include <string>
+#include <string_view>
 
 namespace {
 
@@ -21,6 +23,7 @@ void printUsage()
         "  probe [--json]                          probe Vulkan/CPU device and inference backends\n"
         "  llm --model <gguf> --prompt <text>      run LLM inference (llama.cpp Vulkan/CPU)\n"
         "      [--expect-sha256 <hex>]             verify a recorded model digest before launch\n"
+        "      [--timeout-seconds N]              override the backend deadline (1-86400 seconds)\n"
         "  image --model <gguf> --prompt <text>    run image generation (stable-diffusion.cpp Vulkan)\n"
         "  video --model <gguf> --prompt <text>    run video generation (stable-diffusion.cpp Vulkan)\n"
         "  stt --model <bin|gguf> --audio <wav>    run speech-to-text (whisper.cpp Vulkan/CPU)\n"
@@ -95,6 +98,16 @@ int main(int argc, char** argv)
             if (std::strcmp(argv[i], "--model") == 0) req.model = nextArg(argc, argv, i, "--model");
             else if (std::strcmp(argv[i], "--prompt") == 0) req.prompt = nextArg(argc, argv, i, "--prompt");
             else if (std::strcmp(argv[i], "--expect-sha256") == 0) req.expected_sha256 = nextArg(argc, argv, i, "--expect-sha256");
+            else if (std::strcmp(argv[i], "--timeout-seconds") == 0) {
+                const std::string_view value = nextArg(argc, argv, i, "--timeout-seconds");
+                const auto parsed = std::from_chars(value.data(), value.data() + value.size(),
+                                                    req.timeout_seconds);
+                if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() ||
+                    req.timeout_seconds == 0 || req.timeout_seconds > 86400) {
+                    std::fprintf(stderr, "--timeout-seconds must be an integer from 1 to 86400\n");
+                    return 2;
+                }
+            }
             else if (std::strcmp(argv[i], "--max-tokens") == 0) req.max_tokens = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--max-tokens")));
             else if (std::strcmp(argv[i], "--ctx") == 0) req.ctx_size = static_cast<uint32_t>(std::stoul(nextArg(argc, argv, i, "--ctx")));
             else if (std::strcmp(argv[i], "--ngl") == 0) req.gpu_layers = std::stoi(nextArg(argc, argv, i, "--ngl"));

@@ -10,6 +10,7 @@
 #include <fstream>
 #include <locale>
 #include <sstream>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -20,6 +21,8 @@
 #include <windows.h>
 #else
 #include <cerrno>
+#include <csignal>
+#include <fcntl.h>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -103,9 +106,14 @@ std::string absPathStr(const std::filesystem::path& p)
     return ec ? p.string() : abs.string();
 }
 
-ExecResult runProcess(ProcessArguments args, const std::filesystem::path& working_dir = {})
+ExecResult runProcess(ProcessArguments args, const std::filesystem::path& working_dir = {},
+                      uint32_t timeoutSeconds = kDefaultBackendTimeoutSeconds)
 {
     ExecResult res;
+    if (timeoutSeconds == 0 || timeoutSeconds > 86400) {
+        res.error = "backend timeout must be between 1 and 86400 seconds";
+        return res;
+    }
     if (args.empty() || args.front().empty() ||
         std::any_of(args.begin(), args.end(), [](const std::string& arg) {
             return arg.find('\0') != std::string::npos;
@@ -116,6 +124,7 @@ ExecResult runProcess(ProcessArguments args, const std::filesystem::path& workin
     args.front() = absPathStr(args.front());
     res.command = std::filesystem::path(args.front()).filename().string();
     const auto t0 = std::chrono::steady_clock::now();
+    const auto deadline = t0 + std::chrono::seconds(timeoutSeconds);
     constexpr size_t outputLimit = 2u << 20;
     bool outputTruncated = false;
     const auto append = [&](const char* data, size_t count) {
@@ -158,24 +167,62 @@ ExecResult runProcess(ProcessArguments args, const std::filesystem::path& workin
     }
 
     char buf[4096];
-    DWORD bytesRead = 0;
-    while (ReadFile(outRead, buf, sizeof(buf), &bytesRead, nullptr) && bytesRead > 0) {
-        append(buf, bytesRead);
+    while (!outputTruncated) {
+        const DWORD process = WaitForSingleObject(pi.hProcess, 0);
+        if (process == WAIT_FAILED) {
+            res.error = "waiting for backend process failed";
+            break;
+        }
+        DWORD ready = 0;
+        if (!PeekNamedPipe(outRead, nullptr, 0, nullptr, &ready, nullptr) &&
+            GetLastError() != ERROR_BROKEN_PIPE) {
+            res.error = "reading backend output failed";
+            break;
+        }
+        if (process == WAIT_OBJECT_0 && ready == 0) {
+            break;
+        }
+        if (std::chrono::steady_clock::now() >= deadline) {
+            res.error = "backend process timed out";
+            break;
+        }
+        if (ready > 0) {
+            DWORD bytesRead = 0;
+            if (!ReadFile(outRead, buf, std::min<DWORD>(ready, sizeof(buf)), &bytesRead, nullptr)) {
+                res.error = "reading backend output failed";
+                break;
+            }
+            append(buf, bytesRead);
+        } else {
+            WaitForSingleObject(pi.hProcess, 20);
+        }
     }
     CloseHandle(outRead);
 
-    WaitForSingleObject(pi.hProcess, INFINITE);
+    if (WaitForSingleObject(pi.hProcess, 0) != WAIT_OBJECT_0) {
+        if (!TerminateProcess(pi.hProcess, 1) ||
+            WaitForSingleObject(pi.hProcess, 5000) != WAIT_OBJECT_0) {
+            res.error = "backend process could not be stopped";
+        }
+    }
     DWORD exitCode = 1;
     GetExitCodeProcess(pi.hProcess, &exitCode);
     CloseHandle(pi.hProcess);
     CloseHandle(pi.hThread);
 
     res.exit_code = static_cast<int>(exitCode);
-    res.ok = (exitCode == 0);
+    res.ok = (exitCode == 0 && res.error.empty());
 #else
     int fds[2];
     if (pipe(fds) != 0) {
         res.error = "backend output pipe creation failed";
+        return res;
+    }
+    const int flags = fcntl(fds[0], F_GETFL);
+    if (flags == -1 || fcntl(fds[0], F_SETFL, flags | O_NONBLOCK) == -1) {
+        close(fds[0]);
+        close(fds[1]);
+        res.error = "configuring backend output pipe failed";
         return res;
     }
     posix_spawn_file_actions_t actions;
@@ -206,23 +253,46 @@ ExecResult runProcess(ProcessArguments args, const std::filesystem::path& workin
         return res;
     }
     char buf[4096];
-    for (;;) {
-        const auto count = read(fds[0], buf, sizeof(buf));
+    int status = 0;
+    pid_t waited = 0;
+    while (!outputTruncated) {
+        if (waited == 0) {
+            do {
+                waited = waitpid(child, &status, WNOHANG);
+            } while (waited < 0 && errno == EINTR);
+            if (waited < 0) {
+                res.error = "waiting for backend process failed";
+                break;
+            }
+        }
+        ssize_t count = 0;
+        do {
+            count = read(fds[0], buf, sizeof(buf));
+        } while (count < 0 && errno == EINTR);
         if (count > 0) {
             append(buf, static_cast<size_t>(count));
-        } else if (count == 0 || errno != EINTR) {
-            if (count < 0) {
-                res.error = "reading backend output failed";
-            }
+        } else if (count < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+            res.error = "reading backend output failed";
             break;
+        }
+        if (waited == child && count <= 0) {
+            break;
+        }
+        if (std::chrono::steady_clock::now() >= deadline) {
+            res.error = "backend process timed out";
+            break;
+        }
+        if (count <= 0) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
     }
     close(fds[0]);
-    int status = 0;
-    pid_t waited = 0;
-    do {
-        waited = waitpid(child, &status, 0);
-    } while (waited < 0 && errno == EINTR);
+    if (waited == 0) {
+        kill(child, SIGKILL);
+        do {
+            waited = waitpid(child, &status, 0);
+        } while (waited < 0 && errno == EINTR);
+    }
     if (waited < 0) {
         res.error = "waiting for backend process failed";
     } else if (WIFEXITED(status)) {
@@ -400,7 +470,7 @@ ExecResult runLlm(const RuntimeBackends& b, const LlmRequest& req)
                        "-n", std::to_string(req.max_tokens), "-c", std::to_string(req.ctx_size),
                        "-ngl", std::to_string(req.use_vulkan ? req.gpu_layers : 0),
                        "--no-display-prompt", "--single-turn"},
-                      b.llama_cli.parent_path());
+                      b.llama_cli.parent_path(), req.timeout_seconds);
 }
 
 bool validateImageRequest(const ImageRequest& req, std::string& error)

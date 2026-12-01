@@ -63,3 +63,6 @@ with `python scripts/verify_model_manifest.py <manifest.json> --model-root <dire
 Pass the recorded digest to `hcsinfer llm --expect-sha256 <hex>` to verify the selected
 model before launching the external adapter. Existing catalog entries retain their
 catalogued status until corresponding manifests and execution evidence are available.
+External adapter output is capped at 2 MiB. The child process has a 30-minute default
+deadline. Set `hcsinfer llm --timeout-seconds N` to choose a shorter or longer LLM deadline
+between 1 and 86400 seconds.
