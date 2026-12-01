@@ -90,7 +90,7 @@ def main(rest_exe, chrome_exe, out_dir=None):
                 raise RuntimeError(f"JS exception: {res['exceptionDetails']}")
             return res.get("result", {}).get("value")
 
-        def wait_until(expr, desc, timeout=8.0):
+        def wait_until(expr, desc, timeout=20.0):
             deadline = time.time() + timeout
             while time.time() < deadline:
                 val = evaluate(expr)

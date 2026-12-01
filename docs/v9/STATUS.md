@@ -1,5 +1,27 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-015a` — full 6-preset verification sweep
+
+- **Timestamps:** `2026-12-01T23:20:00Z` / `2026-12-02T00:20:00+01:00`.
+- **Branch and baseline:** `feat/v9.5` @ `d4d6a8c`; single agent, presets run sequentially because the host is memory-constrained (see `V9.5-F-003`).
+- **Work item:** re-verify every supported preset against the current `feat/v9.5` tree before any merge/release decision (roadmap `V9.5-015`, gates G1/G2/G3).
+- **Sweep results (all exit 0; logs in `artifacts/v9.5/tests/sweep-*.log`):**
+
+  | Preset | Unit tests | CTest |
+  |---|---|---|
+  | `windows-tests` (RelWithDebInfo, Vulkan) | 244 passed, 3 skipped, 0 failed (247) | 7/7 |
+  | `windows-validation` (Debug, `VK_LAYER_KHRONOS_validation`) | 244 / 3 / 0 (247) | 7/7 |
+  | `windows-release` (Release, Vulkan) | 244 / 3 / 0 (247) | 7/7 |
+  | `windows-analyze` (Debug) | 244 / 3 / 0 (247) | 7/7 |
+  | `windows-cpu-only` (Release, no Vulkan) | 213 passed, 29 skipped, 0 failed (242) | 7/7 |
+  | `linux-cpu` (Ubuntu WSL, GCC, no Vulkan) | 216 passed, 26 skipped, 0 failed (242) | 2/2 |
+
+- **Files changed:** `tests/ui/check_e2e_workflows.py` (`wait_until` default timeout 8 s → 20 s), `README.md`, `docs/TEST_MATRIX.md`, `docs/AGENT_STATUS.md`, `docs/v9/FAILURES.md`, this checkpoint.
+- **Failure IDs:** `V9.5-F-006` added and resolved (flaky E2E SSE wait under the loaded sweep).
+- **Regressions / unverified:** `windows-analyze` uses `ctest --test-dir build/windows-analyze -C Debug` because no `windows-analyze` **test** preset exists (documented here to avoid the earlier `No such test preset` mis-invocation). Physical Intel/NVIDIA and a clean disposable VM remain unverified (A2/A3).
+- **Next single work item:** `V9.5-015b` — owner decision on merging `feat/v9.5` → `main` and publishing the `v9.5.0-rc.1` release (installers, APK, wheel, SBOM, digests). The RC is complete and publishable with A1–A3 disclosed.
+- **Blockers:** A1 (Authenticode), A2 (clean VM), A3 (Intel/NVIDIA) — owner-only; publication itself needs explicit owner approval per `AGENTS.md` §2.1 and rule 11.
+
 ## Checkpoint `V9.5-014` — V9.5 screenshot gallery and clean README
 
 - **Timestamps:** `2026-12-01T23:05:46Z` / `2026-12-02T00:05:46+01:00`.

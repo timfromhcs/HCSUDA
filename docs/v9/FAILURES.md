@@ -180,3 +180,12 @@
 - **Classification:** `SOURCE_REGRESSION` (incorrect evidence metadata).
 - **Fix:** the sweep now derives the commit from `git rev-parse HEAD` (falling back to `"unknown"`).
 - **Regression proof:** the regenerated `artifacts/v9.5/screenshots/route-sweep.json` records `commit 23f52f3993e1…`, equal to `git rev-parse HEAD` at run time; `{"failed": [], "result": "PASS", "tabs": 9}`.
+
+## V9.5-F-006 — E2E SSE wait timed out under a loaded sweep
+
+- **Observation:** the first full `windows-validation` sweep ran `hcs_ui_e2e` → `RuntimeError: Timed out waiting for: agent sse output` (8 s wait). Re-running the same target immediately passed 2/2, and the full preset ctest then passed 7/7.
+- **Environment:** `feat/v9.5` @ `d4d6a8c`, Windows 11 x64, Debug `windows-validation`, browser E2E during a 7-target sweep, 2026-12-02.
+- **Expected:** a deterministic pass; the SSE assertion itself was correct (it waits for the `SHWTY Mobile` reply text).
+- **Classification:** `FLAKY_INFRA` (the 8 s UI wait is too tight for a Debug build under the full sweep), not a product regression.
+- **Fix:** `tests/ui/check_e2e_workflows.py` `wait_until` default timeout raised `8.0 → 20.0`.
+- **Regression proof:** `ctest --preset windows-validation` → `100% tests passed out of 7`; unchanged assertions, only the wait budget increased.
