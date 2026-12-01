@@ -499,3 +499,19 @@ HCS_TEST(translate_rejects_compound_or_spoofed_guards_and_bad_2d)
         CHECK(hcsir.empty());
     }
 }
+
+HCS_TEST(translate_rejects_warp_intrinsics_and_cublas_calls)
+{
+    const std::string unsupported[] = {
+        "__global__ void warp_k(float* a, int n) { int i = blockIdx.x * blockDim.x + threadIdx.x; "
+        "float v = __shfl_sync(0xffffffff, a[i], 0); a[i] = v; }",
+        "__global__ void coop_k(float* a) { __syncthreads(); a[0] = 1.0f; }",
+        "void host_cublas() { cublasHandle_t h; cublasCreate(&h); }",
+    };
+    for (const auto& source : unsupported) {
+        std::string hcsir;
+        CHECK_EQ(hcs::cudatranslate::translate(source.data(), source.size(), &hcsir, nullptr),
+                 HCS_E_TRANSLATION_UNSUPPORTED);
+        CHECK(hcsir.empty());
+    }
+}
