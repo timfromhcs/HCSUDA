@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9-062` — Whisper Vulkan STT backend, compact HF STT/LLM pulls & audio round-trip
+
+- **UTC Timestamp:** `2026-12-01T18:36:00Z`
+- **Europe/Berlin Timestamp:** `2026-12-01T19:36:00+01:00`
+- **Branch / HEAD:** `feat/v9-hardening` @ `eb0d193` (Wave 2 item 2 of 5)
+- **Work item / intended behavior:** build the `whisper-cli.exe` (`ggml-vulkan`) STT adapter in `D:\HCSScratch\build-whisper-vk`, pull compact Hugging Face STT (`ggml-base-q5_1.bin`, `ggml-small-q8_0.bin`) and small LLM (`SmolLM2-360M-Instruct-GGUF`, `Qwen2.5-0.5B-Instruct-GGUF`) models to `D:\HCSModels\` outside Git, and prove a live TTS → STT audio round-trip + small LLM run via `hcsinfer.exe`.
+- **Files changed:** `artifacts/v9/d4aae3e/ai/hf-voice-stt-llm.json` (git-ignored local evidence), `docs/v9/{EVIDENCE_INDEX,STATUS}.md` (no product C++ source modified in this item).
+- **Tests actually run:** `hcsinfer.exe probe` (`llama-cli`, `llama-finetune`, `sd-cli`, `whisper-cli.exe`, `.venv/Scripts/python.exe` all detected); Kokoro-82M `af_bella` (`model_quantized.onnx`) → 16 kHz WAV → `hcsinfer stt` (`ggml-base-q5_1.bin` on Radeon 680M `Vulkan0`, 4.77 s) transcribed `"Hello from HCSUDA Studio. Realistic neural Kakoro voices are active."`; Piper High DE (`de_DE-thorsten-high.onnx`) → `hcsinfer stt` (`ggml-small-q8_0.bin` on `Vulkan0`, 2.35 s) transcribed `"Hallo von HC Suders Studio, die deutsche neuronale Stimme funktioniert lokal."`; `hcsinfer llm` (`Qwen2.5-0.5B-Q4_K_M`, 54.0 prompt / 19.4 gen t/s) → `"HCSUDA OK"`; `check-doc-consistency.ps1`, `check_supply_chain.py`, `git diff --check` clean.
+- **Failure IDs:** none added.
+- **Regressions / unverified:** `ui_page.cpp` probe table still omits `whisper-cli` and `#ttsSpeak` still uses browser `speechSynthesis`; addressed in `V9-063`. No weights committed to Git (`check_supply_chain.py` clean).
+- **Next single work item:** `V9-063` — wire local neural TTS/STT status (`whisper-cli`, neural Kokoro/Piper WAV synthesis endpoint `/api/v1/studio/tts` + OpenAPI sync) into `rest_server.cpp` and `ui_page.cpp`, with unit + browser E2E verification.
+- **Blockers:** A1–A3 remain owner-only.
+
 ## Checkpoint `V9-061` — realistic neural TTS voices (Kokoro IPA + Piper High) & `.venv` isolation
 
 - **UTC Timestamp:** `2026-12-01T18:31:00Z`
