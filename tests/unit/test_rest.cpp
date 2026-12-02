@@ -633,3 +633,39 @@ HCS_TEST(rest_mobile_vision_accepts_and_records_frames)
     const std::string noSession = hcs::rest::handleRequest("GET", "/api/v1/mobile/status", auth, "", plain);
     CHECK_MSG(noSession.find("\"received\":false") != std::string::npos, noSession);
 }
+
+/* Push-to-talk voice intake validates RIFF/WAVE PCM16 headers and fails closed on bad inputs. */
+HCS_TEST(rest_mobile_voice_validates_and_handles_stt)
+{
+    hcs::rest::RestConfig config;
+    config.token = "token";
+    const std::string auth = authHeader("token");
+    // 44-byte header + 6400 zero PCM bytes (200 ms 16 kHz mono PCM16) -> base64: 56 hdr chars + 8536 'A's = 8592 chars.
+    const std::string wav200ms =
+        std::string("UklGRiQZAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAZ") +
+        std::string(8536, 'A');
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/voice", "",
+                                            "{\"audio_wav_base64\":\"" + wav200ms + "\"}", config),
+                   401));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/voice", auth,
+                                            "{\"audio_wav_base64\":\"!!!\"}", config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/voice", auth,
+                                            "{\"audio_wav_base64\":\"QUJD\"}", config),
+                   400));
+    // 0-sample WAV (44 bytes) must also fail closed with 400.
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "POST", "/api/v1/mobile/voice", auth,
+                       "{\"audio_wav_base64\":\"UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=\"}",
+                       config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/voice", auth,
+                                            "{\"audio_wav_base64\":\"" + wav200ms + "\",\"language\":\"xx\"}",
+                                            config),
+                   400));
+    const std::string res = hcs::rest::handleRequest(
+        "POST", "/api/v1/mobile/voice", auth,
+        "{\"audio_wav_base64\":\"" + wav200ms + "\",\"language\":\"en\"}", config);
+    CHECK_MSG(statusIs(res, 200) || statusIs(res, 409), res);
+}

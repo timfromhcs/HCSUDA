@@ -400,6 +400,17 @@ def openapi_all_routes_contract():
         assert code_of(vision) == 200 and b"frame_id" in vision
         covered.add("/api/v1/mobile/vision")
 
+        voice_wav_b64 = "UklGRiQZAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAZ" + ("A" * 8536)
+        voice_body = f'{{"audio_wav_base64":"{voice_wav_b64}","language":"en"}}'.encode("utf-8")
+        assert code_of(request(port, "POST", "/api/v1/mobile/voice",
+                               local + f"Content-Length: {len(voice_body)}\r\n", voice_body)) == 401
+        assert code_of(request(port, "POST", "/api/v1/mobile/voice",
+                               auth + "Content-Length: 2\r\n", b"{x")) == 400
+        voice = request(port, "POST", "/api/v1/mobile/voice",
+                        auth + f"Content-Length: {len(voice_body)}\r\n", voice_body, timeout=60)
+        assert code_of(voice) in (200, 409), f"unexpected voice status {voice[:160]}"
+        covered.add("/api/v1/mobile/voice")
+
         # 8. Jobs endpoints
         job_post = request(port, "POST", "/api/v1/jobs/translation-scan",
                            auth + f"Content-Length: {len(cu_src)}\r\n", cu_src)

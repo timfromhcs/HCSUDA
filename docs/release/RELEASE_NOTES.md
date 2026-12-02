@@ -1,18 +1,26 @@
-# HCSUDA 9.5.0-rc.1 — release notes
+# HCSUDA 10.0.0-rc.1 — release notes
 
-HCSUDA `v9.5.0-rc.1` (HCS Unified Compute Runtime) builds atop `v9.0.0-rc.1` toward the V9.5 SOTA release (`docs/v9.5/MASTERPLAN.md`).
+HCSUDA `v10.0.0-rc.1` (HCS Unified Compute Runtime) builds atop `v9.5.0-rc.1` per the [V10 Release Masterplan](../v10/V10_MASTERPLAN.md).
 
-**Honest external boundaries:** The Windows installer is **unsigned** (no OV/EV Authenticode
+**Honest external boundaries:** The Windows installers are **unsigned** (no OV/EV Authenticode
 certificate configured; verified via SHA-256). Hardware QA is verified on **AMD Ryzen 7 7735HS +
 AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA GPUs and a
 disposable Clean-VM have not been tested locally (`docs/release/EXTERNAL_BLOCKERS.md`).
 
-**Local installer artifact:** `artifacts/HCSUDA-Setup-x64.exe` (checksum in `artifacts/HCSUDA-Setup-x64.exe.sha256`), unsigned, SHA-256
-`39c66a1845106072a2e1a20e98ac7225fea26d83df7ede376da0250bdbde7f1a`, 2,683,904 bytes.
-**Python wheel artifact:** `hcsuda-9.0.0rc1-py3-none-any.whl`, 3,252 bytes.
-**Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
+**Release artifacts (`v10.0.0-rc.1`):**
+* `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (and `HCSUDA-Setup-x64.exe`), unsigned, 2,912,768 bytes, SHA-256 `3adc23387ccbf76e5bde2ae1da2bf3e79e27f3f7790c0425d0544e88b5b05b9b`
+* `HCSUDA-v10.0.0-Setup-x64-CPU.exe`, unsigned, 2,233,344 bytes, SHA-256 `e031be3815b3f3c5178f2e7b8a572368a68541fbdc5f394c028ce4477b1871ac`
+* `hcsuda-10.0.0rc1-py3-none-any.whl`, pure-Python fallback, 3,395 bytes, SHA-256 `116e09c15b5ba50ad1529b1a5ed33385752b0b0603de9e58c02de79ab7b77940`
+* `SHWTY-Mobile-v10.0.0.apk`, headless Android SDK 35 debug-signed APK, 20,890 bytes, SHA-256 `0c4927cf5a38953262ade5f1c806f527532e2b10fc088b8aac9a8242cadfb32a`
+* **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
-## What is new in `v9.0.0-rc.1`
+## What is new in `v10.0.0-rc.1`
+
+* **Real-ESRGAN 4x ONNX Upscaling (`V9.5-F-007` resolved):** `scripts/hcs_upscale_onnx.py` + `hcsinfer upscale` / `hcsinfer image --upscale *.onnx` dispatch `.onnx` super-resolution models through `.venv` `onnxruntime` with tiled inference and fail-closed dimension checks (`512×512 → 2048×2048` verified with `real_esrgan_x4.onnx`; 7 unit tests in `tests/inference/test_upscale_onnx.py`).
+* **SHWTY Mobile Push-to-Talk Voice & 64 KiB Vision Fix:** Added `POST /api/v1/mobile/voice` (`rest_server.cpp` + `openapi.json`, now **34 paths** covered live `34/34`), `RECORD_AUDIO` 16 kHz mono PCM16 WAV capture in `MainActivity.java` -> host `whisper-cli` STT -> SSE chat, and fixed `captureFrame()` to enforce `<= 65536` UTF-8 JSON bytes across a PNG/JPEG compression ladder.
+* **Full 6-Preset Sweep (`10.0.0-rc.1`):** `windows-tests` **247/250** (`7/7` CTest), `windows-validation` **247/250** (`7/7`), `windows-release` (`7/7`), `windows-analyze` **247/250** (`7/7`), `windows-cpu-only` **216/245** (`7/7`), `linux-cpu` **219/245** (`2/2`), plus REST/UDP/MCP/Python/APK/dual-installer verification.
+
+## Previous `v9.0.0-rc.1` & `v9.5.0-rc.1` highlights (included)
 
 * **V9 Durable Engineering Ledger (`docs/v9/`):** `CLAIMS_LEDGER.md`, `BENCHMARK_PROTOCOL.md`, `COMPATIBILITY_MATRIX.md`, `UI_TEST_MATRIX.md`, `RELEASE_GATES.md`, and `STATUS.md`.
 * **Phase 0–3 Hardening:** True 80/10/10 record-level split in `hcs_train_suite.py` / `eval_v8_models.py`, explicit `HCSQ8V1` custom INT8 labeling (not GGUF `Q8_0`), `"timing_mode":"wall_clock_submit_and_wait"` in `hcsbench`, Studio UI V7/H7 -> `HCSUDA Studio` cleanup, C ABI null/struct-size & 4-thread isolation tests, and warp-intrinsic/cuBLAS fail-closed translation tests (`226/228` tests, `windows-validation` zero errors).

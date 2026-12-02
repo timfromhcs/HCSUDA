@@ -2,7 +2,7 @@
 
 # HCSUDA
 
-### HCS Unified Compute Runtime · `v9.5.0-rc.1` · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v10.0.0-rc.1` · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -11,7 +11,7 @@
 [![Release](https://img.shields.io/github/v/release/timfromhcs/HCSUDA?label=release&color=00d4ff)](https://github.com/timfromhcs/HCSUDA/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Windows%2011%20x64-Vulkan%201.4%20%7C%20CPU%20AVX2-blueviolet)](#architecture)
-[![CTest](https://img.shields.io/badge/CTest-244%2F247%20HCS%20Tests-brightgreen)](docs/TEST_MATRIX.md)
+[![CTest](https://img.shields.io/badge/CTest-247%2F250%20HCS%20Tests-brightgreen)](docs/TEST_MATRIX.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/timfromhcs/HCSUDA/ci.yml?branch=main&label=CI)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
 
 [Quick Start](#quick-start) · [Architecture](#architecture) · [Benchmarks](#measured-benchmarks) · [V9.5 AI](#v95-local-ai) · [Proof Gallery](#visual-proof-gallery) · [Documentation](#documentation)
@@ -38,7 +38,7 @@ wheel, and a headless-built APK.
 
 ## Table of Contents
 
-- [Highlights in v9.5.0-rc.1](#highlights-in-v950-rc1)
+- [Highlights in v10.0.0-rc.1](#highlights-in-v1000-rc1)
 - [Core Capabilities](#core-capabilities)
 - [Architecture](#architecture)
 - [Measured Benchmarks](#measured-benchmarks)
@@ -53,18 +53,19 @@ wheel, and a headless-built APK.
 
 ---
 
-## Highlights in `v9.5.0-rc.1`
+## Highlights in `v10.0.0-rc.1`
 
-| Area | What changed in V9.5 |
+| Area | What changed in V10 (built atop V9.5) |
 |---|---|
-| **Silicon-Valley Studio UI/UX** | Dark-glass cockpit with instant **EN / DE / FR** switching, Zero-Knowledge preset cards, responsive layout (320–1920 px), keyboard navigation and scoped accessibility checks. 9 tabs: Overview, Agent IDE, Live Shaders & CPU, AI & Voice Studio, Train & RSI Loop, Model Vault, CUDA Migration, MCP & API, Settings & Safety. |
+| **Real-ESRGAN 4x ONNX (`hcsinfer`)** | Fixed `V9.5-F-007`: `hcsinfer upscale` and `hcsinfer image --upscale *.onnx` now dispatch `.onnx` super-resolution models (`real_esrgan_x4.onnx`, tiled 4x inference via `.venv` `onnxruntime`) with fail-closed dimension checks (`512x512 -> 2048x2048` verified). |
+| **SHWTY Mobile (Android SDK 35)** | Headless-built `SHWTY-Mobile-v10.0.0.apk` with **UDP LAN discovery**, **64 KiB-safe PNG/JPEG screen-frame upload**, **Push-to-Talk Voice** (`AudioRecord` 16 kHz PCM16 -> `POST /api/v1/mobile/voice` -> `whisper-cli` STT -> SSE chat), pairing, and status. |
+| **Silicon-Valley Studio UI/UX** | Dark-glass cockpit (`Studio v10.0.0-rc.1`) with instant **EN / DE / FR** switching, Zero-Knowledge preset cards, responsive layout (320-1920 px), keyboard navigation and scoped accessibility checks. 9 tabs: Overview, Agent IDE, Live Shaders & CPU, AI & Voice Studio, Train & RSI Loop, Model Vault, CUDA Migration, MCP & API, Settings & Safety. |
 | **Live animated Vulkan + CPU shaders** | `plasma_rgba_u32` compute animation driven through `POST /api/v1/visuals/frame` with real dispatch-time, Mpixel/s and backend (`Vulkan` vs `CPU`) telemetry streamed to the Studio canvas. |
 | **Built-in Agent IDE** | Workspace tree, file viewer, bounded tool runner, context pins, collapsible **Sequential Thinking**, and real `text/event-stream` (`POST /api/v1/agent/stream`) with System-One JEV routing. |
-| **Train & RSI tab** | Visual SD-Turbo/VLM pipeline, a **Self-Healing RSI Loop** with a live **Auto-RSI after task** toggle, TIES-DARE/SLERP merge selection, and a training-loss chart. |
-| **SHWTY Mobile (Android)** | Headless-built APK (`android/shwty-mobile`) that pairs with the host over LAN, then uses status + SSE chat. |
-| **Opt-in LAN mode** | `hcsbridge-rest --lan` binds off loopback only on explicit opt-in and requires a 6-digit pairing code exchanged once for the bearer token. Loopback stays the default. |
-| **Dual installers + wheel + APK** | `HCSUDA-v9.5.0-Setup-x64-Vulkan.exe`, `HCSUDA-v9.5.0-Setup-x64-CPU.exe`, `hcsuda-9.5.0rc1-py3-none-any.whl`, `SHWTY-Mobile-v9.5.0.apk`, each with a SHA-256 digest. |
-| **Honest evidence** | No benchmark, signing or compatibility claim without a matching artifact under `docs/v9/`. Weak AI results are published as measured, not hidden. |
+| **Train & RSI tab** | Visual SD-Turbo/VLM/ESRGAN pipeline, a **Self-Healing RSI Loop** with a live **Auto-RSI after task** toggle, TIES-DARE/SLERP merge selection, and a training-loss chart. |
+| **Opt-in LAN mode** | `hcsbridge-rest --lan` binds off loopback only on explicit opt-in, requires a 6-digit pairing code exchanged once for the bearer token, and answers `HCSUDA-DISCOVER` UDP probes on `--discovery-port` (default `8711`). Loopback stays the default. |
+| **Dual installers + wheel + APK** | `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe`, `HCSUDA-v10.0.0-Setup-x64-CPU.exe`, `hcsuda-10.0.0rc1-py3-none-any.whl`, `SHWTY-Mobile-v10.0.0.apk`, each with a `.sha256` digest and CycloneDX SBOM. |
+| **Honest evidence** | No benchmark, signing or compatibility claim without a matching artifact under `docs/v9/` or `docs/v10/`. Weak AI results and external gates `A1–A3` are disclosed as measured. |
 
 ---
 
@@ -73,8 +74,8 @@ wheel, and a headless-built APK.
 - **Portable compute runtime (`HCS-Core`):** stable C ABI (`include/hcsuda/hcsuda.h`) and C++20 API with `hcsDevice`, `hcsContext`, `hcsBuffer`, `hcsFlow`, `hcsEvent`, `hcsKernel`, `hcsGraph`, and HCSIR → GLSL → SPIR-V lowering (`hcscc`).
 - **UMA-aware memory:** queries `VK_EXT_memory_budget`, enforces a user-configurable cap, and never overcommits integrated GPU/system memory. External model storage stays on disk (`HddRamStreamBuffer`).
 - **CUDA-source migration (`hcsport`):** translates a tested CUDA C++ subset and reports `Native`, `Supported`, `Translated`, `Experimental`, or `Unsupported`; unsupported constructs fail closed with an actionable diagnostic.
-- **Local AI stack:** adapters around pinned external tools (`llama.cpp` LLM/VLM, `stable-diffusion.cpp` SD-Turbo, `whisper.cpp` STT, ONNX `Kokoro`/`Piper` TTS) plus LoRA training/merge utilities.
-- **Developer bridges:** loopback-authenticated REST API (OpenAPI 3.1, **32 paths**) and a local Model Context Protocol server (stdio JSON-RPC).
+- **Local AI stack:** adapters around pinned external tools (`llama.cpp` LLM/VLM, `stable-diffusion.cpp` SD-Turbo, `whisper.cpp` STT, ONNX `Kokoro`/`Piper` TTS, ONNX `Real-ESRGAN 4x` upscaling) plus LoRA training/merge utilities.
+- **Developer bridges:** loopback-authenticated REST API (OpenAPI 3.1, **34 paths**) and a local Model Context Protocol server (stdio JSON-RPC).
 
 ---
 
@@ -83,7 +84,7 @@ wheel, and a headless-built APK.
 ```mermaid
 flowchart TB
     UI["Studio Cockpit & CLI<br/>hcsuda · hcsinfer · hcsbench · hcsdoctor · hcsport · hcscoder · SHWTY Mobile"]
-    BRIDGE["Local Service & Bridges<br/>HCSBridge REST (OpenAPI 3.1, 32 paths) · HCSBridge MCP (stdio JSON-RPC)"]
+    BRIDGE["Local Service & Bridges<br/>HCSBridge REST (OpenAPI 3.1, 34 paths) · HCSBridge MCP (stdio JSON-RPC)"]
     CORE["HCS-Core Runtime (C++20 / stable C ABI)<br/>HCSIR · hcsDevice · hcsContext · hcsBuffer · hcsFlow · hcsEvent · hcsKernel · hcsGraph"]
     TRN["Training & Migration<br/>QLoRA · LoRA merge (Linear/SLERP/TIES) · HCSCC (GLSL→SPIR-V) · HCSPORT"]
     INF["Local Inference Adapters<br/>llama.cpp (LLM/VLM) · stable-diffusion.cpp (SD-Turbo) · whisper.cpp · ONNX TTS"]
@@ -151,23 +152,22 @@ They are demos, not general-purpose models:
 
 ## SHWTY Mobile (Android)
 
-- **Opt-in LAN host:** start the host with `hcsbridge-rest --lan`; it prints a 6-digit pairing code.
-- **Pair & chat:** `SHWTY-Mobile-v9.5.0.apk` pairs with the code, then calls `/api/v1/mobile/status`
-  and streams SSE chat from `/api/v1/agent/stream`.
-- **Local-first:** loopback stays the default; LAN mode has **no TLS** and exposes no arbitrary shell. Push-to-talk voice is not implemented yet; see [Known Limitations](docs/KNOWN_LIMITATIONS.md).
+- **Opt-in LAN host:** start the host with `hcsbridge-rest --lan`; it prints a 6-digit pairing code and answers `HCSUDA-DISCOVER` UDP probes on `--discovery-port` (default `8711`).
+- **Discover, pair, chat, vision & voice:** `SHWTY-Mobile-v10.0.0.apk` discovers the host on the LAN, pairs with the code, calls `/api/v1/mobile/status`, streams SSE chat from `/api/v1/agent/stream`, uploads a 64 KiB-bounded app-window PNG/JPEG frame to `/api/v1/mobile/vision`, and captures bounded 16 kHz mono PCM16 Push-to-Talk voice to `/api/v1/mobile/voice` (host `whisper-cli` STT).
+- **Local-first:** loopback stays the default; LAN mode has **no TLS** and exposes no arbitrary shell. Vision frames stay in process memory (no disk write, no remote upload) and have no VLM/prompt injection yet; no physical Android device has been tested yet — see [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
 ---
 
 ## Visual Proof Gallery
 
-Captured from the installed `hcsbridge-rest` Studio at 1280×800 (build `de980c5`); the full set of 9 tab
-screenshots lives under `artifacts/v9.5/screenshots/`.
+Captured from `hcsbridge-rest` Studio `v10.0.0-rc.1` at 1280×800 (`feat/v10-release`); the full set of 9 tab
+screenshots lives under `artifacts/v10/screenshots/`.
 
 | Overview | Train & RSI Loop |
 | :---: | :---: |
-| ![Studio overview](docs/screenshots/v9.5/studio-overview-1280x800.png) | ![Train & RSI](docs/screenshots/v9.5/studio-train-rsi-1280x800.png) |
+| ![Studio overview](docs/screenshots/v10/studio-overview-1280x800.png) | ![Train & RSI](docs/screenshots/v10/studio-train-rsi-1280x800.png) |
 | **Live Shaders & CPU** | **CUDA Migration** |
-| ![Live shaders](docs/screenshots/v9.5/studio-live-shaders-1280x800.png) | ![CUDA migration](docs/screenshots/v9.5/studio-cuda-migration-1280x800.png) |
+| ![Live shaders](docs/screenshots/v10/studio-live-shaders-1280x800.png) | ![CUDA migration](docs/screenshots/v10/studio-cuda-migration-1280x800.png) |
 
 ---
 
@@ -175,9 +175,9 @@ screenshots lives under `artifacts/v9.5/screenshots/`.
 
 ### 1. Windows single-file installers
 
-1. Download `HCSUDA-v9.5.0-Setup-x64-Vulkan.exe` (Vulkan) or `HCSUDA-v9.5.0-Setup-x64-CPU.exe`
+1. Download `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan) or `HCSUDA-v10.0.0-Setup-x64-CPU.exe`
    together with the matching `.sha256` from [Releases](https://github.com/timfromhcs/HCSUDA/releases).
-2. Verify it: `Get-FileHash HCSUDA-v9.5.0-Setup-x64-Vulkan.exe -Algorithm SHA256`.
+2. Verify it: `Get-FileHash HCSUDA-v10.0.0-Setup-x64-Vulkan.exe -Algorithm SHA256`.
 3. Run it. It installs per-user binaries to `%LOCALAPPDATA%\Programs\HCSUDA`, runs hardware
    auto-detection, and touches no system driver, loader or ICD file.
 
@@ -193,7 +193,7 @@ ctest --preset windows-tests --output-on-failure
 ### 3. Python wheel
 
 ```powershell
-pip install hcsuda-9.5.0rc1-py3-none-any.whl
+pip install hcsuda-10.0.0rc1-py3-none-any.whl
 python -c "import hcsuda; print(hcsuda.__version__)"
 ```
 
@@ -214,34 +214,34 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_android_apk.ps
 
 | Tool | Purpose |
 |---|---|
-| `hcsuda` / `hcsinfer` | Compute, inference (`llm`, `image`, `vlm`, `stt`, `tts`), quantization, and training helpers; `hcsinfer` orchestrates external engines. |
+| `hcsuda` / `hcsinfer` | Compute, inference (`llm`, `image`, `vlm`, `stt`, `tts`, `upscale`), quantization, and training helpers; `hcsinfer` orchestrates external engines. |
 | `hcscoder` | Local coding-agent CLI (one-shot `-p` or interactive) with tool execution against the local bridge. |
 | `hcsdoctor` | Hardware, Vulkan capability, UMA budget and ICD diagnostics (`--json`). |
 | `hcsbench` | Reproducible Vulkan & CPU kernel benchmarks with median/p10/p90 and JSON export. |
 | `hcsport` / `hcscc` | CUDA-source migration analyzer and HCSIR → GLSL/SPIR-V compiler. |
-| `hcsbridge-rest` / `hcsbridge-mcp` | Loopback REST API ([`docs/api/openapi.json`](docs/api/openapi.json), 32 paths) and local MCP server. |
+| `hcsbridge-rest` / `hcsbridge-mcp` | Loopback REST API ([`docs/api/openapi.json`](docs/api/openapi.json), 34 paths) and local MCP server. |
 
 ---
 
 ## Verification & Release Artifacts
 
-- **Full 6-preset sweep (2026-12-02):** `windows-tests` `7/7` CTest, **246/249 tests, 3 skips, 0 failed**; `windows-validation` 244/247 (`7/7`, validation layers), `windows-release` 244/247 (`7/7`), `windows-analyze` 244/247 (`7/7`, Debug), `windows-cpu-only` 213/242 (`7/7`), `linux-cpu` 216/242 (`2/2`, GCC/WSL). Skips are explicit symlink/backend cases.
-- **Release artifacts (all SHA-256 + `.sha256` alongside):**
-  - `HCSUDA-v9.5.0-Setup-x64-Vulkan.exe` — `5db76306…` (Vulkan payload)
-  - `HCSUDA-v9.5.0-Setup-x64-CPU.exe` — `1a457931…` (CPU-only payload)
-  - `hcsuda-9.5.0rc1-py3-none-any.whl` — `a990fa17…` (pure-Python)
-  - `SHWTY-Mobile-v9.5.0.apk` — `d86d95dc…` (debug-signed)
+- **Full 6-preset sweep (2026-12-02, `10.0.0-rc.1`):** `windows-tests` `7/7` CTest, **247/250 tests, 3 skips, 0 failed**; `windows-validation` **247/250** (`7/7`, validation layers); `windows-release` **7/7**; `windows-analyze` **247/250** (`7/7`, Debug `/analyze`); `windows-cpu-only` **216/245** (`7/7`); `linux-cpu` **219/245** (`2/2`, GCC 15.2.0/WSL). Skips are explicit symlink/backend cases.
+- **Release artifacts (all accompanied by `.sha256` sidecars and `SHA256SUMS-v10.0.0-rc.1.txt` in [Releases](https://github.com/timfromhcs/HCSUDA/releases) and [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md)):**
+  - `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned)
+  - `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned)
+  - `hcsuda-10.0.0rc1-py3-none-any.whl` (pure-Python fallback)
+  - `SHWTY-Mobile-v10.0.0.apk` (Android SDK 35, debug-signed)
 - **Install test:** per-user install → `hcsdoctor --json` → reinstall (user data preserved) → uninstall,
   with the system `vulkan-1.dll` hash unchanged (`tests/installer/test_setup_exe.ps1`).
 - **Signing:** the Windows installers are **unsigned** (no Authenticode certificate; blocker A1).
-- **Evidence index:** [`docs/v9/EVIDENCE_INDEX.md`](docs/v9/EVIDENCE_INDEX.md) ·
+- **Evidence index:** [`docs/v10/V10_MASTERPLAN.md`](docs/v10/V10_MASTERPLAN.md) · [`docs/v9/EVIDENCE_INDEX.md`](docs/v9/EVIDENCE_INDEX.md) ·
   [Claims ledger](docs/v9/CLAIMS_LEDGER.md) · [Status](docs/v9/STATUS.md).
 
 ---
 
 ## Documentation
 
-- [V9.5 Masterplan](docs/v9.5/MASTERPLAN.md) · [V9 status](docs/v9/STATUS.md) · [Known Limitations](docs/KNOWN_LIMITATIONS.md)
+- [V10 Masterplan](docs/v10/V10_MASTERPLAN.md) · [V9.5 Masterplan](docs/v9.5/MASTERPLAN.md) · [V9 status](docs/v9/STATUS.md) · [Known Limitations](docs/KNOWN_LIMITATIONS.md)
 - [Test Matrix](docs/TEST_MATRIX.md) · [Benchmark protocol](docs/v9/BENCHMARK_PROTOCOL.md) · [Release gates](docs/v9/RELEASE_GATES.md)
 - [CUDA Compatibility Matrix](docs/compatibility/cuda-api-matrix.md) · [Decisions (ADR index)](docs/v9/DECISIONS.md)
 - [Security Policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)

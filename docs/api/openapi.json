@@ -562,6 +562,25 @@
           }
         }
       }
+    },
+    "/api/v1/mobile/voice": {
+      "post": {
+        "summary": "Transcribe a bounded 16-bit mono PCM RIFF/WAVE recording via local whisper-cli",
+        "responses": {
+          "200": {
+            "description": "Transcript and byte count"
+          },
+          "400": {
+            "description": "Invalid JSON, language, base64, or RIFF/WAVE PCM16 header"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "whisper-cli backend or Whisper model unavailable"
+          }
+        }
+      }
     }
   }
 }

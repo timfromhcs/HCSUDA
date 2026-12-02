@@ -787,6 +787,144 @@ std::string handleRequest(const std::string& method, const std::string& target,
                                  ",\"frame_id\":\"" + std::string(idBuf) + "\",\"stored\":" +
                                  std::string(config.mobileSession ? "true" : "false") + "}");
     }
+    /* Bounded phone Push-to-Talk voice intake: validate PCM16 RIFF/WAVE and transcribe via local whisper-cli. */
+    if (method == "POST" && path == "/api/v1/mobile/voice") {
+        if (!validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        std::string audioB64;
+        (void)extractJsonString(body, "audio_wav_base64", audioB64);
+        std::string language = "en";
+        (void)extractJsonString(body, "language", language);
+        if (language.empty()) {
+            (void)extractJsonString(body, "lang", language);
+        }
+        if (language != "en" && language != "de" && language != "fr" && language != "auto") {
+            return response(400, errorBody(400, "invalid_language",
+                                           "language must be en, de, fr, or auto"));
+        }
+        if (audioB64.empty()) {
+            return response(400, errorBody(400, "invalid_audio", "audio_wav_base64 is required"));
+        }
+        std::vector<uint8_t> wavBytes;
+        if (!base64Decode(audioB64, wavBytes) || wavBytes.size() < 364 || wavBytes.size() > 49152) {
+            return response(400, errorBody(400, "invalid_audio",
+                                           "audio_wav_base64 must decode to 364..49152 bytes (>=10 ms PCM16)"));
+        }
+        const bool isRiffWave =
+            wavBytes[0] == 'R' && wavBytes[1] == 'I' && wavBytes[2] == 'F' && wavBytes[3] == 'F' &&
+            wavBytes[8] == 'W' && wavBytes[9] == 'A' && wavBytes[10] == 'V' && wavBytes[11] == 'E';
+        const bool isPcm16 =
+            wavBytes[12] == 'f' && wavBytes[13] == 'm' && wavBytes[14] == 't' && wavBytes[15] == ' ' &&
+            wavBytes[20] == 1 && wavBytes[21] == 0 && wavBytes[22] == 1 && wavBytes[23] == 0 &&
+            wavBytes[34] == 16 && wavBytes[35] == 0;
+        if (!isRiffWave || !isPcm16) {
+            return response(400, errorBody(400, "invalid_audio",
+                                           "only 16-bit mono PCM RIFF/WAVE audio is accepted"));
+        }
+
+        const auto backends = hcs::inference::probeBackends();
+        if (!backends.has_whisper) {
+            return response(409, errorBody(409, "stt_unavailable",
+                                           "whisper-cli backend is not configured"));
+        }
+        std::filesystem::path sttModel;
+        if (const char* envModel = std::getenv("HCS_WHISPER_MODEL")) {
+            const std::string s(envModel);
+            std::error_code ec;
+            if (!s.empty() && s.find("..") == std::string::npos &&
+                std::filesystem::is_regular_file(s, ec)) {
+                sttModel = s;
+            }
+        }
+        if (sttModel.empty()) {
+            std::vector<std::filesystem::path> roots;
+            if (const char* envDir = std::getenv("HCS_STT_DIR")) {
+                const std::string s(envDir);
+                std::error_code ec;
+                if (!s.empty() && s.find("..") == std::string::npos &&
+                    std::filesystem::is_directory(s, ec)) {
+                    roots.emplace_back(s);
+                }
+            }
+            roots.emplace_back("D:/HCSModels/stt");
+            roots.emplace_back("models/stt");
+            for (const auto& root : roots) {
+                for (const char* name : {"ggml-base-q5_1.bin", "ggml-small-q8_0.bin",
+                                         "ggml-base.bin", "ggml-tiny.bin"}) {
+                    std::error_code ec;
+                    const auto candidate = root / name;
+                    if (std::filesystem::is_regular_file(candidate, ec)) {
+                        sttModel = candidate;
+                        break;
+                    }
+                }
+                if (!sttModel.empty()) break;
+            }
+        }
+        if (sttModel.empty()) {
+            return response(409, errorBody(409, "stt_unavailable",
+                                           "no Whisper GGUF/BIN model found under HCS_STT_DIR or D:/HCSModels/stt"));
+        }
+
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        const std::filesystem::path tmpWav =
+            std::filesystem::temp_directory_path() /
+            ("hcs_mobile_voice_" + std::to_string(stamp) + ".wav");
+        {
+            std::ofstream ofs(tmpWav, std::ios::binary);
+            ofs.write(reinterpret_cast<const char*>(wavBytes.data()),
+                      static_cast<std::streamsize>(wavBytes.size()));
+            if (!ofs.good()) {
+                std::error_code rmEc;
+                std::filesystem::remove(tmpWav, rmEc);
+                return response(500, errorBody(500, "stt_failed", "failed to stage temporary WAV"));
+            }
+        }
+
+        hcs::inference::SttRequest sreq;
+        sreq.model = sttModel;
+        sreq.audio_wav = tmpWav;
+        sreq.language = language;
+        sreq.timeout_seconds = 60;
+        sreq.use_vulkan = true;
+        const auto execRes = hcs::inference::runStt(backends, sreq);
+        std::error_code rmEc;
+        std::filesystem::remove(tmpWav, rmEc);
+        if (!execRes.ok) {
+            return response(500, errorBody(500, "stt_failed",
+                                           execRes.error.empty() ? "STT failed"
+                                                                 : escapeJson(execRes.error)));
+        }
+
+        std::string transcript;
+        size_t pos = 0;
+        while (pos < execRes.stdout_text.size()) {
+            size_t eol = execRes.stdout_text.find('\n', pos);
+            if (eol == std::string::npos) eol = execRes.stdout_text.size();
+            std::string line = execRes.stdout_text.substr(pos, eol - pos);
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (!line.empty() && line[0] == '[') {
+                const size_t close = line.find(']');
+                if (close != std::string::npos && line.find("-->") < close) {
+                    std::string seg = line.substr(close + 1);
+                    size_t first = 0;
+                    while (first < seg.size() && std::isspace(static_cast<unsigned char>(seg[first]))) ++first;
+                    size_t last = seg.size();
+                    while (last > first && std::isspace(static_cast<unsigned char>(seg[last - 1]))) --last;
+                    if (last > first) {
+                        if (!transcript.empty()) transcript += ' ';
+                        transcript += seg.substr(first, last - first);
+                    }
+                }
+            }
+            pos = eol + 1;
+        }
+        return response(200, "{\"ok\":true,\"text\":\"" + escapeJson(transcript) +
+                                 "\",\"language\":\"" + escapeJson(language) +
+                                 "\",\"bytes\":" + std::to_string(wavBytes.size()) +
+                                 ",\"backend\":\"whisper-cli\"}");
+    }
 
     if (path == "/mcp" && config.experimentalMcpHttp) {
         if (method != "POST") {

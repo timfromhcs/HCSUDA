@@ -613,6 +613,16 @@ bool validateImageRequest(const ImageRequest& req, std::string& error)
     return true;
 }
 
+static bool isOnnxPath(const std::filesystem::path& p)
+{
+    if (p.empty()) return false;
+    std::string ext = p.extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return ext == ".onnx";
+}
+
 static ProcessArguments buildImageArguments(const RuntimeBackends& b, const ImageRequest& req)
 {
     const bool splitDiT = !req.llm_encoder.empty() || !req.vae.empty();
@@ -631,7 +641,7 @@ static ProcessArguments buildImageArguments(const RuntimeBackends& b, const Imag
     if (!req.lora_apply_mode.empty() && req.lora_apply_mode != "auto") {
         args.insert(args.end(), {"--lora-apply-mode", req.lora_apply_mode});
     }
-    if (!req.upscale_model.empty()) {
+    if (!req.upscale_model.empty() && !isOnnxPath(req.upscale_model)) {
         args.insert(args.end(), {"--upscale-model", absPathStr(req.upscale_model)});
     }
     if (req.offload_to_cpu) args.emplace_back("--offload-to-cpu");
@@ -682,6 +692,55 @@ AgentSmokeResult runAgentSmoke(const RuntimeBackends& b, const std::filesystem::
     return out;
 }
 
+static std::filesystem::path resolveOnnxUpscaleHelper(const std::filesystem::path& explicitPath)
+{
+    std::error_code ec;
+    if (!explicitPath.empty() && std::filesystem::is_regular_file(explicitPath, ec)) {
+        return explicitPath;
+    }
+    for (const char* candidate : {"scripts/hcs_upscale_onnx.py", "hcs_upscale_onnx.py"}) {
+        if (std::filesystem::is_regular_file(candidate, ec)) {
+            return std::filesystem::path(candidate);
+        }
+    }
+    return explicitPath;
+}
+
+ExecResult runOnnxUpscale(const RuntimeBackends& b, const std::filesystem::path& model,
+                          const std::filesystem::path& input_image,
+                          const std::filesystem::path& output_image,
+                          const std::filesystem::path& helper_script)
+{
+    ExecResult res;
+    if (!b.has_python_onnx) {
+        res.error = "python onnxruntime host not found (set HCS_PYTHON)";
+        return res;
+    }
+    std::error_code ec;
+    if (model.empty() || !std::filesystem::is_regular_file(model, ec)) {
+        res.error = "ONNX upscale model not found: " + model.string();
+        return res;
+    }
+    if (input_image.empty() || !std::filesystem::is_regular_file(input_image, ec)) {
+        res.error = "input image not found: " + input_image.string();
+        return res;
+    }
+    if (output_image.empty()) {
+        res.error = "output image path is required";
+        return res;
+    }
+    const auto helper = resolveOnnxUpscaleHelper(helper_script);
+    if (helper.empty() || !std::filesystem::is_regular_file(helper, ec)) {
+        res.error = "ONNX upscale helper script not found: scripts/hcs_upscale_onnx.py";
+        return res;
+    }
+    ProcessArguments args{b.python_exe.string(), absPathStr(helper),
+                          "--model", absPathStr(model),
+                          "--input", absPathStr(input_image),
+                          "--output", absPathStr(output_image)};
+    return runProcess(std::move(args), {}, 600);
+}
+
 ExecResult runImage(const RuntimeBackends& b, const ImageRequest& req)
 {
     ExecResult res;
@@ -696,7 +755,35 @@ ExecResult runImage(const RuntimeBackends& b, const ImageRequest& req)
         res.error = error;
         return res;
     }
-    return runProcess(buildImageArguments(b, resolved), b.sd_cli.parent_path());
+    const bool useOnnxUpscale = isOnnxPath(resolved.upscale_model);
+    if (useOnnxUpscale) {
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(resolved.upscale_model, ec)) {
+            res.error = "ONNX upscale model not found: " + resolved.upscale_model.string();
+            return res;
+        }
+        if (!b.has_python_onnx) {
+            res.error = "python onnxruntime host not found for .onnx --upscale (set HCS_PYTHON)";
+            return res;
+        }
+        const auto helper = resolveOnnxUpscaleHelper(resolved.upscale_helper_script);
+        if (helper.empty() || !std::filesystem::is_regular_file(helper, ec)) {
+            res.error = "ONNX upscale helper script not found: scripts/hcs_upscale_onnx.py";
+            return res;
+        }
+        resolved.upscale_helper_script = helper;
+    }
+    auto sdRes = runProcess(buildImageArguments(b, resolved), b.sd_cli.parent_path());
+    if (!sdRes.ok || !useOnnxUpscale) {
+        return sdRes;
+    }
+    auto upRes = runOnnxUpscale(b, resolved.upscale_model, resolved.output_path,
+                                resolved.output_path, resolved.upscale_helper_script);
+    upRes.elapsed_ms += sdRes.elapsed_ms;
+    if (!sdRes.stdout_text.empty()) {
+        upRes.stdout_text = sdRes.stdout_text + (upRes.stdout_text.empty() ? "" : "\n" + upRes.stdout_text);
+    }
+    return upRes;
 }
 
 bool validateVideoRequest(const VideoRequest& req, std::string& error)
