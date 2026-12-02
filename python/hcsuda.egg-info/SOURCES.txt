@@ -1,7 +1,0 @@
-README.md
-pyproject.toml
-hcsuda/__init__.py
-hcsuda.egg-info/PKG-INFO
-hcsuda.egg-info/SOURCES.txt
-hcsuda.egg-info/dependency_links.txt
-hcsuda.egg-info/top_level.txt

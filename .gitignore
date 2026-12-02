@@ -1,5 +1,7 @@
 # Build output
 /build/
+python/build/
+*.egg-info/
 /out/
 /artifacts/
 /.venv/
