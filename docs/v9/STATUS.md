@@ -1,5 +1,22 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V10-001` — V10 Duo implementation, ONNX Real-ESRGAN 4x, Mobile Voice & `10.0.0-rc.1` artifacts
+
+- **Timestamps:** `2026-12-02T09:05:50Z` / `2026-12-02T10:05:50+01:00`.
+- **Branch and baseline:** `feat/v10-release` atop `main` `25fbdaa` (PR #6 `feat/v9.5-udp-discovery`); Lead Agent + bounded `duo_engineer` subagent with exclusive file ownership (`docs/v10/V10_MASTERPLAN.md`, `docs/v10/DUO_SUBAGENT_TASK.md`, `docs/v10/DUO_EXCHANGE.md`).
+- **Work item:** Execute V10 release fixes & plan: fix `ast-grep` MCP (`AST_GREP_BIN` + `node`) and `system-one-jev` (`D:\` paths), resolve Real-ESRGAN 4x (`V9.5-F-007`) via `.venv` ONNX Runtime, fix SHWTY Mobile 64 KiB vision bug, add Push-to-Talk Voice (`RECORD_AUDIO` -> `POST /api/v1/mobile/voice` -> `whisper-cli`), bump to `10.0.0-rc.1`, run full 6-preset sweep, capture V10 Studio screenshots, build dual installers + wheel + APK, and align `README.md` and release docs.
+- **Files changed:** `CMakeLists.txt`, `include/hcsuda/hcsuda_version.h`, `python/{pyproject.toml,README.md,hcsuda/__init__.py}` (untracked stale `.pyc`), `scripts/{hcs_upscale_onnx.py,build_android_apk.ps1}`, `src/inference/runtime/inference_runtime.{h,cpp}`, `tools/hcsinfer/main.cpp`, `src/api/rest/rest_server.cpp`, `docs/api/openapi.json`, `android/shwty-mobile/{AndroidManifest.xml,java/com/hcsuda/shwty/MainActivity.java}`, `tests/{unit/test_api.cpp,unit/test_rest.cpp,unit/test_train_and_compat.cpp,api/test_rest_framing.py,inference/test_upscale_onnx.py}`, `docs/screenshots/v10/*.png`, `docs/v10/*`, `README.md`, `docs/{TEST_MATRIX,AGENT_STATUS,KNOWN_LIMITATIONS}.md`, `docs/release/{RELEASE_NOTES,RELEASE_CHECKLIST,STABLE_GATE_STATUS,sbom.json}`, `docs/v9/{CLAIMS_LEDGER,UI_TEST_MATRIX,EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`.
+- **Tests & sweeps actually run (all exit 0):**
+  - `windows-tests`: **7/7 CTest**, **247 passed, 3 skipped, 0 failed (250 selected)**
+  - `windows-validation` (`VK_LAYER_KHRONOS_validation`): **7/7 CTest**, **247/250**
+  - `windows-analyze` (Debug `/analyze`): **7/7 CTest**, **247/250**
+  - `windows-release`: **7/7 CTest**
+  - `windows-cpu-only`: **7/7 CTest**, **216/245**
+  - `linux-cpu` (Ubuntu WSL, GCC 15.2.0): **2/2 CTest**, **219/245**
+  - REST/UDP/MCP/Python/Inference: `OPENAPI_LIVE_ROUTES_PASS covered=34/34`, `UDP_DISCOVERY_PASS`, `MCP_STDIO_FRAMING_PASS`, `MCP_SDK_SMOKE_PASS sdk=1.27.2`, `PYTHON_HCSUDA_TEST_PASS 10.0.0-rc.1`, `test_upscale_onnx.py` **7/7** (incl. `real_esrgan_x4.onnx`), `hcsinfer upscale` `512×512 → 2048×2048`, `TTS_HELPER_PASS`, `IMAGE_STUDIO_CLI_PASS`, `TRAINING_CPU_VULKAN_PARITY_PASS`, `test_shwty_dataset_split.py` 4/4, `test_v95_benchmark_runner.py` 3/3, `test_v95_holdout_metrics.py` 11/11.
+  - Packaging & UI: `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (`3adc2338…`, `SETUP_EXE_PASS`), `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (`e031be38…`, `SETUP_EXE_PASS`), `hcsuda-10.0.0rc1-py3-none-any.whl` (`116e09c1…`, `WHEEL_SMOKE_PASS`), `SHWTY-Mobile-v10.0.0.apk` (`0c4927cf…`, `apksigner` v2+v3 verified), 9-tab Studio route sweep `PASS` at 1280×800 (`docs/screenshots/v10/*.png`).
+- **Blockers:** External owner blockers A1 (Authenticode signing), A2 (clean disposable Windows 11 VM), A3 (Intel/NVIDIA hardware) and physical Android device execution remain open and disclosed.
+
 ## Checkpoint `V9.5-011b` — opt-in UDP LAN discovery
 
 - **Timestamps:** `2026-12-02T08:22:22Z` / `2026-12-02T09:22:22+01:00`.

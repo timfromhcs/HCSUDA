@@ -62,6 +62,7 @@ struct ImageRequest {
     std::filesystem::path init_image;
     std::filesystem::path lora_dir;
     std::filesystem::path upscale_model;
+    std::filesystem::path upscale_helper_script;
     std::filesystem::path output_path;
     std::string prompt;
     std::string lora_apply_mode = "auto";
@@ -191,6 +192,10 @@ struct AgentLoopResult {
 AgentLoopResult runAgentLoop(const RuntimeBackends& b, const AgentLoopRequest& req);
 
 ExecResult runImage(const RuntimeBackends& b, const ImageRequest& req);
+ExecResult runOnnxUpscale(const RuntimeBackends& b, const std::filesystem::path& model,
+                          const std::filesystem::path& input_image,
+                          const std::filesystem::path& output_image,
+                          const std::filesystem::path& helper_script);
 ExecResult runVideo(const RuntimeBackends& b, const VideoRequest& req);
 ExecResult runStt(const RuntimeBackends& b, const SttRequest& req);
 ExecResult runTts(const RuntimeBackends& b, const TtsRequest& req,

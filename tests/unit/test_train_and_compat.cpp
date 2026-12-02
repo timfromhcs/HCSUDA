@@ -186,6 +186,16 @@ HCS_TEST(image_request_validation_and_command_builder)
     CHECK(!hcs::inference::validateImageRequest(bad_strength, error));
     CHECK(error.find("strength") != std::string::npos);
 
+    auto onnx_req = plain;
+    onnx_req.upscale_model = dir / "real_esrgan_x4.onnx";
+    const auto onnx_cmd = hcs::inference::buildImageCommand(b, onnx_req);
+    CHECK(onnx_cmd.find("--upscale-model") == std::string::npos);
+
+    const auto missing_up = hcs::inference::runOnnxUpscale(
+        b, dir / "missing.onnx", dir / "missing.png", dir / "out.png",
+        "scripts/hcs_upscale_onnx.py");
+    CHECK(!missing_up.ok);
+
     std::filesystem::remove_all(dir);
 }
 

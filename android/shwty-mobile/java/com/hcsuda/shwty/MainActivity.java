@@ -1,10 +1,18 @@
 package com.hcsuda.shwty;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -16,11 +24,14 @@ import android.widget.TextView;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -34,8 +45,15 @@ import java.util.concurrent.Executors;
  */
 public final class MainActivity extends Activity {
 
+    private static final int MAX_HTTP_BODY_BYTES = 65536;
+    private static final int REQ_RECORD_AUDIO = 1001;
+    private static final int VOICE_SAMPLE_RATE = 16000;
+    private static final int MAX_PCM_BYTES = 44000;
+    private static final int MIN_PCM_BYTES = 1600;
+
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Object voiceLock = new Object();
 
     private EditText hostField;
     private EditText portField;
@@ -43,9 +61,13 @@ public final class MainActivity extends Activity {
     private EditText messageField;
     private TextView statusView;
     private TextView chatView;
+    private Button voiceButton;
     private LinearLayout rootView;
 
     private String token = "";
+    private volatile boolean recording = false;
+    private volatile boolean destroyed = false;
+    private AudioRecord activeRecorder = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,6 +77,18 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        destroyed = true;
+        recording = false;
+        synchronized (voiceLock) {
+            if (activeRecorder != null) {
+                try {
+                    activeRecorder.stop();
+                } catch (IllegalStateException ignored) {
+                }
+                activeRecorder.release();
+                activeRecorder = null;
+            }
+        }
         io.shutdownNow();
         super.onDestroy();
     }
@@ -91,6 +125,10 @@ public final class MainActivity extends Activity {
         frameButton.setText("Send screen frame");
         frameButton.setOnClickListener(v -> captureFrame());
 
+        voiceButton = new Button(this);
+        voiceButton.setText("Start Voice");
+        voiceButton.setOnClickListener(v -> toggleVoice());
+
         statusView = new TextView(this);
         statusView.setText("Not paired. Start the host with: hcsbridge-rest --lan");
         chatView = new TextView(this);
@@ -109,6 +147,7 @@ public final class MainActivity extends Activity {
         root.addView(messageField);
         root.addView(sendButton);
         root.addView(frameButton);
+        root.addView(voiceButton);
         root.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         return root;
@@ -223,7 +262,7 @@ public final class MainActivity extends Activity {
         });
     }
 
-    /** Capture the current app view as a bounded PNG and POST it to /api/v1/mobile/vision. */
+    /** Capture the current app view bounded strictly to <= 64 KiB JSON and POST to /api/v1/mobile/vision. */
     private void captureFrame() {
         if (token.isEmpty()) {
             setStatus("Pair first.");
@@ -235,44 +274,259 @@ public final class MainActivity extends Activity {
         }
         final int width = rootView.getWidth();
         final int height = rootView.getHeight();
-        android.graphics.Bitmap full = android.graphics.Bitmap.createBitmap(
-                width, height, android.graphics.Bitmap.Config.ARGB_8888);
-        rootView.draw(new android.graphics.Canvas(full));
-        final int maxDim = 360;
-        final float scale = Math.min(1f, (float) maxDim / Math.max(width, height));
-        android.graphics.Bitmap small = scale < 1f
-                ? android.graphics.Bitmap.createScaledBitmap(full,
-                        Math.max(1, (int) (width * scale)),
-                        Math.max(1, (int) (height * scale)), true)
-                : full;
-        java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
-        small.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, buffer);
-        final String encoded = android.util.Base64.encodeToString(
-                buffer.toByteArray(), android.util.Base64.NO_WRAP);
-        if (encoded.length() > 80000) {
-            setStatus("Frame too large for the 64 KiB host limit; reduce on-screen detail.");
-            return;
-        }
-        final String body = "{\"image_base64\":" + JSONObject.quote(encoded)
-                + ",\"label\":\"android-screen\"}";
+        final Bitmap full = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        rootView.draw(new Canvas(full));
+        setStatus("Compressing screen frame...");
         io.execute(() -> {
             HttpURLConnection connection = null;
             try {
+                final int[] dims = new int[]{360, 360, 360, 280, 200};
+                final Bitmap.CompressFormat[] formats = new Bitmap.CompressFormat[]{
+                        Bitmap.CompressFormat.PNG,
+                        Bitmap.CompressFormat.JPEG,
+                        Bitmap.CompressFormat.JPEG,
+                        Bitmap.CompressFormat.JPEG,
+                        Bitmap.CompressFormat.JPEG
+                };
+                final int[] qualities = new int[]{100, 80, 60, 60, 45};
+
+                String fittedBody = null;
+                int fittedBytes = 0;
+                for (int i = 0; i < dims.length; i++) {
+                    final float scale = Math.min(1f, (float) dims[i] / Math.max(width, height));
+                    final Bitmap candidate = scale < 1f
+                            ? Bitmap.createScaledBitmap(full,
+                                    Math.max(1, (int) (width * scale)),
+                                    Math.max(1, (int) (height * scale)), true)
+                            : full;
+                    final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                    try {
+                        candidate.compress(formats[i], qualities[i], buffer);
+                    } finally {
+                        if (candidate != full) {
+                            candidate.recycle();
+                        }
+                    }
+                    final String encoded = Base64.encodeToString(
+                            buffer.toByteArray(), Base64.NO_WRAP);
+                    final String body = "{\"image_base64\":" + JSONObject.quote(encoded)
+                            + ",\"label\":\"android-screen\"}";
+                    final int byteLen = body.getBytes(StandardCharsets.UTF_8).length;
+                    if (byteLen <= MAX_HTTP_BODY_BYTES) {
+                        fittedBody = body;
+                        fittedBytes = byteLen;
+                        break;
+                    }
+                }
+                if (fittedBody == null) {
+                    setStatus("Frame too large for the 64 KiB host limit even after JPEG downscale.");
+                    return;
+                }
                 connection = open("POST", baseUrl() + "/api/v1/mobile/vision");
                 connection.setRequestProperty("Authorization", "Bearer " + token);
-                write(connection, body);
+                write(connection, fittedBody);
                 final int code = connection.getResponseCode();
                 final String response = readAll(code < 400 ? connection.getInputStream()
                                                            : connection.getErrorStream());
-                setStatus("Vision HTTP " + code + ": " + response);
+                setStatus("Vision HTTP " + code + " (" + fittedBytes + " B): " + response);
             } catch (Exception exc) {
                 setStatus("Vision error: " + exc.getMessage());
             } finally {
+                full.recycle();
                 if (connection != null) {
                     connection.disconnect();
                 }
             }
         });
+    }
+
+    /** Push-to-Talk voice toggle: record 16 kHz mono PCM16 WAV (<= 44 KB PCM) and POST /api/v1/mobile/voice. */
+    private void toggleVoice() {
+        if (token.isEmpty()) {
+            setStatus("Pair first.");
+            return;
+        }
+        if (recording) {
+            stopVoiceRecording();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            setStatus("Requesting microphone permission...");
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
+            return;
+        }
+        startVoiceRecording();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_RECORD_AUDIO) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startVoiceRecording();
+            } else {
+                setStatus("Microphone permission denied; Push-to-Talk unavailable.");
+            }
+        }
+    }
+
+    private void stopVoiceRecording() {
+        recording = false;
+        synchronized (voiceLock) {
+            if (activeRecorder != null) {
+                try {
+                    activeRecorder.stop();
+                } catch (IllegalStateException ignored) {
+                }
+            }
+        }
+    }
+
+    private void startVoiceRecording() {
+        final int minBuf = AudioRecord.getMinBufferSize(
+                VOICE_SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        if (minBuf <= 0) {
+            setStatus("AudioRecord unsupported on this device (minBuffer=" + minBuf + ").");
+            return;
+        }
+        final int bufferBytes = Math.max(minBuf * 2, 4096);
+        final AudioRecord recorder;
+        try {
+            recorder = new AudioRecord(
+                    MediaRecorder.AudioSource.MIC,
+                    VOICE_SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    bufferBytes);
+        } catch (SecurityException sec) {
+            setStatus("Microphone permission required: " + sec.getMessage());
+            return;
+        }
+        if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
+            recorder.release();
+            setStatus("Microphone failed to initialize.");
+            return;
+        }
+        synchronized (voiceLock) {
+            if (recording || destroyed) {
+                recorder.release();
+                return;
+            }
+            activeRecorder = recorder;
+            recording = true;
+        }
+        ui.post(() -> voiceButton.setText("Stop & Send Voice"));
+        setStatus("Recording voice (16 kHz mono, max 1.37s)...");
+
+        new Thread(() -> {
+            final ByteArrayOutputStream pcm = new ByteArrayOutputStream(MAX_PCM_BYTES);
+            try {
+                recorder.startRecording();
+                final byte[] chunk = new byte[2048];
+                while (recording && !destroyed && pcm.size() < MAX_PCM_BYTES) {
+                    final int maxRead = Math.min(chunk.length, MAX_PCM_BYTES - pcm.size());
+                    final int n = recorder.read(chunk, 0, maxRead);
+                    if (n > 0) {
+                        pcm.write(chunk, 0, n);
+                    } else if (n < 0) {
+                        break;
+                    }
+                }
+            } catch (Exception exc) {
+                setStatus("Voice capture error: " + exc.getMessage());
+            } finally {
+                recording = false;
+                synchronized (voiceLock) {
+                    if (activeRecorder == recorder) {
+                        activeRecorder = null;
+                    }
+                    try {
+                        recorder.stop();
+                    } catch (IllegalStateException ignored) {
+                    }
+                    recorder.release();
+                }
+                if (!destroyed) {
+                    ui.post(() -> voiceButton.setText("Start Voice"));
+                }
+            }
+
+            if (destroyed) {
+                return;
+            }
+            final byte[] pcmBytes = pcm.toByteArray();
+            if (pcmBytes.length < MIN_PCM_BYTES) {
+                setStatus("Voice capture too short (" + pcmBytes.length + " B); tap Start Voice and speak.");
+                return;
+            }
+            final byte[] wavBytes = buildWavPcm16Mono(pcmBytes, VOICE_SAMPLE_RATE);
+            final String encoded = Base64.encodeToString(wavBytes, Base64.NO_WRAP);
+            final String body = "{\"audio_wav_base64\":" + JSONObject.quote(encoded)
+                    + ",\"language\":\"en\"}";
+            final int bodyLen = body.getBytes(StandardCharsets.UTF_8).length;
+            if (bodyLen > MAX_HTTP_BODY_BYTES) {
+                setStatus("Voice payload (" + bodyLen + " B) exceeds 64 KiB host limit.");
+                return;
+            }
+
+            setStatus("Uploading voice (" + wavBytes.length + " B WAV)...");
+            io.execute(() -> {
+                HttpURLConnection connection = null;
+                try {
+                    connection = open("POST", baseUrl() + "/api/v1/mobile/voice");
+                    connection.setRequestProperty("Authorization", "Bearer " + token);
+                    write(connection, body);
+                    final int code = connection.getResponseCode();
+                    final String response = readAll(code < 400 ? connection.getInputStream()
+                                                               : connection.getErrorStream());
+                    if (code == 200) {
+                        final JSONObject json = new JSONObject(response);
+                        final String transcript = json.optString(
+                                "text", json.optString("transcript", "")).trim();
+                        if (!transcript.isEmpty()) {
+                            setStatus("Voice HTTP 200: " + transcript);
+                            ui.post(() -> {
+                                messageField.setText(transcript);
+                                chat();
+                            });
+                        } else {
+                            setStatus("Voice HTTP 200 (empty transcript)");
+                        }
+                    } else {
+                        setStatus("Voice HTTP " + code + ": " + response);
+                    }
+                } catch (Exception exc) {
+                    setStatus("Voice upload error: " + exc.getMessage());
+                } finally {
+                    if (connection != null) {
+                        connection.disconnect();
+                    }
+                }
+            });
+        }, "shwty-voice").start();
+    }
+
+    private static byte[] buildWavPcm16Mono(byte[] pcmBytes, int sampleRate) {
+        final int dataLen = pcmBytes.length;
+        final ByteBuffer header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);
+        header.put(new byte[]{'R', 'I', 'F', 'F'});
+        header.putInt(36 + dataLen);
+        header.put(new byte[]{'W', 'A', 'V', 'E'});
+        header.put(new byte[]{'f', 'm', 't', ' '});
+        header.putInt(16); // PCM fmt subchunk size
+        header.putShort((short) 1); // PCM format
+        header.putShort((short) 1); // mono
+        header.putInt(sampleRate);
+        header.putInt(sampleRate * 2); // byte rate = sampleRate * channels * bits/8
+        header.putShort((short) 2); // block align
+        header.putShort((short) 16); // bits per sample
+        header.put(new byte[]{'d', 'a', 't', 'a'});
+        header.putInt(dataLen);
+
+        final byte[] wav = new byte[44 + dataLen];
+        System.arraycopy(header.array(), 0, wav, 0, 44);
+        System.arraycopy(pcmBytes, 0, wav, 44, dataLen);
+        return wav;
     }
 
     /** Broadcast the discovery magic and fill in host/port when a LAN host answers. */

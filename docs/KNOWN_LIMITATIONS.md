@@ -1,10 +1,10 @@
-# Known limitations (`v9.5.0-rc.1`)
+# Known limitations (`v10.0.0-rc.1`)
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with
-`docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md` and `docs/v9.5/MASTERPLAN.md`.
+`docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/v9.5/MASTERPLAN.md`, and `docs/v10/V10_MASTERPLAN.md`.
 
-Current release identity: **product `9.5.0-rc.1`, tag `v9.5.0-rc.1`**. External gates A1 (code signing),
+Current release identity: **product `10.0.0-rc.1`, tag `v10.0.0-rc.1`**. External gates A1 (code signing),
 A2 (disposable clean VM) and A3 (physical Intel/NVIDIA hardware) remain owner-only and are
 explicitly disclosed rather than claimed.
 
@@ -206,24 +206,28 @@ is `docs/v9/RELEASE_GATES.md`.
 * `POST /api/v1/mobile/vision` accepts a bounded (≤64 KiB body) PNG/JPEG frame, validates it and
   records a descriptor (format, bytes, content id) in process memory. It does **not** persist the
   image, run OCR/VLM inference on it, or feed it into the agent prompt yet. The APK sends its own
-  app-window frame (downscaled to ≤360 px), not a system screenshot.
+  app-window frame (downscaled/compressed to fit strictly `<= 65536` UTF-8 JSON bytes), not a system screenshot.
+* `POST /api/v1/mobile/voice` accepts bounded 16-bit mono PCM RIFF/WAVE audio (`364..49152` decoded
+  bytes within the 64 KiB body cap) and transcribes via local `whisper-cli` (returning `409 stt_unavailable`
+  when the binary or model is absent). The APK captures up to `44000` PCM bytes (~1.375 s at 16 kHz)
+  with runtime `RECORD_AUDIO` permission and sends the transcript to SSE chat.
 * UDP LAN discovery is implemented host-side: with `--lan`, `hcsbridge-rest` answers
-  `HCSUDA-DISCOVER` on `--discovery-port` (default 8711) with `{"service":"hcsuda","http_port":N}`.
+  `HCSUDA-DISCOVER` on `--discovery-port` (default 8711) with `{"service":"hcsuda","proto":1,"http_port":N}`.
   The APK has a "Discover host (LAN)" button. Broadcast can be blocked on some networks, so manual
   entry remains available. The reply is unauthenticated by design and reveals only the HTTP port.
-* `SHWTY-Mobile-v9.5.0.apk` is built headlessly (`aapt2`/`javac`/`d8`/`zipalign`/`apksigner`, no
+* `SHWTY-Mobile-v10.0.0.apk` is built headlessly (`aapt2`/`javac`/`d8`/`zipalign`/`apksigner`, no
   Gradle) and is **debug-signed**, not release-signed. It implements pairing, status, SSE chat,
-  app-window frame upload and LAN discovery; **push-to-talk voice is not implemented**, and no
-  physical Android device has been tested.
+  app-window frame upload, LAN discovery, and Push-to-Talk voice; no physical Android device has been tested yet.
 
-## Local AI adapters (`V9.5-010b`)
+## Local AI adapters (`v10.0.0-rc.1`)
 
-* Verified locally: Piper TTS → `whisper.cpp` STT round trip (EN) and SD-Turbo
-  (`steps=4, cfg=1.0`) text-to-image on the Radeon 680M (Vulkan), producing a real 512×512 PNG.
-  The pinned `sd-cli.exe` logs `conv2d direct … probe output check failed` and falls back from the
-  direct-conv path (an observed performance limiter, not a correctness failure).
-* **Real-ESRGAN 4× upscale is not functional** with the currently pinned `sd-cli.exe`, which logs
-  `unknown format … real_esrgan_x4.onnx` and skips the step. `hcsinfer image --upscale` now fails
-  closed (exit 1) instead of reporting success for an unperformed upscale (`V9.5-F-007`).
-* Other external adapters (`llama.cpp`, `stable-diffusion.cpp`, `whisper.cpp`, ONNX TTS) remain
+* Verified locally: Piper TTS → `whisper.cpp` STT round trip (EN), SD-Turbo
+  (`steps=4, cfg=1.0`) text-to-image on the Radeon 680M (Vulkan), producing a real 512×512 PNG,
+  and **Real-ESRGAN 4x ONNX upscaling** (`hcsinfer upscale` and `hcsinfer image --upscale *.onnx`)
+  via `scripts/hcs_upscale_onnx.py` + `.venv` `onnxruntime` (`512×512 → 2048×2048` verified).
+  The pinned `sd-cli.exe` still logs `conv2d direct … probe output check failed` and falls back from the
+  direct-conv path (an observed performance limiter, not a correctness failure), and cannot load `.onnx`
+  upscalers directly (`hcsinfer` routes `.onnx` upscalers to ONNX Runtime and still fails closed if output
+  dimensions do not strictly exceed input dimensions).
+* Other external adapters (`llama.cpp`, `stable-diffusion.cpp`, `whisper.cpp`, ONNX TTS/upscale) remain
   **external processes**, not native HCSUDA inference engines.

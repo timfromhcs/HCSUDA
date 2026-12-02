@@ -27,6 +27,9 @@ void printUsage()
         "      [--timeout-seconds N]              override the backend deadline (1-86400 seconds)\n"
         "  image --model <gguf> --prompt <text>    run image generation (stable-diffusion.cpp Vulkan)\n"
         "      [--init-img <path> --strength S]    edit image (preserves 1:1 input size by default)\n"
+        "      [--upscale <path>]                  4x upscale (.onnx via ONNX Runtime or sd-cli upscaler)\n"
+        "  upscale --model <onnx> --input <png|bmp> --output <png|bmp>\n"
+        "                                          run standalone 4x ONNX super-resolution (Real-ESRGAN)\n"
         "  vlm --model <gguf> --mmproj <gguf> --image <path> [--prompt <text>]\n"
         "                                          run Vision-Language Model inference (llama-mtmd-cli)\n"
         "  video --model <gguf> --prompt <text>    run video generation (stable-diffusion.cpp Vulkan)\n"
@@ -190,6 +193,12 @@ int main(int argc, char** argv)
             req.width = fit.fit_width;
             req.height = fit.fit_height;
         }
+        std::filesystem::path upscaleHelper = exeDir / "hcs_upscale_onnx.py";
+        if (std::filesystem::exists(upscaleHelper)) {
+            req.upscale_helper_script = upscaleHelper;
+        } else {
+            req.upscale_helper_script = "scripts/hcs_upscale_onnx.py";
+        }
         hcs::inference::applyDiffusionComponents(req);
         std::string image_error;
         if (!hcs::inference::validateImageRequest(req, image_error)) {
@@ -211,6 +220,21 @@ int main(int argc, char** argv)
             }
         }
         return printExecResult(image_result);
+    }
+
+    if (cmd == "upscale") {
+        std::filesystem::path model, input, output = "upscaled.png";
+        std::filesystem::path helper = exeDir / "hcs_upscale_onnx.py";
+        if (!std::filesystem::exists(helper)) {
+            helper = "scripts/hcs_upscale_onnx.py";
+        }
+        for (int i = 2; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--model") == 0) model = nextArg(argc, argv, i, "--model");
+            else if (std::strcmp(argv[i], "--input") == 0) input = nextArg(argc, argv, i, "--input");
+            else if (std::strcmp(argv[i], "--output") == 0) output = nextArg(argc, argv, i, "--output");
+            else if (std::strcmp(argv[i], "--helper") == 0) helper = nextArg(argc, argv, i, "--helper");
+        }
+        return printExecResult(hcs::inference::runOnnxUpscale(backends, model, input, output, helper));
     }
 
     if (cmd == "vlm") {
