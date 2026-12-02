@@ -74,3 +74,44 @@ Completed all Phase 2 deliverables strictly within the 4 exclusive Duo files (`a
 
 ### 3. Caveats
 - APK was verified via SDK 35 build + `apksigner verify` + `aapt2 dump badging`; no physical Android device/emulator was attached locally for interactive `AudioRecord` / LAN hardware testing.
+
+---
+
+## Phase 3 / RC2 — Duo Plan Review
+Inspected `docs/v10/DUO_SUBAGENT_TASK.md`, `scripts/hcs_vlm_sorter.py`, `scripts/hcs_sdturbo_distill.py`, `src/service/settings.cpp`, `tools/hcsbridge-rest/main.cpp`, and `src/api/rest/rest_server.cpp` (lines 965–1011).
+
+### 1. Findings & Exact Contracts Verified
+- **Task R1 (`scripts/hcs_vlm_sorter.py`, `scripts/hcs_sdturbo_distill.py`, `tests/scripts/test_pipeline_scripts.py`):**
+  - Confirmed stale paths: `D:/AI/bin/llama-prism-vulkan/llama-mtmd-cli.exe` in `hcs_vlm_sorter.py:23` and `D:/LocalAIBACKEND/bin/sd/sd-cli.exe` in `hcs_sdturbo_distill.py:27`. Confirmed real binaries exist at `D:\HCSScratch\bin-llama-vk\llama-mtmd-cli.exe` and `D:\HCSScratch\bin-sd-vk\sd-cli.exe`.
+  - Confirmed silent VLM pass-through bug at `hcs_vlm_sorter.py:67-68,86-87`: `query_local_vlm` returned `(True, "vlm_binary_not_present_signal_only")` and `(True, "vlm_timeout_fallback:...")` even when `--use-vlm` was explicitly requested. Will replace with ordered resolver `resolve_mtmd_cli()` (`HCS_MTMD_CLI` -> `D:/HCSScratch/bin-llama-vk/llama-mtmd-cli.exe` -> `shutil.which("llama-mtmd-cli")` -> `(Path, bool)`) and fail closed (`(False, "vlm_unavailable:<reason>")` + non-zero CLI exit when `--use-vlm` is set without `--allow-vlm-skip`). Same resolver pattern `resolve_sd_cli()` (`HCS_SD_CLI` -> `D:/HCSScratch/bin-sd-vk/sd-cli.exe` -> `shutil.which("sd-cli")`) + fail-closed rejection in `hcs_sdturbo_distill.py` (including honoring `sys.executable` when invoking `hcs_vlm_sorter.py` and checking `sd-cli.exe` before any teacher render).
+  - Noted `PIL` and `torch` are installed in system `python` (and `D:\HCSModels\train\venv\Scripts\python.exe`), not in `.venv`. `test_pipeline_scripts.py` will run cleanly under `python -m unittest tests/scripts/test_pipeline_scripts.py`.
+- **Task R2 (`tests/reliability/check_crash_recovery.py`):**
+  - Confirmed in `tools/hcsbridge-rest/main.cpp:140` & `src/service/settings.cpp:244-253` that `hcsbridge-rest.exe` takes no `--settings-dir` CLI flag and resolves settings to `%LOCALAPPDATA%\HCSUDA\settings.json` (using `settings.json.tmp` + `std::filesystem::rename` for atomic replacement in `settings.cpp:305-321`).
+  - Also confirmed `SettingsStore::load()` (`settings.cpp:283-292`) validates `"prefetch_policy"` (`off`/`conservative`/`adaptive`) and `"theme"` (`dark`/`light`) — so the seeded `settings.json` must contain a complete valid schema.
+  - Therefore, `check_crash_recovery.py` will isolate state by overriding `LOCALAPPDATA` in the child `env` to a fresh `tempfile.TemporaryDirectory()`, seeding `<temp>/HCSUDA/settings.json` (with custom `"theme": "light"`, `"log_verbosity": 2`, `"prefetch_policy": "conservative"`) plus a truncated/corrupt `<temp>/HCSUDA/settings.json.tmp`, verifying `GET /api/v1/health` (200), triggering a request (`POST /api/v1/translate`), abruptly killing via `proc.kill()`, restarting on a new ephemeral port with the same `LOCALAPPDATA`, verifying `GET /api/v1/health` (200), `GET /api/v1/settings` preserves the custom values intact, `GET /api/v1/devices` + `POST /api/v1/settings` succeed, and zero spawned `hcsbridge-rest` PIDs remain after clean shutdown.
+  - Note: Local `windows-tests` preset places the binary at `build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe` (and `windows-release` at `build/windows-release/Release/hcsbridge-rest.exe`). Will verify against `build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe`.
+
+## Phase 3 / RC2 — Duo Implementation Summary
+Completed Task R1 and Task R2 strictly within Duo's 5 exclusive files (`scripts/hcs_vlm_sorter.py`, `scripts/hcs_sdturbo_distill.py`, `tests/scripts/test_pipeline_scripts.py`, `tests/reliability/check_crash_recovery.py`, `docs/v10/DUO_EXCHANGE.md`):
+
+### 1. Files Implemented
+- **`scripts/hcs_vlm_sorter.py`:**
+  - Replaced missing `D:/AI/bin/llama-prism-vulkan/llama-mtmd-cli.exe` with `resolve_mtmd_cli()` (`--mtmd-cli` -> `HCS_MTMD_CLI` env -> `D:/HCSScratch/bin-llama-vk/llama-mtmd-cli.exe` -> `shutil.which("llama-mtmd-cli")` -> `(Path, bool)`).
+  - Eliminated silent `return True` fallbacks in `query_local_vlm()` — missing binary/model/mmproj, non-zero exit codes, ambiguous outputs, and exceptions/timeouts now fail closed with `(False, "vlm_unavailable:<reason>")`.
+  - In `main()`, `--use-vlm` without `--allow-vlm-skip` fails closed (exit `2` + structured JSON stderr) when VLM assets are missing; `--allow-vlm-skip` records `"vlm_verified": false` and `"skipped_unverified:vlm_unavailable:..."` explicitly; default signal-only mode (without `--use-vlm`) remains working.
+- **`scripts/hcs_sdturbo_distill.py`:**
+  - Replaced missing `D:/LocalAIBACKEND/bin/sd/sd-cli.exe` with `resolve_sd_cli()` (`--sd-cli` -> `HCS_SD_CLI` env -> `D:/HCSScratch/bin-sd-vk/sd-cli.exe` -> `shutil.which("sd-cli")` -> `(Path, bool)`).
+  - Fails closed (`FileNotFoundError` in `render_sd_turbo()`, exit `2` + JSON stderr in `main()`) when `sd-cli.exe` or the SD-Turbo model is missing when rendering is required; invokes `hcs_vlm_sorter.py` via `sys.executable`.
+- **`tests/scripts/test_pipeline_scripts.py`:**
+  - Added 5 `unittest` cases covering `resolve_mtmd_cli()`, `resolve_sd_cli()`, env overrides (`HCS_MTMD_CLI`, `HCS_SD_CLI`), PATH fallback, fail-closed `query_local_vlm()` (missing binary/model/mmproj & timeout), `hcs_vlm_sorter.py` CLI (`signal-only`, fail-closed `--use-vlm`, explicit `--allow-vlm-skip`), and fail-closed `hcs_sdturbo_distill` when `sd-cli.exe` is missing.
+- **`tests/reliability/check_crash_recovery.py`:**
+  - Stdlib-only harness isolating `LOCALAPPDATA`/`APPDATA` in a temporary directory, seeding valid `settings.json` + truncated corrupt `settings.json.tmp`, starting `hcsbridge-rest.exe` (`--experimental-jobs`), verifying `GET /api/v1/health` (200) and `GET /api/v1/settings` integrity, submitting `POST /api/v1/jobs/translation-scan` (202), abruptly killing via `proc.kill()`, restarting on a new ephemeral port, verifying `GET /api/v1/health` (200), persisted `GET /api/v1/settings` integrity, `GET /api/v1/devices` (200), `POST /api/v1/settings` persistence to disk, and zero orphan `hcsbridge-rest` PIDs after shutdown.
+
+### 2. Verification Results
+1. **Task R1 Tests:**
+   - Command: `python -m unittest -v tests/scripts/test_pipeline_scripts.py`
+   - Result: Exit `0` — `Ran 5 tests in 2.769s`, `OK`.
+2. **Task R2 Crash Recovery Harness:**
+   - Command: `python tests/reliability/check_crash_recovery.py --server build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe` (note: `windows-tests` preset outputs `RelWithDebInfo\hcsbridge-rest.exe`)
+   - Result: Exit `0` — `CRASH_RECOVERY_PASS server=build\windows-tests\RelWithDebInfo\hcsbridge-rest.exe pids=[19284, 16640] ports=[51493,51497] orphans=0`.
+3. **Diff Hygiene (`git diff --check` on Duo's 5 files):** Exit `0`, zero issues.

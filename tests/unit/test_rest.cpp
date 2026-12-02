@@ -627,6 +627,25 @@ HCS_TEST(rest_mobile_vision_accepts_and_records_frames)
 
     const std::string status = hcs::rest::handleRequest("GET", "/api/v1/mobile/status", auth, "", config);
     CHECK_MSG(status.find("\"received\":true") != std::string::npos, status);
+    CHECK_MSG(status.find("\"label\":\"phone\"") != std::string::npos, status);
+
+    // Agent SSE stream with include_mobile_frame attaches the bounded in-memory frame context.
+    const std::string pinnedSse = hcs::rest::handleRequest(
+        "POST", "/api/v1/agent/stream", auth,
+        "{\"prompt\":\"inspect phone frame\",\"include_mobile_frame\":true}", config);
+    CHECK(statusIs(pinnedSse, 200));
+    CHECK_MSG(pinnedSse.find("\"include_mobile_frame\":true") != std::string::npos, pinnedSse);
+    CHECK_MSG(pinnedSse.find("\"mobile_frame_attached\":true") != std::string::npos, pinnedSse);
+    CHECK_MSG(pinnedSse.find(session.frame_id) != std::string::npos, pinnedSse);
+
+    // Optional VLM analysis returns bounded status cleanly (either ok or structured unavailable).
+    const std::string analyzed = hcs::rest::handleRequest(
+        "POST", "/api/v1/mobile/vision", auth,
+        "{\"image_base64\":\"" + png + "\",\"label\":\"vlm-test\",\"analyze\":true,\"prompt\":\"What color is this pixel?\"}",
+        config);
+    CHECK(statusIs(analyzed, 200));
+    CHECK_MSG(analyzed.find("\"vlm_status\":\"") != std::string::npos, analyzed);
+    CHECK_MSG(analyzed.find("\"vlm_status\":\"not_requested\"") == std::string::npos, analyzed);
 
     hcs::rest::RestConfig plain;
     plain.token = "token";

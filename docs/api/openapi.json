@@ -346,7 +346,7 @@
     },
     "/api/v1/agent/stream": {
       "post": {
-        "summary": "Server-Sent Events (SSE) agent pipeline with context, JEV triage, sequential thinking, and tool calls",
+        "summary": "Server-Sent Events (SSE) agent pipeline with context, optional pinned mobile frame, JEV triage, sequential thinking, and tool calls",
         "responses": {
           "200": { "description": "text/event-stream SSE agent trajectory" },
           "400": { "description": "Invalid prompt/JSON" },
@@ -549,10 +549,10 @@
     },
     "/api/v1/mobile/vision": {
       "post": {
-        "summary": "Accept a bounded phone PNG/JPEG frame descriptor (no disk write, no upload)",
+        "summary": "Accept a bounded phone PNG/JPEG frame (in-memory) with optional local VLM (SmolVLM2) analysis",
         "responses": {
           "200": {
-            "description": "Frame validated and recorded; returns format/bytes/frame_id"
+            "description": "Frame validated and recorded; returns format/bytes/frame_id/label/vlm_status/vlm_summary"
           },
           "400": {
             "description": "Invalid JSON, label, base64, or unsupported image"

@@ -14,7 +14,10 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -24,8 +27,26 @@ import torch.nn.functional as F
 from PIL import Image, ImageFilter
 
 
-SD_CLI = Path("D:/LocalAIBACKEND/bin/sd/sd-cli.exe")
+DEFAULT_SD_CLI = Path("D:/HCSScratch/bin-sd-vk/sd-cli.exe")
 SD_TURBO = Path("D:/HCSModels/diffusion/turbo/sd_turbo-f16-q8_0.gguf")
+
+
+def resolve_sd_cli(explicit: Path | str | None = None) -> tuple[Path, bool]:
+    """Resolve sd-cli.exe: explicit -> HCS_SD_CLI env -> repo default -> PATH."""
+    if explicit is not None and str(explicit).strip():
+        cand = Path(str(explicit).strip())
+        return cand, cand.is_file()
+    env_val = os.environ.get("HCS_SD_CLI", "").strip()
+    if env_val:
+        cand = Path(env_val)
+        return cand, cand.is_file()
+    if DEFAULT_SD_CLI.is_file():
+        return DEFAULT_SD_CLI, True
+    on_path = shutil.which("sd-cli") or shutil.which("sd-cli.exe")
+    if on_path:
+        cand = Path(on_path)
+        return cand, cand.is_file()
+    return DEFAULT_SD_CLI, False
 
 
 class CondStudentImageGen(nn.Module):
@@ -74,11 +95,24 @@ def sobel_edge_loss(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
     return F.l1_loss(dx_p, dx_t) + F.l1_loss(dy_p, dy_t)
 
 
-def render_sd_turbo(prompt: str, out_path: Path, seed: int) -> float:
+def render_sd_turbo(
+    prompt: str,
+    out_path: Path,
+    seed: int,
+    sd_cli: Path | str | None = None,
+    sd_model: Path | str | None = None,
+) -> float:
+    resolved_cli, cli_found = resolve_sd_cli(sd_cli)
+    if not cli_found:
+        raise FileNotFoundError(f"sd-cli binary not found: {resolved_cli}")
+    resolved_model = Path(sd_model) if sd_model is not None else Path(os.environ.get("HCS_SD_MODEL", str(SD_TURBO)).strip() or str(SD_TURBO))
+    if not resolved_model.is_file():
+        raise FileNotFoundError(f"sd-turbo model not found: {resolved_model}")
+
     t0 = time.perf_counter()
     cmd = [
-        str(SD_CLI),
-        "-m", str(SD_TURBO),
+        str(resolved_cli),
+        "-m", str(resolved_model),
         "-p", prompt,
         "--steps", "4",
         "--cfg-scale", "1.0",
@@ -103,6 +137,8 @@ def main() -> int:
     ap.add_argument("--report", default="artifacts/v9.5/train/sdturbo-distill-report.json")
     ap.add_argument("--steps", type=int, default=180)
     ap.add_argument("--use-vlm", action="store_true")
+    ap.add_argument("--sd-cli", default="", help="Optional override path for sd-cli.exe")
+    ap.add_argument("--sd-model", default=str(SD_TURBO), help="Path to SD-Turbo GGUF model")
     args = ap.parse_args()
 
     work_dir = Path(args.work_dir)
@@ -113,11 +149,26 @@ def main() -> int:
         ("t2_villa.png", 303, "Minimalist geometric concrete pavilion beside calm alpine water at golden hour sunset, sharp architectural lens"),
         ("t3_synth.png", 404, "Analog modular synthesizer console with glowing amber meters in a dark acoustic studio, crisp warm light"),
     ]
+    sd_cli_override = args.sd_cli.strip() or None
+    sd_model = Path(os.environ.get("HCS_SD_MODEL", args.sd_model).strip() or args.sd_model)
+    needs_render = any(
+        not (work_dir / fname).is_file() or (work_dir / fname).stat().st_size < 10000
+        for fname, _, _ in teachers
+    )
+    if needs_render:
+        resolved_cli, cli_found = resolve_sd_cli(sd_cli_override)
+        if not cli_found:
+            print(json.dumps({"ok": False, "error": f"sd_cli_not_found:{resolved_cli}"}), file=sys.stderr)
+            return 2
+        if not sd_model.is_file():
+            print(json.dumps({"ok": False, "error": f"sd_model_not_found:{sd_model}"}), file=sys.stderr)
+            return 2
+
     render_times = []
     for fname, seed, prompt in teachers:
         dst = work_dir / fname
         if not dst.is_file() or dst.stat().st_size < 10000:
-            sec = render_sd_turbo(prompt, dst, seed)
+            sec = render_sd_turbo(prompt, dst, seed, sd_cli=sd_cli_override, sd_model=sd_model)
         else:
             sec = 0.0
         render_times.append({"file": fname, "render_sec": round(sec, 2)})
@@ -129,13 +180,9 @@ def main() -> int:
     bad_blur.save(work_dir / "bad_empty_dark.png")
 
     # Run VLM Sorter pre-filter loop before training!
-    sort_cmd = [
-        str(Path(__file__).resolve()),
-    ]
     sorter_py = Path(__file__).resolve().parent / "hcs_vlm_sorter.py"
-    py_exe = Path("D:/HCSModels/train/venv/Scripts/python.exe")
     cmd = [
-        str(py_exe if py_exe.is_file() else "python"),
+        sys.executable,
         str(sorter_py),
         "--input-dir", str(work_dir),
         "--out-dir", args.sorted_dir,

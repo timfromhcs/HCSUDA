@@ -1,24 +1,26 @@
-# HCSUDA 10.0.0-rc.1 — release notes
+# HCSUDA 10.0.0-rc.2 — release notes
 
-HCSUDA `v10.0.0-rc.1` (HCS Unified Compute Runtime) builds atop `v9.5.0-rc.1` per the [V10 Release Masterplan](../v10/V10_MASTERPLAN.md).
+HCSUDA `v10.0.0-rc.2` (HCS Unified Compute Runtime) builds atop `v10.0.0-rc.1` and `v9.5.0-rc.1` per the [V10 Release Masterplan](../v10/V10_MASTERPLAN.md).
 
 **Honest external boundaries:** The Windows installers are **unsigned** (no OV/EV Authenticode
 certificate configured; verified via SHA-256). Hardware QA is verified on **AMD Ryzen 7 7735HS +
 AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA GPUs and a
 disposable Clean-VM have not been tested locally (`docs/release/EXTERNAL_BLOCKERS.md`).
 
-**Release artifacts (`v10.0.0-rc.1`):**
-* `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (and `HCSUDA-Setup-x64.exe`), unsigned, 2,912,768 bytes, SHA-256 `3adc23387ccbf76e5bde2ae1da2bf3e79e27f3f7790c0425d0544e88b5b05b9b`
-* `HCSUDA-v10.0.0-Setup-x64-CPU.exe`, unsigned, 2,233,344 bytes, SHA-256 `e031be3815b3f3c5178f2e7b8a572368a68541fbdc5f394c028ce4477b1871ac`
-* `hcsuda-10.0.0rc1-py3-none-any.whl`, pure-Python fallback, 3,395 bytes, SHA-256 `116e09c15b5ba50ad1529b1a5ed33385752b0b0603de9e58c02de79ab7b77940`
-* `SHWTY-Mobile-v10.0.0.apk`, headless Android SDK 35 debug-signed APK, 20,890 bytes, SHA-256 `0c4927cf5a38953262ade5f1c806f527532e2b10fc088b8aac9a8242cadfb32a`
+**Release artifacts (`v10.0.0-rc.2`):**
+* `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (and `HCSUDA-Setup-x64.exe`), unsigned, 2,933,760 bytes, SHA-256 `bcc106c59bad0f3e5b231263fe965779c3d87de1dd7f7b3d10f412821f2b410f`
+* `HCSUDA-v10.0.0-Setup-x64-CPU.exe`, unsigned, 2,254,336 bytes, SHA-256 `1c6955ff4fa2f63be13bf2422072ed8b7bfa51328da17960b5a1ca0e3ffb7cfd`
+* `hcsuda-10.0.0rc2-py3-none-any.whl`, pure-Python fallback, 3,394 bytes, SHA-256 `4544a238c534d6f60aa2aa5004d66f14a97f7651f9f1ac70a008d72bd1c6a127`
+* `SHWTY-Mobile-v10.0.0.apk`, headless Android SDK 35 debug-signed APK, 20,890 bytes, SHA-256 `28d0ef0cb1996a347e6f09a8bfcf0d735ba4be3417a75918f9b22f8f4ebffc50`
 * **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
-## What is new in `v10.0.0-rc.1`
+## What is new in `v10.0.0-rc.2`
 
-* **Real-ESRGAN 4x ONNX Upscaling (`V9.5-F-007` resolved):** `scripts/hcs_upscale_onnx.py` + `hcsinfer upscale` / `hcsinfer image --upscale *.onnx` dispatch `.onnx` super-resolution models through `.venv` `onnxruntime` with tiled inference and fail-closed dimension checks (`512×512 → 2048×2048` verified with `real_esrgan_x4.onnx`; 7 unit tests in `tests/inference/test_upscale_onnx.py`).
-* **SHWTY Mobile Push-to-Talk Voice & 64 KiB Vision Fix:** Added `POST /api/v1/mobile/voice` (`rest_server.cpp` + `openapi.json`, now **34 paths** covered live `34/34`), `RECORD_AUDIO` 16 kHz mono PCM16 WAV capture in `MainActivity.java` -> host `whisper-cli` STT -> SSE chat, and fixed `captureFrame()` to enforce `<= 65536` UTF-8 JSON bytes across a PNG/JPEG compression ladder.
-* **Full 6-Preset Sweep (`10.0.0-rc.1`):** `windows-tests` **247/250** (`7/7` CTest), `windows-validation` **247/250** (`7/7`), `windows-release` (`7/7`), `windows-analyze` **247/250** (`7/7`), `windows-cpu-only` **216/245** (`7/7`), `linux-cpu` **219/245** (`2/2`), plus REST/UDP/MCP/Python/APK/dual-installer verification.
+* **Mobile Vision -> Local `SmolVLM2` -> Studio Agent SSE Wiring:** `POST /api/v1/mobile/vision` accepts bounded PNG/JPEG frames in process memory (`<= 65536` bytes), supports optional local `SmolVLM2-500M` (`llama-mtmd-cli` `-lv 0 --no-log-timestamps`) via an RAII-cleaned temporary image (`"analyze":true`), and feeds pinned mobile context + VLM summary into `POST /api/v1/agent/stream` (`"include_mobile_frame":true` and Studio `#pinMobile` + `#mobileVisionBadge`).
+* **Mobile `390x844` Viewport Reflow & Studio UI:** Verified `scrollWidth == innerWidth == 390` via CDP `Emulation.setDeviceMetricsOverride` (`tests/ui/check_e2e_workflows.py`, `10` E2E workflows) with responsive CSS canvas/pre sizing (`docs/screenshots/v10/studio-mobile-390x844.png` and refreshed 9-tab `1280x800` screenshots).
+* **Abrupt Crash Recovery & Fail-Closed Pipeline Scripts (Duo Tasks R1/R2):** Added `tests/reliability/check_crash_recovery.py` verifying abrupt `TerminateProcess` recovery, corrupt `.tmp` settings isolation, and 0 orphans (`CRASH_RECOVERY_PASS`); fixed stale paths and silent fallback in `scripts/hcs_vlm_sorter.py` (`--use-vlm` fails closed) and `scripts/hcs_sdturbo_distill.py` (`5/5` in `tests/scripts/test_pipeline_scripts.py`).
+* **Real-ESRGAN 4x ONNX Upscaling & Push-to-Talk Voice (from `v10.0.0-rc.1`):** `scripts/hcs_upscale_onnx.py` + `hcsinfer upscale` (`512x512 -> 2048x2048` on `real_esrgan_x4.onnx`), `POST /api/v1/mobile/voice` (**34 OpenAPI paths** covered live `34/34`), UDP discovery, and `SHWTY-Mobile-v10.0.0.apk`.
+* **Full 6-Preset Sweep (`10.0.0-rc.2`):** `windows-tests` **247/250** (`7/7` CTest), `windows-validation` **247/250** (`7/7`), `windows-release` (`7/7`), `windows-analyze` **247/250** (`7/7`), `windows-cpu-only` **216/245** (`7/7`), `linux-cpu` **219/245** (`2/2`), plus REST/UDP/MCP/Python/APK/dual-installer verification.
 
 ## Previous `v9.0.0-rc.1` & `v9.5.0-rc.1` highlights (included)
 

@@ -269,6 +269,7 @@ def main(rest_exe, chrome_exe, out_dir=None):
             raise RuntimeError(f"Horizontal overflow at 200% zoom (640px): {overflow}")
         checks["zoom_200pct_reflow"] = overflow
 
+        zoom_png_path = None
         if out_dir:
             out_path = Path(out_dir)
             out_path.mkdir(parents=True, exist_ok=True)
@@ -278,12 +279,42 @@ def main(rest_exe, chrome_exe, out_dir=None):
                 raise RuntimeError("Invalid 200%-zoom screenshot")
             zoom_png = out_path / "studio-200pct-zoom-640x400.png"
             zoom_png.write_bytes(raw)
+            zoom_png_path = str(zoom_png)
+
+        # 7. Narrow mobile viewport reflow check (390x844 @ 2x DPR, mobile emulation)
+        has_mobile_pin = evaluate(
+            "!!(document.getElementById('pinMobile') && document.getElementById('mobileVisionBadge'))"
+        )
+        if not has_mobile_pin:
+            raise RuntimeError("Missing #pinMobile or #mobileVisionBadge in Agent IDE panel")
+        cdp("Emulation.setDeviceMetricsOverride", {
+            "width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True
+        })
+        time.sleep(0.25)
+        overflow_mobile = evaluate("""(() => ({
+            innerWidth: window.innerWidth,
+            scrollWidth: document.documentElement.scrollWidth
+        }))()""")
+        if overflow_mobile["scrollWidth"] > overflow_mobile["innerWidth"]:
+            raise RuntimeError(f"Horizontal overflow on mobile viewport (390px): {overflow_mobile}")
+        checks["mobile_390px_reflow"] = overflow_mobile
+
+        if out_dir:
+            out_path = Path(out_dir)
+            out_path.mkdir(parents=True, exist_ok=True)
+            shot_m = cdp("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": False})
+            raw_m = base64.b64decode(shot_m["data"])
+            if raw_m[:8] != b"\x89PNG\r\n\x1a\n" or len(raw_m) < 4096:
+                raise RuntimeError("Invalid 390x844 mobile screenshot")
+            mobile_png = out_path / "studio-mobile-390x844.png"
+            mobile_png.write_bytes(raw_m)
             evidence_json = out_path / "e2e-workflows.json"
             evidence_json.write_text(json.dumps({
                 "date": time.strftime("%Y-%m-%d", time.gmtime()),
                 "result": "PASS",
                 "checks": checks,
-                "zoom_screenshot": str(zoom_png),
+                "zoom_screenshot": zoom_png_path,
+                "mobile_screenshot": str(mobile_png),
             }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
         print(json.dumps({"result": "PASS", "workflows": len(checks)}, sort_keys=True))

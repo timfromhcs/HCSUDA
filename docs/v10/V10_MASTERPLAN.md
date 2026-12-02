@@ -1,8 +1,8 @@
-# HCSUDA V10 Release Masterplan (`v10.0.0-rc.1` -> `v10.0.0`)
+# HCSUDA V10 Release Masterplan (`v10.0.0-rc.2` -> `v10.0.0`)
 
-> **Baseline:** `main` @ `25fbdaa` (PR #6 `feat/v9.5-udp-discovery`, atop `v9.5.0-rc.1`)<br>
-> **Working Branch:** `feat/v10-release`<br>
-> **Target Release:** `v10.0.0-rc.1` (complete feature/verification release with honest A1–A3 external-blocker disclosure; promotable to `v10.0.0` Stable upon owner sign-off or resolution of A1–A3)<br>
+> **Baseline:** `main` @ `fffbded` (`v10.0.0-rc.1`, atop `v9.5.0-rc.1`)<br>
+> **Working Branch:** `feat/v10-rc2-hardening`<br>
+> **Target Release:** `v10.0.0-rc.2` (complete feature/hardening/verification release with honest A1–A3 external-blocker disclosure; promotable to `v10.0.0` Stable upon owner sign-off or resolution of A1–A3)<br>
 > **Governing Contract:** `AGENTS.md` (evidence before claims, fail closed, local-first, single-source version manifest, truthful compatibility/signing status)<br>
 > **Primary Hardware Profile:** Windows 11 x64 — AMD Ryzen 7 7735HS (8C/16T, AVX2/FMA) + AMD Radeon 680M (RDNA 2, UMA, Vulkan 1.4.315) + Portable Linux CPU (`linux-cpu`) + Android SDK 35 (`SHWTY Mobile`)
 
@@ -14,7 +14,7 @@
 2. **Zero fabricated evidence:** all test counts, benchmark medians, APK/EXE/wheel hashes, and screenshots are generated from the release commit itself.
 3. **Truthful release gating (`AGENTS.md` §0.2, §14):**
    - External owner boundaries **A1** (Authenticode OV/EV code-signing certificate), **A2** (disposable clean Windows 11 VM without dev tools), and **A3** (physical Intel Arc/Iris & NVIDIA GeForce Vulkan hardware) remain external to the local workstation.
-   - Therefore this release ships as **`v10.0.0-rc.1`** (version `10.0.0` base, `10.0.0-rc.1` label, `10.0.0rc1` Python wheel) with A1–A3 explicitly disclosed in `README.md`, `docs/release/EXTERNAL_BLOCKERS.md`, and `docs/v9/RELEASE_GATES.md` — ready for immediate Stable promotion once the owner resolves or signs off A1–A3.
+   - Therefore this release ships as **`v10.0.0-rc.2`** (version `10.0.0` base, `10.0.0-rc.2` label, `10.0.0rc2` Python wheel) with A1–A3 explicitly disclosed in `README.md`, `docs/release/EXTERNAL_BLOCKERS.md`, and `docs/v9/RELEASE_GATES.md` — ready for immediate Stable promotion once the owner resolves or signs off A1–A3.
 
 ---
 
@@ -29,7 +29,7 @@
 | **REST, OpenAPI & MCP Bridges** | `src/api/rest/`, `src/api/mcp/`, `tools/hcsbridge-*`, `docs/api/openapi.json` | Loopback-first REST service (token auth, Origin checks, 64 KiB body cap, rate limit), **34 OpenAPI paths** (adding `POST /api/v1/mobile/voice`), MCP stdio JSON-RPC (`2025-11-25`, 12 tools, official SDK 1.27.2 verified). |
 | **Studio Cockpit UI** | `src/api/rest/studio/{index.html,studio.css,app.js}` | Embedded offline dark-glass cockpit, 9 tabs, instant `EN/DE/FR` switching, live Vulkan/CPU shader canvas, Agent IDE SSE + Sequential Thinking + System-One JEV triage, Visual Pipeline + Train/RSI toggle. |
 | **SHWTY Mobile (Android)** | `android/shwty-mobile/`, `scripts/build_android_apk.ps1` | Headless Android SDK 35 APK (`aapt2`/`javac`/`d8`/`zipalign`/`apksigner`): UDP LAN auto-discovery (`8711`), 6-digit PIN pairing, status, SSE Agent Chat, **64 KiB-safe Vision Frame Upload**, and **Push-to-Talk Voice -> Host Whisper STT**. |
-| **Packaging & Supply Chain** | `installer/`, `tools/hcsuda_setup/`, `python/`, `docs/release/sbom.json` | Dual single-file Windows installers (`Vulkan` + `CPU`), pure-Python wheel (`hcsuda-10.0.0rc1-py3-none-any.whl`), `SHWTY-Mobile-v10.0.0.apk`, CycloneDX SBOM, SHA-256 checksums, secret & supply-chain scans. |
+| **Packaging & Supply Chain** | `installer/`, `tools/hcsuda_setup/`, `python/`, `docs/release/sbom.json` | Dual single-file Windows installers (`Vulkan` + `CPU`), pure-Python wheel (`hcsuda-10.0.0rc2-py3-none-any.whl`), `SHWTY-Mobile-v10.0.0.apk`, CycloneDX SBOM, SHA-256 checksums, secret & supply-chain scans. |
 
 ---
 
@@ -50,7 +50,7 @@
 - **No Unsolicited Network / Telemetry:** Zero cloud uploads, zero background model downloads, zero external CDN dependencies in Studio.
 - **Fail-Closed Input Bounds:**
   - Global HTTP body cap remains `64 KiB` (`65536` bytes; `70 KiB` -> HTTP `413`).
-  - `POST /api/v1/mobile/vision`: validates strict base64 + PNG/JPEG magic bytes in memory only; never writes frames to disk.
+  - `POST /api/v1/mobile/vision`: validates strict base64 + PNG/JPEG magic bytes in memory only (`<= 65536` bytes), runs optional local `SmolVLM2-500M` (`llama-mtmd-cli` `-lv 0 --no-log-timestamps`) via an RAII-cleaned temporary image (`"analyze":true`), and feeds the bounded frame + VLM summary into `POST /api/v1/agent/stream` (`"include_mobile_frame":true` / `#pinMobile`).
   - `POST /api/v1/mobile/voice`: validates strict base64 + RIFF/WAVE PCM16 header (`44..49152` bytes), writes only to a unique RAII-cleaned temp `.wav`, invokes `whisper-cli` with bounded timeout, and returns `409 stt_unavailable` when STT backend/model is absent.
   - `hcsinfer image --upscale`: verifies output dimensions strictly exceed input dimensions; never silently skips upscaling (`V9.5-F-007`).
 
@@ -72,13 +72,13 @@
   - `MainActivity.java`: add `Push to Talk` toggle button (`Start Voice` / `Stop & Send Voice`), request runtime `RECORD_AUDIO` permission if needed, record 16 kHz mono 16-bit PCM via `AudioRecord` bounded cleanly to `<= 44,000` PCM bytes (~1.375 s, yielding WAV + JSON payload `<= 65536` bytes), wrap in standard 44-byte RIFF/WAVE header, Base64 encode (`NO_WRAP`), `POST /api/v1/mobile/voice`, show transcript in status/chat, and populate/optionally trigger `/api/v1/agent/stream`.
   - `src/api/rest/rest_server.cpp` + `docs/api/openapi.json` + `tests/unit/test_rest.cpp` + `tests/api/test_rest_framing.py`: implement & contract-test `POST /api/v1/mobile/voice` (401/400/200/409).
 
-### 4.3 Version `10.0.0-rc.1`, Repository Hygiene & Tool Fixes
+### 4.3 Version `10.0.0-rc.2`, Repository Hygiene & Tool Fixes
 - **Local Tool Fixes (already applied/verified):**
   - `C:\Users\hcsme\.gemini\config\mcp_config.json`: fixed `ast-grep` MCP (`node` + `dist/index.js` + `env.AST_GREP_BIN=...ast-grep.exe`, resolving `spawn EINVAL`).
   - `C:\Users\hcsme\.config\opencode\servers\system-one-jev\index.js`: fixed `local_submodel_status` to probe real `D:\LocalAIBACKEND`, `D:\PrimeAgent`, `D:\HCSModels`, and `D:\AI\bin\llama-vulkan` paths instead of missing `C:\AI\...`.
 - **Repo Hygiene:**
   - Untracked `python/hcsuda/__pycache__/__init__.cpython-314.pyc` (`git rm --cached`).
-  - Bump version manifest to `10.0.0` / `10.0.0-rc.1` / `10.0.0rc1` across `CMakeLists.txt`, `include/hcsuda/hcsuda_version.h`, `python/pyproject.toml`, `python/hcsuda/__init__.py`, `docs/api/openapi.json`, `scripts/build_android_apk.ps1` (`SHWTY-Mobile-v10.0.0.apk`, versionCode `100000`, versionName `10.0.0`), and installer output names (`HCSUDA-v10.0.0-Setup-x64-Vulkan.exe`, `HCSUDA-v10.0.0-Setup-x64-CPU.exe`).
+  - Bump version manifest to `10.0.0` / `10.0.0-rc.2` / `10.0.0rc2` across `CMakeLists.txt`, `include/hcsuda/hcsuda_version.h`, `python/pyproject.toml`, `python/hcsuda/__init__.py`, `docs/api/openapi.json`, `scripts/build_android_apk.ps1` (`SHWTY-Mobile-v10.0.0.apk`, versionCode `100000`, versionName `10.0.0`), and installer output names (`HCSUDA-v10.0.0-Setup-x64-Vulkan.exe`, `HCSUDA-v10.0.0-Setup-x64-CPU.exe`).
 
 ---
 
@@ -89,14 +89,15 @@
 3. **API / MCP / Python / Inference / UI / Packaging:**
    - `tests/api/test_rest_framing.py` (`covered=34/34`), `tests/api/test_udp_discovery.py`
    - `tests/mcp/test_stdio.py`, `tests/mcp/test_sdk.py`
-   - `tests/python/test_hcsuda_py.py` + clean wheel smoke (`hcsuda-10.0.0rc1-py3-none-any.whl`)
+   - `tests/python/test_hcsuda_py.py` + clean wheel smoke (`hcsuda-10.0.0rc2-py3-none-any.whl`)
+   - `tests/reliability/check_crash_recovery.py` + `tests/scripts/test_pipeline_scripts.py`
    - `tests/inference/test_upscale_onnx.py`, `test_tts_helper.py`, `test_image_studio.py`, `test_training_checkpoint.py`, `test_shwty_dataset_split.py`, `test_v95_benchmark_runner.py`, `test_v95_holdout_metrics.py`
    - Live `hcsinfer image --upscale D:\HCSModels\upscale\real_esrgan_x4.onnx` run with verified 4× output image
    - Dual installer EXE builds + `tests/installer/test_setup_exe.ps1` on both
    - Headless APK build + `apksigner verify` + `aapt2 dump badging`
    - Fresh V10 screenshot gallery (`docs/screenshots/v10/*.png` via `check_routes.py`)
 4. **README & Docs Sync:**
-   - Update `README.md` cleanly for **HCSUDA V10 (`v10.0.0-rc.1`) & SHWTY Mobile**: fix badge test counts (`%2F`), fix OpenAPI route count (`34 paths`), document real ONNX Real-ESRGAN 4x + SHWTY Mobile (UDP discovery, 64 KiB vision frame, Push-to-Talk voice), keep measured benchmark table and honest AI/signing/hardware caveats (`A1–A3`).
+   - Update `README.md` cleanly for **HCSUDA V10 (`v10.0.0-rc.2`) & SHWTY Mobile**: fix badge test counts (`%2F`), fix OpenAPI route count (`34 paths`), document real ONNX Real-ESRGAN 4x, `SmolVLM2` mobile vision -> agent stream, crash recovery, and SHWTY Mobile (UDP discovery, 64 KiB vision frame, Push-to-Talk voice), keep measured benchmark table and honest AI/signing/hardware caveats (`A1–A3`).
    - Update `docs/KNOWN_LIMITATIONS.md`, `docs/TEST_MATRIX.md`, `docs/AGENT_STATUS.md`, `docs/release/RELEASE_NOTES.md`, `docs/release/RELEASE_CHECKLIST.md`, `docs/release/STABLE_GATE_STATUS.md`, `docs/v9/*`, `docs/v10/*`.
 
 ---

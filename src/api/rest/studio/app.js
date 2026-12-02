@@ -293,6 +293,7 @@ async function refresh() {
       { k: 'tts-onnx (Kokoro/Piper)', v: p.has_python_onnx ? 'Ready' : 'Not found' }
     ], [{ key: 'k', label: 'Component' }, { key: 'v', label: 'Status' }]);
     await loadModels();
+    await loadMobileStatus();
   } catch (e) {
     document.getElementById('error').textContent = 'Request failed: ' + e.message;
   }
@@ -446,6 +447,23 @@ document.getElementById('resetSettings').addEventListener('click', () =>
   postSettings('/api/v1/settings/reset', ''));
 document.getElementById('refresh').addEventListener('click', () => { refresh(); loadSettings(); loadIdeTree(); });
 
+async function loadMobileStatus() {
+  const badge = document.getElementById('mobileVisionBadge');
+  if (!badge) return;
+  try {
+    const ms = await get('/api/v1/mobile/status');
+    const f = ms.last_mobile_frame;
+    if (f && f.received) {
+      let text = 'Mobile Frame: ' + f.format.toUpperCase() + ' (' + f.bytes + ' B)';
+      if (f.vlm_summary) text += ' · ' + f.vlm_summary.slice(0, 48);
+      else if (f.vlm_status && f.vlm_status !== 'not_requested') text += ' [' + f.vlm_status + ']';
+      badge.textContent = text;
+    } else {
+      badge.textContent = 'Mobile Frame: none';
+    }
+  } catch (e) { badge.textContent = 'Mobile Frame: offline'; }
+}
+
 async function loadIdeTree() {
   const box = document.getElementById('ideTree');
   if (!box) return;
@@ -474,6 +492,7 @@ const ideRunBtn = document.getElementById('ideRunBtn');
 if (ideRunBtn) ideRunBtn.addEventListener('click', async () => {
   const prompt = (document.getElementById('idePrompt').value || '').trim();
   const mode = document.getElementById('ideMode').value || 'shwty';
+  const pinMobile = !!(document.getElementById('pinMobile') && document.getElementById('pinMobile').checked);
   document.getElementById('ideThoughts').textContent = '';
   document.getElementById('ideToolsLog').textContent = '';
   document.getElementById('ideStreamOut').textContent = '';
@@ -481,7 +500,7 @@ if (ideRunBtn) ideRunBtn.addEventListener('click', async () => {
     const r = await fetch('/api/v1/agent/stream', {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, mode, lang: activeLang })
+      body: JSON.stringify({ prompt, mode, lang: activeLang, include_mobile_frame: pinMobile })
     });
     if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()));
     const raw = await r.text();
@@ -517,6 +536,7 @@ refresh();
 loadSettings();
 loadModels();
 loadIdeTree();
+loadMobileStatus();
 renderShaderFrame();
 
 const rsiLosses = [2.41, 1.98, 1.62, 1.35, 1.12];

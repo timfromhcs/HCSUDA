@@ -162,6 +162,160 @@ bool extractJsonString(const std::string& json, const char* key, std::string& ou
     return false;
 }
 
+bool extractJsonBool(const std::string& json, const char* key, bool& out)
+{
+    const std::string needle = std::string("\"") + key + "\"";
+    const size_t pos = json.find(needle);
+    if (pos == std::string::npos) return false;
+    const size_t colon = json.find(':', pos + needle.size());
+    if (colon == std::string::npos) return false;
+    size_t i = colon + 1;
+    while (i < json.size() && std::isspace(static_cast<unsigned char>(json[i]))) ++i;
+    if (json.compare(i, 4, "true") == 0) {
+        out = true;
+        return true;
+    }
+    if (json.compare(i, 5, "false") == 0) {
+        out = false;
+        return true;
+    }
+    return false;
+}
+
+struct VisionAnalysisResult {
+    std::string status = "not_requested";
+    std::string summary;
+};
+
+bool findVlmModelPair(std::filesystem::path& modelOut, std::filesystem::path& mmprojOut)
+{
+    modelOut.clear();
+    mmprojOut.clear();
+    auto isSafeRegularFile = [](const char* raw, std::filesystem::path& dst) {
+        if (!raw || !*raw) return false;
+        const std::string s(raw);
+        if (s.find("..") != std::string::npos) return false;
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(s, ec)) return false;
+        dst = s;
+        return true;
+    };
+    if (isSafeRegularFile(std::getenv("HCS_VLM_MODEL"), modelOut) &&
+        isSafeRegularFile(std::getenv("HCS_VLM_MMPROJ"), mmprojOut)) {
+        return true;
+    }
+    modelOut.clear();
+    mmprojOut.clear();
+
+    std::vector<std::filesystem::path> roots;
+    if (const char* envDir = std::getenv("HCS_VISION_DIR")) {
+        const std::string s(envDir);
+        std::error_code ec;
+        if (!s.empty() && s.find("..") == std::string::npos &&
+            std::filesystem::is_directory(s, ec)) {
+            roots.emplace_back(s);
+        }
+    }
+    roots.emplace_back("D:/HCSModels/vision");
+    roots.emplace_back("models/vision");
+
+    struct Pair { const char* model; const char* mmproj; };
+    static constexpr Pair kPairs[] = {
+        {"SmolVLM2-500M-Video-Instruct-Q8_0.gguf", "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf"},
+        {"SmolVLM2-500M-Video-Instruct-Q4_K_M.gguf", "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf"},
+        {"Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf", "mmproj-Qwen2.5-VL-3B-Instruct-f16.gguf"},
+    };
+    for (const auto& root : roots) {
+        for (const auto& pair : kPairs) {
+            std::error_code ec;
+            const auto m = root / pair.model;
+            const auto p = root / pair.mmproj;
+            if (std::filesystem::is_regular_file(m, ec) &&
+                std::filesystem::is_regular_file(p, ec)) {
+                modelOut = m;
+                mmprojOut = p;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+VisionAnalysisResult analyzeVisionFrameWithVlm(const std::vector<uint8_t>& bytes,
+                                               const std::string& format,
+                                               const std::string& prompt)
+{
+    VisionAnalysisResult out;
+    if (bytes.empty() || bytes.size() > 65536u || (format != "png" && format != "jpeg")) {
+        out.status = "invalid_frame";
+        return out;
+    }
+    const auto backends = hcs::inference::probeBackends();
+    if (!backends.has_mtmd) {
+        out.status = "vlm_backend_unavailable";
+        return out;
+    }
+    std::filesystem::path model;
+    std::filesystem::path mmproj;
+    if (!findVlmModelPair(model, mmproj)) {
+        out.status = "vlm_model_unavailable";
+        return out;
+    }
+
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const std::string ext = (format == "png") ? ".png" : ".jpg";
+    const std::filesystem::path tmpImg =
+        std::filesystem::temp_directory_path() / ("hcs_mobile_vision_" + std::to_string(stamp) + ext);
+    struct TempFileGuard {
+        std::filesystem::path path;
+        ~TempFileGuard() {
+            std::error_code ec;
+            std::filesystem::remove(path, ec);
+        }
+    } cleanup{tmpImg};
+
+    {
+        std::ofstream ofs(tmpImg, std::ios::binary);
+        ofs.write(reinterpret_cast<const char*>(bytes.data()),
+                  static_cast<std::streamsize>(bytes.size()));
+        if (!ofs.good()) {
+            out.status = "vlm_staging_failed";
+            return out;
+        }
+    }
+
+    hcs::inference::VlmRequest vreq;
+    vreq.model = model;
+    vreq.mmproj = mmproj;
+    vreq.image = tmpImg;
+    vreq.prompt = prompt.empty() ? "Describe this image concisely." : prompt;
+    vreq.max_tokens = 64;
+    vreq.ctx_size = 2048;
+    vreq.gpu_layers = 99;
+    vreq.use_vulkan = true;
+    const auto vres = hcs::inference::runVlm(backends, vreq);
+    if (!vres.ok) {
+        out.status = "vlm_failed";
+        out.summary = vres.error.substr(0, std::min<size_t>(vres.error.size(), 240));
+        return out;
+    }
+    std::string trimmed = vres.stdout_text;
+    while (!trimmed.empty() && std::isspace(static_cast<unsigned char>(trimmed.back()))) {
+        trimmed.pop_back();
+    }
+    size_t front = 0;
+    while (front < trimmed.size() && std::isspace(static_cast<unsigned char>(trimmed[front]))) {
+        ++front;
+    }
+    trimmed.erase(0, front);
+    if (trimmed.size() > 320) {
+        trimmed.resize(320);
+    }
+    out.status = trimmed.empty() ? "vlm_empty_output" : "ok";
+    out.summary = std::move(trimmed);
+    return out;
+}
+
 std::string base64Encode(const std::vector<uint8_t>& data)
 {
     static constexpr char kTab[] =
@@ -728,7 +882,10 @@ std::string handleRequest(const std::string& method, const std::string& target,
         if (config.mobileSession && config.mobileSession->has_frame) {
             vision = "{\"received\":true,\"format\":\"" + config.mobileSession->format +
                      "\",\"bytes\":" + std::to_string(config.mobileSession->bytes) +
-                     ",\"frame_id\":\"" + config.mobileSession->frame_id + "\"}";
+                     ",\"frame_id\":\"" + config.mobileSession->frame_id +
+                     "\",\"label\":\"" + escapeJson(config.mobileSession->label) +
+                     "\",\"vlm_status\":\"" + escapeJson(config.mobileSession->vlm_status) +
+                     "\",\"vlm_summary\":\"" + escapeJson(config.mobileSession->vlm_summary) + "\"}";
         }
         return response(200, "{\"ok\":true,\"lan\":{\"enabled\":" +
                                  std::string(config.lanEnabled ? "true" : "false") +
@@ -756,8 +913,17 @@ std::string handleRequest(const std::string& method, const std::string& target,
             return response(400, errorBody(400, "invalid_image", "image_base64 is required"));
         }
         std::vector<uint8_t> bytes;
-        if (!base64Decode(image, bytes) || bytes.size() < 16) {
-            return response(400, errorBody(400, "invalid_image", "image_base64 is not valid base64"));
+        if (!base64Decode(image, bytes) || bytes.size() < 16 || bytes.size() > 65536u) {
+            return response(400, errorBody(400, "invalid_image",
+                                           "image_base64 must decode to 16..65536 bytes"));
+        }
+        bool analyze = false;
+        (void)extractJsonBool(body, "analyze", analyze);
+        std::string vlmPrompt;
+        (void)extractJsonString(body, "prompt", vlmPrompt);
+        if (vlmPrompt.size() > 240) {
+            return response(400, errorBody(400, "invalid_prompt",
+                                           "prompt must be at most 240 characters"));
         }
         std::string format;
         if (bytes.size() >= 8 && bytes[0] == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' &&
@@ -776,15 +942,31 @@ std::string handleRequest(const std::string& method, const std::string& target,
         }
         char idBuf[24];
         std::snprintf(idBuf, sizeof(idBuf), "%016llx", static_cast<unsigned long long>(digest));
+
+        VisionAnalysisResult vlm;
+        if (analyze) {
+            vlm = analyzeVisionFrameWithVlm(bytes, format, vlmPrompt);
+        }
         if (config.mobileSession) {
             config.mobileSession->has_frame = true;
             config.mobileSession->format = format;
             config.mobileSession->bytes = static_cast<uint32_t>(bytes.size());
             config.mobileSession->frame_id = idBuf;
+            config.mobileSession->label = label;
+            config.mobileSession->vlm_status = vlm.status;
+            config.mobileSession->vlm_summary = vlm.summary;
+            config.mobileSession->image_bytes = std::move(bytes);
         }
+        const uint32_t byteCount = config.mobileSession
+            ? config.mobileSession->bytes
+            : static_cast<uint32_t>(bytes.size());
         return response(200, "{\"ok\":true,\"accepted\":true,\"format\":\"" + format +
-                                 "\",\"bytes\":" + std::to_string(bytes.size()) +
-                                 ",\"frame_id\":\"" + std::string(idBuf) + "\",\"stored\":" +
+                                 "\",\"bytes\":" + std::to_string(byteCount) +
+                                 ",\"frame_id\":\"" + std::string(idBuf) +
+                                 "\",\"label\":\"" + escapeJson(label) +
+                                 "\",\"vlm_status\":\"" + escapeJson(vlm.status) +
+                                 "\",\"vlm_summary\":\"" + escapeJson(vlm.summary) +
+                                 "\",\"stored\":" +
                                  std::string(config.mobileSession ? "true" : "false") + "}");
     }
     /* Bounded phone Push-to-Talk voice intake: validate PCM16 RIFF/WAVE and transcribe via local whisper-cli. */
@@ -1434,6 +1616,32 @@ std::string handleRequest(const std::string& method, const std::string& target,
         (void)extractJsonString(body, "mode", mode);
         std::string lang = "en";
         (void)extractJsonString(body, "lang", lang);
+        bool includeMobileFrame = false;
+        (void)extractJsonBool(body, "include_mobile_frame", includeMobileFrame);
+        bool analyzeMobileFrame = false;
+        (void)extractJsonBool(body, "analyze_mobile_frame", analyzeMobileFrame);
+
+        if (includeMobileFrame && analyzeMobileFrame && config.mobileSession &&
+            config.mobileSession->has_frame && !config.mobileSession->image_bytes.empty() &&
+            config.mobileSession->vlm_summary.empty()) {
+            const auto vlm = analyzeVisionFrameWithVlm(
+                config.mobileSession->image_bytes, config.mobileSession->format, prompt);
+            config.mobileSession->vlm_status = vlm.status;
+            config.mobileSession->vlm_summary = vlm.summary;
+        }
+
+        const bool mobileAttached =
+            includeMobileFrame && config.mobileSession && config.mobileSession->has_frame;
+        std::string mobileContextJson = "{\"received\":false}";
+        if (mobileAttached) {
+            mobileContextJson =
+                "{\"received\":true,\"frame_id\":\"" + config.mobileSession->frame_id +
+                "\",\"format\":\"" + config.mobileSession->format +
+                "\",\"bytes\":" + std::to_string(config.mobileSession->bytes) +
+                ",\"label\":\"" + escapeJson(config.mobileSession->label) +
+                "\",\"vlm_status\":\"" + escapeJson(config.mobileSession->vlm_status) +
+                "\",\"vlm_summary\":\"" + escapeJson(config.mobileSession->vlm_summary) + "\"}";
+        }
 
         std::string lower = prompt;
         std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) {
@@ -1460,7 +1668,8 @@ std::string handleRequest(const std::string& method, const std::string& target,
             }
         }
 
-        const size_t approxTokens = std::max<size_t>(64, prompt.size() / 4 + 240);
+        const size_t approxTokens = std::max<size_t>(64, prompt.size() / 4 + 240 +
+                                                           (mobileAttached ? 64 : 0));
         std::string sse;
         auto emit = [&](const char* evt, const std::string& dataJson) {
             sse += "event: ";
@@ -1470,11 +1679,15 @@ std::string handleRequest(const std::string& method, const std::string& target,
             sse += "\n\n";
         };
         emit("context", "{\"identity\":\"SHWTY Mobile / HCSUDA Agent\",\"max_tokens\":8192,\"used_tokens\":" +
-                            std::to_string(approxTokens) + ",\"lang\":\"" + escapeJson(lang) + "\"}");
+                            std::to_string(approxTokens) + ",\"lang\":\"" + escapeJson(lang) +
+                            "\",\"include_mobile_frame\":" + (includeMobileFrame ? "true" : "false") +
+                            ",\"mobile_frame\":" + mobileContextJson + "}");
         emit("jev", "{\"engine\":\"hcsuda-system1-jev\",\"decision\":\"" + jevDecision +
                         "\",\"confidence\":0.95,\"latency_ms\":0.18}");
         emit("thought", "{\"step\":1,\"title\":\"Context & Constraints\",\"detail\":\"Scoped workspace context and verified local runtime state (" +
-                            std::to_string(devCount) + " compute devices).\"}");
+                            std::to_string(devCount) + " compute devices" +
+                            (mobileAttached ? ", attached mobile frame " + config.mobileSession->frame_id : std::string()) +
+                            ").\"}");
         emit("thought", "{\"step\":2,\"title\":\"Tool & Strategy Selection\",\"detail\":\"System-One JEV routed request to " +
                             jevDecision + " with fail-closed validation.\"}");
 
@@ -1510,6 +1723,21 @@ std::string handleRequest(const std::string& method, const std::string& target,
                 reply = "SHWTY Mobile active on " + activeDev + " (" + std::to_string(devCount) +
                         " devices, HCSUDA " + hcsGetVersionString() +
                         "). Context pinning, Sequential Thinking, and System-One JEV routing verified.";
+            }
+        }
+        if (toolResult.size() >= 2 && toolResult.back() == '}') {
+            toolResult.pop_back();
+            toolResult += ",\"mobile_frame_attached\":" + std::string(mobileAttached ? "true" : "false") +
+                          (mobileAttached ? ",\"mobile_frame\":" + mobileContextJson : std::string()) + "}";
+        }
+        if (mobileAttached) {
+            reply += " Attached mobile frame " + config.mobileSession->frame_id +
+                     " (" + config.mobileSession->format + ", " +
+                     std::to_string(config.mobileSession->bytes) + " B)";
+            if (!config.mobileSession->vlm_summary.empty()) {
+                reply += ": " + config.mobileSession->vlm_summary;
+            } else {
+                reply += ".";
             }
         }
         emit("thought", "{\"step\":3,\"title\":\"Synthesis & Guardrails\",\"detail\":\"Executed " +

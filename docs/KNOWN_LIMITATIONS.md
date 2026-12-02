@@ -1,10 +1,10 @@
-# Known limitations (`v10.0.0-rc.1`)
+# Known limitations (`v10.0.0-rc.2`)
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with
 `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/v9.5/MASTERPLAN.md`, and `docs/v10/V10_MASTERPLAN.md`.
 
-Current release identity: **product `10.0.0-rc.1`, tag `v10.0.0-rc.1`**. External gates A1 (code signing),
+Current release identity: **product `10.0.0-rc.2`, tag `v10.0.0-rc.2`**. External gates A1 (code signing),
 A2 (disposable clean VM) and A3 (physical Intel/NVIDIA hardware) remain owner-only and are
 explicitly disclosed rather than claimed.
 
@@ -203,10 +203,13 @@ is `docs/v9/RELEASE_GATES.md`.
   management, no key exchange, and traffic is plaintext HTTP on the LAN.
 * `POST /api/v1/mobile/screen` returns a live RGBA compute frame and is the same handler as
   `/api/v1/visuals/frame`; it is not a screen capture of the desktop.
-* `POST /api/v1/mobile/vision` accepts a bounded (≤64 KiB body) PNG/JPEG frame, validates it and
-  records a descriptor (format, bytes, content id) in process memory. It does **not** persist the
-  image, run OCR/VLM inference on it, or feed it into the agent prompt yet. The APK sends its own
-  app-window frame (downscaled/compressed to fit strictly `<= 65536` UTF-8 JSON bytes), not a system screenshot.
+* `POST /api/v1/mobile/vision` accepts a bounded (<=64 KiB body / <=65,536 decoded bytes) PNG/JPEG frame,
+  records it in process memory (`MobileSession`), supports optional local VLM analysis (`"analyze":true` ->
+  `SmolVLM2-500M` via `llama-mtmd-cli` using an RAII-cleaned temporary image, returning structured
+  `vlm_status`), and injects the pinned frame + summary into `POST /api/v1/agent/stream` when
+  `"include_mobile_frame":true` (or Studio `#pinMobile` checked). The raw image is never stored persistently.
+  The APK sends its own app-window frame (downscaled/compressed to fit strictly `<= 65536` UTF-8 JSON bytes),
+  not a system screenshot.
 * `POST /api/v1/mobile/voice` accepts bounded 16-bit mono PCM RIFF/WAVE audio (`364..49152` decoded
   bytes within the 64 KiB body cap) and transcribes via local `whisper-cli` (returning `409 stt_unavailable`
   when the binary or model is absent). The APK captures up to `44000` PCM bytes (~1.375 s at 16 kHz)
@@ -219,7 +222,7 @@ is `docs/v9/RELEASE_GATES.md`.
   Gradle) and is **debug-signed**, not release-signed. It implements pairing, status, SSE chat,
   app-window frame upload, LAN discovery, and Push-to-Talk voice; no physical Android device has been tested yet.
 
-## Local AI adapters (`v10.0.0-rc.1`)
+## Local AI adapters (`v10.0.0-rc.2`)
 
 * Verified locally: Piper TTS → `whisper.cpp` STT round trip (EN), SD-Turbo
   (`steps=4, cfg=1.0`) text-to-image on the Radeon 680M (Vulkan), producing a real 512×512 PNG,
