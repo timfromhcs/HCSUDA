@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-010c` — mobile vision intake and APK frame upload
+
+- **Timestamps:** `2026-12-02T08:16:17Z` / `2026-12-02T09:16:17+01:00`.
+- **Branch and baseline:** `feat/v9.5-mobile-vision` atop `main` `f601de8`; single agent.
+- **Work item:** close the remaining implementable `V9.5-010`/`V9.5-012` gap — phone **frame intake** (the masterplan's "phone screenshot/camera frame context injection") — end to end, server and APK.
+- **Files changed:** `src/api/rest/rest_server.h` (`MobileSession` process state on `RestConfig`), `src/api/rest/rest_server.cpp` (strict base64 decoder, `POST /api/v1/mobile/vision`, `last_mobile_frame` in `/api/v1/mobile/status`), `tools/hcsbridge-rest/main.cpp` (owns the session), `tests/unit/test_rest.cpp` (`rest_mobile_vision_accepts_and_records_frames`), `tests/api/test_rest_framing.py` (vision route + TTS probe timeout), `android/shwty-mobile/.../MainActivity.java` (capture the app window to a ≤360 px PNG and POST it), `docs/api/openapi.json` (33 paths), `docs/{TEST_MATRIX,AGENT_STATUS,KNOWN_LIMITATIONS}.md`, `README.md`, `docs/v9/{FAILURES,STATUS,EVIDENCE_INDEX,CLAIMS_LEDGER,UI_TEST_MATRIX}.md`.
+- **Behavior:** `POST /api/v1/mobile/vision` requires the bearer token, validates base64 + PNG/JPEG magic, computes an FNV-1a content id, records `{format, bytes, frame_id}` in process memory, and returns it. `GET /api/v1/mobile/status` now reports `last_mobile_frame`. The raw frame is never written to disk and never uploaded.
+- **Tests actually run (all exit 0):** `cmake --build --preset windows-tests --target hcs_tests hcsbridge-rest`; `hcs_tests.exe` → **246 passed, 3 skipped, 0 failed (249 selected)** with the new test `PASS`; `python tests/api/test_rest_framing.py …` → `OPENAPI_LIVE_ROUTES_PASS covered=33/33`; `check-openapi.ps1` → `OPENAPI_PASS (33 paths)`; `check-doc-consistency.ps1` → `DOC_CONSISTENCY_PASS tests=246/249`; APK rebuild → `APK_BUILD_PASS bytes=16792 sha256=224c7216…` and `apksigner verify` shows the debug signer.
+- **Failure IDs:** `V9.5-F-009` added and resolved (cold-cache TTS probe timeout in the live-route harness).
+- **Honest caveats:** the vision endpoint records a **descriptor only** — no OCR/VLM inference and not yet injected into the agent prompt; the APK sends its own app-window frame, not a system screenshot; **UDP discovery and push-to-talk remain unimplemented**; no physical Android device has run it. The **published RC keeps the earlier APK** (`d86d95dc…`); the newer APK (`224c7216…`) is on `main` and will ship in the next RC/stable build.
+- **Next single work item:** repeat the 6-preset sweep for this branch, merge to `main`, and confirm CI green (browser targets SKIP on hosted CI).
+- **Blockers:** A1/A2/A3 owner-only; physical Android device and upstream Real-ESRGAN remain external.
+
 ## Checkpoint `V9.5-015c` — `main` CI green after the UI-wrapper fix
 
 - **Timestamps:** `2026-12-02T08:00:00Z` / `2026-12-02T09:00:00+01:00` (approx).

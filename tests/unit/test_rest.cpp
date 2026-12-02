@@ -593,3 +593,43 @@ HCS_TEST(rest_mobile_and_rsi_negative_bounds)
                                             "{\"code\":\"" + huge + "\"}", lan),
                    413));
 }
+
+/* Phone frames are validated, recorded in process memory, and reported by status. */
+HCS_TEST(rest_mobile_vision_accepts_and_records_frames)
+{
+    hcs::rest::MobileSession session;
+    hcs::rest::RestConfig config;
+    config.token = "token";
+    config.lanEnabled = true;
+    config.pairingCode = "135790";
+    config.mobileSession = &session;
+    const std::string auth = authHeader("token");
+    const std::string png =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/vision", "",
+                                            "{\"image_base64\":\"" + png + "\"}", config),
+                   401));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/vision", auth,
+                                            "{\"image_base64\":\"!!!\"}", config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/vision", auth,
+                                            "{\"image_base64\":\"QUJD\"}", config),
+                   400));
+    const std::string accepted = hcs::rest::handleRequest(
+        "POST", "/api/v1/mobile/vision", auth,
+        "{\"image_base64\":\"" + png + "\",\"label\":\"phone\"}", config);
+    CHECK(statusIs(accepted, 200));
+    CHECK_MSG(accepted.find("\"format\":\"png\"") != std::string::npos, accepted);
+    CHECK_MSG(accepted.find("\"stored\":true") != std::string::npos, accepted);
+    CHECK(session.has_frame);
+    CHECK_MSG(session.format == "png", session.format);
+
+    const std::string status = hcs::rest::handleRequest("GET", "/api/v1/mobile/status", auth, "", config);
+    CHECK_MSG(status.find("\"received\":true") != std::string::npos, status);
+
+    hcs::rest::RestConfig plain;
+    plain.token = "token";
+    const std::string noSession = hcs::rest::handleRequest("GET", "/api/v1/mobile/status", auth, "", plain);
+    CHECK_MSG(noSession.find("\"received\":false") != std::string::npos, noSession);
+}

@@ -208,3 +208,12 @@
 - **Classification:** `SOURCE_REGRESSION` (test-harness defect, latent until the V9.5 tree first met CI).
 - **Fix:** all three wrappers (`check_keyboard.ps1`, `check_routes.ps1`, `check_e2e_workflows.ps1`) run the probe with `$ErrorActionPreference = 'SilentlyContinue'` and restore it afterwards.
 - **Regression proof:** the failing condition simulated locally (`NO-THROW probe=1`, no exception) so the SKIP branch is reachable; with `websocket-client` present the checks still run (`{"distinct_focusable": 38, "failures": [], "result": "PASS"}`) and `ctest --preset windows-tests` is 7/7.
+
+## V9.5-F-009 — live-route TTS probe timed out on a cold cache
+
+- **Observation:** `python tests/api/test_rest_framing.py …` raised `TimeoutError: timed out` at the `POST /api/v1/studio/tts` probe (30 s socket timeout). An immediate re-run passed with `OPENAPI_LIVE_ROUTES_PASS covered=33/33`.
+- **Environment:** `feat/v9.5-mobile-vision` working tree, Windows 11 x64, 2026-12-02.
+- **Expected:** the contract probe tolerates the first (cold) neural-TTS model load.
+- **Classification:** `FLAKY_INFRA` (per-request timeout too tight for the first ONNX TTS run), not a router defect.
+- **Fix:** that probe's socket timeout raised `30 → 90` seconds; the router is unchanged.
+- **Regression proof:** re-run of the same script → `REST_HTTP_FRAMING_PASS`, `OPENAPI_LIVE_ROUTES_PASS covered=33/33`.

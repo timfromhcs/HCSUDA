@@ -43,6 +43,7 @@ public final class MainActivity extends Activity {
     private EditText messageField;
     private TextView statusView;
     private TextView chatView;
+    private LinearLayout rootView;
 
     private String token = "";
 
@@ -60,6 +61,7 @@ public final class MainActivity extends Activity {
 
     private View buildUi() {
         LinearLayout root = new LinearLayout(this);
+        rootView = root;
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         root.setPadding(pad, pad, pad, pad);
@@ -81,6 +83,10 @@ public final class MainActivity extends Activity {
         sendButton.setText("Send");
         sendButton.setOnClickListener(v -> chat());
 
+        Button frameButton = new Button(this);
+        frameButton.setText("Send screen frame");
+        frameButton.setOnClickListener(v -> captureFrame());
+
         statusView = new TextView(this);
         statusView.setText("Not paired. Start the host with: hcsbridge-rest --lan");
         chatView = new TextView(this);
@@ -97,6 +103,7 @@ public final class MainActivity extends Activity {
         root.addView(statusView);
         root.addView(messageField);
         root.addView(sendButton);
+        root.addView(frameButton);
         root.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         return root;
@@ -203,6 +210,58 @@ public final class MainActivity extends Activity {
                 }
             } catch (Exception exc) {
                 setStatus("Chat error: " + exc.getMessage());
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+        });
+    }
+
+    /** Capture the current app view as a bounded PNG and POST it to /api/v1/mobile/vision. */
+    private void captureFrame() {
+        if (token.isEmpty()) {
+            setStatus("Pair first.");
+            return;
+        }
+        if (rootView == null || rootView.getWidth() == 0 || rootView.getHeight() == 0) {
+            setStatus("Frame not ready yet.");
+            return;
+        }
+        final int width = rootView.getWidth();
+        final int height = rootView.getHeight();
+        android.graphics.Bitmap full = android.graphics.Bitmap.createBitmap(
+                width, height, android.graphics.Bitmap.Config.ARGB_8888);
+        rootView.draw(new android.graphics.Canvas(full));
+        final int maxDim = 360;
+        final float scale = Math.min(1f, (float) maxDim / Math.max(width, height));
+        android.graphics.Bitmap small = scale < 1f
+                ? android.graphics.Bitmap.createScaledBitmap(full,
+                        Math.max(1, (int) (width * scale)),
+                        Math.max(1, (int) (height * scale)), true)
+                : full;
+        java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+        small.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, buffer);
+        final String encoded = android.util.Base64.encodeToString(
+                buffer.toByteArray(), android.util.Base64.NO_WRAP);
+        if (encoded.length() > 80000) {
+            setStatus("Frame too large for the 64 KiB host limit; reduce on-screen detail.");
+            return;
+        }
+        final String body = "{\"image_base64\":" + JSONObject.quote(encoded)
+                + ",\"label\":\"android-screen\"}";
+        io.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = open("POST", baseUrl() + "/api/v1/mobile/vision");
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                write(connection, body);
+                final int code = connection.getResponseCode();
+                final String response = readAll(code < 400 ? connection.getInputStream()
+                                                           : connection.getErrorStream());
+                setStatus("Vision HTTP " + code + ": " + response);
+            } catch (Exception exc) {
+                setStatus("Vision error: " + exc.getMessage());
             } finally {
                 if (connection != null) {
                     connection.disconnect();

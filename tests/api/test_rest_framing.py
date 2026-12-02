@@ -361,7 +361,7 @@ def openapi_all_routes_contract():
         assert code_of(request(port, "POST", "/api/v1/studio/tts", local + f"Content-Length: {len(bad_voice)}\r\n", bad_voice)) == 401
         assert code_of(request(port, "POST", "/api/v1/studio/tts", auth + f"Content-Length: {len(bad_voice)}\r\n", bad_voice)) == 400
         ok_tts = b'{"text":"Hi","voice":"af_bella"}'
-        tts_code = code_of(request(port, "POST", "/api/v1/studio/tts", auth + f"Content-Length: {len(ok_tts)}\r\n", ok_tts, timeout=30))
+        tts_code = code_of(request(port, "POST", "/api/v1/studio/tts", auth + f"Content-Length: {len(ok_tts)}\r\n", ok_tts, timeout=90))
         assert tts_code in (200, 409), f"unexpected tts status {tts_code}"
         covered.add("/api/v1/studio/tts")
 
@@ -388,6 +388,17 @@ def openapi_all_routes_contract():
                          auth + f"Content-Length: {len(screen_body)}\r\n", screen_body)
         assert code_of(screen) == 200 and b"rgba_base64" in screen
         covered.add("/api/v1/mobile/screen")
+
+        vision_body = (b'{"image_base64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ'
+                       b'AAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}')
+        assert code_of(request(port, "POST", "/api/v1/mobile/vision",
+                               local + f"Content-Length: {len(vision_body)}\r\n", vision_body)) == 401
+        assert code_of(request(port, "POST", "/api/v1/mobile/vision",
+                               auth + "Content-Length: 2\r\n", b"{x")) == 400
+        vision = request(port, "POST", "/api/v1/mobile/vision",
+                         auth + f"Content-Length: {len(vision_body)}\r\n", vision_body)
+        assert code_of(vision) == 200 and b"frame_id" in vision
+        covered.add("/api/v1/mobile/vision")
 
         # 8. Jobs endpoints
         job_post = request(port, "POST", "/api/v1/jobs/translation-scan",

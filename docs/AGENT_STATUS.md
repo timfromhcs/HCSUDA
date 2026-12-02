@@ -6,7 +6,7 @@ blockers and remaining work. The Radeon reference run for `3d291ba` passed 213 t
 2, and the CPU-only run passed 183 and skipped 27. A staged native installer passed the reference
 machine upgrade from `v3.0.0-rc.2`, uninstall and data-retention checks.
 
-> **Release identity:** product `9.5.0-rc.1`, tag `v9.5.0-rc.1`, `245/248` HCS tests (`windows-tests` `7/7` CTest targets; 32 OpenAPI paths; full 6-preset sweep green 2026-12-02).
+> **Release identity:** product `9.5.0-rc.1`, tag `v9.5.0-rc.1`, `246/249` HCS tests (`windows-tests` `7/7` CTest targets; 33 OpenAPI paths; full 6-preset sweep green 2026-12-02).
 > **External owner boundaries:** Code signing (A1), Clean-VM QA (A2), and physical Intel/NVIDIA
 > hardware QA (A3) remain external/owner-only and are explicitly disclosed in `docs/KNOWN_LIMITATIONS.md`
 > and `docs/release/EXTERNAL_BLOCKERS.md`.

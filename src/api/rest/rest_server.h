@@ -25,6 +25,16 @@ struct RateLimitState {
  * which keeps the pure handleRequest helper usable in tests without shared state. */
 bool rateLimitAllows(RateLimitState* state, std::chrono::steady_clock::time_point now);
 
+/* Bounded, in-memory record of the most recent phone frame accepted by
+ * POST /api/v1/mobile/vision. Owned by the server process; the REST loop handles one
+ * connection at a time, so no additional synchronization is required. */
+struct MobileSession {
+    bool has_frame = false;
+    std::string format;
+    uint32_t bytes = 0;
+    std::string frame_id;
+};
+
 struct RestConfig {
     uint16_t port = 8710;
     std::string token;
@@ -36,6 +46,7 @@ struct RestConfig {
      * bearer token via POST /api/v1/mobile/pair. */
     bool lanEnabled = false;
     std::string pairingCode; /* 6 digits; required when lanEnabled */
+    MobileSession* mobileSession = nullptr;
     service::TranslationJobs* translationJobs = nullptr;
 };
 
