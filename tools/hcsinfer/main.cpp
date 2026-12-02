@@ -196,7 +196,21 @@ int main(int argc, char** argv)
             std::fprintf(stderr, "error: %s\n", image_error.c_str());
             return 2;
         }
-        return printExecResult(hcs::inference::runImage(backends, req));
+        const auto image_result = hcs::inference::runImage(backends, req);
+        /* An explicitly requested upscale must actually enlarge the output. The external engine
+         * can exit 0 while silently skipping the upscaler (V9.5-F-007), so fail closed here. */
+        if (image_result.ok && !req.upscale_model.empty()) {
+            uint32_t out_w = 0;
+            uint32_t out_h = 0;
+            if (hcs::image::readImageDimensions(req.output_path, &out_w, &out_h) &&
+                (out_w <= req.width || out_h <= req.height)) {
+                std::fprintf(stderr,
+                             "error: --upscale was requested but the output is %ux%u, not larger than %ux%u\n",
+                             out_w, out_h, req.width, req.height);
+                return 1;
+            }
+        }
+        return printExecResult(image_result);
     }
 
     if (cmd == "vlm") {

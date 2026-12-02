@@ -211,3 +211,15 @@ is `docs/v9/RELEASE_GATES.md`.
   Gradle) and is **debug-signed**, not release-signed. It implements LAN pairing, status refresh
   and SSE chat; **push-to-talk voice and in-app vision import are not implemented**, and no
   physical Android device has been tested yet.
+
+## Local AI adapters (`V9.5-010b`)
+
+* Verified locally: Piper TTS → `whisper.cpp` STT round trip (EN) and SD-Turbo
+  (`steps=4, cfg=1.0`) text-to-image on the Radeon 680M (Vulkan), producing a real 512×512 PNG.
+  The pinned `sd-cli.exe` logs `conv2d direct … probe output check failed` and falls back from the
+  direct-conv path (an observed performance limiter, not a correctness failure).
+* **Real-ESRGAN 4× upscale is not functional** with the currently pinned `sd-cli.exe`, which logs
+  `unknown format … real_esrgan_x4.onnx` and skips the step. `hcsinfer image --upscale` now fails
+  closed (exit 1) instead of reporting success for an unperformed upscale (`V9.5-F-007`).
+* Other external adapters (`llama.cpp`, `stable-diffusion.cpp`, `whisper.cpp`, ONNX TTS) remain
+  **external processes**, not native HCSUDA inference engines.

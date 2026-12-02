@@ -10,8 +10,12 @@ if (-not $python) {
     exit 0
 }
 
-& python -c 'import websocket' 2>$null
-if ($LASTEXITCODE -ne 0) {
+$probePreference = $ErrorActionPreference
+$ErrorActionPreference = 'SilentlyContinue'
+& python -c 'import websocket' 2>$null | Out-Null
+$websocketProbe = $LASTEXITCODE
+$ErrorActionPreference = $probePreference
+if ($websocketProbe -ne 0) {
     Write-Host 'SKIP: websocket-client is not installed'
     exit 0
 }

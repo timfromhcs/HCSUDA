@@ -1,5 +1,42 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-010b` — multimodal pipeline verified, upscale fail-closed, CI wrapper fix
+
+- **Timestamps:** `2026-12-02T07:46:06Z` / `2026-12-02T08:46:06+01:00`.
+- **Branch and baseline:** `feat/v9.5-rc1-checkpoint` (post-release fix branch) atop `main` `2525245`; single agent.
+- **Work item:** finish `V9.5-010` (multimodal/security hardening) and fix the real `main` CI failure discovered after the release.
+- **Pipeline re-verification (`artifacts/v9.5/pipeline/`, Radeon 680M Vulkan):**
+  - `hcsinfer probe` → `llama-cli`, `llama-finetune`, `sd-cli`, `whisper-cli`, `.venv` TTS all detected.
+  - TTS → STT round trip: Piper `en_US-lessac-high` → `tts-en.wav` (248,364 bytes, `PIPER_OK`), then whisper
+    `ggml-base-q5_1.bin` → transcript *"Hello from HCCUDA Studio, the V9.5 local pipeline is verified and to end."* (exit 0).
+  - SD-Turbo `steps=4, cfg=1.0` 512×512 → real PNG (445,507 bytes) that I visually inspected (obsidian rack with cyan coolant tubes). `sd-cli` logs `conv2d direct … probe output check failed` and falls back from the direct-conv path.
+  - **Real-ESRGAN 4× upscale does not work** with the pinned `sd-cli.exe` (`unknown format … real_esrgan_x4.onnx`), and previously exited `0` anyway (`V9.5-F-007`).
+- **Files changed:** `tools/hcsinfer/main.cpp` (fail closed when `--upscale` is requested but the output is not enlarged), `tests/ui/check_keyboard.ps1`, `tests/ui/check_routes.ps1`, `tests/ui/check_e2e_workflows.ps1` (robust dependency probe so the SKIP path is reachable; `V9.5-F-008`), `docs/KNOWN_LIMITATIONS.md`, `docs/v9/{FAILURES,STATUS,EVIDENCE_INDEX}.md`.
+- **Tests actually run (all exit 0):** `--upscale` with the broken ONNX → exit `1` with `error: --upscale was requested but the output is 512x512, not larger than 512x512`; non-upscale SD-Turbo → exit `0`; the dependency probe no longer throws under `$ErrorActionPreference = 'Stop'` (`NO-THROW probe=1`); `check_keyboard.ps1` → `{"distinct_focusable": 38, "failures": [], "result": "PASS"}`; `ctest --preset windows-tests` → **7/7**.
+- **CI finding:** `main` run `46832851207` (head `2525245`) **failed** the `Windows x64 (windows-tests)` job in the `Test` step because the three UI wrappers aborted on the missing `websocket-client` instead of skipping. Root cause and fix recorded as `V9.5-F-008`. The `Python Wheels (Cross-Platform)` workflow passed on `2525245`.
+- **Failure IDs:** `V9.5-F-007` and `V9.5-F-008` added and resolved.
+- **Regressions / unverified:** the CI re-run on the fixed commit has not happened yet (this branch must be merged first). A physical Android device and the A2/A3 hardware gates remain open.
+- **Next single work item:** merge this branch's fix to `main`, push, and confirm the new CI run on `main` is green (or record exactly which job fails).
+- **Blockers:** A1/A2/A3 owner-only.
+
+## Checkpoint `V9.5-015b` — merged to `main` and published `v9.5.0-rc.1`
+
+- **Timestamps:** `2026-12-02T07:29:39Z` / `2026-12-02T08:29:39+01:00`.
+- **Branch and baseline:** `feat/v9.5` (32 commits) merged into `main` with `--no-ff`; merge commit **`2525245`**; starting `main` was `d4aae3e` (equal to `origin/main`).
+- **Owner authorization:** explicit owner decision to merge to `main` and publish the RC (recorded in the session question on 2026-12-02).
+- **Actions performed:**
+  - Pre-merge contract gates all green: `VERSION_MANIFEST_PASS`, `DOC_CONSISTENCY_PASS tests=245/248`, `OPENAPI_PASS (32 paths)`, `SECRET_SCAN_PASS (374 files)`, supply chain `failures: []`, `BENCH_TABLE_PASS`, `C_ABI_MANIFEST_PASS 39`.
+  - Hygiene fix before merge: untracked generated `python/build/` and `python/hcsuda.egg-info/` (they had drifted to `9.0.0-rc.1`) and added them to `.gitignore`; the wheel builds from `python/hcsuda/` sources.
+  - `git push origin main` → `d4aae3e..2525245`.
+  - `git tag -a v9.5.0-rc.1` → pushed.
+  - `gh release create v9.5.0-rc.1 --prerelease` with 9 assets: Vulkan installer, CPU installer (each with `.sha256`), APK (with `.sha256`), wheel, `SHA256SUMS-v9.5.0-rc.1.txt`, and `sbom.json`.
+- **Release:** <https://github.com/timfromhcs/HCSUDA/releases/tag/v9.5.0-rc.1> — verified `prerelease: true`, `draft: false`, tag `v9.5.0-rc.1`, 9 assets present.
+- **CI on `2525245`:** `Python Wheels (Cross-Platform)` completed **success** (the same workflow had failed on `d4aae3e`). The `CI` workflow run `46832851207` was still **in progress** at the time of writing, with already-successful jobs: Windows CPU-only tests, Linux portable CPU-only gate, windows-cpu-only, Vulkan validation layers, MSVC static analysis, WebGPU/WASM demo, repository contract gates; `windows-tests` and `single-file installer` jobs still running. A hosted Windows runner has no physical GPU, so its `windows-tests` pass is a CPU-fallback run, **not** hardware qualification.
+- **Honest caveats:** installers remain **unsigned** (A1); no clean disposable VM (A2); no Intel/NVIDIA hardware (A3). LAN mode has no TLS; the APK is debug-signed and lacks push-to-talk/vision/UDP discovery. Held-out AI metrics are weak and published as measured.
+- **Failure IDs:** none added.
+- **Next single work item:** `V9.5-010b` — re-verify the local multimodal pipeline (TTS → STT → agent SSE → VLM sort → SD-Turbo → ESRGAN) and confirm the CI run `46832851207` result on `2525245`.
+- **Blockers:** stable `v9.5.0` remains blocked by A1–A3; the RC is published with them disclosed.
+
 ## Checkpoint `V9.5-010a` — fail-closed bounds for the new V9.5 endpoints
 
 - **Timestamps:** `2026-12-01T23:27:28Z` / `2026-12-02T00:27:28+01:00`.
