@@ -1,5 +1,18 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-011b` — opt-in UDP LAN discovery
+
+- **Timestamps:** `2026-12-02T08:22:22Z` / `2026-12-02T09:22:22+01:00`.
+- **Branch and baseline:** `feat/v9.5-udp-discovery` atop `main` `1e2d299`; single agent.
+- **Work item:** close the last unimplemented `V9.5-011` item — discovery of the host's HTTP port on the LAN without typing an address.
+- **Files changed:** `tools/hcsbridge-rest/main.cpp` (`--discovery-port`, UDP listener thread that answers only `HCSUDA-DISCOVER`, joined cleanly on shutdown), `tests/api/test_udp_discovery.py` (new), `android/shwty-mobile/.../MainActivity.java` (`Discover host (LAN)` button using a broadcast probe), `docs/{KNOWN_LIMITATIONS}.md`, `README.md`, `docs/v9/{STATUS,EVIDENCE_INDEX,CLAIMS_LEDGER,UI_TEST_MATRIX}.md`.
+- **Behavior:** with `--lan`, the bridge binds UDP `--discovery-port` (default 8711) on the same interface and replies `{"service":"hcsuda","proto":1,"http_port":N}` to a datagram that begins with `HCSUDA-DISCOVER`; anything else is ignored. Without `--lan` there is no UDP socket at all. The reply is unauthenticated by design and reveals only the HTTP port; pairing is still required to obtain the bearer token.
+- **Tests actually run (all exit 0):** `cmake --build --preset windows-tests --target hcsbridge-rest`; `python tests/api/test_udp_discovery.py build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe` → `UDP_DISCOVERY_PASS lan_reply=1 silent_without_lan=1 ignores_non_magic=1` (covers the reply, the empty case without `--lan`, and rejection of a non-magic datagram); APK rebuild → `APK_BUILD_PASS bytes=16792 sha256=75d01b3c…` (debug-signed).
+- **Failure IDs:** none added.
+- **Honest caveats:** UDP broadcast can be blocked by some networks/AP isolation, so manual entry remains; no physical phone has run the discovery button; the published RC's APK predates this button. No C++ unit-test count change (this is a Python network harness, not a CTest target).
+- **Next single work item:** re-run the gates and the 6-preset sweep for this branch, merge to `main`, confirm CI green.
+- **Blockers:** A1/A2/A3 owner-only; physical Android device and upstream Real-ESRGAN external.
+
 ## Checkpoint `V9.5-010c` — mobile vision intake and APK frame upload
 
 - **Timestamps:** `2026-12-02T08:16:17Z` / `2026-12-02T09:16:17+01:00`.

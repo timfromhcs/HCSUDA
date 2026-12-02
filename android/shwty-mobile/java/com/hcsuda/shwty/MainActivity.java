@@ -75,6 +75,10 @@ public final class MainActivity extends Activity {
         pairButton.setText("Pair with host");
         pairButton.setOnClickListener(v -> pair());
 
+        Button discoverButton = new Button(this);
+        discoverButton.setText("Discover host (LAN)");
+        discoverButton.setOnClickListener(v -> discover());
+
         Button statusButton = new Button(this);
         statusButton.setText("Refresh status");
         statusButton.setOnClickListener(v -> status());
@@ -99,6 +103,7 @@ public final class MainActivity extends Activity {
         root.addView(portField);
         root.addView(codeField);
         root.addView(pairButton);
+        root.addView(discoverButton);
         root.addView(statusButton);
         root.addView(statusView);
         root.addView(messageField);
@@ -266,6 +271,37 @@ public final class MainActivity extends Activity {
                 if (connection != null) {
                     connection.disconnect();
                 }
+            }
+        });
+    }
+
+    /** Broadcast the discovery magic and fill in host/port when a LAN host answers. */
+    private void discover() {
+        setStatus("Searching the LAN...");
+        io.execute(() -> {
+            final int discoveryPort = 8711;
+            try (java.net.DatagramSocket socket = new java.net.DatagramSocket()) {
+                socket.setBroadcast(true);
+                socket.setSoTimeout(2000);
+                byte[] probe = "HCSUDA-DISCOVER".getBytes(StandardCharsets.UTF_8);
+                socket.send(new java.net.DatagramPacket(probe, probe.length,
+                        java.net.InetAddress.getByName("255.255.255.255"), discoveryPort));
+                byte[] buffer = new byte[256];
+                java.net.DatagramPacket reply = new java.net.DatagramPacket(buffer, buffer.length);
+                socket.receive(reply);
+                JSONObject payload = new JSONObject(
+                        new String(buffer, 0, reply.getLength(), StandardCharsets.UTF_8));
+                final int port = payload.optInt("http_port", 0);
+                final String host = reply.getAddress().getHostAddress();
+                ui.post(() -> {
+                    hostField.setText(host);
+                    if (port > 0) {
+                        portField.setText(String.valueOf(port));
+                    }
+                });
+                setStatus("Found host " + host + ":" + port);
+            } catch (Exception exc) {
+                setStatus("Discovery failed; enter the host manually: " + exc.getMessage());
             }
         });
     }

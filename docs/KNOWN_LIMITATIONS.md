@@ -207,12 +207,14 @@ is `docs/v9/RELEASE_GATES.md`.
   records a descriptor (format, bytes, content id) in process memory. It does **not** persist the
   image, run OCR/VLM inference on it, or feed it into the agent prompt yet. The APK sends its own
   app-window frame (downscaled to ≤360 px), not a system screenshot.
-* UDP LAN discovery beacon is **not implemented**; the host address and pairing code are entered
-  manually.
+* UDP LAN discovery is implemented host-side: with `--lan`, `hcsbridge-rest` answers
+  `HCSUDA-DISCOVER` on `--discovery-port` (default 8711) with `{"service":"hcsuda","http_port":N}`.
+  The APK has a "Discover host (LAN)" button. Broadcast can be blocked on some networks, so manual
+  entry remains available. The reply is unauthenticated by design and reveals only the HTTP port.
 * `SHWTY-Mobile-v9.5.0.apk` is built headlessly (`aapt2`/`javac`/`d8`/`zipalign`/`apksigner`, no
-  Gradle) and is **debug-signed**, not release-signed. It implements pairing, status, SSE chat and
-  app-window frame upload; **push-to-talk voice is not implemented**, and no physical Android
-  device has been tested.
+  Gradle) and is **debug-signed**, not release-signed. It implements pairing, status, SSE chat,
+  app-window frame upload and LAN discovery; **push-to-talk voice is not implemented**, and no
+  physical Android device has been tested.
 
 ## Local AI adapters (`V9.5-010b`)
 
