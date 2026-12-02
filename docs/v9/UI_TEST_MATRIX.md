@@ -1,15 +1,21 @@
 # HCSUDA V9 UI Test Matrix
 
+> **CI note:** the browser-dependent targets (`hcs_ui_keyboard`, `hcs_ui_routes`, `hcs_ui_e2e`) run
+> in headless Chrome/Edge and **SKIP (`exit 0`) on a hosted CI runner that has no browser or no
+> `websocket-client`**. They are therefore verified **locally** on the reference machine; a green
+> hosted run is not UI evidence. `hcs_ui_capture` and `hcs_ui_a11y` are static served-DOM checks and
+> do run in CI.
+
 | Surface | Route / Control | Verification Status | Notes |
 |---|---|---|---|
-| Dashboard (`ui_page.cpp`) | `/` · Device & Memory overview | `verified` (`hcs_ui_capture`, 1440x900 and 1280x800) | V7/H7 branding reconciled to `HCSUDA Studio` / `HCS` (`1770a45`); desktop screenshots versioned at `artifacts/v9/d4aae3e/screenshots/` and visually reviewed (2026-12-01). |
-| Narrow layout | 500x844 overview | `verified` (visual review) | After the V9-030 CSS rule the navigation wraps and tables fit at the minimum viewable width; screenshot `studio-500x844-viewport-probe.png`. |
-| Narrow layout | 390x844 overview | `unverified` (tool limit) | Headless Chrome enforces `innerWidth=500`; width 390 produces a cropped PNG, not a reflow test. The tool now rejects widths below 500 (`V9-F-002`); no responsive claim below 500. |
-| Accessibility (stable Overview route) | focus ring, labels, tab state, live regions, colour contrast | `verified` (scoped, regression-guarded) | `hcs_ui_a11y` CTest target runs 19 served-DOM/contrast checks; 4/4 CTest targets passed in `windows-tests` and `windows-validation`; full WCAG claim still open. |
-| Accessibility (keyboard traversal) | 40 Tab presses, live 1280x900 UI | `verified` (scoped) | CTest `hcs_ui_keyboard` runs `tests/ui/check_keyboard.ps1` (26 checks, browser/dependency-aware skip); evidence `artifacts/v9/d4aae3e/accessibility/keyboard-traversal.json`. |
-| Route sweep (all 6 Studio tabs) | Overview, AI & Flux Studio, Model Vault, CUDA Migration, MCP & API, Settings & Safety | `verified` (tab switching + live load) | CTest `hcs_ui_routes` runs `tests/ui/check_routes.ps1` (6/6 tabs clicked via CDP, `aria-pressed` & visible panel check, zero load error, >=4 KiB PNGs); `V9-059` fixed the `h2` flex-split headings and updated the MCP table to 12 tools, with refreshed screenshots visually verified. |
-| Interactive E2E workflows & 200% zoom | Refresh, ImageStudio autofit/edit, QLoRA, TTS, CUDA translate/job/negative, Settings save/reload/reset, 640x400@2x zoom | `verified` (6 workflows + reflow) | CTest `hcs_ui_e2e` runs `tests/ui/check_e2e_workflows.ps1` against isolated `LOCALAPPDATA` with `--experimental-jobs`; `scrollWidth=640 == innerWidth=640`; evidence `artifacts/v9/d4aae3e/screenshots/e2e/e2e-workflows.json` & `studio-200pct-zoom-640x400.png`. |
-| Accessibility (full WCAG 2.2 AA) | screen reader (NVDA/Narrator) & sub-500px layout | `unverified` | Keyboard traversal, 200%-zoom reflow, 6-tab route sweep and interactive E2E workflows are verified; live screen-reader traversal remains unverified (G7 Partial). |
-| Screenshot tooling | `tests/ui/capture_ui.ps1 -Viewport W,H` | `smoke-tested` | Default 1280,900 preserved; invalid and sub-500 viewports rejected with exit 1; headless Chrome/Edge capture verified at 500x844, 1280x800 and 1440x900. |
-| REST API (`hcsbridge-rest`) | `/health`, `/version`, `/api/v1/*` | `verified` | `test_rest_framing.py` (`REST_HTTP_FRAMING_PASS`, `MCP_HTTP_LOOPBACK_PASS`, `REST_TRANSLATION_JOBS_PASS`) & `check-openapi.ps1` (`21 paths`). |
-| MCP Server (`hcsbridge-mcp`) | `stdio` (`2025-11-25`) | `verified` | `test_stdio.py` & `test_sdk.py` (`MCP_SDK_SMOKE_PASS sdk=1.27.2`). |
+| Dashboard (Studio) | `/` · Overview cockpit | `verified` (`hcs_ui_capture`, 1440x900 and 1280x800) | Branding is `HCSUDA Studio v9.5.0-rc.1`. Screenshots under `docs/screenshots/v9.5/` and `artifacts/v9.5/screenshots/`. |
+| Narrow layout | 500x844 overview | `verified` (visual review) | Navigation wraps and tables fit at the minimum viewable width. |
+| Narrow layout | 390x844 overview | `unverified` (tool limit) | Headless Chrome enforces `innerWidth=500`; width 390 yields a cropped PNG, not a reflow test (`V9-F-002`). |
+| Accessibility (stable Overview) | focus ring, labels, tab state, live regions, contrast | `verified` (scoped) | `hcs_ui_a11y` runs 19 served-DOM/contrast checks; runs in CI. Full WCAG claim open. |
+| Accessibility (keyboard traversal) | 40 Tab presses, live UI | `verified` (scoped, local) | `hcs_ui_keyboard` → `{"distinct_focusable": 38, "failures": [], "result": "PASS"}`; **skips on hosted CI**. |
+| Route sweep (all **9** Studio tabs) | Overview, Agent IDE, Live Shaders & CPU, AI & Voice Studio, Train & RSI Loop, Model Vault, CUDA Migration, MCP & API, Settings & Safety | `verified` (local) | `hcs_ui_routes` clicks 9/9 tabs via CDP with `aria-pressed` + visible-panel checks and ≥4 KiB PNGs; evidence `artifacts/v9.5/screenshots/route-sweep.json` (records `git rev-parse HEAD`). **Skips on hosted CI.** |
+| Interactive E2E workflows & 200% zoom | Refresh, autofit, image-edit, QLoRA, TTS, CUDA positive/job/negative, 12 MCP tools, Settings save/reload/reset, EN/DE/FR tabs, Train & RSI + Auto-RSI toggle, 640x400@2x zoom | `verified` (local) | `hcs_ui_e2e` against isolated `LOCALAPPDATA`; `scrollWidth == innerWidth` at 2× zoom. **Skips on hosted CI.** |
+| Opt-in LAN pairing & mobile endpoints | `POST /api/v1/mobile/pair`, `GET /api/v1/mobile/status`, `POST /api/v1/mobile/screen` | `verified` (loopback) | `rest_mobile_pairing_and_lan_status` + `rest_mobile_and_rsi_negative_bounds`; pairing is `404` by default, `401`/`200` gated in LAN mode. No physical phone tested. |
+| REST API (`hcsbridge-rest`) | `/health`, `/version`, `/api/v1/*` | `verified` | `test_rest_framing.py` (`REST_HTTP_FRAMING_PASS`, `MCP_HTTP_LOOPBACK_PASS`, `REST_TRANSLATION_JOBS_PASS`, `OPENAPI_LIVE_ROUTES_PASS covered=32/32`) & `check-openapi.ps1` (`32 paths`). |
+| MCP Server (`hcsbridge-mcp`) | `stdio` JSON-RPC | `verified` | `test_stdio.py` & `test_sdk.py` (`MCP_SDK_SMOKE_PASS sdk=1.27.2`). |
+| Accessibility (full WCAG 2.2 AA) | screen reader (NVDA/Narrator) & sub-500px | `unverified` | Keyboard traversal, 200%-zoom reflow, 9-tab sweep and E2E workflows verified; live screen-reader traversal remains unverified. |
