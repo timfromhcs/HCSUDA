@@ -1,5 +1,17 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-015c` — `main` CI green after the UI-wrapper fix
+
+- **Timestamps:** `2026-12-02T08:00:00Z` / `2026-12-02T09:00:00+01:00` (approx).
+- **Branch and baseline:** `main` @ `bfa57c8` (merge of PR #3 containing the `V9.5-F-007`/`V9.5-F-008` fixes).
+- **Result:** GitHub Actions `CI` run **`46835556397` on `bfa57c8` completed `success`**, no failed jobs (Repository contract gates, Windows x64 windows-tests, windows-cpu-only, CPU-only tests, Vulkan validation layers, MSVC static analysis, single-file installer, Linux CPU-only gate, WebGPU/WASM demo). The `Python Wheels (Cross-Platform)` workflow had already passed on `2525245`.
+- **Effect of the fix:** the three browser-dependent targets (`hcs_ui_keyboard`, `hcs_ui_routes`, `hcs_ui_e2e`) now report `SKIP` and exit `0` on the hosted runner instead of raising `NativeCommandError`. They were verified **locally** in `V9.5-010b`/`V9.5-014`.
+- **Honest scope:** a hosted Windows runner has **no browser and no GPU**, so this green run is a build/CPU-fallback/static-UI result, **not** hardware qualification or full UI evidence. Browser E2E, physical Vulkan, clean-VM and signing evidence remain local or externally blocked (A1–A3).
+- **Files changed:** `docs/v9/{STATUS,UI_TEST_MATRIX}.md`.
+- **Failure IDs:** none new; `V9.5-F-008` is confirmed fixed by this run.
+- **Next single work item:** none outstanding that is not externally blocked — remaining V9.5 gaps are A1 (signing), A2 (clean VM), A3 (Intel/NVIDIA), a physical Android device, and the upstream Real-ESRGAN limitation (`V9.5-F-007`).
+- **Blockers:** A1/A2/A3 owner-only; Android device and upstream ESRGAN are external.
+
 ## Checkpoint `V9.5-010b` — multimodal pipeline verified, upscale fail-closed, CI wrapper fix
 
 - **Timestamps:** `2026-12-02T07:46:06Z` / `2026-12-02T08:46:06+01:00`.
