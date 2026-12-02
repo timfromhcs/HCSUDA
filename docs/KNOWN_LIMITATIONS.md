@@ -203,14 +203,16 @@ is `docs/v9/RELEASE_GATES.md`.
   management, no key exchange, and traffic is plaintext HTTP on the LAN.
 * `POST /api/v1/mobile/screen` returns a live RGBA compute frame and is the same handler as
   `/api/v1/visuals/frame`; it is not a screen capture of the desktop.
-* `POST /api/v1/mobile/vision` (phone camera/screenshot context injection) is **not implemented
-  yet**; only `pair`, `status` and `screen` exist.
+* `POST /api/v1/mobile/vision` accepts a bounded (≤64 KiB body) PNG/JPEG frame, validates it and
+  records a descriptor (format, bytes, content id) in process memory. It does **not** persist the
+  image, run OCR/VLM inference on it, or feed it into the agent prompt yet. The APK sends its own
+  app-window frame (downscaled to ≤360 px), not a system screenshot.
 * UDP LAN discovery beacon is **not implemented**; the host address and pairing code are entered
   manually.
 * `SHWTY-Mobile-v9.5.0.apk` is built headlessly (`aapt2`/`javac`/`d8`/`zipalign`/`apksigner`, no
-  Gradle) and is **debug-signed**, not release-signed. It implements LAN pairing, status refresh
-  and SSE chat; **push-to-talk voice and in-app vision import are not implemented**, and no
-  physical Android device has been tested yet.
+  Gradle) and is **debug-signed**, not release-signed. It implements pairing, status, SSE chat and
+  app-window frame upload; **push-to-talk voice is not implemented**, and no physical Android
+  device has been tested.
 
 ## Local AI adapters (`V9.5-010b`)
 

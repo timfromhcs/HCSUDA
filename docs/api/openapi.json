@@ -546,6 +546,22 @@
           }
         }
       }
+    },
+    "/api/v1/mobile/vision": {
+      "post": {
+        "summary": "Accept a bounded phone PNG/JPEG frame descriptor (no disk write, no upload)",
+        "responses": {
+          "200": {
+            "description": "Frame validated and recorded; returns format/bytes/frame_id"
+          },
+          "400": {
+            "description": "Invalid JSON, label, base64, or unsupported image"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
     }
   }
 }

@@ -181,6 +181,50 @@ std::string base64Encode(const std::vector<uint8_t>& data)
     return out;
 }
 
+bool base64Decode(std::string_view text, std::vector<uint8_t>& out)
+{
+    out.clear();
+    if (text.empty() || text.size() % 4 != 0) {
+        return false;
+    }
+    const auto value = [](char c) -> int {
+        if (c >= 'A' && c <= 'Z') return c - 'A';
+        if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+        if (c >= '0' && c <= '9') return c - '0' + 52;
+        if (c == '+') return 62;
+        if (c == '/') return 63;
+        return -1;
+    };
+    for (size_t i = 0; i < text.size(); i += 4) {
+        const int v0 = value(text[i]);
+        const int v1 = value(text[i + 1]);
+        if (v0 < 0 || v1 < 0) {
+            return false;
+        }
+        const bool pad2 = text[i + 2] == '=';
+        const bool pad3 = text[i + 3] == '=';
+        if (pad2 && !pad3) {
+            return false;
+        }
+        const int v2 = pad2 ? 0 : value(text[i + 2]);
+        const int v3 = pad3 ? 0 : value(text[i + 3]);
+        if (v2 < 0 || v3 < 0) {
+            return false;
+        }
+        const uint32_t triple = (static_cast<uint32_t>(v0) << 18) |
+                                (static_cast<uint32_t>(v1) << 12) |
+                                (static_cast<uint32_t>(v2) << 6) | static_cast<uint32_t>(v3);
+        out.push_back(static_cast<uint8_t>((triple >> 16) & 0xFFu));
+        if (!pad2) {
+            out.push_back(static_cast<uint8_t>((triple >> 8) & 0xFFu));
+        }
+        if (!pad3) {
+            out.push_back(static_cast<uint8_t>(triple & 0xFFu));
+        }
+    }
+    return true;
+}
+
 std::string errorBody(int status, const char* code, const std::string& message)
 {
     return "{\"error\":{\"status\":" + std::to_string(status) + ",\"code\":\"" + code +
@@ -680,13 +724,68 @@ std::string handleRequest(const std::string& method, const std::string& target,
             }
         }
         const bool pairingRequired = config.lanEnabled && !config.pairingCode.empty();
+        std::string vision = "{\"received\":false}";
+        if (config.mobileSession && config.mobileSession->has_frame) {
+            vision = "{\"received\":true,\"format\":\"" + config.mobileSession->format +
+                     "\",\"bytes\":" + std::to_string(config.mobileSession->bytes) +
+                     ",\"frame_id\":\"" + config.mobileSession->frame_id + "\"}";
+        }
         return response(200, "{\"ok\":true,\"lan\":{\"enabled\":" +
                                  std::string(config.lanEnabled ? "true" : "false") +
                                  ",\"pairing_required\":" +
                                  std::string(pairingRequired ? "true" : "false") +
                                  "},\"device_count\":" + std::to_string(devCount) +
                                  ",\"primary_device\":\"" + escapeJson(primary) +
-                                 "\",\"version\":\"" + hcsGetVersionString() + "\"}");
+                                 "\",\"version\":\"" + hcsGetVersionString() +
+                                 "\",\"last_mobile_frame\":" + vision + "}");
+    }
+    /* Bounded phone-frame intake: validate and record a PNG/JPEG descriptor in process memory.
+     * The raw frame is never written to disk and never forwarded to a remote service. */
+    if (method == "POST" && path == "/api/v1/mobile/vision") {
+        if (!validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        std::string image;
+        (void)extractJsonString(body, "image_base64", image);
+        std::string label;
+        (void)extractJsonString(body, "label", label);
+        if (label.size() > 120) {
+            return response(400, errorBody(400, "invalid_label", "label must be at most 120 characters"));
+        }
+        if (image.empty()) {
+            return response(400, errorBody(400, "invalid_image", "image_base64 is required"));
+        }
+        std::vector<uint8_t> bytes;
+        if (!base64Decode(image, bytes) || bytes.size() < 16) {
+            return response(400, errorBody(400, "invalid_image", "image_base64 is not valid base64"));
+        }
+        std::string format;
+        if (bytes.size() >= 8 && bytes[0] == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' &&
+            bytes[3] == 'G') {
+            format = "png";
+        } else if (bytes.size() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF) {
+            format = "jpeg";
+        } else {
+            return response(400, errorBody(400, "unsupported_image",
+                                           "only PNG or JPEG frames are accepted"));
+        }
+        uint64_t digest = 1469598103934665603ull; /* FNV-1a content id, not a key */
+        for (const uint8_t b : bytes) {
+            digest ^= b;
+            digest *= 1099511628211ull;
+        }
+        char idBuf[24];
+        std::snprintf(idBuf, sizeof(idBuf), "%016llx", static_cast<unsigned long long>(digest));
+        if (config.mobileSession) {
+            config.mobileSession->has_frame = true;
+            config.mobileSession->format = format;
+            config.mobileSession->bytes = static_cast<uint32_t>(bytes.size());
+            config.mobileSession->frame_id = idBuf;
+        }
+        return response(200, "{\"ok\":true,\"accepted\":true,\"format\":\"" + format +
+                                 "\",\"bytes\":" + std::to_string(bytes.size()) +
+                                 ",\"frame_id\":\"" + std::string(idBuf) + "\",\"stored\":" +
+                                 std::string(config.mobileSession ? "true" : "false") + "}");
     }
 
     if (path == "/mcp" && config.experimentalMcpHttp) {

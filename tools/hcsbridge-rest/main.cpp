@@ -110,6 +110,8 @@ int main(int argc, char** argv)
     if (config.token.empty()) {
         config.token = hcs::rest::generateToken();
     }
+    hcs::rest::MobileSession mobileSession;
+    config.mobileSession = &mobileSession;
     if (config.lanEnabled && config.pairingCode.empty()) {
         config.pairingCode = generatePairingCode();
     }
