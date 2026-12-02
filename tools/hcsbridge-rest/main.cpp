@@ -26,6 +26,7 @@
 #include <memory>
 #include <random>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -69,6 +70,7 @@ int main(int argc, char** argv)
     hcs::rest::RestConfig config;
     bool experimentalJobs = false;
     bool bindExplicit = false;
+    uint16_t discoveryPort = 8711;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
             const int port = std::atoi(argv[++i]);
@@ -98,12 +100,19 @@ int main(int argc, char** argv)
                 std::fprintf(stderr, "pairing code must be 6 digits\n");
                 return 2;
             }
+        } else if (std::strcmp(argv[i], "--discovery-port") == 0 && i + 1 < argc) {
+            const int value = std::atoi(argv[++i]);
+            if (value < 1024 || value > 65535) {
+                std::fprintf(stderr, "discovery port must be 1024..65535\n");
+                return 2;
+            }
+            discoveryPort = static_cast<uint16_t>(value);
         } else if (std::strcmp(argv[i], "--help") == 0) {
             std::printf("usage: hcsbridge-rest [--port N] [--token 64-hex] [--lan]"
-                        " [--bind ADDR] [--pairing-code 6-digits] [--experimental-mcp-http]"
-                        " [--experimental-jobs]\n"
+                        " [--bind ADDR] [--pairing-code 6-digits] [--discovery-port N]"
+                        " [--experimental-mcp-http] [--experimental-jobs]\n"
                         "  --lan enables phone pairing and, unless --bind is given, binds 0.0.0.0;"
-                        " it is off by default.\n");
+                        " it also answers UDP discovery on --discovery-port (default 8711).\n");
             return 0;
         }
     }
@@ -175,6 +184,57 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    SOCKET discoverySocket = INVALID_SOCKET;
+    std::thread discoveryWorker;
+    if (config.lanEnabled) {
+        discoverySocket = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+        sockaddr_in discoveryAddress{};
+        discoveryAddress.sin_family = AF_INET;
+        discoveryAddress.sin_port = htons(discoveryPort);
+        discoveryAddress.sin_addr.s_addr = htonl(INADDR_ANY);
+        DWORD discoveryTimeout = 500;
+        const bool ready =
+            discoverySocket != INVALID_SOCKET &&
+            ::bind(discoverySocket, reinterpret_cast<sockaddr*>(&discoveryAddress),
+                   sizeof(discoveryAddress)) != SOCKET_ERROR &&
+            ::setsockopt(discoverySocket, SOL_SOCKET, SO_RCVTIMEO,
+                         reinterpret_cast<const char*>(&discoveryTimeout),
+                         sizeof(discoveryTimeout)) != SOCKET_ERROR;
+        if (!ready) {
+            std::fprintf(stderr, "UDP discovery unavailable on port %u\n", discoveryPort);
+            if (discoverySocket != INVALID_SOCKET) {
+                closesocket(discoverySocket);
+            }
+            discoverySocket = INVALID_SOCKET;
+        } else {
+            const uint16_t httpPort = config.port;
+            discoveryWorker = std::thread([discoverySocket, httpPort]() {
+                char request[64];
+                while (!g_stop) {
+                    sockaddr_in from{};
+                    int fromLength = sizeof(from);
+                    const int received = ::recvfrom(discoverySocket, request, sizeof(request), 0,
+                                                    reinterpret_cast<sockaddr*>(&from), &fromLength);
+                    if (received <= 0) {
+                        continue;
+                    }
+                    const std::string text(request, static_cast<size_t>(received));
+                    if (text.rfind("HCSUDA-DISCOVER", 0) != 0) {
+                        continue; /* ignore anything that is not the discovery magic */
+                    }
+                    char reply[96];
+                    const int length = std::snprintf(
+                        reply, sizeof(reply), "{\"service\":\"hcsuda\",\"proto\":1,\"http_port\":%u}",
+                        static_cast<unsigned>(httpPort));
+                    ::sendto(discoverySocket, reply, length, 0,
+                             reinterpret_cast<sockaddr*>(&from), fromLength);
+                }
+            });
+            std::fprintf(stderr, "LAN discovery: send 'HCSUDA-DISCOVER' to udp %s:%u\n",
+                         config.bindAddress.c_str(), discoveryPort);
+        }
+    }
+
     std::signal(SIGINT, onSignal);
     std::signal(SIGTERM, onSignal);
     if (config.lanEnabled) {
@@ -226,6 +286,13 @@ int main(int argc, char** argv)
         closesocket(client);
     }
 
+    g_stop = 1;
+    if (discoveryWorker.joinable()) {
+        discoveryWorker.join();
+    }
+    if (discoverySocket != INVALID_SOCKET) {
+        closesocket(discoverySocket);
+    }
     closesocket(listener);
     WSACleanup();
     hcsShutdown();

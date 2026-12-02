@@ -154,9 +154,7 @@ They are demos, not general-purpose models:
 - **Opt-in LAN host:** start the host with `hcsbridge-rest --lan`; it prints a 6-digit pairing code.
 - **Pair & chat:** `SHWTY-Mobile-v9.5.0.apk` pairs with the code, then calls `/api/v1/mobile/status`
   and streams SSE chat from `/api/v1/agent/stream`.
-- **Local-first:** loopback stays the default; LAN mode has **no TLS** and exposes no arbitrary shell.
-  Push-to-talk voice, in-app vision import and UDP discovery are not implemented yet — see
-  [Known Limitations](docs/KNOWN_LIMITATIONS.md).
+- **Local-first:** loopback stays the default; LAN mode has **no TLS** and exposes no arbitrary shell. Push-to-talk voice is not implemented yet; see [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
 ---
 
