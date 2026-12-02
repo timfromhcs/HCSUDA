@@ -37,7 +37,7 @@ def main() -> int:
         "scan_f32",
         "transpose_f32",
     ]
-    print("| Kernel | Shape | Radeon 680M (Vulkan submit+wait) | Ryzen 7 7735HS (CPU) | Speedup |")
+    print("| Kernel | Shape | Radeon 680M (Vulkan submit+wait) | Ryzen 7 7735HS (CPU) | Speedup (CPU / Vulkan) |")
     print("|---|---|---|---|---|")
     for k in kernels:
         v = vk[k]

@@ -1,0 +1,72 @@
+#version 450
+// HCSUDA built-in animated compute shader: packed RGBA8 frame (0=Tensor Field, 1=Julia Orbit, 2=Lattice)
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(std430, binding = 0) buffer Out { uint rgba[]; };
+
+layout(push_constant) uniform PC {
+    uint width;
+    uint height;
+    float time_sec;
+    uint mode;
+} pc;
+
+void main()
+{
+    uint x = gl_GlobalInvocationID.x;
+    uint y = gl_GlobalInvocationID.y;
+    if (x >= pc.width || y >= pc.height) {
+        return;
+    }
+    float fx = (float(x) + 0.5) / float(max(pc.width, 1u));
+    float fy = (float(y) + 0.5) / float(max(pc.height, 1u));
+    float t = pc.time_sec;
+
+    float r = 0.0;
+    float g = 0.0;
+    float b = 0.0;
+
+    if (pc.mode == 1u) {
+        float zx = (fx - 0.5) * 3.0;
+        float zy = (fy - 0.5) * 2.2;
+        float cx = 0.355 * cos(t * 0.7);
+        float cy = 0.355 * sin(t * 0.9);
+        int iter = 0;
+        for (int k = 0; k < 20; ++k) {
+            float nx = zx * zx - zy * zy + cx;
+            float ny = 2.0 * zx * zy + cy;
+            zx = nx;
+            zy = ny;
+            if (zx * zx + zy * zy > 4.0) {
+                break;
+            }
+            iter++;
+        }
+        float v = float(iter) / 20.0;
+        r = 0.08 + 0.75 * v * v;
+        g = 0.25 + 0.75 * sin(v * 3.14159);
+        b = 0.45 + 0.55 * (1.0 - v);
+    } else if (pc.mode == 2u) {
+        float dx = fx - 0.5;
+        float dy = fy - 0.5;
+        float rad = sqrt(dx * dx + dy * dy);
+        float w = 0.5 + 0.5 * sin(rad * 28.0 - t * 3.2);
+        float grid = 0.5 + 0.5 * cos(fx * 32.0 + t) * sin(fy * 32.0 - t);
+        r = 0.05 + 0.35 * grid + 0.35 * w;
+        g = 0.35 + 0.55 * w;
+        b = 0.55 + 0.40 * grid;
+    } else {
+        float v1 = sin(fx * 10.0 + t * 1.4);
+        float v2 = cos(fy * 9.0 - t * 1.1);
+        float v3 = sin((fx + fy) * 8.0 + t * 1.7);
+        float wave = (v1 + v2 + v3) * 0.333333;
+        r = 0.12 + 0.42 * (0.5 + 0.5 * sin(wave * 3.14159 + 2.2));
+        g = 0.32 + 0.62 * (0.5 + 0.5 * cos(wave * 3.14159 + 0.4));
+        b = 0.48 + 0.50 * (0.5 + 0.5 * sin(wave * 3.14159 + 4.0));
+    }
+
+    uint ir = uint(clamp(r * 255.0, 0.0, 255.0));
+    uint ig = uint(clamp(g * 255.0, 0.0, 255.0));
+    uint ib = uint(clamp(b * 255.0, 0.0, 255.0));
+    rgba[y * pc.width + x] = 0xFF000000u | (ib << 16u) | (ig << 8u) | ir;
+}

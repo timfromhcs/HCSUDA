@@ -1,12 +1,13 @@
 # HCSUDA — V9 Autonomous Engineering Contract
 
 > **Project:** HCSUDA — HCS Unified Compute Runtime  
-> **Owner / attribution:** HCSMedia & `timfromhcs`  
-> **Document purpose:** Operating contract for one autonomous engineering agent taking the existing V8 repository to a verifiable V9.0.0 release.  
-> **Baseline date:** 2026-12-01 (Europe/Berlin).  
-> **Release target:** `v9.0.0` — correctness, reproducibility, real-world usability, evidence, and truthful claims take priority over feature count.  
-> **Primary platform:** Windows 11 x64, Vulkan compute + CPU fallback.  
-> **Reference hardware currently evidenced:** AMD Ryzen 7 7735HS + Radeon 680M (RDNA 2, UMA).  
+> **Status:** Ratification snapshot from 2026-12-01; the active, maintained contract is `AGENTS.md`.<br>
+> **Owner / attribution:** HCSMedia & `timfromhcs`<br>
+> **Document purpose:** Operating contract for one autonomous engineering agent taking the existing V8 repository to a verifiable V9.0.0 release.<br>
+> **Baseline date:** 2026-12-01 (Europe/Berlin).<br>
+> **Release target:** `v9.0.0` — correctness, reproducibility, real-world usability, evidence, and truthful claims take priority over feature count.<br>
+> **Primary platform:** Windows 11 x64, Vulkan compute + CPU fallback.<br>
+> **Reference hardware currently evidenced:** AMD Ryzen 7 7735HS + Radeon 680M (RDNA 2, UMA).
 > **Operating mode:** one agent, one active work item, sequential execution, durable checkpoints; no parallel subagents.
 
 ---
@@ -102,6 +103,8 @@ The repository already contains these subsystems. Extend the real implementation
 ### 1.3 Known baseline gaps that must be treated as real work
 
 These are confirmed from the inspected source/docs and must be retested during V9 baseline qualification:
+
+> **Resolved-status note (`2026-12-01`, `d4aae3e`):** item 1 is complete — the V1 contract is archived at `docs/historical/AGENTS_V1.md` and `AGENTS.md` is active. Items 2–12 were reconciled during Phases 0–6; current per-gate status lives in `docs/v9/RELEASE_GATES.md`.
 
 1. The existing top-level `AGENTS.md` is roughly 81 KB / 1,468 lines and still contains a V1 “start in an empty repository” plan and V1 release gates. Replace the stale operating contract with this V9 contract only after preserving the old file in Git history or an audit copy.
 2. Some documents still refer to V1/V4 release status, older MCP tool counts or older UI scope. Reconcile them against current code and live tests.

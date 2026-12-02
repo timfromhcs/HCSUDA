@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "histogram_u32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "hist[value & 255]++ for each u32 element in one workgroup",
+  "inputs": [
+    {
+      "name": "values",
+      "dtype": "u32",
+      "address_space": "storage"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "hist",
+      "dtype": "u32",
+      "address_space": "storage"
+    }
+  ],
+  "shape": {
+    "rank": 1,
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "u32",
+    "accumulation": "u32",
+    "absolute_tolerance": 0.0,
+    "relative_tolerance": 0.0
+  },
+  "dispatch": {
+    "local_size_x": 256
+  },
+  "backends": [
+    {
+      "backend": "cpu",
+      "status": "verified",
+      "test_id": "histogram_cpu_matches_reference"
+    },
+    {
+      "backend": "vulkan",
+      "status": "verified",
+      "test_id": "histogram_vulkan_matches_reference"
+    }
+  ],
+  "required_vulkan_features": [],
+  "benchmarks": [
+    "benchmarks/baselines/radeon680m-2026-12-01-v9.json",
+    "benchmarks/baselines/ryzen7735hs-cpu-2026-12-01-v9.json"
+  ],
+  "limits": "single workgroup (group_count_x=1); group_count_x > 1 rejected with HCS_E_INVALID_ARGUMENT",
+  "known_limitations": "V1 uses host-visible coherent buffers; no device-local staging pool claimed"
+}

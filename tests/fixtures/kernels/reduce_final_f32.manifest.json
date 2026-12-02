@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "reduce_final_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "out[0] = sum(partials[0..n-1]) in one workgroup",
+  "inputs": [
+    {
+      "name": "partials",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "out",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "shape": {
+    "rank": 1,
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32",
+    "absolute_tolerance": 0.0002,
+    "relative_tolerance": 0.0002
+  },
+  "dispatch": {
+    "local_size_x": 256
+  },
+  "backends": [
+    {
+      "backend": "cpu",
+      "status": "verified",
+      "test_id": "reduce_final_cpu_matches_reference"
+    },
+    {
+      "backend": "vulkan",
+      "status": "verified",
+      "test_id": "reduce_final_vulkan_matches_reference"
+    }
+  ],
+  "required_vulkan_features": [],
+  "benchmarks": [
+    "benchmarks/baselines/radeon680m-2026-12-01-v9.json",
+    "benchmarks/baselines/ryzen7735hs-cpu-2026-12-01-v9.json"
+  ],
+  "limits": "single workgroup (group_count_x=1); second stage after reduce_sum_f32/dot_f32",
+  "known_limitations": "V1 uses host-visible coherent buffers; no device-local staging pool claimed"
+}

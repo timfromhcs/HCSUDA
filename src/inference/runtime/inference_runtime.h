@@ -96,6 +96,7 @@ struct SttRequest {
     std::filesystem::path model;
     std::filesystem::path audio_wav;
     std::string language = "auto";
+    uint32_t timeout_seconds = kDefaultBackendTimeoutSeconds;
     bool use_vulkan = true;
 };
 
@@ -106,6 +107,7 @@ struct TtsRequest {
     std::string text;
     std::string engine = "auto"; // "auto" | "kokoro" | "piper"
     std::string voice = "af_heart";
+    uint32_t timeout_seconds = 300;
 };
 
 struct VlmRequest {

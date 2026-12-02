@@ -294,12 +294,92 @@
         }
       }
     },
+    "/api/v1/studio/tts": {
+      "post": {
+        "summary": "Synthesize local neural speech WAV via allowlisted Kokoro-82M or Piper High voice",
+        "responses": {
+          "200": { "description": "WAV audio payload (base64)" },
+          "400": { "description": "Invalid JSON, text length, or voice outside allowlist" },
+          "401": { "description": "Unauthorized" },
+          "409": { "description": "Local neural TTS model or Python host not configured" }
+        }
+      }
+    },
+    "/api/v1/visuals/frame": {
+      "post": {
+        "summary": "Render live animated RGBA8 frame via plasma_rgba_u32 on Vulkan or CPU",
+        "responses": {
+          "200": { "description": "RGBA frame + dispatch timing telemetry" },
+          "400": { "description": "Validation failed" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
     "/api/v1/qlora/train": {
       "post": {
         "summary": "Run bounded 4-bit QLoRA training step on Vulkan/CPU",
         "responses": {
           "200": { "description": "OK" },
           "400": { "description": "Bad Request" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/ide/tree": {
+      "get": {
+        "summary": "Read-only bounded workspace inventory for the built-in Agent IDE",
+        "responses": {
+          "200": { "description": "Workspace file entries" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/jev/triage": {
+      "post": {
+        "summary": "Local System-One JEV fast classification and safety/UX rubric scoring",
+        "responses": {
+          "200": { "description": "JEV triage decision & latency" },
+          "400": { "description": "Invalid prompt/JSON" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/agent/stream": {
+      "post": {
+        "summary": "Server-Sent Events (SSE) agent pipeline with context, JEV triage, sequential thinking, and tool calls",
+        "responses": {
+          "200": { "description": "text/event-stream SSE agent trajectory" },
+          "400": { "description": "Invalid prompt/JSON" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/studio/sd-turbo-prompt": {
+      "post": {
+        "summary": "Rewrite prompt per SD-Turbo ADD best practices (steps 1..4, CFG 1.0, trailing scheduler)",
+        "responses": {
+          "200": { "description": "Optimized SD-Turbo config & prompt" },
+          "400": { "description": "Invalid prompt/JSON" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/vlm/sort": {
+      "post": {
+        "summary": "Pre-training VLM image quality gate verdict (accept/reject)",
+        "responses": {
+          "200": { "description": "Quality gate verdict" },
+          "400": { "description": "Invalid metrics/JSON" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/rsi/cycle": {
+      "post": {
+        "summary": "Run bounded RSI QLoRA micro-step + Linear/SLERP/TIES merge evaluation",
+        "responses": {
+          "200": { "description": "RSI step result & promotion verdict" },
+          "400": { "description": "Invalid strategy/JSON" },
           "401": { "description": "Unauthorized" }
         }
       }
@@ -411,6 +491,58 @@
           },
           "401": {
             "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/mobile/pair": {
+      "post": {
+        "security": [],
+        "summary": "Exchange a LAN pairing code for the bearer token (only when --lan is enabled)",
+        "responses": {
+          "200": {
+            "description": "Paired; returns the bearer token"
+          },
+          "400": {
+            "description": "Invalid JSON"
+          },
+          "401": {
+            "description": "Invalid pairing code"
+          },
+          "404": {
+            "description": "LAN pairing disabled"
+          }
+        }
+      }
+    },
+    "/api/v1/mobile/status": {
+      "get": {
+        "summary": "Mobile-facing runtime and LAN status",
+        "responses": {
+          "200": {
+            "description": "Runtime status, LAN state, pairing requirement"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/mobile/screen": {
+      "post": {
+        "summary": "Live Studio compute frame for the mobile preview (same frame as /api/v1/visuals/frame)",
+        "responses": {
+          "200": {
+            "description": "RGBA frame + dispatch telemetry"
+          },
+          "400": {
+            "description": "Invalid dimensions/backend"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Requested backend unavailable"
           }
         }
       }

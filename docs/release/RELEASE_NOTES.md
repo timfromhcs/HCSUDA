@@ -1,6 +1,6 @@
-# HCSUDA 9.0.0-rc.1 — release notes
+# HCSUDA 9.5.0-rc.1 — release notes
 
-HCSUDA `v9.0.0-rc.1` (HCS Unified Compute Runtime) hardens V9 engineering truthfulness, C ABI lifecycle/concurrency, Vulkan validation, compiler negative coverage, benchmark timing semantics, and Studio UI branding (`docs/v9/MASTERPLAN.md`).
+HCSUDA `v9.5.0-rc.1` (HCS Unified Compute Runtime) builds atop `v9.0.0-rc.1` toward the V9.5 SOTA release (`docs/v9.5/MASTERPLAN.md`).
 
 **Honest external boundaries:** The Windows installer is **unsigned** (no OV/EV Authenticode
 certificate configured; verified via SHA-256). Hardware QA is verified on **AMD Ryzen 7 7735HS +

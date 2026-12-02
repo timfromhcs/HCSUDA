@@ -1,10 +1,10 @@
-# Known limitations (`v9.0.0-rc.1`)
+# Known limitations (`v9.5.0-rc.1`)
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with
-`docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md` and `docs/v9/MASTERPLAN.md`.
+`docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md` and `docs/v9.5/MASTERPLAN.md`.
 
-Current release identity: **product `9.0.0-rc.1`, tag `v9.0.0-rc.1`**. External gates A1 (code signing),
+Current release identity: **product `9.5.0-rc.1`, tag `v9.5.0-rc.1`**. External gates A1 (code signing),
 A2 (disposable clean VM) and A3 (physical Intel/NVIDIA hardware) remain owner-only and are
 explicitly disclosed rather than claimed.
 
@@ -132,10 +132,10 @@ explicitly disclosed rather than claimed.
 ## What would block a final V1 release today
 
 Only external items remain: clean-VM install testing, code signing (no certificate) and
-cross-vendor hardware verification. The current release candidate is `v4.0.0-rc.2`; a stable
-`v4.0.0` is deliberately not claimed while those gates are open. Same-version and cross-version
+cross-vendor hardware verification. The current release candidate is `v9.0.0-rc.1`; a stable
+`v9.0.0` is deliberately not claimed while those gates are open. Same-version and cross-version
 upgrade are already verified on the reference machine (INS-03/INS-04). The exact path to stable
-is `docs/MASTERPLAN_V4_STABLE.md`.
+is `docs/v9/RELEASE_GATES.md`.
 
 ## Model store (updated Wave 8)
 
@@ -190,3 +190,24 @@ is `docs/MASTERPLAN_V4_STABLE.md`.
   `hcsgguf --tensors` and `src/inference/gguf_editor` add bounded tensor-table inspection, F32
   weight editing, and J-Space SAE activation projection; `hcsinfer` provides experimental LLM,
   train-from-scratch (`train-scratch`), and `stream-quant` support.
+
+## Mobile / LAN mode (`V9.5-011`)
+
+* Loopback (`127.0.0.1`) remains the default. `--lan` is required to leave loopback; it enables
+  phone pairing and, unless `--bind` is given, binds all interfaces.
+* Pairing is a single 6-digit code (`POST /api/v1/mobile/pair`) that is exchanged once for the
+  same per-process bearer token every other endpoint requires. The code has ~20 bits of entropy
+  and brute force is bounded only by the 120-requests-per-10-seconds limit; it is not a substitute
+  for a certificate.
+* **No TLS is provided.** LAN mode assumes a trusted local network. There is no certificate
+  management, no key exchange, and traffic is plaintext HTTP on the LAN.
+* `POST /api/v1/mobile/screen` returns a live RGBA compute frame and is the same handler as
+  `/api/v1/visuals/frame`; it is not a screen capture of the desktop.
+* `POST /api/v1/mobile/vision` (phone camera/screenshot context injection) is **not implemented
+  yet**; only `pair`, `status` and `screen` exist.
+* UDP LAN discovery beacon is **not implemented**; the host address and pairing code are entered
+  manually.
+* `SHWTY-Mobile-v9.5.0.apk` is built headlessly (`aapt2`/`javac`/`d8`/`zipalign`/`apksigner`, no
+  Gradle) and is **debug-signed**, not release-signed. It implements LAN pairing, status refresh
+  and SSE chat; **push-to-talk voice and in-app vision import are not implemented**, and no
+  physical Android device has been tested yet.

@@ -31,6 +31,11 @@ struct RestConfig {
     std::string bindAddress = "127.0.0.1";
     std::string settingsDir; /* empty = %LOCALAPPDATA%\HCSUDA */
     bool experimentalMcpHttp = false;
+    /* Opt-in LAN mode. Disabled by default: the server binds loopback only. When enabled, the
+     * operator must supply a pairing code so a phone on the LAN can exchange it (once) for the
+     * bearer token via POST /api/v1/mobile/pair. */
+    bool lanEnabled = false;
+    std::string pairingCode; /* 6 digits; required when lanEnabled */
     service::TranslationJobs* translationJobs = nullptr;
 };
 

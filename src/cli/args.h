@@ -75,7 +75,7 @@ inline ParseResult parsePortArgs(int argc, const char* const* argv, PortOptions*
             out->input = argv[++i];
             out->scan = out->scan || scan;
             out->convert = out->convert || convert;
-            out->inspect = out->inspect || !scan && !convert;
+            out->inspect = out->inspect || (!scan && !convert);
         } else if (detail::matches(arg, "--output") || detail::matches(arg, "--report")) {
             if (i + 1 >= argc) {
                 out->problem = arg;

@@ -377,3 +377,219 @@ HCS_TEST(rest_empty_token_fails_closed)
     /* Health stays reachable before the auth gate so monitoring still works. */
     CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/health", "", "", config), 200));
 }
+
+HCS_TEST(rest_studio_tts_validates_auth_and_allowlist)
+{
+    const auto config = configWithToken("token");
+    const std::string auth = authHeader("token");
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/studio/tts", "",
+                                            "{\"text\":\"hi\"}", config),
+                   401));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/studio/tts", auth,
+                                            "{broken", config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/studio/tts", auth,
+                                            "{\"voice\":\"../evil\"}", config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/studio/tts", auth,
+                                            "{\"text\":\"\"}", config),
+                   400));
+}
+
+HCS_TEST(rest_visuals_frame_renders_live_compute_pixels)
+{
+    const auto config = configWithToken("token");
+    const std::string auth = authHeader("token");
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/visuals/frame", "",
+                                            "{\"width\":64,\"height\":64}", config),
+                   401));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/visuals/frame", auth,
+                                            "{\"width\":4096,\"height\":64}", config),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/visuals/frame", auth,
+                                            "{\"width\":64,\"height\":64,\"backend\":\"bogus\"}", config),
+                   400));
+
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    const std::string ok = hcs::rest::handleRequest(
+        "POST", "/api/v1/visuals/frame", auth,
+        "{\"width\":64,\"height\":48,\"time\":1.5,\"mode\":1,\"backend\":\"cpu\"}", config);
+    CHECK(statusIs(ok, 200));
+    CHECK_MSG(ok.find("\"backend\":\"cpu\"") != std::string::npos, ok);
+    CHECK_MSG(ok.find("\"rgba_base64\":\"") != std::string::npos, ok);
+    CHECK_MSG(ok.find("\"mpixels_per_sec\":") != std::string::npos, ok);
+    hcsShutdown();
+}
+
+HCS_TEST(rest_ide_jev_and_agent_stream_contract)
+{
+    const auto config = configWithToken("token");
+    const std::string auth = authHeader("token");
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/ide/tree", "", "", config), 401));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/ide/tree", auth, "", config), 200));
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/jev/triage", "",
+                                            "{\"prompt\":\"hi\"}", config), 401));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/jev/triage", auth,
+                                            "{bad", config), 400));
+    const std::string jev = hcs::rest::handleRequest(
+        "POST", "/api/v1/jev/triage", auth,
+        "{\"prompt\":\"Build SHWTY Mobile Android APK over LAN\",\"mode\":\"choice\"}", config);
+    CHECK(statusIs(jev, 200));
+    CHECK_MSG(jev.find("shwty_mobile_lan_steering") != std::string::npos, jev);
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/agent/stream", "",
+                                            "{\"prompt\":\"hi\"}", config), 401));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/agent/stream", auth,
+                                            "{\"prompt\":\"\"}", config), 400));
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    const std::string sse = hcs::rest::handleRequest(
+        "POST", "/api/v1/agent/stream", auth,
+        "{\"prompt\":\"dark cyberpunk glass rack\",\"mode\":\"prompter\",\"lang\":\"de\"}", config);
+    CHECK(statusIs(sse, 200));
+    CHECK_MSG(sse.find("Content-Type: text/event-stream") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: jev") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: thought") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: tool_call") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: token") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: rsi") != std::string::npos, sse);
+    CHECK_MSG(sse.find("event: done") != std::string::npos, sse);
+    hcsShutdown();
+}
+
+HCS_TEST(rest_sd_turbo_vlm_sort_and_rsi_contract)
+{
+    const auto config = configWithToken("token");
+    const std::string auth = authHeader("token");
+    const std::string tp = hcs::rest::handleRequest(
+        "POST", "/api/v1/studio/sd-turbo-prompt", auth,
+        "{\"prompt\":\"minimalist desk workstation\"}", config);
+    CHECK(statusIs(tp, 200));
+    CHECK_MSG(tp.find("\"cfg_scale\":1.0") != std::string::npos, tp);
+
+    const std::string vsAcc = hcs::rest::handleRequest(
+        "POST", "/api/v1/vlm/sort", auth,
+        "{\"prompt\":\"good\",\"sharpness\":0.92,\"alignment\":0.90,\"min_score\":0.70}", config);
+    CHECK(statusIs(vsAcc, 200));
+    CHECK_MSG(vsAcc.find("\"verdict\":\"accept\"") != std::string::npos, vsAcc);
+
+    const std::string vsRej = hcs::rest::handleRequest(
+        "POST", "/api/v1/vlm/sort", auth,
+        "{\"prompt\":\"blurry\",\"sharpness\":0.20,\"alignment\":0.30,\"min_score\":0.70}", config);
+    CHECK(statusIs(vsRej, 200));
+    CHECK_MSG(vsRej.find("\"verdict\":\"reject\"") != std::string::npos, vsRej);
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/rsi/cycle", auth,
+                                            "{\"strategy\":\"bad\"}", config),
+                   400));
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    const std::string rsi = hcs::rest::handleRequest(
+        "POST", "/api/v1/rsi/cycle", auth, "{\"strategy\":\"ties\"}", config);
+    CHECK(statusIs(rsi, 200));
+    CHECK_MSG(rsi.find("\"merge_strategy\":\"ties\"") != std::string::npos, rsi);
+    CHECK_MSG(rsi.find("\"scope\":\"bounded_synthetic_qlora_cycle\"") != std::string::npos, rsi);
+    // Promotion is a measured verdict, never a hard-coded claim.
+    CHECK_MSG(rsi.find("\"promoted\":") != std::string::npos, rsi);
+    CHECK_MSG(rsi.find("\"initial_loss\":") != std::string::npos, rsi);
+    CHECK_MSG(rsi.find("\"final_loss\":") != std::string::npos, rsi);
+    CHECK_MSG(rsi.find("jev_score") == std::string::npos, rsi);
+    hcsShutdown();
+}
+
+/* The Auto-RSI toggle must actually drive the agent stream, not merely persist. */
+HCS_TEST(rest_auto_rsi_toggle_drives_agent_stream)
+{
+    const auto tmp = std::filesystem::temp_directory_path() /
+                     ("hcs-rsi-settings-" + hcs::rest::generateToken().substr(0, 12));
+    std::filesystem::create_directories(tmp);
+    hcs::rest::RestConfig config;
+    config.token = "token";
+    config.settingsDir = tmp.string();
+    const std::string auth = authHeader("token");
+
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    const std::string off = hcs::rest::handleRequest(
+        "POST", "/api/v1/agent/stream", auth, "{\"prompt\":\"who are you\"}", config);
+    CHECK(statusIs(off, 200));
+    CHECK_MSG(off.find("event: rsi") != std::string::npos, off);
+    CHECK_MSG(off.find("\"enabled\":false") != std::string::npos, off);
+
+    const std::string saved = hcs::rest::handleRequest(
+        "POST", "/api/v1/settings", auth, "{\"auto_rsi_after_task\":true}", config);
+    CHECK(statusIs(saved, 200));
+    const std::string on = hcs::rest::handleRequest(
+        "POST", "/api/v1/agent/stream", auth, "{\"prompt\":\"who are you\"}", config);
+    CHECK(statusIs(on, 200));
+    CHECK_MSG(on.find("\"enabled\":true") != std::string::npos, on);
+    CHECK_MSG(on.find("\"cycle_ok\":true") != std::string::npos, on);
+
+    hcsShutdown();
+    std::filesystem::remove_all(tmp);
+}
+
+/* LAN mode is opt-in, pairing is the only pre-auth endpoint, and it stays closed by default. */
+HCS_TEST(rest_mobile_pairing_and_lan_status)
+{
+    const auto localConfig = configWithToken("token");
+    const std::string auth = authHeader("token");
+
+    // Loopback default: no pairing endpoint, and status still requires the bearer token.
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "POST", "/api/v1/mobile/pair", "", "{\"code\":\"123456\"}", localConfig), 404));
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "GET", "/api/v1/mobile/status", "", "", localConfig), 401));
+
+    hcs::rest::RestConfig lanConfig;
+    lanConfig.token = "token";
+    lanConfig.lanEnabled = true;
+    lanConfig.pairingCode = "123456";
+
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "POST", "/api/v1/mobile/pair", "", "{\"code\":\"000000\"}", lanConfig), 401));
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "POST", "/api/v1/mobile/pair", "", "not json", lanConfig), 400));
+    const std::string paired = hcs::rest::handleRequest(
+        "POST", "/api/v1/mobile/pair", "", "{\"code\":\"123456\"}", lanConfig);
+    CHECK(statusIs(paired, 200));
+    CHECK_MSG(paired.find("\"token\":\"token\"") != std::string::npos, paired);
+
+    HCS_REQUIRE_OK(hcsInit(nullptr));
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "GET", "/api/v1/mobile/status", "", "", lanConfig), 401));
+    const std::string status = hcs::rest::handleRequest(
+        "GET", "/api/v1/mobile/status", auth, "", lanConfig);
+    CHECK(statusIs(status, 200));
+    CHECK_MSG(status.find("\"enabled\":true") != std::string::npos, status);
+    CHECK_MSG(status.find("\"pairing_required\":true") != std::string::npos, status);
+    CHECK_MSG(status.find("\"device_count\":") != std::string::npos, status);
+
+    // mobile/screen reuses the authenticated live visuals frame (no duplicate implementation).
+    CHECK(statusIs(hcs::rest::handleRequest(
+                       "POST", "/api/v1/mobile/screen", "", "{}", lanConfig), 401));
+    const std::string screen = hcs::rest::handleRequest(
+        "POST", "/api/v1/mobile/screen", auth, "{\"width\":32,\"height\":32}", lanConfig);
+    CHECK(statusIs(screen, 200));
+    CHECK_MSG(screen.find("\"rgba_base64\":") != std::string::npos, screen);
+    hcsShutdown();
+}
+
+/* New V9.5 endpoints must fail closed on wrong methods, bad input and oversized bodies. */
+HCS_TEST(rest_mobile_and_rsi_negative_bounds)
+{
+    hcs::rest::RestConfig lan;
+    lan.token = "token";
+    lan.lanEnabled = true;
+    lan.pairingCode = "135790";
+    const std::string auth = authHeader("token");
+
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/status", auth, "{}", lan), 404));
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/rsi/cycle", auth, "", lan), 404));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/screen", auth,
+                                            "{\"width\":9999,\"height\":9999}", lan),
+                   400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/pair", "", "[]", lan), 400));
+    const std::string huge(70000, 'a');
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/mobile/pair", "",
+                                            "{\"code\":\"" + huge + "\"}", lan),
+                   413));
+}

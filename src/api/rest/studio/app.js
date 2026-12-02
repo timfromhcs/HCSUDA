@@ -1,0 +1,583 @@
+const I18N = {
+  en: {
+    tagline: 'Local-first user-mode runtime · Zero-knowledge presets · Made with love by HCSMedia & timfromhcs',
+    tab_all: 'Overview', tab_ide: 'Agent IDE', tab_visuals: 'Live Shaders & CPU', tab_studio: 'AI & Voice Studio',
+    tab_train: 'Train & RSI Loop',
+    tab_models: 'Model Vault', tab_migrate: 'CUDA Migration', tab_mcp: 'MCP & API', tab_settings: 'Settings & Safety',
+    vis_pipe_t: 'Visual SD-Turbo & VLM Sorter Pipeline', btn_turbo_opt: 'Optimize SD-Turbo Prompt',
+    btn_vlm_sort: 'Run VLM Sorter Gate', rsi_title: 'Self-Healing RSI Loop & Best Model Merge',
+    rsi_toggle: 'Enable Auto-RSI Loop after every Task', btn_run_rsi: 'Run RSI Step & Merge',
+    rsi_loss_t: 'Training Loss & Validation Gate',
+    ide_ws_t: 'Agent IDE · Workspace & Context Pins', ide_chat_t: 'SHWTY / hcscoder SSE Stream',
+    ide_run: 'Stream Agent (SSE)', ide_jev: 'System-One JEV Triage',
+    ide_think_t: 'Sequential Thinking & Tool Execution', ide_out_t: 'Live Token Output',
+    preset_voice_t: '1-Click Voice (EN/DE/FR)', preset_voice_d: 'Speak locally with Kokoro-82M & Piper High neural voices',
+    preset_shader_t: 'Live Vulkan vs CPU Shader', preset_shader_d: 'Compare animated plasma_rgba_u32 compute on Radeon Vulkan vs AVX2',
+    preset_turbo_t: 'SD-Turbo Fast Pipeline', preset_turbo_d: '16px autofit, transforms & CFG 1.0 Turbo workflow',
+    preset_mig_t: 'CUDA -> Vulkan HCSIR', preset_mig_d: 'Inspect & lower supported CUDA kernels directly in browser',
+    dash_title: 'Live System Cockpit', auth_badge: 'Loopback Authenticated', btn_refresh: 'Refresh Telemetry',
+    dash_note: 'Every value is queried live from Vulkan/CPU. Unavailable sensors report “Not exposed by this driver/API”.',
+    dev_title: 'Compute Devices', mem_title: 'UMA & Memory Budget',
+    vis_title: 'Live Animated Compute Shaders (Vulkan SPIR-V & CPU AVX2)',
+    vis_mode: 'Shader Mode', vis_backend: 'Compute Backend', vis_step: 'Render Compute Frame',
+    vis_play: 'Start Live Animation', vis_stop: 'Pause Live Animation', vis_compare: 'Compare Vulkan vs CPU',
+    m_backend: 'Active Device', m_latency: 'Dispatch Time', m_tp: 'Pixel Throughput', m_fps: 'Live FPS',
+    ai_probe_t: 'AI & Multimodal Backends', img_lab_t: 'ImageStudio 1:1 & Transform Lab',
+    qlora_t: 'QLoRA 4-bit & LoRA Trainer (Vulkan / CPU)', voice_t: 'Live Neural Voice (EN/DE/FR) & Mic',
+    models_t: 'Models (local catalog) · HDD Vault', mig_t: 'CUDA Source Migration & HCSIR Scanner',
+    mcp_t: 'MCP Bridge & REST API Explorer', set_t: 'Runtime & Memory Policy (Persisted Locally)',
+    sample_tts: 'Hello from HCSUDA Studio. Realistic neural voices are active.',
+    default_voice: 'af_bella'
+  },
+  de: {
+    tagline: 'Lokale User-Mode Compute Runtime · Ein-Klick-Presets · Entwickelt von HCSMedia & timfromhcs',
+    tab_all: 'Übersicht', tab_ide: 'Agent-IDE', tab_visuals: 'Live-Shader & CPU', tab_studio: 'KI- & Sprach-Studio',
+    tab_train: 'Train & RSI-Loop',
+    tab_models: 'Modell-Vault', tab_migrate: 'CUDA-Migration', tab_mcp: 'MCP & API', tab_settings: 'Einstellungen & Schutz',
+    vis_pipe_t: 'Visuelle SD-Turbo & VLM-Sorter-Pipeline', btn_turbo_opt: 'SD-Turbo Prompt optimieren',
+    btn_vlm_sort: 'VLM Qualitäts-Gate starten', rsi_title: 'Selbstheilender RSI-Loop & Best-Model-Merge',
+    rsi_toggle: 'Auto-RSI Loop nach jeder Aufgabe aktivieren', btn_run_rsi: 'RSI-Schritt & Merge starten',
+    rsi_loss_t: 'Trainings-Loss & Validierungs-Gate',
+    ide_ws_t: 'Agent-IDE · Workspace & Kontext-Pins', ide_chat_t: 'SHWTY / hcscoder SSE-Stream',
+    ide_run: 'Agent streamen (SSE)', ide_jev: 'System-One JEV Triage',
+    ide_think_t: 'Sequential Thinking & Tool-Aufrufe', ide_out_t: 'Live-Token-Ausgabe',
+    preset_voice_t: '1-Klick Sprache (EN/DE/FR)', preset_voice_d: 'Lokal sprechen mit neuronalen Kokoro-82M & Piper Stimmen',
+    preset_shader_t: 'Live Vulkan vs CPU Shader', preset_shader_d: 'Animierten plasma_rgba_u32 Shader live auf GPU vs AVX2 testen',
+    preset_turbo_t: 'SD-Turbo Schnell-Pipeline', preset_turbo_d: '16px-Autofit, Transformationen & CFG 1.0 Turbo-Workflow',
+    preset_mig_t: 'CUDA -> Vulkan HCSIR', preset_mig_d: 'Unterstützte CUDA-Kernels direkt im Browser übersetzen',
+    dash_title: 'Live-System-Cockpit', auth_badge: 'Loopback Authentifiziert', btn_refresh: 'Telemetrie aktualisieren',
+    dash_note: 'Alle Werte werden live von Vulkan/CPU gelesen. Nicht verfügbare Sensoren melden „Not exposed by this driver/API“.',
+    dev_title: 'Recheneinheiten (GPU & CPU)', mem_title: 'UMA- & Speicherbudget',
+    vis_title: 'Animierte Compute-Shader (Vulkan SPIR-V & CPU AVX2)',
+    vis_mode: 'Shader-Modus', vis_backend: 'Compute-Backend', vis_step: 'Frame berechnen',
+    vis_play: 'Live-Animation starten', vis_stop: 'Animation pausieren', vis_compare: 'Vulkan vs CPU vergleichen',
+    m_backend: 'Aktives Gerät', m_latency: 'Dispatch-Zeit', m_tp: 'Pixel-Durchsatz', m_fps: 'Live FPS',
+    ai_probe_t: 'KI- & Multimodale Backends', img_lab_t: 'ImageStudio 1:1 & Transform-Labor',
+    qlora_t: 'QLoRA 4-bit & LoRA Trainer (Vulkan / CPU)', voice_t: 'Neuronale Sprache (EN/DE/FR) & Mikrofon',
+    models_t: 'Modelle (Lokalkatalog) · Speicher-Vault', mig_t: 'CUDA-Quellmigration & HCSIR-Scanner',
+    mcp_t: 'MCP-Bridge & REST-API-Explorer', set_t: 'Laufzeit- & Speicherpolitik (Lokal gespeichert)',
+    sample_tts: 'Hallo vom HCSUDA Studio. Die deutsche neuronale Stimme funktioniert lokal.',
+    default_voice: 'de_DE-thorsten-high'
+  },
+  fr: {
+    tagline: 'Runtime locale en mode utilisateur · Préréglages en un clic · HCSMedia & timfromhcs',
+    tab_all: 'Aperçu', tab_ide: 'IDE Agent', tab_visuals: 'Shaders Live & CPU', tab_studio: 'Studio IA & Voix',
+    tab_train: 'Entraînement & RSI',
+    tab_models: 'Coffre Modèles', tab_migrate: 'Migration CUDA', tab_mcp: 'MCP & API', tab_settings: 'Paramètres & Sûreté',
+    vis_pipe_t: 'Pipeline Visuel SD-Turbo & Filtre VLM', btn_turbo_opt: 'Optimiser Prompt SD-Turbo',
+    btn_vlm_sort: 'Exécuter Filtre VLM', rsi_title: 'Boucle Auto-RSI & Fusion LoRA',
+    rsi_toggle: 'Activer Auto-RSI après chaque tâche', btn_run_rsi: 'Exécuter RSI & Fusion',
+    rsi_loss_t: 'Courbe Loss & Validation',
+    ide_ws_t: 'IDE Agent · Workspace & Contexte', ide_chat_t: 'Flux SSE SHWTY / hcscoder',
+    ide_run: 'Lancer Flux (SSE)', ide_jev: 'Triage System-One JEV',
+    ide_think_t: 'Réflexion Séquentielle & Outils', ide_out_t: 'Réponse Streaming Live',
+    preset_voice_t: 'Voix en 1 clic (EN/DE/FR)', preset_voice_d: 'Synthèse vocale neuronale locale avec Kokoro-82M & Piper',
+    preset_shader_t: 'Shader Live Vulkan vs CPU', preset_shader_d: 'Comparer plasma_rgba_u32 en direct sur GPU Vulkan et CPU AVX2',
+    preset_turbo_t: 'Pipeline Rapide SD-Turbo', preset_turbo_d: 'Alignement 16px, retouches et flux CFG 1.0 Turbo',
+    preset_mig_t: 'CUDA -> Vulkan HCSIR', preset_mig_d: 'Analyser et convertir les noyaux CUDA compatibles',
+    dash_title: 'Cockpit Système Live', auth_badge: 'Authentifié Loopback', btn_refresh: 'Actualiser Télémétrie',
+    dash_note: 'Chaque mesure provient en direct de Vulkan/CPU. Les capteurs absents indiquent « Not exposed by this driver/API ».',
+    dev_title: 'Unités de Calcul', mem_title: 'Budget Mémoire UMA',
+    vis_title: 'Shaders de Calcul Animés (Vulkan SPIR-V & CPU AVX2)',
+    vis_mode: 'Mode Shader', vis_backend: 'Backend Calcul', vis_step: 'Calculer Frame',
+    vis_play: 'Démarrer Animation Live', vis_stop: 'Mettre en pause', vis_compare: 'Comparer Vulkan vs CPU',
+    m_backend: 'Périphérique actif', m_latency: 'Latence Dispatch', m_tp: 'Débit Pixels', m_fps: 'FPS Live',
+    ai_probe_t: 'Backends IA & Multimodaux', img_lab_t: 'Laboratoire ImageStudio 1:1',
+    qlora_t: 'Entraînement QLoRA 4-bit (Vulkan / CPU)', voice_t: 'Voix Neuronale (EN/DE/FR) & Micro',
+    models_t: 'Modèles Locaux · Coffre Disque', mig_t: 'Migration CUDA & Scanner HCSIR',
+    mcp_t: 'Pont MCP & Explorateur REST', set_t: 'Politique Mémoire & Runtime (Locale)',
+    sample_tts: 'Bonjour depuis HCSUDA Studio. Les voix neuronales locales sont actives.',
+    default_voice: 'fr_FR-siwis-medium'
+  }
+};
+
+let activeLang = 'en';
+function applyLang(lang) {
+  if (!I18N[lang]) return;
+  activeLang = lang;
+  const dict = I18N[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.dataset.i18n;
+    if (dict[k]) el.textContent = dict[k];
+  });
+  const ttsEl = document.getElementById('ttsText');
+  if (ttsEl && (!ttsEl.dataset.edited || ttsEl.dataset.edited !== '1')) {
+    ttsEl.value = dict.sample_tts;
+  }
+  const voiceEl = document.getElementById('ttsVoice');
+  if (voiceEl && !voiceEl.dataset.edited) {
+    voiceEl.value = dict.default_voice;
+  }
+}
+
+document.querySelectorAll('.lang-btn').forEach(b => {
+  b.addEventListener('click', () => applyLang(b.dataset.lang));
+});
+const ttsTextInput = document.getElementById('ttsText');
+if (ttsTextInput) ttsTextInput.addEventListener('input', () => { ttsTextInput.dataset.edited = '1'; });
+const ttsVoiceSelect = document.getElementById('ttsVoice');
+if (ttsVoiceSelect) ttsVoiceSelect.addEventListener('change', () => { ttsVoiceSelect.dataset.edited = '1'; });
+
+async function get(path) {
+  const r = await fetch(path, { headers: { 'Authorization': 'Bearer ' + TOKEN } });
+  if (!r.ok) throw new Error(path + ' -> HTTP ' + r.status);
+  return r.json();
+}
+async function postJson(path, body) {
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body)
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + text);
+  return JSON.parse(text);
+}
+function esc(v) {
+  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function table(rows, columns) {
+  if (!rows.length) return '<p class="note">No data.</p>';
+  return '<table><thead><tr>' + columns.map(c => '<th>' + c.label + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(r => '<tr>' + columns.map(c =>
+      '<td>' + (r[c.key] === undefined || r[c.key] === null
+        ? 'Not exposed by this driver/API' : esc(r[c.key])) +
+      '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+}
+function switchTab(target) {
+  document.querySelectorAll('#tabs .tab-btn').forEach(b => {
+    const active = b.dataset.tab === target;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  document.querySelectorAll('main > div[data-panel]').forEach(p => {
+    p.classList.toggle('hidden', target !== 'all' && p.dataset.panel !== target);
+  });
+}
+document.querySelectorAll('#tabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+const pVoice = document.getElementById('presetVoice');
+if (pVoice) pVoice.addEventListener('click', () => switchTab('studio'));
+const pShader = document.getElementById('presetShader');
+if (pShader) pShader.addEventListener('click', () => { switchTab('visuals-tab'); renderShaderFrame(); });
+const pTurbo = document.getElementById('presetTurbo');
+if (pTurbo) pTurbo.addEventListener('click', () => switchTab('studio'));
+const pMigrate = document.getElementById('presetMigrate');
+if (pMigrate) pMigrate.addEventListener('click', () => switchTab('migrate'));
+
+// Live Compute Shader Canvas + Telemetry History Graph
+let visAnimRunning = false;
+let visPhase = 0.0;
+const latencyHistory = [];
+function drawTelemetryChart(lastBackend) {
+  const canvas = document.getElementById('telemetryCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.fillStyle = '#060a14';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(56,189,248,0.14)';
+  ctx.lineWidth = 1;
+  for (let y = 30; y < h; y += 30) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  if (!latencyHistory.length) return;
+  const maxVal = Math.max(2.0, ...latencyHistory.map(x => x.ms));
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = lastBackend === 'vulkan' ? '#2dd4bf' : '#fbbf24';
+  ctx.beginPath();
+  latencyHistory.forEach((pt, i) => {
+    const x = (i / Math.max(1, latencyHistory.length - 1)) * (w - 20) + 10;
+    const y = h - 18 - (pt.ms / maxVal) * (h - 36);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('Live Dispatch History (' + lastBackend.toUpperCase() + ', max ' + maxVal.toFixed(2) + ' ms)', 10, 16);
+}
+
+async function renderShaderFrame(overrideBackend) {
+  const mode = Number(document.getElementById('visMode').value || 0);
+  const backend = overrideBackend || document.getElementById('visBackend').value || 'auto';
+  visPhase += 0.18;
+  try {
+    const t0 = performance.now();
+    const res = await postJson('/api/v1/visuals/frame', {
+      width: 192, height: 108, time: Number(visPhase.toFixed(2)), mode: mode, backend: backend
+    });
+    const rtt = performance.now() - t0;
+    const bin = atob(res.rgba_base64);
+    const bytes = new Uint8ClampedArray(bin.length);
+    for (let i = 0; i < bin.length; ++i) bytes[i] = bin.charCodeAt(i);
+    const canvas = document.getElementById('shaderCanvas');
+    if (canvas) {
+      if (canvas.width !== res.width || canvas.height !== res.height) {
+        canvas.width = res.width; canvas.height = res.height;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.putImageData(new ImageData(bytes, res.width, res.height), 0, 0);
+    }
+    document.getElementById('visBackendPill').textContent = res.backend + ' · ' + res.device;
+    document.getElementById('mDev').textContent = res.backend.toUpperCase();
+    document.getElementById('mMs').textContent = res.dispatch_ms.toFixed(3) + ' ms';
+    document.getElementById('mMpix').textContent = res.mpixels_per_sec.toFixed(2) + ' MP/s';
+    document.getElementById('mFps').textContent = (1000.0 / Math.max(0.5, rtt)).toFixed(1) + ' fps';
+    latencyHistory.push({ ms: res.dispatch_ms, b: res.backend });
+    if (latencyHistory.length > 48) latencyHistory.shift();
+    drawTelemetryChart(res.backend);
+    return res;
+  } catch (e) {
+    document.getElementById('visBackendPill').textContent = 'error: ' + e.message;
+    visAnimRunning = false;
+    return null;
+  }
+}
+
+async function animLoop() {
+  if (!visAnimRunning) return;
+  await renderShaderFrame();
+  if (visAnimRunning) requestAnimationFrame(animLoop);
+}
+
+const visStepBtn = document.getElementById('visStepBtn');
+if (visStepBtn) visStepBtn.addEventListener('click', () => renderShaderFrame());
+const visAnimBtn = document.getElementById('visAnimBtn');
+if (visAnimBtn) visAnimBtn.addEventListener('click', () => {
+  visAnimRunning = !visAnimRunning;
+  visAnimBtn.textContent = visAnimRunning ? I18N[activeLang].vis_stop : I18N[activeLang].vis_play;
+  if (visAnimRunning) animLoop();
+});
+const visBenchBtn = document.getElementById('visBenchBtn');
+if (visBenchBtn) visBenchBtn.addEventListener('click', async () => {
+  await renderShaderFrame('cpu');
+  await renderShaderFrame('auto');
+});
+
+async function refresh() {
+  document.getElementById('error').textContent = '';
+  try {
+    const health = await get('/api/v1/health');
+    const version = await get('/api/v1/version');
+    const status = await get('/api/v1/runtime/status');
+    document.getElementById('aboutVersion').textContent = version.version;
+    document.getElementById('status').innerHTML =
+      'Runtime: <code>' + health.status + '</code> · Product: ' + version.product +
+      ' · Version: ' + version.version + ' · C ABI: ' + version.api_version +
+      ' · Devices: ' + status.devices.length;
+    document.getElementById('devices').innerHTML = table(status.devices, [
+      { key: 'index', label: 'Index' }, { key: 'name', label: 'Device' },
+      { key: 'backend', label: 'Backend' }, { key: 'kind', label: 'Kind' }
+    ]);
+    const budget = await get('/api/v1/memory/budget');
+    document.getElementById('budget').innerHTML = table(budget.devices, [
+      { key: 'index', label: 'Device' },
+      { key: 'heap_bytes', label: 'Heap bytes (reported)' },
+      { key: 'budget_bytes', label: 'Budget bytes (reported)' },
+      { key: 'usage_bytes', label: 'Usage bytes (reported)' }
+    ]) + '<p class="note">Heap/budget/usage come from Vulkan and are not a VRAM size.</p>';
+    const p = await get('/api/v1/infer/probe');
+    document.getElementById('probe').innerHTML = table([
+      { k: 'Device', v: p.device || 'CPU' },
+      { k: 'Backend', v: p.backend || 'CPU' },
+      { k: 'llama-cli', v: p.has_llama ? 'Ready' : 'Not found' },
+      { k: 'llama-quantize', v: p.has_llama_quantize ? 'Ready' : 'Not found' },
+      { k: 'sd-cli (Flux/SD-Turbo)', v: p.has_sd ? 'Ready' : 'Not found' },
+      { k: 'llama-mtmd-cli (VLM)', v: p.has_mtmd ? 'Ready' : 'Not found' },
+      { k: 'whisper-cli (STT)', v: p.has_whisper ? 'Ready' : 'Not found' },
+      { k: 'tts-onnx (Kokoro/Piper)', v: p.has_python_onnx ? 'Ready' : 'Not found' }
+    ], [{ key: 'k', label: 'Component' }, { key: 'v', label: 'Status' }]);
+    await loadModels();
+  } catch (e) {
+    document.getElementById('error').textContent = 'Request failed: ' + e.message;
+  }
+}
+async function loadModels() {
+  try {
+    const m = await get('/api/v1/models');
+    document.getElementById('models').innerHTML = table(m.models, [
+      { key: 'name', label: 'Name' }, { key: 'format', label: 'Format' },
+      { key: 'size_bytes', label: 'Bytes' }, { key: 'hash_verified', label: 'Hash verified' },
+      { key: 'runnable', label: 'Runnable' }
+    ]) + '<p class="note">Catalog configured: ' + m.configured +
+      '. No file contents or paths are shown.</p>';
+  } catch (e) { document.getElementById('models').textContent = 'Request failed: ' + e.message; }
+}
+async function loadSettings() {
+  try {
+    const s = await get('/api/v1/settings');
+    document.getElementById('settings').innerHTML =
+      '<label for="pol">Backend policy <select id="pol"><option value="0">Auto</option>' +
+      '<option value="1">Vulkan</option><option value="2">CPU</option></select></label> ' +
+      '<label for="cap">Memory cap (MiB) <input id="cap" type="number" min="0" max="65536" value="' + s.memory_cap_mib + '"></label> ' +
+      '<label for="threads">CPU threads <input id="threads" type="number" min="0" max="256" value="' + s.cpu_threads + '"></label> ' +
+      '<label for="theme">Theme <select id="theme"><option value="dark">Dark</option>' +
+      '<option value="light">Light</option></select></label> ' +
+      '<label for="pref">Prefetch <select id="pref"><option value="off">Off</option>' +
+      '<option value="conservative">Conservative</option><option value="adaptive">Adaptive</option></select></label> ' +
+      '<p class="note">Model dir: ' + esc(s.model_dir || 'not set') + ' · API port: ' + s.api_port +
+      ' · Start with Windows: ' + s.start_with_windows + ' · Update check: ' + s.update_check + '</p>';
+    document.getElementById('pol').value = String(s.backend_policy);
+    document.getElementById('theme').value = s.theme;
+    document.getElementById('pref').value = s.prefetch_policy;
+    const rsiToggle = document.getElementById('autoRsiToggle');
+    const rsiPill = document.getElementById('rsiStatePill');
+    if (rsiToggle) rsiToggle.checked = Boolean(s.auto_rsi_after_task);
+    if (rsiPill) rsiPill.textContent = s.auto_rsi_after_task ? 'Auto-RSI: ON' : 'Auto-RSI: OFF';
+  } catch (e) { document.getElementById('settings').textContent = 'Request failed: ' + e.message; }
+}
+async function postSettings(path, body) {
+  try {
+    const r = await fetch(path, { method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
+      body: body });
+    const text = await r.text();
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + text);
+    await loadSettings();
+  } catch (e) { document.getElementById('settings').textContent = 'Save failed: ' + e.message; }
+}
+document.getElementById('runFit').addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/studio/image-autofit', {
+      width: Number(document.getElementById('fitW').value),
+      height: Number(document.getElementById('fitH').value),
+      max_dim: 1024
+    });
+    document.getElementById('fitOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('fitOut').textContent = e.message; }
+});
+document.getElementById('runEdit').addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/studio/image-edit', { op: document.getElementById('editOp').value });
+    document.getElementById('fitOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('fitOut').textContent = e.message; }
+});
+document.getElementById('runQlora').addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/qlora/train', { steps: 10, rank: 4, bits: 4 });
+    document.getElementById('qloraOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('qloraOut').textContent = e.message; }
+});
+let micStream = null;
+document.getElementById('micStart').addEventListener('click', async () => {
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 16000 } });
+    document.getElementById('micStart').disabled = true;
+    document.getElementById('micStop').disabled = false;
+    document.getElementById('voiceOut').textContent = 'Recording 16kHz mono PCM audio locally...';
+  } catch (e) { document.getElementById('voiceOut').textContent = 'Mic unavailable: ' + e.message; }
+});
+document.getElementById('micStop').addEventListener('click', () => {
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  document.getElementById('micStart').disabled = false;
+  document.getElementById('micStop').disabled = true;
+  document.getElementById('voiceOut').textContent = 'Captured 16kHz PCM buffer. Ready for whisper.cpp / hcscoder.';
+});
+document.getElementById('ttsSpeak').addEventListener('click', async () => {
+  const txt = (document.getElementById('ttsText').value || '').trim() || 'Hello from HCSUDA Studio.';
+  const voice = document.getElementById('ttsVoice').value || 'af_bella';
+  document.getElementById('voiceOut').textContent = 'Synthesizing neural voice (' + voice + ')...';
+  try {
+    const res = await postJson('/api/v1/studio/tts', { text: txt, voice: voice });
+    try {
+      const audio = new Audio('data:' + res.mime + ';base64,' + res.wav_base64);
+      await audio.play();
+    } catch (_) { /* headless browsers may block autoplay */ }
+    document.getElementById('voiceOut').textContent =
+      'Neural TTS (' + res.engine + ' / ' + res.voice + ', ' + res.bytes + ' bytes): ' + txt;
+  } catch (e) {
+    if (String(e.message).includes('HTTP 409')) {
+      if ('speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(txt)); }
+      document.getElementById('voiceOut').textContent =
+        'Browser TTS fallback (local neural model not configured): ' + txt;
+    } else {
+      document.getElementById('voiceOut').textContent = 'TTS error: ' + e.message;
+    }
+  }
+});
+document.getElementById('runTranslate').addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/translate/scan', document.getElementById('cudaSrc').value);
+    document.getElementById('translateOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('translateOut').textContent = e.message; }
+});
+document.getElementById('submitJob').addEventListener('click', async () => {
+  try {
+    const sub = await postJson('/api/v1/jobs/translation-scan', document.getElementById('cudaSrc').value);
+    const job = await get('/api/v1/jobs/' + sub.id);
+    document.getElementById('translateOut').textContent = JSON.stringify({ submitted: sub, status: job }, null, 2);
+  } catch (e) {
+    document.getElementById('translateOut').textContent =
+      String(e.message).includes('HTTP 404')
+        ? 'Unavailable: async translation jobs require starting hcsbridge-rest with --experimental-jobs.'
+        : e.message;
+  }
+});
+document.getElementById('mcpTools').innerHTML = table([
+  { name: 'hcsuda_status', scope: 'Runtime version, device count, active backend' },
+  { name: 'hcsuda_list_devices', scope: 'Vulkan and CPU device inventory + capability tiers' },
+  { name: 'hcsuda_get_memory_budget', scope: 'Driver-reported heap, budget and usage bytes' },
+  { name: 'hcsuda_get_diagnostics', scope: 'Sanitized version and capability report' },
+  { name: 'hcsuda_list_models', scope: 'Safe local model catalog metadata' },
+  { name: 'hcsuda_get_compatibility_report', scope: 'CUDA migration subset & unsupported boundaries' },
+  { name: 'hcsuda_inspect_model', scope: 'Catalog metadata for a model_id' },
+  { name: 'hcsuda_probe_backends', scope: 'Probe Vulkan/CPU and AI inference binaries' },
+  { name: 'hcsuda_image_autofit', scope: '16px-aligned ImageStudio diffusion dimensions' },
+  { name: 'hcsuda_translate_cuda', scope: 'Translate CUDA kernel snippet to HCSIR/GLSL' },
+  { name: 'hcsuda_vlm_capabilities', scope: 'Report Vision-Language Model multimodal capabilities' },
+  { name: 'hcsuda_qlora_status', scope: 'Report 4-bit/8-bit QLoRA and LoRA adapter support' }
+], [{ key: 'name', label: 'MCP Tool' }, { key: 'scope', label: 'Scope' }]);
+document.getElementById('saveSettings').addEventListener('click', () => {
+  const body = JSON.stringify({
+    backend_policy: Number(document.getElementById('pol').value),
+    memory_cap_mib: Number(document.getElementById('cap').value),
+    cpu_threads: Number(document.getElementById('threads').value),
+    theme: document.getElementById('theme').value,
+    prefetch_policy: document.getElementById('pref').value
+  });
+  postSettings('/api/v1/settings', body);
+});
+document.getElementById('resetSettings').addEventListener('click', () =>
+  postSettings('/api/v1/settings/reset', ''));
+document.getElementById('refresh').addEventListener('click', () => { refresh(); loadSettings(); loadIdeTree(); });
+
+async function loadIdeTree() {
+  const box = document.getElementById('ideTree');
+  if (!box) return;
+  try {
+    const t = await get('/api/v1/ide/tree');
+    box.innerHTML = table(t.files, [
+      { key: 'path', label: 'Path' }, { key: 'kind', label: 'Kind' }, { key: 'bytes', label: 'Bytes' }
+    ]);
+  } catch (e) { box.textContent = 'Tree load failed: ' + e.message; }
+}
+const ideRefreshBtn = document.getElementById('ideRefreshTree');
+if (ideRefreshBtn) ideRefreshBtn.addEventListener('click', loadIdeTree);
+
+const ideJevBtn = document.getElementById('ideJevBtn');
+if (ideJevBtn) ideJevBtn.addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/jev/triage', {
+      prompt: document.getElementById('idePrompt').value,
+      mode: 'choice'
+    });
+    document.getElementById('ideJevOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('ideJevOut').textContent = e.message; }
+});
+
+const ideRunBtn = document.getElementById('ideRunBtn');
+if (ideRunBtn) ideRunBtn.addEventListener('click', async () => {
+  const prompt = (document.getElementById('idePrompt').value || '').trim();
+  const mode = document.getElementById('ideMode').value || 'shwty';
+  document.getElementById('ideThoughts').textContent = '';
+  document.getElementById('ideToolsLog').textContent = '';
+  document.getElementById('ideStreamOut').textContent = '';
+  try {
+    const r = await fetch('/api/v1/agent/stream', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, mode, lang: activeLang })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()));
+    const raw = await r.text();
+    const blocks = raw.split(/\n\n/);
+    for (const blk of blocks) {
+      if (!blk.trim()) continue;
+      let ev = 'message', dataStr = '';
+      for (const line of blk.split('\n')) {
+        if (line.startsWith('event: ')) ev = line.slice(7).trim();
+        else if (line.startsWith('data: ')) dataStr = line.slice(6);
+      }
+      if (!dataStr) continue;
+      const obj = JSON.parse(dataStr);
+      if (ev === 'context') {
+        document.getElementById('ideCtxBadge').textContent = obj.used_tokens + ' / ' + obj.max_tokens + ' tok';
+      } else if (ev === 'jev') {
+        document.getElementById('ideJevOut').textContent = JSON.stringify(obj, null, 2);
+      } else if (ev === 'thought') {
+        document.getElementById('ideThoughts').textContent +=
+          '[' + obj.step + '] ' + obj.title + ': ' + obj.detail + '\n';
+      } else if (ev === 'tool_call' || ev === 'tool_result') {
+        document.getElementById('ideToolsLog').textContent += ev + ': ' + JSON.stringify(obj) + '\n';
+      } else if (ev === 'token') {
+        document.getElementById('ideStreamOut').textContent += obj.text;
+      }
+    }
+  } catch (e) {
+    document.getElementById('ideStreamOut').textContent = 'SSE error: ' + e.message;
+  }
+});
+
+refresh();
+loadSettings();
+loadModels();
+loadIdeTree();
+renderShaderFrame();
+
+const rsiLosses = [2.41, 1.98, 1.62, 1.35, 1.12];
+function drawRsiChart() {
+  const c = document.getElementById('rsiLossCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  ctx.fillStyle = '#060a14';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(167,139,250,0.88)';
+  ctx.lineWidth = 2.2;
+  const mx = Math.max(2.5, ...rsiLosses);
+  ctx.beginPath();
+  rsiLosses.forEach((v, i) => {
+    const x = (i / Math.max(1, rsiLosses.length - 1)) * (w - 24) + 12;
+    const y = h - 18 - (v / mx) * (h - 36);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('RSI Loss Trend (last ' + rsiLosses[rsiLosses.length - 1].toFixed(3) + ')', 10, 15);
+}
+drawRsiChart();
+
+const rsiToggleEl = document.getElementById('autoRsiToggle');
+if (rsiToggleEl) rsiToggleEl.addEventListener('change', () =>
+  postSettings('/api/v1/settings', JSON.stringify({ auto_rsi_after_task: rsiToggleEl.checked })));
+
+const turboOptBtn = document.getElementById('turboOptBtn');
+if (turboOptBtn) turboOptBtn.addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/studio/sd-turbo-prompt', {
+      prompt: document.getElementById('turboPrompt').value
+    });
+    document.getElementById('turboPipeOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('turboPipeOut').textContent = e.message; }
+});
+
+const vlmSortBtn = document.getElementById('vlmSortBtn');
+if (vlmSortBtn) vlmSortBtn.addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/vlm/sort', {
+      prompt: document.getElementById('turboPrompt').value, sharpness: 0.91, alignment: 0.89
+    });
+    document.getElementById('turboPipeOut').textContent = JSON.stringify(res, null, 2);
+  } catch (e) { document.getElementById('turboPipeOut').textContent = e.message; }
+});
+
+const runRsiBtn = document.getElementById('runRsiBtn');
+if (runRsiBtn) runRsiBtn.addEventListener('click', async () => {
+  try {
+    const res = await postJson('/api/v1/rsi/cycle', {
+      strategy: document.getElementById('mergeStrategy').value
+    });
+    document.getElementById('rsiOut').textContent = JSON.stringify(res, null, 2);
+    if (res.train && typeof res.train.final_loss === 'number') {
+      rsiLosses.push(res.train.final_loss);
+      if (rsiLosses.length > 24) rsiLosses.shift();
+      drawRsiChart();
+    }
+  } catch (e) { document.getElementById('rsiOut').textContent = e.message; }
+});

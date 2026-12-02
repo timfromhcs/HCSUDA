@@ -140,3 +140,20 @@ HCS_TEST(fuzz_bounded_parsers_reject_random_input)
         (void)hcs::rest::handleRequest("GET", "/api/v1/health", input, input, config);
     }
 }
+
+HCS_TEST(stress_vulkan_bounded_buffer_churn_stays_under_cap)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN, 8ull << 20)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    /* 60 MiB cumulative churn under an 8 MiB memory cap must reclaim cleanly. */
+    for (uint32_t i = 0; i < 60; ++i) {
+        hcsBuffer buffer = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(session.context, 1ull << 20, nullptr, &buffer));
+        CHECK(buffer != nullptr);
+        HCS_REQUIRE_OK(hcsBufferClear(buffer, 0, 4096));
+        hcsBufferDestroy(buffer);
+    }
+}

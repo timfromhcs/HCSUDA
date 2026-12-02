@@ -4,7 +4,7 @@ Every externally visible claim must match current source code and reproducible e
 
 | Claim | Status | Accurate Scope / Qualification |
 |---|---|---|
-| Vulkan 1.4 & CPU AVX2/FMA compute runtime | `verified` | Tested on AMD Ryzen 7 7735HS + Radeon 680M (223/225 HCS tests, 2 symlink skips) and `windows-cpu-only`. |
+| Vulkan 1.4 & CPU AVX2/FMA compute runtime | `verified` | Tested on AMD Ryzen 7 7735HS + Radeon 680M (238/241 HCS tests, 3 skips, 7/7 CTest on `windows-tests`; 207/236 on `windows-cpu-only`; 210/236 on `linux-cpu`; 7/7 on `windows-release`, `windows-validation`, `windows-analyze`, 2026-12-01, `V9-065`). |
 | CUDA source migration (`hcsport`) | `verified` (subset) | Supports documented CUDA C++ subset only; CUBIN/SASS & proprietary CUDA libraries (`cuDNN`, `cuBLAS`, etc.) are `unsupported`. |
 | Textual PTX importer | `experimental` | Small scalar subset only; not generic PTX or binary translation. |
 | `hcsbench` kernel timings | `verified` (wall-clock) | Measures host submit+wait wall-clock latency unless Vulkan device timestamps are explicitly enabled; not pure GPU-only shader time. |
@@ -12,6 +12,11 @@ Every externally visible claim must match current source code and reproducible e
 | `HCSQ8V1` checkpoint format | `verified` (custom demo) | Tensor-wise symmetric INT8 (`HCSQ8V1`), **not** GGUF `Q8_0` block quantization. |
 | `FluxDistilledGenerator` | `experimental` / demo | Educational CNN trained on 2 local teacher images; not a general image generator. |
 | `hcsinfer` (`llm`, `image`, `vlm`, `stt`, `tts`) | `smoke-tested` (external adapters) | Orchestrates external binaries (`llama-cli`, `sd-cli`, `llama-mtmd-cli`, `whisper-cli`, ONNX Python); not native HCSUDA inference kernels. |
+| SHWTY Mobile `Qwen2.5-0.5B` LoRAs (agent + SD-Turbo prompter, SLERP merge) | `smoke-tested` | Synthetic fingerprinted splits (agent `val_loss 3.76→1.61`, prompter `2.71→0.64`). Held-out use-case metrics: identity `1.00`, SD-Turbo schema `0.79`, tool-call name-only F1 `0.40` / strict `0.0`, JEV `0/2`, safety `1/3`. Weak and narrow; not a general-purpose model. |
+| Auto-RSI QLoRA cycle (`/api/v1/rsi/cycle`, `event: rsi`) | `experimental` / demo | Bounded native 32×32 QLoRA demo step; `promoted` is derived from measured loss only. Not full-model retraining or autonomous self-improvement. |
+| Opt-in LAN mode + phone pairing (`--lan`, `/api/v1/mobile/*`) | `verified` (loopback) / `experimental` (LAN) | Loopback by default; `--lan` requires a 6-digit pairing code exchanged once for the bearer token. **No TLS**; not yet tested with a physical phone. `vision`/UDP discovery not implemented. |
+| `SHWTY-Mobile-v9.5.0.apk` (Android LAN client) | `smoke-tested` (build-verified) | Headless Android SDK 35 build, **debug-signed** (not release-signed). Implements LAN pairing, status and SSE chat; push-to-talk voice, in-app vision and UDP discovery are not implemented, and no physical device has run it. |
 | `agent-bench` | `smoke-tested` | 3-prompt local smoke test, **not** SWE-bench. |
 | Physical Intel / NVIDIA GPU support | `externally blocked` | Only AMD Radeon 680M + CPU-only have physical hardware evidence locally (Blocker A3). |
 | Windows installer signing | `externally blocked` | Unsigned user-mode EXE verified by SHA-256 only (Blocker A1). |
+| Dual Windows installers (Vulkan + CPU) & pure-Python wheel | `verified` (sandbox) | Per-user install → doctor → reinstall → uninstall tested in a TEMP sandbox with user data preserved and the system `vulkan-1.dll` unchanged. **Unsigned** (A1); not validated on a clean disposable VM (A2). |

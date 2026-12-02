@@ -380,3 +380,73 @@ HCS_TEST(model_vault_scan_detects_changes)
     CHECK_MSG(listed[0].sha256 != oldHash, "checksum must be refreshed on change");
     CHECK_MSG(listed[0].note.find("changed") != std::string::npos, listed[0].note);
 }
+
+HCS_TEST(model_vault_add_rejects_symlink_outside_root)
+{
+    const fs::path root = testRoot("add_symlink");
+    const fs::path outside = testRoot("add_symlink_secret.gguf");
+    fs::remove_all(root);
+    fs::remove(outside);
+    fs::create_directories(root);
+    writeFile(outside, makeGguf(3));
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    const fs::path link = root / "linked.gguf";
+    std::error_code error;
+    fs::create_symlink(outside, link, error);
+    if (error) {
+        hcstest::reportSkip("symlinks are not available on this filesystem");
+        fs::remove_all(root);
+        fs::remove(outside);
+        return;
+    }
+
+    hcs::models::ModelEntry entry;
+    CHECK_EQ(vault.add(link.string(), &entry), HCS_E_SECURITY_POLICY);
+    std::vector<hcs::models::ModelEntry> listed;
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK(listed.empty());
+    CHECK(fs::exists(outside));
+    CHECK_EQ(vault.remove("does-not-exist"), HCS_E_INVALID_ARGUMENT);
+    CHECK_MSG(lastMessage().find("unknown model id") != std::string::npos, lastMessage());
+
+    fs::remove(link);
+    fs::remove_all(root);
+    fs::remove(outside);
+}
+
+HCS_TEST(model_vault_catalog_rejects_dotdot_with_verified_flag)
+{
+    const fs::path root = testRoot("catalog_dotdot");
+    const fs::path outside = testRoot("catalog_dotdot_secret.gguf");
+    fs::remove_all(root);
+    fs::remove(outside);
+    fs::create_directories(root);
+    writeFile(outside, makeGguf(3));
+
+    const std::string escapedPath =
+        (root / ".." / outside.filename()).generic_string();
+    const std::string forged =
+        "{\"id\":\"bbbbbbbbbbbbbbbb\",\"path\":\"" + escapedPath +
+        "\",\"name\":\"stolen\",\"format\":\"gguf\",\"quantization\":\"\","
+        "\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\","
+        "\"size_bytes\":\"32\",\"hash_verified\":true,\"runnable\":true,"
+        "\"note\":\"forged dotdot\"}";
+    writeFile(root / "catalog.jsonl", forged + "\n");
+
+    hcs::models::ModelVault vault(root);
+    HCS_REQUIRE_OK(vault.initialize());
+    std::vector<hcs::models::ModelEntry> listed;
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK(listed.empty());
+    HCS_REQUIRE_OK(vault.scan());
+    HCS_REQUIRE_OK(vault.list(&listed));
+    CHECK(listed.empty());
+    CHECK(fs::exists(outside));
+    CHECK_EQ(vault.remove("bbbbbbbbbbbbbbbb"), HCS_E_INVALID_ARGUMENT);
+    CHECK(fs::exists(outside));
+
+    fs::remove_all(root);
+    fs::remove(outside);
+}

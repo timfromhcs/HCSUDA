@@ -1,9 +1,13 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
-    VERSION 9.0.0
+    VERSION 9.5.0
     DESCRIPTION "HCS Unified Compute Runtime"
-    LANGUAGES CXX)
+    LANGUAGES C CXX)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -47,7 +51,7 @@ set(HCS_SHADER_GENERATED)
 if(HCS_ENABLE_VULKAN)
     set(HCS_SPV_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
     file(MAKE_DIRECTORY "${HCS_SPV_DIR}")
-    set(HCS_SHADERS vecadd vecsub vecmul vecdiv fill copy scale reduce_sum reduce_final matmul matadd matsub matscale matvec gemm dot reduce_max reduce_max_final reduce_min reduce_min_final clamp scan transpose scan_add_offsets histogram)
+    set(HCS_SHADERS vecadd vecsub vecmul vecdiv fill copy scale reduce_sum reduce_final matmul matadd matsub matscale matvec gemm dot reduce_max reduce_max_final reduce_min reduce_min_final clamp scan transpose scan_add_offsets histogram plasma_rgba)
     foreach(shader IN LISTS HCS_SHADERS)
         set(src "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hksl/${shader}.comp")
         set(spv "${HCS_SPV_DIR}/${shader}.spv")
@@ -116,6 +120,27 @@ if(HCS_ENABLE_VULKAN AND HCS_BUILD_TOOLS)
 endif()
 
 # ---------------------------------------------------------------------------
+# Studio UI asset embedding (HTML + CSS + JS)
+# ---------------------------------------------------------------------------
+set(HCS_STUDIO_UI_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/generated/studio_ui_embedded.cpp")
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
+add_custom_command(
+    OUTPUT "${HCS_STUDIO_UI_GENERATED}"
+    COMMAND "${CMAKE_COMMAND}"
+            "-DHTML_INPUT=${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/index.html"
+            "-DCSS_INPUT=${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/studio.css"
+            "-DJS_INPUT=${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/app.js"
+            "-DOUTPUT=${HCS_STUDIO_UI_GENERATED}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_studio_ui.cmake"
+    DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/index.html"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/studio.css"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/api/rest/studio/app.js"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_studio_ui.cmake"
+    COMMENT "Embedding modular Studio UI assets"
+    VERBATIM)
+
+# ---------------------------------------------------------------------------
 # Core runtime library
 # ---------------------------------------------------------------------------
 add_library(hcsuda_core STATIC
@@ -141,6 +166,7 @@ add_library(hcsuda_core STATIC
     src/service/translation_jobs.cpp
     src/backends/cpu/cpu_backend.cpp
     src/backends/vulkan/vk_backend.cpp
+    ${HCS_STUDIO_UI_GENERATED}
     ${HCS_SHADER_GENERATED})
 
 target_include_directories(hcsuda_core
@@ -353,12 +379,45 @@ if(HCS_BUILD_TESTS)
         endif()
     endif()
     add_test(NAME hcs_unit COMMAND hcs_tests)
+
+    add_executable(hcs_c_abi_smoke tests/unit/c_abi_smoke.c)
+    target_link_libraries(hcs_c_abi_smoke PRIVATE hcsuda_core)
+    target_include_directories(hcs_c_abi_smoke PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    if(MSVC)
+        target_compile_options(hcs_c_abi_smoke PRIVATE /W4 /permissive- /utf-8 /std:c11)
+        if(HCS_WARNINGS_AS_ERRORS)
+            target_compile_options(hcs_c_abi_smoke PRIVATE /WX)
+        endif()
+    else()
+        target_compile_options(hcs_c_abi_smoke PRIVATE -Wall -Wextra -Werror -std=c11)
+    endif()
+    add_test(NAME hcs_c_abi_smoke COMMAND hcs_c_abi_smoke)
     if(WIN32)
         add_test(NAME hcs_ui_capture
             COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
                     -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/capture_ui.ps1"
                     -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
         set_tests_properties(hcs_ui_capture PROPERTIES TIMEOUT 90)
+        add_test(NAME hcs_ui_a11y
+            COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+                    -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_a11y.ps1"
+                    -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
+        set_tests_properties(hcs_ui_a11y PROPERTIES TIMEOUT 90)
+        add_test(NAME hcs_ui_keyboard
+            COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+                    -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_keyboard.ps1"
+                    -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
+        set_tests_properties(hcs_ui_keyboard PROPERTIES TIMEOUT 120)
+        add_test(NAME hcs_ui_routes
+            COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+                    -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_routes.ps1"
+                    -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
+        set_tests_properties(hcs_ui_routes PROPERTIES TIMEOUT 120)
+        add_test(NAME hcs_ui_e2e
+            COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+                    -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_e2e_workflows.ps1"
+                    -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
+        set_tests_properties(hcs_ui_e2e PROPERTIES TIMEOUT 120)
     endif()
 endif()
 

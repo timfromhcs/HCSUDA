@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HCSUDA Studio v__HCS_VERSION__ — SOTA Compute, Shaders, SHWTY Mobile &amp; Multimodal AI</title>
+<style>
+/*{{STUDIO_CSS}}*/
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="badge-mark">HCS</div>
+    <div>
+      <h1>HCSUDA <span class="tag">Studio v__HCS_VERSION__ · SHWTY AI &amp; Compute Cockpit</span></h1>
+      <div class="note" data-i18n="tagline">Local-first user-mode runtime · Zero-knowledge presets · Made with love by HCSMedia &amp; timfromhcs</div>
+    </div>
+  </div>
+  <div class="header-tools">
+    <div class="lang-switch" role="group" aria-label="Language switch">
+      <button type="button" class="lang-btn active" data-lang="en">EN</button>
+      <button type="button" class="lang-btn" data-lang="de">DE</button>
+      <button type="button" class="lang-btn" data-lang="fr">FR</button>
+    </div>
+    <nav id="tabs">
+      <button class="tab-btn active" data-tab="all" aria-pressed="true" data-i18n="tab_all">Overview</button>
+      <button class="tab-btn" data-tab="ide-tab" aria-pressed="false" data-i18n="tab_ide">Agent IDE</button>
+      <button class="tab-btn" data-tab="visuals-tab" aria-pressed="false" data-i18n="tab_visuals">Live Shaders &amp; CPU</button>
+      <button class="tab-btn" data-tab="studio" aria-pressed="false" data-i18n="tab_studio">AI &amp; Voice Studio</button>
+      <button class="tab-btn" data-tab="train-tab" aria-pressed="false" data-i18n="tab_train">Train &amp; RSI Loop</button>
+      <button class="tab-btn" data-tab="models" aria-pressed="false" data-i18n="tab_models">Model Vault</button>
+      <button class="tab-btn" data-tab="migrate" aria-pressed="false" data-i18n="tab_migrate">CUDA Migration</button>
+      <button class="tab-btn" data-tab="mcp-tab" aria-pressed="false" data-i18n="tab_mcp">MCP &amp; API</button>
+      <button class="tab-btn" data-tab="settings-tab" aria-pressed="false" data-i18n="tab_settings">Settings &amp; Safety</button>
+    </nav>
+  </div>
+</header>
+<main>
+ <div data-panel="all">
+  <div class="hero-presets">
+    <button type="button" class="preset-card" id="presetVoice">
+      <div class="preset-title"><span data-i18n="preset_voice_t">1-Click Voice (EN/DE/FR)</span><span class="pill pill-ok">Ready</span></div>
+      <div class="preset-sub" data-i18n="preset_voice_d">Speak locally with Kokoro-82M &amp; Piper High neural voices</div>
+    </button>
+    <button type="button" class="preset-card" id="presetShader">
+      <div class="preset-title"><span data-i18n="preset_shader_t">Live Vulkan vs CPU Shader</span><span class="pill pill-blue">60fps</span></div>
+      <div class="preset-sub" data-i18n="preset_shader_d">Compare animated plasma_rgba_u32 compute on Radeon Vulkan vs AVX2</div>
+    </button>
+    <button type="button" class="preset-card" id="presetTurbo">
+      <div class="preset-title"><span data-i18n="preset_turbo_t">SD-Turbo Fast Pipeline</span><span class="pill pill-ok">1–4 Steps</span></div>
+      <div class="preset-sub" data-i18n="preset_turbo_d">16px autofit, transforms &amp; CFG 1.0 Turbo workflow</div>
+    </button>
+    <button type="button" class="preset-card" id="presetMigrate">
+      <div class="preset-title"><span data-i18n="preset_mig_t">CUDA -&gt; Vulkan HCSIR</span><span class="pill pill-warn">hcsport</span></div>
+      <div class="preset-sub" data-i18n="preset_mig_d">Inspect &amp; lower supported CUDA kernels directly in browser</div>
+    </button>
+  </div>
+
+  <section>
+   <h2><span data-i18n="dash_title">Live System Cockpit</span> <span class="pill pill-ok" data-i18n="auth_badge">Loopback Authenticated</span></h2>
+    <div id="status" aria-live="polite">Loading…</div>
+   <div class="row">
+    <button class="primary" id="refresh" data-i18n="btn_refresh">Refresh Telemetry</button>
+    <span class="note" data-i18n="dash_note">Every value is queried live from Vulkan/CPU. Unavailable sensors report “Not exposed by this driver/API”.</span>
+   </div>
+    <p class="error" id="error" role="status" aria-live="polite"></p>
+  </section>
+  <div class="grid">
+   <section><h2><span data-i18n="dev_title">Compute Devices</span></h2><div id="devices">Loading…</div></section>
+   <section><h2><span data-i18n="mem_title">UMA &amp; Memory Budget</span></h2><div id="budget">Loading…</div></section>
+  </div>
+ </div>
+
+ <div data-panel="ide-tab">
+  <div class="grid">
+   <section>
+    <h2><span data-i18n="ide_ws_t">Agent IDE · Workspace &amp; Context Pins</span> <span class="pill pill-blue" id="ideCtxBadge">240 / 8192 tok</span></h2>
+    <div class="row">
+     <label><input type="checkbox" id="pinDevices" checked> Devices</label>
+     <label><input type="checkbox" id="pinMemory" checked> UMA Budget</label>
+     <label><input type="checkbox" id="pinMobile"> SHWTY Mobile LAN</label>
+     <button class="secondary" id="ideRefreshTree">Refresh Tree</button>
+    </div>
+    <div id="ideTree" style="max-height:220px;overflow:auto;">Loading workspace…</div>
+   </section>
+   <section>
+    <h2><span data-i18n="ide_chat_t">SHWTY / hcscoder SSE Stream</span> <span class="pill pill-ok">System-One JEV</span></h2>
+    <div class="row">
+     <label for="ideMode">Mode
+      <select id="ideMode">
+       <option value="shwty">SHWTY Mobile Companion</option>
+       <option value="prompter">SD-Turbo Best-Practices Prompter</option>
+       <option value="migrate">CUDA -&gt; Vulkan Migration</option>
+       <option value="audit">Code &amp; Security Audit</option>
+      </select>
+     </label>
+    </div>
+    <textarea id="idePrompt" aria-label="Agent IDE Prompt" rows="3">Check my Vulkan devices and optimize a crisp dark cyberpunk lab prompt for SD-Turbo</textarea>
+    <div class="row">
+     <button class="primary" id="ideRunBtn" data-i18n="ide_run">Stream Agent (SSE)</button>
+     <button class="secondary" id="ideJevBtn" data-i18n="ide_jev">System-One JEV Triage</button>
+    </div>
+    <pre id="ideJevOut" aria-live="polite">JEV System-1 standing by (&lt;2ms local routing &amp; rubric score).</pre>
+   </section>
+  </div>
+  <div class="grid">
+   <section>
+    <h2><span data-i18n="ide_think_t">Sequential Thinking &amp; Tool Execution</span></h2>
+    <pre id="ideThoughts" aria-live="polite">Sequential steps will stream here cleanly.</pre>
+    <pre id="ideToolsLog" aria-live="polite">Tool calls &amp; results appear here.</pre>
+   </section>
+   <section>
+    <h2><span data-i18n="ide_out_t">Live Token Output</span></h2>
+    <pre id="ideStreamOut" aria-live="polite" style="min-height:180px;">Ready for SSE stream from /api/v1/agent/stream.</pre>
+   </section>
+  </div>
+ </div>
+
+ <div data-panel="visuals-tab">
+  <section>
+   <h2><span data-i18n="vis_title">Live Animated Compute Shaders (Vulkan SPIR-V &amp; CPU AVX2)</span> <span class="pill pill-blue" id="visBackendPill">auto</span></h2>
+   <div class="row">
+    <label for="visMode"><span data-i18n="vis_mode">Shader Mode</span>
+      <select id="visMode">
+        <option value="0">0 · Neural Tensor Field</option>
+        <option value="1">1 · Dynamic Julia Orbit</option>
+        <option value="2">2 · Rayfield Compute Lattice</option>
+      </select>
+    </label>
+    <label for="visBackend"><span data-i18n="vis_backend">Compute Backend</span>
+      <select id="visBackend">
+        <option value="auto">Auto (Prefer Vulkan)</option>
+        <option value="vulkan">Vulkan GPU Shader</option>
+        <option value="cpu">CPU AVX2 Reference</option>
+      </select>
+    </label>
+    <button class="primary" id="visStepBtn" data-i18n="vis_step">Render Compute Frame</button>
+    <button class="secondary" id="visAnimBtn" data-i18n="vis_play">Start Live Animation</button>
+    <button class="secondary" id="visBenchBtn" data-i18n="vis_compare">Compare Vulkan vs CPU</button>
+   </div>
+   <div class="grid">
+    <div class="canvas-stage"><canvas id="shaderCanvas" width="320" height="180"></canvas></div>
+    <div class="canvas-stage"><canvas id="telemetryCanvas" width="320" height="180"></canvas></div>
+   </div>
+   <div class="metric-strip">
+    <div class="metric-box"><div class="metric-k" data-i18n="m_backend">Active Device</div><div class="metric-v" id="mDev">—</div></div>
+    <div class="metric-box"><div class="metric-k" data-i18n="m_latency">Dispatch Time</div><div class="metric-v" id="mMs">— ms</div></div>
+    <div class="metric-box"><div class="metric-k" data-i18n="m_tp">Pixel Throughput</div><div class="metric-v" id="mMpix">— MP/s</div></div>
+    <div class="metric-box"><div class="metric-k" data-i18n="m_fps">Live FPS</div><div class="metric-v" id="mFps">— fps</div></div>
+   </div>
+  </section>
+ </div>
+
+ <div data-panel="studio">
+  <div class="grid">
+   <section>
+    <h2><span data-i18n="ai_probe_t">AI &amp; Multimodal Backends</span> <span class="pill pill-ok">hcsinfer / hcsuda</span></h2>
+    <div id="probe">Probing local Vulkan/CPU &amp; AI binaries…</div>
+    <p class="note" data-i18n="ai_probe_d">Supports LLM (<code>llama-cli</code>), Finetune (<code>llama-finetune</code>), Quantize (<code>llama-quantize</code>), LoRA Merge (<code>lora-merge</code>), Flux/SD-Turbo Image (<code>sd-cli</code>), Wan 2.2 Video, and Local Tool-Calling Agents.</p>
+   </section>
+   <section>
+    <h2><span data-i18n="img_lab_t">ImageStudio 1:1 &amp; Transform Lab</span></h2>
+    <div class="row">
+     <label for="fitW">Width (W) <input id="fitW" type="number" value="1920" min="64" max="8192" style="width:90px"></label>
+     <label for="fitH">Height (H) <input id="fitH" type="number" value="1080" min="64" max="8192" style="width:90px"></label>
+     <button class="primary" id="runFit">Compute 16px Grid</button>
+     <select id="editOp" aria-label="Image transform operation"><option value="upscale2x">2x Upscale + Grade</option><option value="rotate90">Rotate 90°</option><option value="flip_h">Flip H</option><option value="grayscale">Grayscale</option><option value="sharpen">Sharpen</option><option value="crop">Crop 32×32</option></select>
+     <button class="secondary" id="runEdit">Run Image Transform</button>
+    </div>
+     <pre id="fitOut" aria-live="polite">{"src":[1920,1080],"fit":[1024,576],"align":16}</pre>
+   </section>
+  </div>
+  <div class="grid">
+   <section>
+    <h2><span data-i18n="qlora_t">QLoRA 4-bit &amp; LoRA Trainer (Vulkan / CPU)</span></h2>
+    <div class="row">
+     <button class="primary" id="runQlora">Run 4-bit QLoRA Step (Vulkan)</button>
+     <span class="note">Quantizes base to Q4_0 via <code>HddRamStreamBuffer</code> &amp; trains LoRA adapter.</span>
+    </div>
+     <pre id="qloraOut" aria-live="polite">Click "Run 4-bit QLoRA Step" to train locally on Vulkan/CPU.</pre>
+   </section>
+   <section>
+    <h2><span data-i18n="voice_t">Live Neural Voice (EN/DE/FR) &amp; Mic</span></h2>
+    <div class="row">
+     <label for="ttsVoice">Voice <select id="ttsVoice">
+      <option value="af_bella">Kokoro af_bella (EN US F)</option>
+      <option value="af_heart">Kokoro af_heart (EN US F)</option>
+      <option value="af_nicole">Kokoro af_nicole (EN US F)</option>
+      <option value="af_sarah">Kokoro af_sarah (EN US F)</option>
+      <option value="am_adam">Kokoro am_adam (EN US M)</option>
+      <option value="am_michael">Kokoro am_michael (EN US M)</option>
+      <option value="bf_emma">Kokoro bf_emma (EN UK F)</option>
+      <option value="bm_george">Kokoro bm_george (EN UK M)</option>
+      <option value="de_DE-thorsten-high">Piper Thorsten High (DE)</option>
+      <option value="fr_FR-siwis-medium">Piper Siwis Medium (FR)</option>
+      <option value="en_US-lessac-high">Piper Lessac High (EN)</option>
+     </select></label>
+     <label for="ttsText">Prompt <input id="ttsText" type="text" value="Hello from HCSUDA Studio. Realistic neural voices are active." style="width:min(280px, 100%)"></label>
+    </div>
+    <div class="row">
+     <button class="primary" id="micStart">Start 16kHz Mic</button>
+     <button class="secondary" id="micStop" disabled>Stop Mic</button>
+     <button class="secondary" id="ttsSpeak">Speak Neural Voice (Kokoro/Piper)</button>
+    </div>
+     <pre id="voiceOut" aria-live="polite">Mic idle. Local STT (whisper.cpp Vulkan) &amp; neural TTS (Kokoro-82M / Piper EN-DE-FR) ready.</pre>
+   </section>
+  </div>
+  <section>
+   <h2><span data-i18n="cli_t">Unified <code>hcsuda</code> &amp; <code>hcscoder</code> CLI Workflows (Copy &amp; Run)</span></h2>
+   <pre>hcscoder -p "Check my Vulkan memory budget and inspect local models"
+hcsuda vlm --model D:\HCSModels\vision\SmolVLM2-500M-Video-Instruct-Q8_0.gguf --mmproj D:\HCSModels\vision\mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf --image docs\screenshots\flux-generated.png
+hcsuda qlora-train --steps 25 --rank 4 --bits 4 --checkpoint logs\qlora-v9.bin
+hcsuda image --model D:\HCSModels\diffusion\turbo\sd_turbo-f16-q8_0.gguf --steps 4 --cfg-scale 1.0 --prompt "Crisp dark-glass cyberpunk server rack, soft teal studio rim light"
+hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onnx --text "Bonjour depuis HCSUDA Studio"</pre>
+  </section>
+ </div>
+
+ <div data-panel="train-tab">
+  <section>
+   <h2><span data-i18n="vis_pipe_t">Visual SD-Turbo &amp; VLM Sorter Pipeline</span> <span class="pill pill-blue">CFG 1.0 · 4 Steps</span></h2>
+   <div class="row" style="gap:8px;">
+    <span class="pill pill-blue">1. Raw Prompt</span><span>-&gt;</span>
+    <span class="pill pill-blue">2. SD-Turbo Prompter LoRA</span><span>-&gt;</span>
+    <span class="pill pill-ok">3. SD-Turbo Vulkan (4-step)</span><span>-&gt;</span>
+    <span class="pill pill-warn">4. VLM Quality Sorter Gate</span><span>-&gt;</span>
+    <span class="pill pill-ok">5. Real-ESRGAN 4x</span>
+   </div>
+   <div class="row">
+    <label for="turboPrompt">Prompt <input id="turboPrompt" type="text" value="glass neural server rack in midnight neon studio" style="width:min(360px,100%)"></label>
+    <button class="primary" id="turboOptBtn" data-i18n="btn_turbo_opt">Optimize SD-Turbo Prompt</button>
+    <button class="secondary" id="vlmSortBtn" data-i18n="btn_vlm_sort">Run VLM Sorter Gate</button>
+   </div>
+   <pre id="turboPipeOut" aria-live="polite">SD-Turbo pipeline ready (CFG=1.0, Trailing scheduler, 16px aligned).</pre>
+  </section>
+  <div class="grid">
+   <section>
+    <h2><span data-i18n="rsi_title">Self-Healing RSI Loop &amp; Best Model Merge</span> <span class="pill pill-ok" id="rsiStatePill">Auto-RSI: OFF</span></h2>
+    <div class="row">
+     <label><input type="checkbox" id="autoRsiToggle"> <span data-i18n="rsi_toggle">Enable Auto-RSI Loop after every Task</span></label>
+     <label for="mergeStrategy">Merge
+      <select id="mergeStrategy">
+       <option value="ties">TIES-DARE (Recommended)</option>
+       <option value="slerp">SLERP Spherical</option>
+       <option value="linear">Linear Weighted</option>
+      </select>
+     </label>
+     <button class="primary" id="runRsiBtn" data-i18n="btn_run_rsi">Run RSI Step &amp; Merge</button>
+    </div>
+    <pre id="rsiOut" aria-live="polite">Toggle Auto-RSI or run an immediate QLoRA + TIES/SLERP merge step.</pre>
+   </section>
+   <section>
+    <h2><span data-i18n="rsi_loss_t">Training Loss &amp; Validation Gate</span></h2>
+    <div class="canvas-stage"><canvas id="rsiLossCanvas" width="320" height="160"></canvas></div>
+   </section>
+  </div>
+ </div>
+
+ <div data-panel="models">
+  <section><h2><span data-i18n="models_t">Models (local catalog) · HDD Vault</span></h2><div id="models">Loading…</div>
+   <p class="note">HDD is persistent storage, not execution memory. Active inference and live
+   Q4_0/Q8_0/F16 streaming run via <code>hcsuda stream-quant</code> and <code>HddRamStreamBuffer</code>.</p>
+  </section>
+ </div>
+
+ <div data-panel="migrate">
+  <section>
+   <h2><span data-i18n="mig_t">CUDA Source Migration &amp; HCSIR Scanner (<code>hcsport</code>)</span></h2>
+    <textarea id="cudaSrc" aria-label="CUDA source to migrate" rows="4">__global__ void vecadd(const float* a, const float* b, float* c, int n) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i &lt; n) c[i] = a[i] + b[i];
+}</textarea>
+   <div class="row">
+    <button class="primary" id="runTranslate">Scan &amp; Translate to HCSIR</button>
+    <button class="secondary" id="submitJob">Queue Async Job (requires --experimental-jobs)</button>
+    <span class="note">13 supported CUDA source forms; CUBIN/SASS binaries remain unsupported.</span>
+   </div>
+    <pre id="translateOut" aria-live="polite">Click "Scan &amp; Translate to HCSIR" to run live analysis.</pre>
+  </section>
+ </div>
+
+ <div data-panel="mcp-tab">
+  <section>
+   <h2><span data-i18n="mcp_t">MCP Bridge &amp; REST API Explorer</span> <span class="pill pill-ok">2025-11-25 + Loopback HTTP</span></h2>
+   <div id="mcpTools">Loading MCP tools…</div>
+   <p class="note">MCP exposes 12 read-only/compute tools via <code>hcsbridge-mcp</code> (stdio or opt-in loopback HTTP). No arbitrary shell or filesystem write tools.</p>
+  </section>
+ </div>
+
+ <div data-panel="settings-tab">
+  <section><h2><span data-i18n="set_t">Runtime &amp; Memory Policy (Persisted Locally)</span></h2>
+   <div id="settings">Loading…</div>
+   <div class="row">
+    <button class="primary" id="saveSettings">Save settings</button>
+    <button class="secondary" id="resetSettings">Reset to defaults</button>
+   </div>
+   <p class="note">Every setting has a default, is validated by the service and can be reset.
+   The API token is intentionally not persisted.</p>
+  </section>
+  <div class="grid">
+   <section><h2>About</h2>
+    <p>HCSUDA — HCS Unified Compute Runtime. Made with love by HCSMedia &amp; timfromhcs.</p>
+    <p>Independent project; not affiliated with, endorsed by or sponsored by NVIDIA. “CUDA” is a
+    trademark of NVIDIA and appears here only to describe migration tooling.</p>
+    <p>Runtime version: <code id="aboutVersion">loading…</code></p>
+   </section>
+   <section><h2>Compatibility &amp; Safety Notice</h2>
+    <p>HCSUDA is an independent Vulkan compute runtime with CUDA-source migration tooling. It is
+    not affiliated with NVIDIA, does not replace any GPU driver, and cannot execute CUBIN/SASS
+    binaries on AMD hardware.</p>
+   </section>
+  </div>
+ </div>
+</main>
+<script>
+const TOKEN = '__HCS_TOKEN__';
+/*{{STUDIO_JS}}*/
+</script>
+</body>
+</html>

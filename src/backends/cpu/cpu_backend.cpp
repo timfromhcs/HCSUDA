@@ -12,6 +12,7 @@
 #endif
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -404,6 +405,8 @@ public:
             return dispatchScan(desc);
         case KernelId::TransposeF32:
             return dispatchTranspose(desc);
+        case KernelId::PlasmaRgbaU32:
+            return dispatchPlasmaRgba(desc);
         default:
             return fail(HCS_E_UNSUPPORTED_FEATURE, "cpu.dispatch",
                         "kernel is not implemented on the CPU backend");
@@ -1023,6 +1026,77 @@ private:
             for (uint64_t row = rowBegin; row < rowEnd; ++row) {
                 for (uint64_t col = 0; col < cols; ++col) {
                     output[col * rows + row] = input[row * cols + col];
+                }
+            }
+        });
+        return HCS_SUCCESS;
+    }
+
+    hcsResult dispatchPlasmaRgba(const hcsDispatchDesc* desc)
+    {
+        if (!validBuffers(desc, 1)) {
+            return HCS_E_INVALID_ARGUMENT;
+        }
+        const uint32_t width = pcU32(desc, 0);
+        const uint32_t height = pcU32(desc, 1);
+        const float t = pcF32(desc, 2);
+        const uint32_t mode = pcU32(desc, 3);
+        const uint64_t pixels = static_cast<uint64_t>(width) * height;
+        if (pixels == 0 || desc->buffers[0]->size < pixels * sizeof(uint32_t)) {
+            return fail(HCS_E_INVALID_ARGUMENT, "cpu.dispatch.plasma_rgba",
+                        "output buffer is too small for requested RGBA frame");
+        }
+        auto* out = static_cast<uint32_t*>(desc->buffers[0]->host);
+        parallelFor(height, 1, [&](uint64_t yBegin, uint64_t yEnd) {
+            for (uint64_t y = yBegin; y < yEnd; ++y) {
+                const float fy = (static_cast<float>(y) + 0.5f) / static_cast<float>(std::max(height, 1u));
+                for (uint32_t x = 0; x < width; ++x) {
+                    const float fx = (static_cast<float>(x) + 0.5f) / static_cast<float>(std::max(width, 1u));
+                    float r = 0.0f, g = 0.0f, b = 0.0f;
+                    if (mode == 1u) {
+                        float zx = (fx - 0.5f) * 3.0f;
+                        float zy = (fy - 0.5f) * 2.2f;
+                        const float cx = 0.355f * std::cos(t * 0.7f);
+                        const float cy = 0.355f * std::sin(t * 0.9f);
+                        int iter = 0;
+                        for (int k = 0; k < 20; ++k) {
+                            const float nx = zx * zx - zy * zy + cx;
+                            const float ny = 2.0f * zx * zy + cy;
+                            zx = nx;
+                            zy = ny;
+                            if (zx * zx + zy * zy > 4.0f) {
+                                break;
+                            }
+                            ++iter;
+                        }
+                        const float v = static_cast<float>(iter) / 20.0f;
+                        r = 0.08f + 0.75f * v * v;
+                        g = 0.25f + 0.75f * std::sin(v * 3.14159f);
+                        b = 0.45f + 0.55f * (1.0f - v);
+                    } else if (mode == 2u) {
+                        const float dx = fx - 0.5f;
+                        const float dy = fy - 0.5f;
+                        const float rad = std::sqrt(dx * dx + dy * dy);
+                        const float w = 0.5f + 0.5f * std::sin(rad * 28.0f - t * 3.2f);
+                        const float grid = 0.5f + 0.5f * std::cos(fx * 32.0f + t) * std::sin(fy * 32.0f - t);
+                        r = 0.05f + 0.35f * grid + 0.35f * w;
+                        g = 0.35f + 0.55f * w;
+                        b = 0.55f + 0.40f * grid;
+                    } else {
+                        const float v1 = std::sin(fx * 10.0f + t * 1.4f);
+                        const float v2 = std::cos(fy * 9.0f - t * 1.1f);
+                        const float v3 = std::sin((fx + fy) * 8.0f + t * 1.7f);
+                        const float wave = (v1 + v2 + v3) * 0.333333f;
+                        r = 0.12f + 0.42f * (0.5f + 0.5f * std::sin(wave * 3.14159f + 2.2f));
+                        g = 0.32f + 0.62f * (0.5f + 0.5f * std::cos(wave * 3.14159f + 0.4f));
+                        b = 0.48f + 0.50f * (0.5f + 0.5f * std::sin(wave * 3.14159f + 4.0f));
+                    }
+                    const auto clampByte = [](float c) -> uint32_t {
+                        const float scaled = std::max(0.0f, std::min(255.0f, c * 255.0f));
+                        return static_cast<uint32_t>(scaled);
+                    };
+                    out[y * width + x] = 0xFF000000u | (clampByte(b) << 16u) |
+                                         (clampByte(g) << 8u) | clampByte(r);
                 }
             }
         });

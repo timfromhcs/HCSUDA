@@ -9,10 +9,10 @@
  */
 
 #define HCS_VERSION_MAJOR 9
-#define HCS_VERSION_MINOR 0
+#define HCS_VERSION_MINOR 5
 #define HCS_VERSION_PATCH 0
 
-#define HCS_VERSION_STRING "9.0.0-rc.1"
+#define HCS_VERSION_STRING "9.5.0-rc.1"
 #define HCS_API_VERSION 1u
 #define HCS_MAX_DEVICES 16
 

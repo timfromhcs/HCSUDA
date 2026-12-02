@@ -21,6 +21,7 @@ struct Settings {
     std::string theme = "dark";    /* dark | light */
     bool startWithWindows = false;
     bool updateCheck = false;
+    bool autoRsiAfterTask = false;
 };
 
 class SettingsStore {

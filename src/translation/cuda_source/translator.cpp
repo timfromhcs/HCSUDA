@@ -146,6 +146,13 @@ hcsResult translate(const char* source, size_t size, std::string* outHcsir,
         return fail(HCS_E_SECURITY_POLICY, "hcsport.convert", "source size is out of range");
     }
     const std::string clean = stripComments(std::string(source, size));
+    const std::string compactSource = noSpaces(clean);
+    static const char* blockedSource[] = {"__device__", "template<", "__constant__"};
+    for (const char* token : blockedSource) {
+        if (compactSource.find(token) != std::string::npos) {
+            return unsupported(std::string("unsupported construct outside kernel: ") + token);
+        }
+    }
     const size_t global = clean.find("__global__");
     if (global == std::string::npos) {
         return unsupported("no __global__ kernel found");

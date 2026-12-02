@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "plasma_rgba_u32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "Animated 2-D compute shader emitting packed RGBA8 pixels (modes: tensor_field=0, julia_orbit=1, ray_lattice=2)",
+  "inputs": [],
+  "outputs": [
+    {
+      "name": "rgba",
+      "dtype": "u32",
+      "address_space": "storage"
+    }
+  ],
+  "shape": {
+    "rank": 2,
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "u32",
+    "accumulation": "f32",
+    "absolute_tolerance": 3.0,
+    "relative_tolerance": 0.02
+  },
+  "dispatch": {
+    "local_size_x": 16
+  },
+  "backends": [
+    {
+      "backend": "cpu",
+      "status": "verified",
+      "test_id": "plasma_rgba_matches_reference"
+    },
+    {
+      "backend": "vulkan",
+      "status": "verified",
+      "test_id": "plasma_rgba_matches_reference"
+    }
+  ]
+}
