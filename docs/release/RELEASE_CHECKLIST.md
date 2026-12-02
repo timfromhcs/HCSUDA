@@ -1,9 +1,9 @@
-# Release checklist — evidence-based, current identity `v10.0.0-rc.1` (2026-12-02)
+# Release checklist — evidence-based, current identity `v10.0.0-rc.2` (2026-12-02)
 
 Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_LOG.md` or
 `docs/AGENT_STATUS.md`. Unchecked items are external/owner actions, never silently passed.
 See `docs/v10/V10_MASTERPLAN.md`, `docs/v9/MASTERPLAN.md` and `docs/release/EXTERNAL_BLOCKERS.md` for external gates (A1–A3).
-Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`3adc23387ccbf76e5bde2ae1da2bf3e79e27f3f7790c0425d0544e88b5b05b9b`).
+Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`bcc106c59bad0f3e5b231263fe965779c3d87de1dd7f7b3d10f412821f2b410f`).
 
 ## Runtime and compute
 
@@ -59,7 +59,7 @@ Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`3adc2338
       `docs/design/SOTA_LANDSCAPE_2026.md`, this file.
 - [ ] Code signing with a publisher certificate — **no certificate configured**; the EXE is
       honestly unsigned and published with SHA-256 (A1).
-- [x] Current release candidate `v10.0.0-rc.1` (`feat/v10-release`) — artifacts and gates indexed in `docs/v9/EVIDENCE_INDEX.md` and `docs/v10/V10_MASTERPLAN.md`; stable `v10.0.0` is **not** claimed while A1–A3 are open.
+- [x] Current release candidate `v10.0.0-rc.2` (`feat/v10-rc2-hardening`) — artifacts and gates indexed in `docs/v9/EVIDENCE_INDEX.md` and `docs/v10/V10_MASTERPLAN.md`; stable `v10.0.0` is **not** claimed while A1–A3 are open.
 - [x] Historical release/tag `v4.0.0-rc.2` — published with the EXE, checksum and SBOM:
       <https://github.com/timfromhcs/HCSUDA/releases/tag/v4.0.0-rc.2>. Stable `v4.0.0` is **not**
       claimed while A1–A3 are open.

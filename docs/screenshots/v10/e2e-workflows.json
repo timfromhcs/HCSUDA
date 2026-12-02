@@ -1,0 +1,86 @@
+{
+  "checks": {
+    "agent_ide_sse": {
+      "jev_decision": "sd_turbo_prompt_pipeline",
+      "reply_len": 268,
+      "stream_ok": true
+    },
+    "cuda_migration": {
+      "job_id": 1,
+      "negative_translated": false,
+      "positive_translated": true
+    },
+    "i18n_and_shaders": {
+      "backend": "VULKAN",
+      "de": "\u00dcbersicht",
+      "fr": "Aper\u00e7u"
+    },
+    "mcp_tools": 12,
+    "mobile_390px_reflow": {
+      "innerWidth": 390,
+      "scrollWidth": 390
+    },
+    "overview_refresh": {
+      "devices": 2,
+      "error": ""
+    },
+    "settings_roundtrip": {
+      "reset_ok": true,
+      "saved_cap": "2048",
+      "saved_threads": "4"
+    },
+    "studio_workflows": {
+      "autofit": {
+        "align": 16,
+        "fit": [
+          1024,
+          576
+        ],
+        "src": [
+          1600,
+          900
+        ]
+      },
+      "image_edit": {
+        "dst": [
+          48,
+          64
+        ],
+        "ok": true,
+        "op": "rotate90",
+        "src": [
+          64,
+          48
+        ]
+      },
+      "qlora_keys": [
+        "backend",
+        "bits",
+        "checkpoint",
+        "device",
+        "elapsed_ms",
+        "final_loss",
+        "initial_loss",
+        "mode",
+        "ok",
+        "quantized_base_bytes",
+        "rank",
+        "steps"
+      ],
+      "tts_mode": "neural"
+    },
+    "train_and_rsi": {
+      "rsi_strategy": "ties",
+      "turbo_steps": 4,
+      "vlm_verdict": "accept"
+    },
+    "zoom_200pct_reflow": {
+      "innerWidth": 640,
+      "scrollWidth": 640
+    }
+  },
+  "date": "2026-12-02",
+  "mobile_screenshot": "docs\\screenshots\\v10\\studio-mobile-390x844.png",
+  "result": "PASS",
+  "zoom_screenshot": "docs\\screenshots\\v10\\studio-200pct-zoom-640x400.png"
+}

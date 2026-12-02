@@ -1289,7 +1289,9 @@ ExecResult runVlm(const RuntimeBackends& b, const VlmRequest& req)
         "-p", req.prompt,
         "-n", std::to_string(req.max_tokens),
         "-c", std::to_string(req.ctx_size),
-        "-ngl", std::to_string(req.use_vulkan ? req.gpu_layers : 0)
+        "-ngl", std::to_string(req.use_vulkan ? req.gpu_layers : 0),
+        "-lv", "0",
+        "--no-log-timestamps"
     };
     return runProcess(std::move(args), b.mtmd_cli.parent_path());
 }

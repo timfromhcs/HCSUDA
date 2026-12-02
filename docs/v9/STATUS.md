@@ -1,5 +1,22 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V10-002` — V10 RC2 Hardening: Mobile Vision VLM->SSE, 390px Reflow, Crash Recovery & Fail-Closed Pipelines
+
+- **Timestamps:** `2026-12-02T10:09:00Z` / `2026-12-02T11:09:00+01:00`.
+- **Branch and baseline:** `feat/v10-rc2-hardening` atop `main` `fffbded` (`v10.0.0-rc.1`); Lead Agent + `duo_engineer` with exclusive file ownership (`docs/v10/DUO_SUBAGENT_TASK.md`, `docs/v10/DUO_EXCHANGE.md`).
+- **Work item:** Close remaining implementable non-external gaps toward V10 Stable: wire `POST /api/v1/mobile/vision` -> bounded in-memory frame + optional local `SmolVLM2-500M` (`llama-mtmd-cli` `-lv 0 --no-log-timestamps`) -> `POST /api/v1/agent/stream` (`include_mobile_frame` / `#pinMobile` + `#mobileVisionBadge`), add `390x844` mobile reflow check in `tests/ui/check_e2e_workflows.py` + CSS responsive canvas rules, add abrupt process-crash & corrupt `.tmp` recovery harness (`tests/reliability/check_crash_recovery.py`), fix stale binary paths and fail-closed `--use-vlm` handling in `scripts/{hcs_vlm_sorter,hcs_sdturbo_distill}.py`, bump version manifest to `10.0.0-rc.2` / `10.0.0rc2`, and re-run full 6-preset sweep + artifacts + release.
+- **Files changed:** `include/hcsuda/hcsuda_version.h`, `python/{pyproject.toml,README.md,hcsuda/__init__.py}`, `src/inference/runtime/inference_runtime.cpp`, `src/api/rest/{rest_server.{h,cpp},studio/{index.html,app.js,studio.css}}`, `docs/api/openapi.json`, `scripts/{hcs_vlm_sorter.py,hcs_sdturbo_distill.py}`, `tests/{unit/test_api.cpp,unit/test_rest.cpp,api/test_rest_framing.py,ui/check_e2e_workflows.py,scripts/test_pipeline_scripts.py,reliability/check_crash_recovery.py}`, `docs/screenshots/v10/*`, `README.md`, `docs/{TEST_MATRIX,AGENT_STATUS,KNOWN_LIMITATIONS}.md`, `docs/release/{RELEASE_NOTES,RELEASE_CHECKLIST,STABLE_GATE_STATUS,sbom.json}`, `docs/v9/{CLAIMS_LEDGER,UI_TEST_MATRIX,EVIDENCE_INDEX,RELEASE_GATES,STATUS}.md`, `docs/v10/*`.
+- **Tests & sweeps actually run (all exit 0):**
+  - `windows-tests`: **7/7 CTest**, **247 passed, 3 skipped, 0 failed (250 selected)**
+  - `windows-validation` (`VK_LAYER_KHRONOS_validation`): **7/7 CTest**, **247/250**
+  - `windows-analyze` (Debug `/analyze`): **7/7 CTest**, **247/250**
+  - `windows-release`: **7/7 CTest**
+  - `windows-cpu-only`: **7/7 CTest**, **216/245**
+  - `linux-cpu` (Ubuntu WSL, GCC 15.2.0): **2/2 CTest**, **219/245**
+  - Reliability/Pipeline/Vision/UI: `CRASH_RECOVERY_PASS ... orphans=0`, `test_pipeline_scripts.py` **5/5 OK**, live `SmolVLM2-500M` `mobile/vision` (`"The image is green."`) -> `agent/stream` (`mobile_frame_attached:true`), `OPENAPI_LIVE_ROUTES_PASS covered=34/34`, `UDP_DISCOVERY_PASS`, `C_ABI_MANIFEST_PASS functions=39`, `MCP_SDK_SMOKE_PASS sdk=1.27.2`, `WASM_TEST_PASS kernels=21`, `PYTHON_HCSUDA_TEST_PASS 10.0.0-rc.2`, `test_upscale_onnx.py` **7/7 OK**, `check_routes.py` **9/9 PASS**, `check_e2e_workflows.py` **10 workflows PASS** (incl. `390x844` mobile reflow).
+  - Packaging: `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (`bcc106c5…`, `SETUP_EXE_PASS`), `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (`1c6955ff…`, `SETUP_EXE_PASS`), `hcsuda-10.0.0rc2-py3-none-any.whl` (`4544a238…`, `WHEEL_SMOKE_PASS`), `SHWTY-Mobile-v10.0.0.apk` (`28d0ef0c…`, `apksigner` v2+v3 verified).
+- **Blockers:** External owner blockers A1 (Authenticode signing), A2 (clean disposable Windows 11 VM), A3 (Intel/NVIDIA hardware) and physical Android device execution remain open and disclosed.
+
 ## Checkpoint `V10-001` — V10 Duo implementation, ONNX Real-ESRGAN 4x, Mobile Voice & `10.0.0-rc.1` artifacts
 
 - **Timestamps:** `2026-12-02T09:05:50Z` / `2026-12-02T10:05:50+01:00`.

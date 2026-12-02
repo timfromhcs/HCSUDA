@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace hcs::service {
 class TranslationJobs;
@@ -33,6 +34,10 @@ struct MobileSession {
     std::string format;
     uint32_t bytes = 0;
     std::string frame_id;
+    std::string label;
+    std::string vlm_status;
+    std::string vlm_summary;
+    std::vector<uint8_t> image_bytes;
 };
 
 struct RestConfig {

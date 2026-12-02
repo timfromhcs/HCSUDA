@@ -150,5 +150,6 @@ code { color:var(--warn); font-family:"Cascadia Code", Consolas, monospace; }
   h2 { flex-wrap:wrap; gap:8px; }
   table { table-layout:fixed; }
   th,td { padding:6px; overflow-wrap:anywhere; }
-  label, input, select, textarea { max-width:100%; min-width:0; }
+  label, input, select, textarea, canvas, pre { max-width:100%; min-width:0; }
+  canvas { height:auto; }
 }

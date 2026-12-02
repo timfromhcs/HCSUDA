@@ -397,8 +397,13 @@ def openapi_all_routes_contract():
                                auth + "Content-Length: 2\r\n", b"{x")) == 400
         vision = request(port, "POST", "/api/v1/mobile/vision",
                          auth + f"Content-Length: {len(vision_body)}\r\n", vision_body)
-        assert code_of(vision) == 200 and b"frame_id" in vision
+        assert code_of(vision) == 200 and b"frame_id" in vision and b"vlm_status" in vision
         covered.add("/api/v1/mobile/vision")
+
+        pin_sse_body = b'{"prompt":"who are you","mode":"shwty","lang":"en","include_mobile_frame":true}'
+        pin_sse_resp = request(port, "POST", "/api/v1/agent/stream",
+                               auth + f"Content-Length: {len(pin_sse_body)}\r\n", pin_sse_body)
+        assert code_of(pin_sse_resp) == 200 and b'"mobile_frame_attached":true' in pin_sse_resp
 
         voice_wav_b64 = "UklGRiQZAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAZ" + ("A" * 8536)
         voice_body = f'{{"audio_wav_base64":"{voice_wav_b64}","language":"en"}}'.encode("utf-8")
