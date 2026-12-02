@@ -1,5 +1,24 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V9.5-010b` — multimodal pipeline verified, upscale fail-closed, CI wrapper fix
+
+- **Timestamps:** `2026-12-02T07:46:06Z` / `2026-12-02T08:46:06+01:00`.
+- **Branch and baseline:** `feat/v9.5-rc1-checkpoint` (post-release fix branch) atop `main` `2525245`; single agent.
+- **Work item:** finish `V9.5-010` (multimodal/security hardening) and fix the real `main` CI failure discovered after the release.
+- **Pipeline re-verification (`artifacts/v9.5/pipeline/`, Radeon 680M Vulkan):**
+  - `hcsinfer probe` → `llama-cli`, `llama-finetune`, `sd-cli`, `whisper-cli`, `.venv` TTS all detected.
+  - TTS → STT round trip: Piper `en_US-lessac-high` → `tts-en.wav` (248,364 bytes, `PIPER_OK`), then whisper
+    `ggml-base-q5_1.bin` → transcript *"Hello from HCCUDA Studio, the V9.5 local pipeline is verified and to end."* (exit 0).
+  - SD-Turbo `steps=4, cfg=1.0` 512×512 → real PNG (445,507 bytes) that I visually inspected (obsidian rack with cyan coolant tubes). `sd-cli` logs `conv2d direct … probe output check failed` and falls back from the direct-conv path.
+  - **Real-ESRGAN 4× upscale does not work** with the pinned `sd-cli.exe` (`unknown format … real_esrgan_x4.onnx`), and previously exited `0` anyway (`V9.5-F-007`).
+- **Files changed:** `tools/hcsinfer/main.cpp` (fail closed when `--upscale` is requested but the output is not enlarged), `tests/ui/check_keyboard.ps1`, `tests/ui/check_routes.ps1`, `tests/ui/check_e2e_workflows.ps1` (robust dependency probe so the SKIP path is reachable; `V9.5-F-008`), `docs/KNOWN_LIMITATIONS.md`, `docs/v9/{FAILURES,STATUS,EVIDENCE_INDEX}.md`.
+- **Tests actually run (all exit 0):** `--upscale` with the broken ONNX → exit `1` with `error: --upscale was requested but the output is 512x512, not larger than 512x512`; non-upscale SD-Turbo → exit `0`; the dependency probe no longer throws under `$ErrorActionPreference = 'Stop'` (`NO-THROW probe=1`); `check_keyboard.ps1` → `{"distinct_focusable": 38, "failures": [], "result": "PASS"}`; `ctest --preset windows-tests` → **7/7**.
+- **CI finding:** `main` run `46832851207` (head `2525245`) **failed** the `Windows x64 (windows-tests)` job in the `Test` step because the three UI wrappers aborted on the missing `websocket-client` instead of skipping. Root cause and fix recorded as `V9.5-F-008`. The `Python Wheels (Cross-Platform)` workflow passed on `2525245`.
+- **Failure IDs:** `V9.5-F-007` and `V9.5-F-008` added and resolved.
+- **Regressions / unverified:** the CI re-run on the fixed commit has not happened yet (this branch must be merged first). A physical Android device and the A2/A3 hardware gates remain open.
+- **Next single work item:** merge this branch's fix to `main`, push, and confirm the new CI run on `main` is green (or record exactly which job fails).
+- **Blockers:** A1/A2/A3 owner-only.
+
 ## Checkpoint `V9.5-015b` — merged to `main` and published `v9.5.0-rc.1`
 
 - **Timestamps:** `2026-12-02T07:29:39Z` / `2026-12-02T08:29:39+01:00`.

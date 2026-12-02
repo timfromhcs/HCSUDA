@@ -189,3 +189,22 @@
 - **Classification:** `FLAKY_INFRA` (the 8 s UI wait is too tight for a Debug build under the full sweep), not a product regression.
 - **Fix:** `tests/ui/check_e2e_workflows.py` `wait_until` default timeout raised `8.0 → 20.0`.
 - **Regression proof:** `ctest --preset windows-validation` → `100% tests passed out of 7`; unchanged assertions, only the wait budget increased.
+
+## V9.5-F-007 — `--upscale` reported success while skipping the upscaler
+
+- **Observation:** `hcsinfer image --model sd_turbo-f16-q8_0.gguf --init-img sdturbo.png --upscale D:\HCSModels\upscale\real_esrgan_x4.onnx --output sdturbo-4x.png` exited `0` and saved a file, but the output was `512x512` — identical to the input. The child `sd-cli.exe` logged `unknown format … real_esrgan_x4.onnx` and `new_upscaler_ctx failed`, then skipped the upscale.
+- **Environment:** Windows 11 x64, Radeon 680M (Vulkan), `feat/v9.5`, pinned `D:\HCSScratch\bin-sd-vk\sd-cli.exe`, 2026-12-02.
+- **Expected:** an explicitly requested `--upscale` either enlarges the image or fails (contract §0.1 rule 17, fail closed).
+- **Classification:** `UPSTREAM_BREAKAGE` (the pinned `sd-cli.exe` cannot load this ONNX upscaler) plus `SOURCE_REGRESSION` (HCSUDA reported success for an unperformed step).
+- **Fix:** `tools/hcsinfer/main.cpp` verifies the saved output is larger than the base image whenever `--upscale` is set, and exits `1` with the measured dimensions otherwise.
+- **Regression proof:** re-running the same broken ONNX now exits `1` with `error: --upscale was requested but the output is 512x512, not larger than 512x512`; the non-upscale SD-Turbo run still exits `0` producing a real `512x512` PNG (`artifacts/v9.5/pipeline/`).
+- **Scope note:** this records that the "Real-ESRGAN 4x" stage in `docs/v9.5/MASTERPLAN.md` is **not functional** with the currently pinned `sd-cli.exe`; the flag is now fail-closed instead of silently ignored.
+
+## V9.5-F-008 — UI wrappers aborted instead of skipping on hosted CI
+
+- **Observation:** the first `main` CI run on `2525245` (run `46832851207`) failed `hcs_ui_keyboard`, `hcs_ui_routes` and `hcs_ui_e2e` in ~0.3–1.1 s with `NativeCommandError` at the `& python -c 'import websocket' 2>$null` probe. The hosted runner has no `websocket-client`, and under `$ErrorActionPreference = 'Stop'` the native command's stderr raised a terminating `RemoteException`, so the `exit 0` SKIP branch was never reached.
+- **Environment:** GitHub-hosted `windows-latest`, `ctest --preset windows-tests`, 2026-12-02.
+- **Expected:** a missing optional dependency (browser, `websocket-client`) makes the target report `SKIP` and exit `0` (the wrappers were written for exactly this).
+- **Classification:** `SOURCE_REGRESSION` (test-harness defect, latent until the V9.5 tree first met CI).
+- **Fix:** all three wrappers (`check_keyboard.ps1`, `check_routes.ps1`, `check_e2e_workflows.ps1`) run the probe with `$ErrorActionPreference = 'SilentlyContinue'` and restore it afterwards.
+- **Regression proof:** the failing condition simulated locally (`NO-THROW probe=1`, no exception) so the SKIP branch is reachable; with `websocket-client` present the checks still run (`{"distinct_focusable": 38, "failures": [], "result": "PASS"}`) and `ctest --preset windows-tests` is 7/7.
