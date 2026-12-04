@@ -9,7 +9,7 @@
 - **Classification:** `TEST_ORACLE_DEFECT` (environment-dependent assertion).
 - **Root cause:** the test was written against the reference machine where pinned binaries exist.
 - **Fix:** assert the `resolved.kind` field is present instead of a particular kind; rebuilt `hcs_tests` -> 248 passed, 3 skipped, 0 failed (251 selected).
-- **Regression proof:** local targeted re-run above; hosted re-run pending after the fix commit.
+- **Regression proof:** local rebuild -> 248 passed, 3 skipped, 0 failed (251 selected); hosted CI run `47310499952` completed `success` (9/9 jobs).
 
 ## V12-F-004 — native adapter fallback reported a path that Python omitted
 
@@ -20,7 +20,7 @@
 - **Classification:** `SOURCE_REGRESSION` (environment-dependent fallback mismatch).
 - **Root cause:** `resolveAdapter` returned configured default paths unconditionally; Python only accepts a pinned path when `is_file()` succeeds.
 - **Fix:** the native fallback now requires `adapterFileExists(defaultPath)` before returning it. Rebuilt `hcsbridge-rest`/`hcs_tests`; CTest 2/2 and `PYTHON_NATIVE_ADAPTER_CONTRACT_AGREE_PASS scenarios=2 adapters=7` re-run green locally. A hosted run without pinned binaries is required to confirm the original failing environment.
-- **Regression proof:** pending CI after the fix commit; local re-run above.
+- **Regression proof:** local rebuild plus CTest 2/2 and `PYTHON_NATIVE_ADAPTER_CONTRACT_AGREE_PASS scenarios=2 adapters=7`; hosted CI run `47310499952` completed `success` (9/9 jobs) on runners without the pinned binaries.
 
 ## V12-F-003 — CI secret scan rejected a synthetic credential fixture
 
@@ -31,7 +31,7 @@
 - **Classification:** `TEST_ORACLE_DEFECT` (fixture/scan-policy mismatch), not a product or pipeline compromise.
 - **Root cause:** the V11 redaction fixture used a GitHub-token-shaped string in a tracked script; `docs/` and `tests/` are excluded from the scan but `scripts/` is not.
 - **Fix:** use `hf_abcdefghijklmnopqrstuvwxyz`, which the redaction regex still masks while the CI scan pattern does not match.
-- **Regression proof:** `python -B scripts/hcs_rsi2.py --self-test` → `redacted:true`; `python -B tests/inference/test_hcs_rsi2.py` 12/12; local `SECRET_SCAN_PASS (421 tracked files)`; `git diff --check` clean. New CI run required after the fix commit.
+- **Regression proof:** local self-test/scan above; hosted CI run `47310499952` completed `success` (9/9 jobs).
 
 ## V9-F-001 — V9 control-document count and gate drift
 
