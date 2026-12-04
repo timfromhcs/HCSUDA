@@ -273,7 +273,7 @@ def promotion_gate(
 
 def self_test() -> dict[str, Any]:
     rows = [
-        {"messages": [{"role": "system", "content": "Agent"}, {"role": "user", "content": "[A] Fix launcher crash ghp_abcdefghijklmnopqrstuvwxyz"}, {"role": "assistant", "content": "Set cfg=1.0"}]},
+        {"messages": [{"role": "system", "content": "Agent"}, {"role": "user", "content": "[A] Fix launcher crash hf_abcdefghijklmnopqrstuvwxyz"}, {"role": "assistant", "content": "Set cfg=1.0"}]},
         {"messages": [{"role": "system", "content": "Agent"}, {"role": "user", "content": "[B] Android pairing returns 401 for user@example.com"}, {"role": "assistant", "content": "Use the PIN"}]},
         {"messages": [{"role": "system", "content": "Agent"}, {"role": "user", "content": "[C] SD-Turbo overexposed image from C:\\Users\\hcsme\\Pictures"}, {"role": "assistant", "content": "Reduce steps"}]},
         {"messages": [{"role": "system", "content": "Agent"}, {"role": "user", "content": "[D] Whisper timeout on long WAV file"}, {"role": "assistant", "content": "Bound timeout"}]},

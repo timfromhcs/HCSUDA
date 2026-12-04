@@ -1,5 +1,16 @@
 # HCSUDA V9 Failures & Regressions Log
 
+## V12-F-003 — CI secret scan rejected a synthetic credential fixture
+
+- **Command / observation:** GitHub Actions CI run `47308631197`, job `Repository contract gates` / step `Scan tracked files` failed on `2c40d80`; locally `python -B scripts/check-secrets.ps1` had passed before the fixture was staged.
+- **Environment:** `main` @ `2c40d80`, windows-2022 hosted runner, 2026-12-04.
+- **Expected:** the secret scanner rejects real credentials; synthetic redaction-test fixtures must not look like active tokens outside excluded directories.
+- **Actual:** `scripts/hcs_rsi2.py` self-test fixture contained `ghp_abcdefghijklmnopqrstuvwxyz`, which matches the scanner's `ghp_[A-Za-z0-9]{20,}` pattern. No real credential was present.
+- **Classification:** `TEST_ORACLE_DEFECT` (fixture/scan-policy mismatch), not a product or pipeline compromise.
+- **Root cause:** the V11 redaction fixture used a GitHub-token-shaped string in a tracked script; `docs/` and `tests/` are excluded from the scan but `scripts/` is not.
+- **Fix:** use `hf_abcdefghijklmnopqrstuvwxyz`, which the redaction regex still masks while the CI scan pattern does not match.
+- **Regression proof:** `python -B scripts/hcs_rsi2.py --self-test` → `redacted:true`; `python -B tests/inference/test_hcs_rsi2.py` 12/12; local `SECRET_SCAN_PASS (421 tracked files)`; `git diff --check` clean. New CI run required after the fix commit.
+
 ## V9-F-001 — V9 control-document count and gate drift
 
 - **Command / observation:** `git diff --check`, `git status --short --branch`, `ctest --preset windows-tests --output-on-failure`, `hcs_tests.exe`.
