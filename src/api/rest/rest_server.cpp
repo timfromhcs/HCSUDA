@@ -194,8 +194,8 @@ AdapterResolution resolveAdapter(const char* envName,
         const std::string found = findOnPath(executable);
         if (!found.empty()) return {"executable", found, true};
     }
-    if (defaultPath != nullptr && *defaultPath != '\0') {
-        return {"executable", defaultPath, adapterFileExists(defaultPath)};
+    if (defaultPath != nullptr && *defaultPath != '\0' && adapterFileExists(defaultPath)) {
+        return {"executable", defaultPath, true};
     }
     if (pythonModule != nullptr && *pythonModule != '\0') {
         const bool host = !findOnPath("python").empty() || !findOnPath("python3").empty() ||

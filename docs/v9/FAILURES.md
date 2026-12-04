@@ -1,5 +1,16 @@
 # HCSUDA V9 Failures & Regressions Log
 
+## V12-F-004 — native adapter fallback reported a path that Python omitted
+
+- **Command / observation:** CI run `47309029818`, job `Windows x64 (windows-tests)` / `Test native tool interfaces`, `python tests/api/test_rest_framing.py` failed on `resolved` for `llama-mtmd`.
+- **Environment:** `main` @ `0dc8803`, windows-2022 hosted runner without `D:/HCSScratch` binaries, 2026-12-04.
+- **Expected:** native REST and Python catalogs report the same resolution kind/path/availability for every adapter.
+- **Actual:** C++ returned `kind:"executable", path:"D:/HCSScratch/..." , available:false` for a missing pinned path, while Python skipped the missing path and returned `kind:"none"`; the local reference machine had the path present, so the divergence only appeared on a clean runner.
+- **Classification:** `SOURCE_REGRESSION` (environment-dependent fallback mismatch).
+- **Root cause:** `resolveAdapter` returned configured default paths unconditionally; Python only accepts a pinned path when `is_file()` succeeds.
+- **Fix:** the native fallback now requires `adapterFileExists(defaultPath)` before returning it. Rebuilt `hcsbridge-rest`/`hcs_tests`; CTest 2/2 and `PYTHON_NATIVE_ADAPTER_CONTRACT_AGREE_PASS scenarios=2 adapters=7` re-run green locally. A hosted run without pinned binaries is required to confirm the original failing environment.
+- **Regression proof:** pending CI after the fix commit; local re-run above.
+
 ## V12-F-003 — CI secret scan rejected a synthetic credential fixture
 
 - **Command / observation:** GitHub Actions CI run `47308631197`, job `Repository contract gates` / step `Scan tracked files` failed on `2c40d80`; locally `python -B scripts/check-secrets.ps1` had passed before the fixture was staged.
