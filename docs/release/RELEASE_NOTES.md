@@ -1,26 +1,44 @@
-# HCSUDA 10.0.0-rc.2 — release notes
+# HCSUDA 10.0.0-rc.3 — release notes
 
-HCSUDA `v10.0.0-rc.2` (HCS Unified Compute Runtime) builds atop `v10.0.0-rc.1` and `v9.5.0-rc.1` per the [V10 Release Masterplan](../v10/V10_MASTERPLAN.md).
+HCSUDA `v10.0.0-rc.3` (HCS Unified Compute Runtime) builds on `v10.0.0-rc.2` and the V11/V12
+additive inference work. It is a release candidate, **not** a stable V11/V12 claim: V12 items
+004–007 remain open and A1–A3 remain externally blocked.
 
-**Honest external boundaries:** The Windows installers are **unsigned** (no OV/EV Authenticode
-certificate configured; verified via SHA-256). Hardware QA is verified on **AMD Ryzen 7 7735HS +
-AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA GPUs and a
-disposable Clean-VM have not been tested locally (`docs/release/EXTERNAL_BLOCKERS.md`).
+**Honest external boundaries:** the Windows installers are **unsigned** (no OV/EV Authenticode
+certificate; integrity is SHA-256 only). Hardware QA is verified on **AMD Ryzen 7 7735HS +
+AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA GPUs, a clean
+disposable Windows VM and an Android device run are not claimed (`docs/release/EXTERNAL_BLOCKERS.md`).
 
-**Release artifacts (`v10.0.0-rc.2`):**
-* `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (and `HCSUDA-Setup-x64.exe`), unsigned, 2,933,760 bytes, SHA-256 `bcc106c59bad0f3e5b231263fe965779c3d87de1dd7f7b3d10f412821f2b410f`
-* `HCSUDA-v10.0.0-Setup-x64-CPU.exe`, unsigned, 2,254,336 bytes, SHA-256 `1c6955ff4fa2f63be13bf2422072ed8b7bfa51328da17960b5a1ca0e3ffb7cfd`
-* `hcsuda-10.0.0rc2-py3-none-any.whl`, pure-Python fallback, 3,394 bytes, SHA-256 `4544a238c534d6f60aa2aa5004d66f14a97f7651f9f1ac70a008d72bd1c6a127`
-* `SHWTY-Mobile-v10.0.0.apk`, headless Android SDK 35 debug-signed APK, 20,890 bytes, SHA-256 `28d0ef0cb1996a347e6f09a8bfcf0d735ba4be3417a75918f9b22f8f4ebffc50`
+**Release artifacts (`v10.0.0-rc.3`, all built from the tagged commit):**
+* `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned)
+* `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned)
+* `hcsuda-10.0.0rc3-py3-none-any.whl` (pure-Python fallback; `native_loaded=False`)
+* `SHWTY-Mobile-v10.0.0.apk` (Android SDK 35 debug-signed APK)
+* `SHA256SUMS-v10.0.0-rc.3.txt`, per-artifact `.sha256` sidecars and CycloneDX SBOM
+  (`docs/release/sbom.json`). Exact digests are recorded in the published checksum file, not
+  inferred from documentation. Exact digests: Vulkan installer `8770744102c82eed5b83bf489fff06359546d0f61d6ab542bad1d3a23a5d2a80`, CPU installer `60900010d4f6fafa6598fdb7e2ad0c508b59f1356d063d64455703ef01c620d5`, wheel `d42f330c54f1274e284fd2514825106449a84dd94a9fada5f70d1957c2ded062`, APK `5559eb63e744152b8fd9ebf53c3280cf0de497c5a28128818e0a16a9afc00919`.
 * **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
-## What is new in `v10.0.0-rc.2`
+## What is new in `v10.0.0-rc.3`
 
-* **Mobile Vision -> Local `SmolVLM2` -> Studio Agent SSE Wiring:** `POST /api/v1/mobile/vision` accepts bounded PNG/JPEG frames in process memory (`<= 65536` bytes), supports optional local `SmolVLM2-500M` (`llama-mtmd-cli` `-lv 0 --no-log-timestamps`) via an RAII-cleaned temporary image (`"analyze":true`), and feeds pinned mobile context + VLM summary into `POST /api/v1/agent/stream` (`"include_mobile_frame":true` and Studio `#pinMobile` + `#mobileVisionBadge`).
-* **Mobile `390x844` Viewport Reflow & Studio UI:** Verified `scrollWidth == innerWidth == 390` via CDP `Emulation.setDeviceMetricsOverride` (`tests/ui/check_e2e_workflows.py`, `10` E2E workflows) with responsive CSS canvas/pre sizing (`docs/screenshots/v10/studio-mobile-390x844.png` and refreshed 9-tab `1280x800` screenshots).
-* **Abrupt Crash Recovery & Fail-Closed Pipeline Scripts (Duo Tasks R1/R2):** Added `tests/reliability/check_crash_recovery.py` verifying abrupt `TerminateProcess` recovery, corrupt `.tmp` settings isolation, and 0 orphans (`CRASH_RECOVERY_PASS`); fixed stale paths and silent fallback in `scripts/hcs_vlm_sorter.py` (`--use-vlm` fails closed) and `scripts/hcs_sdturbo_distill.py` (`5/5` in `tests/scripts/test_pipeline_scripts.py`).
-* **Real-ESRGAN 4x ONNX Upscaling & Push-to-Talk Voice (from `v10.0.0-rc.1`):** `scripts/hcs_upscale_onnx.py` + `hcsinfer upscale` (`512x512 -> 2048x2048` on `real_esrgan_x4.onnx`), `POST /api/v1/mobile/voice` (**34 OpenAPI paths** covered live `34/34`), UDP discovery, and `SHWTY-Mobile-v10.0.0.apk`.
-* **Full 6-Preset Sweep (`10.0.0-rc.2`):** `windows-tests` **247/250** (`7/7` CTest), `windows-validation` **247/250** (`7/7`), `windows-release` (`7/7`), `windows-analyze` **247/250** (`7/7`), `windows-cpu-only` **216/245** (`7/7`), `linux-cpu` **219/245** (`2/2`), plus REST/UDP/MCP/Python/APK/dual-installer verification.
+* **V11/V12 additive inference contracts:** LoopCD reference math and capability probe, one
+  inference-adapter registry used by the CLI and native REST, RSI 2.0 integrity helpers, corpus
+  harvesting, bounded distillation and training-free image recycling with regression suites.
+  Native and Python adapter catalogs agree field-for-field in two controlled environments;
+  version/provider/model are explicitly `unverified`, cancellation `declared_only`, and a
+  candidate checkpoint is never promoted to runtime support.
+* **Fresh benchmark evidence:** `hcsbench --json` exports chronological raw `samples_ms`
+  (5 warm-ups + 30 measured repetitions, every row `verified:true`) for both backends; the README
+  table is regenerated from `radeon680m-2026-12-04-v10rc3.json` and
+  `ryzen7735hs-cpu-2026-12-04-v10rc3.json` and gated by `scripts/check_bench_table.py`.
+* **37 live OpenAPI paths** (up from 34) and REST/MCP/studio adapter and LoopCD capability
+  endpoints; `OPENAPI_LIVE_ROUTES_PASS covered=37/37`.
+* **Full 6-preset sweep (`10.0.0-rc.3`, 2026-12-04):** `windows-tests` **248/251** (`7/7`),
+  `windows-validation` **248/251** (`7/7`, validation layers), `windows-release` **248/251**
+  (`7/7`), `windows-analyze` **248/251** (`7/7`, Debug `/analyze`), `windows-cpu-only`
+  **217/246** (`7/7`), `linux-cpu` **220/246** (`2/2`); 0 failures, explicit skips only.
+
+## Previous `v10.0.0-rc.2` highlights (included)
 
 ## Previous `v9.0.0-rc.1` & `v9.5.0-rc.1` highlights (included)
 

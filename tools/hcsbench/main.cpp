@@ -35,6 +35,7 @@ struct Timing {
     double medianMs = 0.0;
     double p10Ms = 0.0;
     double p90Ms = 0.0;
+    std::vector<double> samplesMs;
     bool ok = false;
     std::string error;
 };
@@ -63,6 +64,7 @@ Timing measure(int warmup, int reps, const std::function<hcsResult()>& fn)
         }
         samples.push_back(std::chrono::duration<double, std::milli>(end - begin).count());
     }
+    timing.samplesMs = samples;
     std::sort(samples.begin(), samples.end());
     const auto pick = [&samples](double q) {
         if (samples.empty()) {
@@ -136,13 +138,22 @@ void printRow(const BenchRow& row, bool json, bool firstJson)
     const double gbs = seconds > 0.0 ? row.gbytes / seconds : 0.0;
     const double gflops = seconds > 0.0 ? row.gflops / seconds : 0.0;
     if (json) {
+        std::string samples;
+        for (size_t i = 0; i < row.timing.samplesMs.size(); ++i) {
+            if (i != 0) samples += ',';
+            char sample[32];
+            std::snprintf(sample, sizeof(sample), "%.6f", row.timing.samplesMs[i]);
+            samples += sample;
+        }
         std::printf("%s{\"device\":\"%s\",\"backend\":\"%s\",\"kernel\":\"%s\","
                     "\"shape\":\"%s\",\"timing_mode\":\"wall_clock_submit_and_wait\","
+                    "\"sample_count\":%zu,\"samples_ms\":[%s],"
                     "\"median_ms\":%.6f,\"p10_ms\":%.6f,"
                     "\"p90_ms\":%.6f,\"gb_per_s\":%.3f,\"gflop_per_s\":%.3f,"
                     "\"verified\":%s}",
                     firstJson ? "" : ",", row.device.c_str(), row.backend.c_str(),
-                    row.kernel.c_str(), row.shape.c_str(), row.timing.medianMs,
+                    row.kernel.c_str(), row.shape.c_str(), row.timing.samplesMs.size(),
+                    samples.c_str(), row.timing.medianMs,
                     row.timing.p10Ms, row.timing.p90Ms, gbs, gflops,
                     row.verified ? "true" : "false");
         return;

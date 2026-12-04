@@ -4,10 +4,12 @@ Every externally visible claim must match current source code and reproducible e
 
 | Claim | Status | Accurate Scope / Qualification |
 |---|---|---|
-| Vulkan 1.4 & CPU AVX2/FMA compute runtime | `verified` | Tested on AMD Ryzen 7 7735HS + Radeon 680M (247/250 HCS tests, 3 skips, 7/7 CTest on `windows-tests`/`windows-validation`/`windows-analyze`; 216/245 on `windows-cpu-only`; 219/245 on `linux-cpu`; 7/7 on `windows-release`, 2026-12-02, `10.0.0-rc.2`). |
+| Vulkan 1.4 & CPU AVX2/FMA compute runtime | `verified` | Tested on AMD Ryzen 7 7735HS + Radeon 680M (248/251 on all four Vulkan-enabled Windows presets, 217/246 CPU-only Windows, 220/246 Linux CPU, 7/7 CTest everywhere, 2026-12-04, `10.0.0-rc.3`). Intel/NVIDIA remain externally blocked (A3). |
 | CUDA source migration (`hcsport`) | `verified` (subset) | Supports documented CUDA C++ subset only; CUBIN/SASS & proprietary CUDA libraries (`cuDNN`, `cuBLAS`, etc.) are `unsupported`. |
 | Textual PTX importer | `experimental` | Small scalar subset only; not generic PTX or binary translation. |
-| `hcsbench` kernel timings | `verified` (wall-clock) | Measures host submit+wait wall-clock latency unless Vulkan device timestamps are explicitly enabled; not pure GPU-only shader time. |
+| `hcsbench` kernel timings | `verified` (wall-clock) | Measures host submit+wait wall-clock latency, not pure GPU-only shader time. `rc.3` exports 30 chronological `samples_ms` per kernel with median/p10/p90 and `verified:true`; README table regenerates from the two fresh 2026-12-04 raw JSON files. |
+| Native REST / Python inference adapter contract (`rc.3`) | `verified` (catalog parity only) | `PYTHON_NATIVE_ADAPTER_CONTRACT_AGREE_PASS scenarios=2 adapters=7` across env-override and PATH-resolution scenarios. Version/provider/model are `unverified`, cancellation `declared_only`; no engine version, loaded model or quality claim. |
+| LoopCD (`rc.3`) | `experimental` (reference math/candidate), `unsupported` (runtime) | Capability probe and loop-delta math have unit tests; a candidate file or checkpoint is never reported as runtime support (`LOOPCD_CANDIDATE_GATE_PASS`). No qualified runtime promotion path. |
 | `DenseTinyLLM` & `MoeTinyLLM` (`hcs_train_suite.py`) | `experimental` / demo | Small byte-level educational toy models, not general-purpose LLMs. |
 | `HCSQ8V1` checkpoint format | `verified` (custom demo) | Tensor-wise symmetric INT8 (`HCSQ8V1`), **not** GGUF `Q8_0` block quantization. |
 | `FluxDistilledGenerator` | `experimental` / demo | Educational CNN trained on 2 local teacher images; not a general image generator. |
@@ -19,4 +21,5 @@ Every externally visible claim must match current source code and reproducible e
 | `agent-bench` | `smoke-tested` | 3-prompt local smoke test, **not** SWE-bench. |
 | Physical Intel / NVIDIA GPU support | `externally blocked` | Only AMD Radeon 680M + CPU-only have physical hardware evidence locally (Blocker A3). |
 | Windows installer signing | `externally blocked` | Unsigned user-mode EXE verified by SHA-256 only (Blocker A1). |
-| Dual Windows installers (Vulkan + CPU) & pure-Python wheel | `verified` (sandbox) | Per-user install → doctor → reinstall → uninstall tested in a TEMP sandbox with user data preserved and the system `vulkan-1.dll` unchanged. **Unsigned** (A1); not validated on a clean disposable VM (A2). |
+| Dual Windows installers (Vulkan + CPU) & pure-Python wheel | `verified` (sandbox, `rc.3`) | Per-user install → doctor → reinstall → uninstall in a TEMP sandbox for both `HCSUDA-v10.0.0-Setup-x64-*.exe` (Vulkan `8770744…`, CPU `6090001…`), user data preserved, `vulkan-1.dll` unchanged. Wheel `hcsuda-10.0.0rc3-py3-none-any.whl` installs/imports in a clean venv with `native_loaded=False`. **Unsigned** (A1); no clean VM (A2). |
+| `SHWTY-Mobile-v10.0.0.apk` (`rc.3` rebuild) | `smoke-tested` (build-verified) | Headless Android SDK 35 build, SHA-256 `5559eb63…`; `apksigner verify` passes v2/v3 with an Android **debug** key, not a release key. No physical device run. |
