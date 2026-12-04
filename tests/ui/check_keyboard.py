@@ -88,14 +88,7 @@ def main(rest_exe, chrome_exe):
         if evaluate("document.readyState") != "complete":
             raise RuntimeError("UI did not finish loading")
 
-        observed = []
-        for _ in range(TAB_LIMIT):
-            cdp("Input.dispatchKeyEvent", {"type": "keyDown", "key": "Tab",
-                                           "code": "Tab", "windowsVirtualKeyCode": 9})
-            cdp("Input.dispatchKeyEvent", {"type": "keyUp", "key": "Tab",
-                                           "code": "Tab", "windowsVirtualKeyCode": 9})
-            time.sleep(0.05)
-            observed.append(evaluate("""(() => {
+        focus_expr = """(() => {
                 const el = document.activeElement;
                 if (!el || el === document.body) return {tag: 'BODY'};
                 const s = getComputedStyle(el);
@@ -107,10 +100,32 @@ def main(rest_exe, chrome_exe):
                     tag: el.tagName, id: el.id,
                     name: String(name).trim().slice(0, 60),
                     outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth,
+                    top: Math.round(r.top), bottom: Math.round(r.bottom),
+                    viewportH: innerHeight, scrollY: Math.round(window.scrollY),
                     inViewport: r.top >= 0 && r.left >= 0 &&
                         r.bottom <= innerHeight && r.right <= innerWidth
                 };
-            })()"""))
+            })()"""
+
+        observed = []
+        for _ in range(TAB_LIMIT):
+            cdp("Input.dispatchKeyEvent", {"type": "keyDown", "key": "Tab",
+                                           "code": "Tab", "windowsVirtualKeyCode": 9})
+            cdp("Input.dispatchKeyEvent", {"type": "keyUp", "key": "Tab",
+                                           "code": "Tab", "windowsVirtualKeyCode": 9})
+            # Chrome scrolls the focused element into view asynchronously. Poll
+            # briefly so we record the settled layout instead of racing it; an
+            # element that never reaches the viewport is still reported offscreen.
+            state = None
+            settle_deadline = time.time() + 1.0
+            while True:
+                time.sleep(0.04)
+                state = evaluate(focus_expr)
+                if state.get("tag") == "BODY" or state.get("inViewport"):
+                    break
+                if time.time() >= settle_deadline:
+                    break
+            observed.append(state)
 
         elements = [item for item in observed if item.get("tag") != "BODY"]
         unique = {(item.get("tag"), item.get("id"), item.get("name")) for item in elements}
@@ -128,9 +143,16 @@ def main(rest_exe, chrome_exe):
         if offscreen:
             failures.append(f"{len(offscreen)} focused controls are outside the viewport")
 
+        try:
+            commit = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"],
+                cwd=str(Path(__file__).resolve().parents[2]),
+                text=True, timeout=10).strip()
+        except Exception:
+            commit = "unknown"
         evidence = {
-            "commit": "d4aae3e",
-            "date": "2026-12-01",
+            "commit": commit,
+            "date": time.strftime("%Y-%m-%d", time.gmtime()),
             "tabs": TAB_LIMIT,
             "distinct_focusable": len(unique),
             "unnamed": unnamed,
