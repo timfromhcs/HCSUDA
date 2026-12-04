@@ -88,8 +88,8 @@
     <p class="error" id="error" role="status" aria-live="polite"></p>
   </section>
   <div class="grid">
-   <section><h2><span data-i18n="dev_title">Compute Devices</span></h2><div id="devices">Loading…</div></section>
-   <section><h2><span data-i18n="mem_title">UMA &amp; Memory Budget</span></h2><div id="budget">Loading…</div></section>
+   <section><h2><span data-i18n="dev_title">Compute Devices</span> <button class="secondary" id="copyDevices">Copy JSON</button></h2><div id="devices">Loading…</div></section>
+   <section><h2><span data-i18n="mem_title">UMA &amp; Memory Budget</span> <button class="secondary" id="copyBudget">Copy JSON</button></h2><div id="budget">Loading…</div></section>
   </div>
  </div>
 
@@ -290,7 +290,12 @@ hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onn
  </div>
 
  <div data-panel="models">
-  <section><h2><span data-i18n="models_t">Models (local catalog) · HDD Vault</span></h2><div id="models">Loading…</div>
+  <section><h2><span data-i18n="models_t">Models (local catalog) · HDD Vault</span></h2><div class="row">
+     <label for="modelFilter">Filter <input id="modelFilter" type="search" placeholder="name or format"></label>
+     <button class="secondary" id="modelFilterClear">Clear filter</button>
+     <span class="note" id="modelCount" aria-live="polite"></span>
+    </div>
+    <div id="models">Loading…</div>
    <p class="note">HDD is persistent storage, not execution memory. Active inference and live
    Q4_0/Q8_0/F16 streaming run via <code>hcsuda stream-quant</code> and <code>HddRamStreamBuffer</code>.</p>
   </section>

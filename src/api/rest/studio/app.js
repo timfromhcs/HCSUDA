@@ -97,6 +97,7 @@ function applyLang(lang) {
   activeLang = lang;
   const dict = I18N[lang];
   document.documentElement.lang = lang;
+  try { localStorage.setItem('hcs_studio_lang', lang); } catch (e) { /* local only */ }
   document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const k = el.dataset.i18n;
@@ -160,6 +161,7 @@ function switchTab(target) {
   document.querySelectorAll('main > div[data-panel]').forEach(p => {
     p.classList.toggle('hidden', target !== 'all' && p.dataset.panel !== target);
   });
+  try { localStorage.setItem('hcs_studio_tab', target); } catch (e) { /* local only */ }
 }
 document.querySelectorAll('#tabs .tab-btn').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -369,17 +371,40 @@ if (copyTelemetryBtn) copyTelemetryBtn.addEventListener('click', () => {
   } catch (e) { copied = false; }
   if (note) note.textContent = copied ? 'telemetry copied to clipboard' : 'clipboard blocked — shown below';
 });
+let lastModels = [];
+let modelsMeta = null;
 async function loadModels() {
   try {
     const m = await get('/api/v1/models');
-    document.getElementById('models').innerHTML = table(m.models, [
-      { key: 'name', label: 'Name' }, { key: 'format', label: 'Format' },
-      { key: 'size_bytes', label: 'Bytes' }, { key: 'hash_verified', label: 'Hash verified' },
-      { key: 'runnable', label: 'Runnable' }
-    ]) + '<p class="note">Catalog configured: ' + m.configured +
-      '. No file contents or paths are shown.</p>';
+    lastModels = m.models || [];
+    modelsMeta = m;
+    renderModels();
   } catch (e) { document.getElementById('models').textContent = 'Request failed: ' + e.message; }
 }
+function renderModels() {
+  const list = document.getElementById('models');
+  if (!list) return;
+  const filterEl = document.getElementById('modelFilter');
+  const query = (filterEl ? filterEl.value : '').trim().toLowerCase();
+  const rows = lastModels.filter(r => !query ||
+    String(r.name || '').toLowerCase().includes(query) ||
+    String(r.format || '').toLowerCase().includes(query));
+  list.innerHTML = table(rows, [
+    { key: 'name', label: 'Name' }, { key: 'format', label: 'Format' },
+    { key: 'size_bytes', label: 'Bytes' }, { key: 'hash_verified', label: 'Hash verified' },
+    { key: 'runnable', label: 'Runnable' }
+  ]) + '<p class="note">Catalog configured: ' + (modelsMeta ? modelsMeta.configured : '?') +
+    '. No file contents or paths are shown.</p>';
+  const count = document.getElementById('modelCount');
+  if (count) count.textContent = rows.length + ' of ' + lastModels.length + ' shown';
+}
+const __modelFilter = document.getElementById('modelFilter');
+if (__modelFilter) __modelFilter.addEventListener('input', renderModels);
+const __modelFilterClear = document.getElementById('modelFilterClear');
+if (__modelFilterClear) __modelFilterClear.addEventListener('click', () => {
+  if (__modelFilter) { __modelFilter.value = ''; __modelFilter.focus(); }
+  renderModels();
+});
 async function loadSettings() {
   try {
     const s = await get('/api/v1/settings');
@@ -858,4 +883,49 @@ document.addEventListener('keydown', (e) => {
     const target = buttons[Number(e.key) - 1];
     if (target) { e.preventDefault(); switchTab(target.dataset.tab); target.focus(); }
   }
+});
+
+// ---------------------------------------------------------------------------
+// V18-002: restore the last active section and language on reload.
+// ---------------------------------------------------------------------------
+(function restoreContext() {
+  let tab = null;
+  let lang = null;
+  try {
+    tab = localStorage.getItem('hcs_studio_tab');
+    lang = localStorage.getItem('hcs_studio_lang');
+  } catch (e) { return; }
+  const validTabs = Array.from(document.querySelectorAll('#tabs .tab-btn')).map(b => b.dataset.tab);
+  if (tab && validTabs.includes(tab) && tab !== 'all') switchTab(tab);
+  if (lang && I18N[lang]) applyLang(lang);
+})();
+
+// ---------------------------------------------------------------------------
+// V18-003: copy a JSON snapshot of the device / budget tables.
+// ---------------------------------------------------------------------------
+function copyToClipboard(text) {
+  try {
+    const scratch = document.createElement('textarea');
+    scratch.value = text;
+    scratch.setAttribute('readonly', '');
+    scratch.style.position = 'fixed';
+    scratch.style.top = '-1000px';
+    document.body.appendChild(scratch);
+    scratch.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(scratch);
+    return ok;
+  } catch (e) { return false; }
+}
+const copyDevicesBtn = document.getElementById('copyDevices');
+if (copyDevicesBtn) copyDevicesBtn.addEventListener('click', () => {
+  const ok = copyToClipboard(JSON.stringify((lastTelemetry && lastTelemetry.devices) || [], null, 2));
+  const note = document.getElementById('lastUpdated');
+  if (note) note.textContent = ok ? 'device JSON copied' : 'clipboard blocked';
+});
+const copyBudgetBtn = document.getElementById('copyBudget');
+if (copyBudgetBtn) copyBudgetBtn.addEventListener('click', () => {
+  const ok = copyToClipboard(JSON.stringify((lastTelemetry && lastTelemetry.budget) || [], null, 2));
+  const note = document.getElementById('lastUpdated');
+  if (note) note.textContent = ok ? 'budget JSON copied' : 'clipboard blocked';
 });
