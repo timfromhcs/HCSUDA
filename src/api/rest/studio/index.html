@@ -74,6 +74,7 @@
     <div id="status" aria-live="polite">Loading…</div>
    <div class="row">
     <button class="primary" id="refresh" data-i18n="btn_refresh">Refresh Telemetry</button>
+    <button class="secondary hidden" id="retryRefresh">Retry telemetry</button>
     <span class="note" data-i18n="dash_note">Every value is queried live from Vulkan/CPU. Unavailable sensors report “Not exposed by this driver/API”.</span>
    </div>
     <p class="error" id="error" role="status" aria-live="polite"></p>
@@ -153,8 +154,8 @@
     <button class="secondary" id="visBenchBtn" data-i18n="vis_compare">Compare Vulkan vs CPU</button>
    </div>
    <div class="grid">
-    <div class="canvas-stage"><canvas id="shaderCanvas" width="320" height="180"></canvas></div>
-    <div class="canvas-stage"><canvas id="telemetryCanvas" width="320" height="180"></canvas></div>
+    <div class="canvas-stage"><canvas id="shaderCanvas" width="320" height="180" role="img" aria-label="Live compute shader frame rendered by the active backend (Vulkan or CPU)"></canvas></div>
+    <div class="canvas-stage"><canvas id="telemetryCanvas" width="320" height="180" role="img" aria-label="Dispatch latency history chart"></canvas></div>
    </div>
    <div class="metric-strip">
     <div class="metric-box"><div class="metric-k" data-i18n="m_backend">Active Device</div><div class="metric-v" id="mDev">—</div></div>
@@ -264,7 +265,8 @@ hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onn
    </section>
    <section>
     <h2><span data-i18n="rsi_loss_t">Training Loss &amp; Validation Gate</span></h2>
-    <div class="canvas-stage"><canvas id="rsiLossCanvas" width="320" height="160"></canvas></div>
+    <div class="canvas-stage"><canvas id="rsiLossCanvas" width="320" height="160" role="img" aria-label="Training loss trend chart"></canvas></div>
+    <p class="note" id="rsiLossText" aria-live="polite">No RSI samples yet.</p>
    </section>
   </div>
   <section>

@@ -305,6 +305,7 @@ td.num { text-align:right; }
   background:linear-gradient(90deg, transparent, rgba(148,163,184,0.16), transparent);
   animation:shimmer 1.4s infinite;
 }
+.skel-row { height:32px; margin:8px 0; }
 @keyframes shimmer { 100% { transform:translateX(100%); } }
 
 @media (prefers-reduced-motion: reduce) {

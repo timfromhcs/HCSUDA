@@ -263,8 +263,24 @@ if (visBenchBtn) visBenchBtn.addEventListener('click', async () => {
   await renderShaderFrame('auto');
 });
 
+function skeletonBlock(rows) {
+  let out = '';
+  for (let i = 0; i < rows; i++) out += '<div class="skeleton skel-row"></div>';
+  return out;
+}
+function primeSkeletons() {
+  for (const id of ['devices', 'budget', 'models', 'settings', 'mcpTools', 'v11AdaptersTable']) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = skeletonBlock(4);
+  }
+}
+primeSkeletons();
 async function refresh() {
   document.getElementById('error').textContent = '';
+  const retryButton = document.getElementById('retryRefresh');
+  if (retryButton) retryButton.classList.add('hidden');
+  const statusEl = document.getElementById('status');
+  if (statusEl) statusEl.setAttribute('aria-busy', 'true');
   try {
     const health = await get('/api/v1/health');
     const version = await get('/api/v1/version');
@@ -316,10 +332,15 @@ async function refresh() {
     await loadModels();
     await loadMobileStatus();
     await loadV11Contract();
+    if (statusEl) statusEl.setAttribute('aria-busy', 'false');
   } catch (e) {
     document.getElementById('error').textContent = 'Request failed: ' + e.message;
+    if (retryButton) retryButton.classList.remove('hidden');
+    if (statusEl) statusEl.setAttribute('aria-busy', 'false');
   }
 }
+const retryRefreshBtn = document.getElementById('retryRefresh');
+if (retryRefreshBtn) retryRefreshBtn.addEventListener('click', () => refresh());
 async function loadModels() {
   try {
     const m = await get('/api/v1/models');
@@ -565,6 +586,11 @@ const rsiLosses = [2.41, 1.98, 1.62, 1.35, 1.12];
 function drawRsiChart() {
   const c = document.getElementById('rsiLossCanvas');
   if (!c) return;
+  const rsiText = document.getElementById('rsiLossText');
+  if (!rsiLosses.length) {
+    if (rsiText) rsiText.textContent = 'No RSI samples yet.';
+    return;
+  }
   const ctx = c.getContext('2d');
   const w = c.width, h = c.height;
   ctx.fillStyle = '#060a14';
@@ -582,6 +608,10 @@ function drawRsiChart() {
   ctx.fillStyle = '#94a3b8';
   ctx.font = '11px Consolas, monospace';
   ctx.fillText('RSI Loss Trend (last ' + rsiLosses[rsiLosses.length - 1].toFixed(3) + ')', 10, 15);
+  if (rsiText) {
+    rsiText.textContent = 'Latest RSI loss ' + rsiLosses[rsiLosses.length - 1].toFixed(3) +
+      ' over ' + rsiLosses.length + ' samples (text alternative to the chart).';
+  }
 }
 drawRsiChart();
 

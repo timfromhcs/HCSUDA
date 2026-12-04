@@ -8,8 +8,8 @@ Basis: `main` @ `f77f11c` (stabiler Release `v10.0.0` veröffentlicht).
 | ID | Status | Ergebnis |
 |---|---|---|
 | V14-001 | ✅ | Studio-KPI-Kacheln (Runtime/Devices/Budget/Product) live, tabellarische Ziffern + rechtsbündige Zahlenspalten. Suiten grün; Screenshot `docs/screenshots/v14/studio-kpi-1440x900.png`. |
-| V14-002 | ☐ | Alle Zustände (Skeleton/leer/Fehler+Retry) |
-| V14-003 | ☐ | Barrierearme Diagramme (role=img, aria-label, Textalternative, aria-busy) |
+| V14-002 | ✅ | Alle Zustände: Skeleton-Shimmer beim Laden, Fehlerzustand mit „Retry telemetry", leere Tabellen „No data.". Suiten grün. |
+| V14-003 | ✅ | Barrierearme Diagramme: `role="img"` + beschreibendes `aria-label` auf Shader-/Telemetrie-/RSI-Canvas, Textequivalent `#rsiLossText`, `aria-busy` am Live-Status während Refresh. Suiten grün. |
 | V14-004 | ☐ | Hell-Thema-Kontrastmatrix |
 | V14-005 | ☐ | SHWTY: Starter-Prompts, Senden deaktiviert, Senden→Stop |
 | V14-006 | ☐ | SHWTY: Auto-Scroll stoppt bei Hochscrollen |
@@ -28,3 +28,5 @@ Basis: `main` @ `f77f11c` (stabiler Release `v10.0.0` veröffentlicht).
 - 2026-12-04: V14-Plan aus Web-Recherche erstellt; Watchdog aktiv; V14-001 begonnen.
 - 2026-12-04: **V14-001 fertig** — KPI-Kacheln + tabellarische Ziffern + rechtsbündige Zahlenspalten;
   a11y 19 / routes 9-9 / keyboard 40 / E2E 12 grün; Screenshot `docs/screenshots/v14/`.
+- 2026-12-04: **V14-002 + V14-003 fertig** — Skeleton-Zustände + „Retry telemetry"; `role="img"`/`aria-label`
+  auf allen Canvas, `#rsiLossText`-Textequivalent, `aria-busy` während Refresh. Suiten grün.
