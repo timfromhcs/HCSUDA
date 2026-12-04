@@ -33,7 +33,6 @@ Jeder Eintrag: ID, Reproduktion, Ursache, Behebung, Regressionstest/Evidenz, Kla
   (die bestehende Keyboard-Suite).
 
 ## V13-F-003 — Emulator `system_server` ANR beim Modell-Laden (Umgebung)
-
 - **Symptom:** „Process system isn't responding"-Dialog über der App beim ersten Start.
 - **Ursache:** Der Emulator ist beim Kopieren/z Laden des 135-MB-INT8-Modells und der ONNX-Init
   überlastet; der ANR betrifft `system` (nicht `com.hcsuda.shwty`).
@@ -41,3 +40,17 @@ Jeder Eintrag: ID, Reproduktion, Ursache, Behebung, Regressionstest/Evidenz, Kla
   die App selbst lief durch (`SELFTEST_PASS`, Chat-Antwort).
 - **Evidenz:** `artifacts/v13/d85d408/android/emulator-chat.png`.
 - **Klassifikation:** `ENVIRONMENT` (Emulator), nicht Produktfehler.
+
+## V13-F-004 — Versions-Assertion im Test veraltet (Behoben, CI)
+
+- **Symptom:** Hosted `CI` schlug auf `main` in `hcs_unit` (`Linux portable CPU-only gate` und
+  `Windows x64 (windows-tests)`) fehl; lokal blieb der Lauf grün.
+- **Reproduktion:** Frischer Build auf dem Runner → `tests/unit/test_api.cpp:45` erwartete
+  `"10.0.0-rc.4"`. Lokal war `hcs_tests.exe` noch der alte Build vor dem Versionssprung.
+- **Ursache:** `version_identity` verglich gegen ein hartkodiertes Literal statt gegen die Quelle.
+  `TEST_ORACLE_DEFECT`, ausgelöst durch den `10.0.0`-Versionssprung.
+- **Behebung:** Vergleich gegen `HCS_VERSION_STRING` (Include `hcsuda/hcsuda_version.h`) — driftfrei.
+  Frischer `hcs_unit` lokal grün.
+- **Evidenz:** Hosted-CI-Lauf nach dem Fix (siehe `docs/v13/STATUS.md`); die Release-Tag-Zuordnung
+  wurde auf den grünen Commit nachgezogen.
+- **Klassifikation:** `TEST_ORACLE_DEFECT`, behoben.

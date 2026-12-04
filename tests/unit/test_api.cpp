@@ -1,4 +1,5 @@
 #include "hcsuda/hcsuda.hpp"
+#include "hcsuda/hcsuda_version.h"
 #include "test_helpers.h"
 
 #include <array>
@@ -42,7 +43,7 @@ HCS_TEST(api_enumerates_builtin_kernels)
 
 HCS_TEST(version_identity)
 {
-    CHECK_EQ(std::string(hcsGetVersionString()), std::string("10.0.0-rc.4"));
+    CHECK_EQ(std::string(hcsGetVersionString()), std::string(HCS_VERSION_STRING));
     CHECK_EQ(hcsGetApiVersion(), 1u);
     CHECK(std::strcmp(hcsResultString(HCS_SUCCESS), "HCS_SUCCESS") == 0);
     CHECK(std::strcmp(hcsResultString(HCS_E_KERNEL_NOT_FOUND), "HCS_E_KERNEL_NOT_FOUND") == 0);
