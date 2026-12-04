@@ -792,6 +792,29 @@ if (selfTestBtn) selfTestBtn.addEventListener('click', runSelfTest);
 })();
 
 // ---------------------------------------------------------------------------
+// V16-001: density toggle. Comfortable is the default; compact suits long
+// analyst sessions. Persisted locally, like the theme.
+// ---------------------------------------------------------------------------
+(function initDensity() {
+  const root = document.documentElement;
+  let stored = null;
+  try { stored = localStorage.getItem('hcs_studio_density'); } catch (e) { stored = null; }
+  if (stored === 'compact' || stored === 'comfortable') root.dataset.density = stored;
+  const btn = document.getElementById('densityToggle');
+  if (!btn) return;
+  const sync = () => {
+    const compact = root.dataset.density === 'compact';
+    btn.setAttribute('aria-label', compact ? 'Switch to comfortable density' : 'Switch to compact density');
+  };
+  sync();
+  btn.addEventListener('click', () => {
+    root.dataset.density = root.dataset.density === 'compact' ? 'comfortable' : 'compact';
+    try { localStorage.setItem('hcs_studio_density', root.dataset.density); } catch (e) { /* local only */ }
+    sync();
+  });
+})();
+
+// ---------------------------------------------------------------------------
 // V15-003: keyboard shortcuts — 1-9 switch sections, "/" focuses the first
 // input. Ignored while typing so it never fights the user.
 // ---------------------------------------------------------------------------

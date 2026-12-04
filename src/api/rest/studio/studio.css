@@ -155,6 +155,17 @@ nav#tabs {
 .tab-btn.active .tab-ico { color:var(--ink); }
 .nav-hint { margin:8px 4px 2px; font-size:11px; line-height:1.4; }
 
+/* ------------------------------------------------ compact density (V16-001) */
+:root[data-density="compact"] section { padding:12px; }
+:root[data-density="compact"] .grid { gap:12px; }
+:root[data-density="compact"] .hero-presets { gap:8px; }
+:root[data-density="compact"] .preset-card { padding:11px 13px; }
+:root[data-density="compact"] th, :root[data-density="compact"] td { padding:5px 8px; }
+:root[data-density="compact"] .kpi { padding:10px 12px; }
+:root[data-density="compact"] .kpi-v { font-size:20px; }
+:root[data-density="compact"] h2 { margin-bottom:9px; }
+:root[data-density="compact"] .row { margin:7px 0; }
+
 main { min-width:0; }
 .section-title { display:flex; align-items:center; gap:9px; }
 .section-title .glyph { color:var(--accent); display:grid; place-items:center; }
