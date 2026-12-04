@@ -31,6 +31,13 @@ final class LocalEngine {
     private final OrtSession session;
     private final BpeTokenizer tokenizer;
     private final int eosId;
+    private final java.util.concurrent.atomic.AtomicBoolean cancelled =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    /** Request cancellation of the current generation; the loop stops at the next token. */
+    void cancel() {
+        cancelled.set(true);
+    }
 
     LocalEngine(Context context) throws Exception {
         File dir = new File(context.getFilesDir(), "hcsuda-model");
@@ -69,6 +76,7 @@ final class LocalEngine {
     }
 
     String generate(String prompt, TokenSink sink) throws Exception {
+        cancelled.set(false);
         String wrapped = "<|im_start|>system\nYou are SHWTY Mobile, a small local assistant. Answer briefly and accurately.\n"
                 + "<|im_end|>\n<|im_start|>user\n" + prompt + "<|im_end|>\n<|im_start|>assistant\n";
         long[] promptTokens = tokenizer.encode(wrapped);
@@ -89,6 +97,7 @@ final class LocalEngine {
 
         StringBuilder text = new StringBuilder();
         for (int step = 0; step < MAX_NEW_TOKENS; step++) {
+            if (cancelled.get()) break;
             int contextLength = all.size();
             long[] ids = new long[(step == 0) ? contextLength : 1];
             long[] positions = new long[ids.length];

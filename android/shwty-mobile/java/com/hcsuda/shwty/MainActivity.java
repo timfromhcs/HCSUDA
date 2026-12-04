@@ -41,6 +41,10 @@ public final class MainActivity extends Activity {
     private EditText input;
     private TextView status;
     private CheckBox webOptIn;
+    private Button sendButton;
+    private volatile boolean generating;
+    private volatile boolean autoScroll = true;
+    private String lastUserText = "";
     private int pad;
 
     @Override
@@ -64,8 +68,8 @@ public final class MainActivity extends Activity {
         root.setFocusableInTouchMode(true);
         root.requestFocus();
 
-        addBubble("SHWTY", "Hi! I'm SHWTY Mobile, running fully on-device. Ask me anything, "
-                + "or tap a command chip below.");
+        addBubble("SHWTY", "Hi! I'm SHWTY Mobile, running fully on-device with a small local model, "
+                + "so answers can be wrong. Ask me anything, or tap a command chip below.");
         io.execute(this::loadEngine);
     }
 
@@ -141,6 +145,8 @@ public final class MainActivity extends Activity {
         hsv.addView(row, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        addChip(row, "Explain", "Explain a technical concept in simple words");
+        addChip(row, "Plan", "Draft a short step-by-step plan for a task");
         addChip(row, "Calc", "/calc 2*(3+4)");
         addChip(row, "Status", "/status");
         addChip(row, "RSI", "/rsi local assistance");
@@ -180,6 +186,11 @@ public final class MainActivity extends Activity {
         chat.setPadding(pad, UiKit.dp(this, 8), pad, UiKit.dp(this, 8));
         scroll.addView(chat, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Follow new messages, but stop following as soon as the user scrolls up.
+        scroll.setOnScrollChangeListener((v, x, y, oldx, oldy) -> {
+            int bottom = scroll.getChildAt(0) != null ? scroll.getChildAt(0).getHeight() : 0;
+            autoScroll = (y + scroll.getHeight()) >= bottom - UiKit.dp(this, 56);
+        });
         return scroll;
     }
 
@@ -219,6 +230,7 @@ public final class MainActivity extends Activity {
         bar.addView(input);
 
         Button send = new Button(this);
+        sendButton = send;
         send.setText("Send");
         send.setAllCaps(false);
         send.setTextColor(UiKit.ACCENT_INK);
@@ -230,9 +242,40 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 46));
         sp.leftMargin = UiKit.dp(this, 10);
         send.setLayoutParams(sp);
-        send.setOnClickListener(v -> submit());
+        send.setEnabled(false);
+        send.setOnClickListener(v -> {
+            if (generating) {
+                if (engine != null) engine.cancel();
+                return;
+            }
+            submit();
+        });
         bar.addView(send);
+        input.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { updateSendEnabled(); }
+            @Override public void afterTextChanged(android.text.Editable s) { }
+        });
         return bar;
+    }
+
+    /** The send affordance stays disabled until there is something to send (or a stop action). */
+    private void updateSendEnabled() {
+        if (sendButton == null) return;
+        boolean hasText = input != null && input.getText().toString().trim().length() > 0;
+        boolean enabled = generating || hasText;
+        sendButton.setEnabled(enabled);
+        sendButton.setAlpha(enabled ? 1f : 0.45f);
+    }
+
+    /** While generating, the send button becomes Stop and interrupts the current answer. */
+    private void setGenerating(final boolean on) {
+        generating = on;
+        ui.post(() -> {
+            if (sendButton == null) return;
+            sendButton.setText(on ? "Stop" : "Send");
+            updateSendEnabled();
+        });
     }
 
     // --------------------------------------------------------------- bubbles
@@ -279,8 +322,58 @@ public final class MainActivity extends Activity {
 
         row.addView(column);
         chat.addView(row);
-        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+        if (!user && !tool) {
+            LinearLayout actionRow = new LinearLayout(this);
+            actionRow.setOrientation(LinearLayout.HORIZONTAL);
+            actionRow.setGravity(Gravity.START);
+            actionRow.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            actionRow.setPadding(UiKit.dp(this, 2), 0, 0, 0);
+            actionRow.addView(buildActions(bubble));
+            chat.addView(actionRow);
+        }
+        maybeScroll();
         return bubble;
+    }
+
+    private void maybeScroll() {
+        if (!autoScroll) return;
+        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    private View buildActions(final TextView bubble) {
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.addView(actionButton("Copy", () -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("SHWTY", bubble.getText()));
+            Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show();
+        }));
+        actions.addView(actionButton("Retry", () -> {
+            if (lastUserText != null && !lastUserText.isEmpty()) {
+                input.setText(lastUserText);
+                submit();
+            }
+        }));
+        return actions;
+    }
+
+    private TextView actionButton(String label, Runnable onClick) {
+        TextView b = new TextView(this);
+        b.setText(label);
+        b.setTextColor(UiKit.MUTED);
+        b.setTextSize(12f);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(UiKit.dp(this, 12), 0, UiKit.dp(this, 12), 0);
+        b.setBackground(UiKit.rounded(UiKit.SURFACE_2, UiKit.dp(this, 999), UiKit.dp(this, 1), UiKit.OUTLINE));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 44));
+        lp.rightMargin = UiKit.dp(this, 8);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(v -> onClick.run());
+        return b;
     }
 
     private void addImage(File file) {
@@ -296,7 +389,7 @@ public final class MainActivity extends Activity {
         lp.topMargin = UiKit.dp(this, 8);
         view.setLayoutParams(lp);
         chat.addView(view);
-        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+        maybeScroll();
     }
 
     // ---------------------------------------------------------------- engine
@@ -339,6 +432,7 @@ public final class MainActivity extends Activity {
         final String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
         input.setText("");
+        lastUserText = text;
         addBubble("You", text);
         io.execute(() -> {
             try {
@@ -398,12 +492,22 @@ public final class MainActivity extends Activity {
         latch.await();
         final TextView last = holder[0];
         StringBuilder streamed = new StringBuilder();
-        String answer = engine.generate(text, piece -> {
-            streamed.append(piece);
-            ui.post(() -> last.setText(streamed.toString()));
-        });
-        ui.post(() -> last.setText(answer));
-        writeProof("last_answer.txt", answer);
+        setGenerating(true);
+        String answer = null;
+        try {
+            answer = engine.generate(text, piece -> {
+                streamed.append(piece);
+                ui.post(() -> {
+                    last.setText(streamed.toString());
+                    if (autoScroll) scroll.fullScroll(ScrollView.FOCUS_DOWN);
+                });
+            });
+        } finally {
+            setGenerating(false);
+        }
+        final String finalAnswer = answer;
+        ui.post(() -> last.setText(finalAnswer == null || finalAnswer.isEmpty() ? "(stopped)" : finalAnswer));
+        writeProof("last_answer.txt", finalAnswer == null ? "(stopped)" : finalAnswer);
     }
 
     private void runSelfTest() throws Exception {
