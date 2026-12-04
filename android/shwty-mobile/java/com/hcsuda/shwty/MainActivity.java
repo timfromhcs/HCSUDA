@@ -2,15 +2,18 @@ package com.hcsuda.shwty;
 
 import android.app.Activity;
 import android.graphics.BitmapFactory;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -24,6 +27,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * SHWTY Mobile — local, offline-by-default chat assistant.
+ * Modern chat UI (app bar, command chips, message bubbles, composer) over the
+ * same local engine and proof-file outputs as before. No cloud, no telemetry.
+ */
 public final class MainActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -33,127 +41,310 @@ public final class MainActivity extends Activity {
     private EditText input;
     private TextView status;
     private CheckBox webOptIn;
+    private int pad;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        pad = UiKit.dp(this, 16);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0B0F18);
-        int pad = 16;
+        root.setBackgroundColor(UiKit.BG);
+
+        root.addView(buildHeader());
+        root.addView(buildCommandChips());
+        root.addView(buildChatArea(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(buildWebOptIn());
+        root.addView(buildComposer());
+        setContentView(root);
+        applyEdgeInsets(root);
+        // Keep the composer unfocused on start so the keyboard does not pop up
+        // over the conversation until the user actually taps it.
+        root.setFocusableInTouchMode(true);
+        root.requestFocus();
+
+        addBubble("SHWTY", "Hi! I'm SHWTY Mobile, running fully on-device. Ask me anything, "
+                + "or tap a command chip below.");
+        io.execute(this::loadEngine);
+    }
+
+    /** Keep the header below the status bar and the composer above the nav bar
+     *  on API 35 edge-to-edge, with a plain status-bar pad fallback for older APIs. */
+    private void applyEdgeInsets(final LinearLayout root) {
+        root.setPadding(0, statusBarHeightPx(), 0, 0);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets bars =
+                        insets.getInsets(android.view.WindowInsets.Type.systemBars());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return insets;
+            });
+        }
+    }
+
+    private int statusBarHeightPx() {
+        int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return id > 0 ? getResources().getDimensionPixelSize(id) : UiKit.dp(this, 24);
+    }
+
+    // ----------------------------------------------------------------- views
+
+    private View buildHeader() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(pad, pad, pad, UiKit.dp(this, 12));
+        bar.setBackground(UiKit.rounded(UiKit.SURFACE, 0));
+
+        TextView avatar = new TextView(this);
+        avatar.setText("HCS");
+        avatar.setTextColor(UiKit.ACCENT_INK);
+        avatar.setTextSize(13f);
+        avatar.setTypeface(Typeface.DEFAULT_BOLD);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(UiKit.rounded(UiKit.ACCENT, UiKit.dp(this, 13)));
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(UiKit.dp(this, 42), UiKit.dp(this, 42));
+        avatar.setLayoutParams(ap);
+        bar.addView(avatar);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        cp.leftMargin = UiKit.dp(this, 12);
+        col.setLayoutParams(cp);
 
         TextView title = new TextView(this);
-        title.setText("SHWTY Mobile — local chat");
-        title.setTextColor(0xFF38E1D0);
-        title.setTextSize(19f);
-        title.setPadding(pad, pad, pad, 8);
-        root.addView(title);
+        title.setText("SHWTY Mobile");
+        title.setTextColor(UiKit.TEXT);
+        title.setTextSize(17f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        col.addView(title);
 
         status = new TextView(this);
         status.setText("Loading local model…");
-        status.setTextColor(0xFF9FB3C8);
+        status.setTextColor(UiKit.MUTED);
         status.setTextSize(12f);
-        status.setPadding(pad, 0, pad, 8);
-        root.addView(status);
-
-        scroll = new ScrollView(this);
-        chat = new LinearLayout(this);
-        chat.setOrientation(LinearLayout.VERTICAL);
-        chat.setPadding(pad, 8, pad, 8);
-        scroll.addView(chat, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        webOptIn = new CheckBox(this);
-        webOptIn.setText("Allow /web tool for this session (no prompt or model data is sent)");
-        webOptIn.setTextColor(0xFF9FB3C8);
-        webOptIn.setTextSize(12f);
-        webOptIn.setPadding(pad, 4, pad, 4);
-        webOptIn.setOnCheckedChangeListener((button, checked) ->
-                getSharedPreferences("shwty_local", MODE_PRIVATE).edit().putBoolean("web_opt_in", checked).apply());
-        webOptIn.setChecked(getSharedPreferences("shwty_local", MODE_PRIVATE).getBoolean("web_opt_in", false));
-        root.addView(webOptIn);
-
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        input = new EditText(this);
-        input.setHint("Message or /calc /rsi /image /train /status /web /selftest");
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        input.setTextColor(0xFFE8F3FF);
-        input.setHintTextColor(0xFF71879E);
-        bar.addView(input, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button send = new Button(this);
-        send.setText("Send");
-        send.setOnClickListener(v -> submit());
-        bar.addView(send);
-        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        setContentView(root);
-
-        io.execute(() -> {
-            try {
-                engine = new LocalEngine(getApplicationContext());
-                final String version = engine.version();
-                ui.post(() -> status.setText("Local model ready · " + version));
-                String selftest = getIntent().getStringExtra("selftest");
-                String prompt = getIntent().getStringExtra("prompt");
-                String rsiPrompt = getIntent().getStringExtra("rsi");
-                if (selftest != null) {
-                    runSelfTest();
-                } else if (rsiPrompt != null) {
-                    String result = LocalTools.rsi(this, engine, rsiPrompt);
-                    File proof = new File(getFilesDir(), "rsi.json");
-                    FileOutputStream out = new FileOutputStream(proof);
-                    out.write(result.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    out.close();
-                } else if (prompt != null) {
-                    handle(prompt);
-                }
-            } catch (final Exception e) {
-                try {
-                    android.util.Log.e("SHWTY", "LOCAL_ENGINE_FAILED", e);
-                    FileOutputStream err = new FileOutputStream(new File(getFilesDir(), "error.txt"));
-                    err.write(String.valueOf(e.getMessage()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    err.close();
-                } catch (Exception ignored) { }
-                ui.post(() -> {
-                    status.setText("Model load failed: " + e.getMessage());
-                    Toast.makeText(MainActivity.this, "Local model unavailable", Toast.LENGTH_LONG).show();
-                });
-            }
-        });
+        col.addView(status);
+        bar.addView(col);
+        return bar;
     }
 
-    private void addMessage(String role, String text) {
-        TextView view = new TextView(this);
-        view.setText(role + ": " + text);
-        view.setTextColor(role.equals("You") ? 0xFF9CD6FF : 0xFFDCEBFA);
-        view.setTextSize(14f);
-        view.setPadding(12, 10, 12, 10);
-        chat.addView(view);
+    private View buildCommandChips() {
+        HorizontalScrollView hsv = new HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setPadding(pad, UiKit.dp(this, 10), pad, UiKit.dp(this, 4));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        hsv.addView(row, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        addChip(row, "Calc", "/calc 2*(3+4)");
+        addChip(row, "Status", "/status");
+        addChip(row, "RSI", "/rsi local assistance");
+        addChip(row, "Image", "/image neon lab");
+        addChip(row, "Train", "/train example");
+        addChip(row, "Web", "/web https://example.com");
+        addChip(row, "Self-test", "/selftest");
+        return hsv;
+    }
+
+    private void addChip(LinearLayout row, String label, String command) {
+        TextView chip = new TextView(this);
+        chip.setText(label);
+        chip.setTextColor(UiKit.TEXT);
+        chip.setTextSize(12.5f);
+        chip.setTypeface(Typeface.DEFAULT_BOLD);
+        chip.setPadding(UiKit.dp(this, 13), UiKit.dp(this, 7), UiKit.dp(this, 13), UiKit.dp(this, 7));
+        chip.setBackground(UiKit.rounded(UiKit.SURFACE_2, UiKit.dp(this, 999), UiKit.dp(this, 1),
+                UiKit.OUTLINE));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = UiKit.dp(this, 8);
+        chip.setLayoutParams(lp);
+        chip.setOnClickListener(v -> {
+            input.setText(command);
+            input.setSelection(input.getText().length());
+            input.requestFocus();
+        });
+        row.addView(chip);
+    }
+
+    private View buildChatArea() {
+        scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        chat = new LinearLayout(this);
+        chat.setOrientation(LinearLayout.VERTICAL);
+        chat.setPadding(pad, UiKit.dp(this, 8), pad, UiKit.dp(this, 8));
+        scroll.addView(chat, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    private View buildWebOptIn() {
+        webOptIn = new CheckBox(this);
+        webOptIn.setText("/web tool only (no prompt or model data is sent)");
+        webOptIn.setTextColor(UiKit.MUTED);
+        webOptIn.setTextSize(12f);
+        webOptIn.setPadding(pad, UiKit.dp(this, 4), pad, UiKit.dp(this, 2));
+        webOptIn.setOnCheckedChangeListener((button, checked) ->
+                getSharedPreferences("shwty_local", MODE_PRIVATE).edit()
+                        .putBoolean("web_opt_in", checked).apply());
+        webOptIn.setChecked(getSharedPreferences("shwty_local", MODE_PRIVATE)
+                .getBoolean("web_opt_in", false));
+        return webOptIn;
+    }
+
+    private View buildComposer() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(pad, UiKit.dp(this, 8), pad, pad);
+        bar.setBackground(UiKit.rounded(UiKit.SURFACE, 0));
+
+        input = new EditText(this);
+        input.setHint("Message or /calc /rsi /image /train /status /web /selftest");
+        input.setHintTextColor(UiKit.MUTED);
+        input.setTextColor(UiKit.TEXT);
+        input.setTextSize(14f);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setBackground(UiKit.rounded(UiKit.SURFACE_2, UiKit.dp(this, 22), UiKit.dp(this, 1),
+                UiKit.OUTLINE));
+        input.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 10), UiKit.dp(this, 14), UiKit.dp(this, 10));
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        input.setLayoutParams(ip);
+        bar.addView(input);
+
+        Button send = new Button(this);
+        send.setText("Send");
+        send.setAllCaps(false);
+        send.setTextColor(UiKit.ACCENT_INK);
+        send.setTextSize(14f);
+        send.setTypeface(Typeface.DEFAULT_BOLD);
+        send.setBackground(UiKit.rounded(UiKit.ACCENT, UiKit.dp(this, 22)));
+        send.setPadding(UiKit.dp(this, 18), 0, UiKit.dp(this, 18), 0);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 46));
+        sp.leftMargin = UiKit.dp(this, 10);
+        send.setLayoutParams(sp);
+        send.setOnClickListener(v -> submit());
+        bar.addView(send);
+        return bar;
+    }
+
+    // --------------------------------------------------------------- bubbles
+
+    private int maxBubbleWidth() {
+        int width = getResources().getDisplayMetrics().widthPixels;
+        return (int) (width * 0.84f);
+    }
+
+    private TextView addBubble(String role, String text) {
+        boolean user = "You".equals(role);
+        boolean tool = role.startsWith("Tool") || "RSI".equals(role);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(user ? Gravity.END : Gravity.START);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rp.topMargin = UiKit.dp(this, 7);
+        row.setLayoutParams(rp);
+
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+
+        TextView caption = new TextView(this);
+        caption.setText(role);
+        caption.setTextSize(11f);
+        caption.setTypeface(Typeface.DEFAULT_BOLD);
+        caption.setTextColor(user ? UiKit.MUTED : UiKit.ACCENT);
+        caption.setPadding(UiKit.dp(this, 4), 0, UiKit.dp(this, 4), UiKit.dp(this, 3));
+        column.addView(caption);
+
+        TextView bubble = new TextView(this);
+        bubble.setText(text);
+        bubble.setTextSize(14.5f);
+        bubble.setTextColor(UiKit.TEXT);
+        bubble.setTextIsSelectable(true);
+        if (tool) bubble.setTypeface(Typeface.MONOSPACE);
+        bubble.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 11), UiKit.dp(this, 14), UiKit.dp(this, 11));
+        int fill = user ? UiKit.USER_BG : (tool ? UiKit.TOOL_BG : UiKit.BOT_BG);
+        bubble.setBackground(UiKit.bubble(fill, UiKit.dp(this, 15), user));
+        bubble.setMaxWidth(maxBubbleWidth());
+        column.addView(bubble);
+
+        row.addView(column);
+        chat.addView(row);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+        return bubble;
     }
 
     private void addImage(File file) {
         ImageView view = new ImageView(this);
         view.setImageBitmap(BitmapFactory.decodeFile(file.getAbsolutePath()));
         view.setAdjustViewBounds(true);
-        view.setMaxWidth(320);
-        view.setMaxHeight(320);
+        view.setMaxWidth(UiKit.dp(this, 300));
+        view.setMaxHeight(UiKit.dp(this, 300));
+        view.setBackground(UiKit.rounded(UiKit.SURFACE_2, UiKit.dp(this, 14), UiKit.dp(this, 1),
+                UiKit.OUTLINE));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = UiKit.dp(this, 8);
+        view.setLayoutParams(lp);
         chat.addView(view);
         scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    // ---------------------------------------------------------------- engine
+
+    private void loadEngine() {
+        try {
+            engine = new LocalEngine(getApplicationContext());
+            final String version = engine.version();
+            ui.post(() -> status.setText("Local model ready · " + version));
+            String selftest = getIntent().getStringExtra("selftest");
+            String prompt = getIntent().getStringExtra("prompt");
+            String rsiPrompt = getIntent().getStringExtra("rsi");
+            if (selftest != null) {
+                runSelfTest();
+            } else if (rsiPrompt != null) {
+                writeProof("rsi.json", LocalTools.rsi(this, engine, rsiPrompt));
+            } else if (prompt != null) {
+                handle(prompt);
+            }
+        } catch (final Exception e) {
+            try {
+                android.util.Log.e("SHWTY", "LOCAL_ENGINE_FAILED", e);
+                writeProof("error.txt", String.valueOf(e.getMessage()));
+            } catch (Exception ignored) { }
+            ui.post(() -> {
+                status.setText("Model load failed: " + e.getMessage());
+                addBubble("SHWTY", "error: " + e.getMessage());
+                Toast.makeText(MainActivity.this, "Local model unavailable", Toast.LENGTH_LONG).show();
+            });
+        }
+    }
+
+    private void writeProof(String name, String content) throws Exception {
+        FileOutputStream out = new FileOutputStream(new File(getFilesDir(), name));
+        out.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        out.close();
     }
 
     private void submit() {
         final String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
         input.setText("");
-        addMessage("You", text);
+        addBubble("You", text);
         io.execute(() -> {
             try {
                 handle(text);
             } catch (final Exception e) {
-                ui.post(() -> addMessage("SHWTY", "error: " + e.getMessage()));
+                ui.post(() -> addBubble("SHWTY", "error: " + e.getMessage()));
             }
         });
     }
@@ -164,46 +355,44 @@ public final class MainActivity extends Activity {
             return;
         }
         if (text.startsWith("/calc ")) {
-            ui.post(() -> addMessage("Tool", LocalTools.calc(text.substring(6))));
+            final String result = LocalTools.calc(text.substring(6));
+            ui.post(() -> addBubble("Tool", result));
             return;
         }
         if (text.startsWith("/status")) {
-            ui.post(() -> addMessage("Tool", "{\"ok\":true,\"model\":" + LocalTools.quote(engine.version())
-                    + ",\"offline_by_default\":true}"));
+            final String result = "{\"ok\":true,\"model\":" + LocalTools.quote(engine.version())
+                    + ",\"offline_by_default\":true}";
+            ui.post(() -> addBubble("Tool", result));
             return;
         }
         if (text.startsWith("/web ")) {
             final String result = LocalTools.web(this, text.substring(5).trim());
-            ui.post(() -> addMessage("Tool", result));
+            ui.post(() -> addBubble("Tool", result));
             return;
         }
         if (text.startsWith("/train ")) {
             final String result = LocalTools.train(this, text.substring(7).trim());
-            ui.post(() -> addMessage("Tool (experimental)", result));
+            ui.post(() -> addBubble("Tool (experimental)", result));
             return;
         }
         if (text.startsWith("/image ")) {
             final File file = LocalTools.image(this, text.substring(7).trim());
             ui.post(() -> {
                 addImage(file);
-                addMessage("Tool demo", "procedural image, not a diffusion model");
+                addBubble("Tool demo", "procedural image, not a diffusion model");
             });
             return;
         }
         if (text.startsWith("/rsi ")) {
             final String result = LocalTools.rsi(this, engine, text.substring(5).trim());
-            File proof = new File(getFilesDir(), "rsi.json");
-            FileOutputStream out = new FileOutputStream(proof);
-            out.write(result.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            out.close();
-            ui.post(() -> addMessage("RSI", result));
+            writeProof("rsi.json", result);
+            ui.post(() -> addBubble("RSI", result));
             return;
         }
         final TextView[] holder = new TextView[1];
         final CountDownLatch latch = new CountDownLatch(1);
         ui.post(() -> {
-            addMessage("SHWTY", "…");
-            holder[0] = (TextView) chat.getChildAt(chat.getChildCount() - 1);
+            holder[0] = addBubble("SHWTY", "…");
             latch.countDown();
         });
         latch.await();
@@ -211,13 +400,10 @@ public final class MainActivity extends Activity {
         StringBuilder streamed = new StringBuilder();
         String answer = engine.generate(text, piece -> {
             streamed.append(piece);
-            ui.post(() -> last.setText("SHWTY: " + streamed.toString()));
+            ui.post(() -> last.setText(streamed.toString()));
         });
-        ui.post(() -> last.setText("SHWTY: " + answer));
-        File proof = new File(getFilesDir(), "last_answer.txt");
-        FileOutputStream proofOut = new FileOutputStream(proof);
-        proofOut.write(answer.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        proofOut.close();
+        ui.post(() -> last.setText(answer));
+        writeProof("last_answer.txt", answer);
     }
 
     private void runSelfTest() throws Exception {
@@ -228,10 +414,10 @@ public final class MainActivity extends Activity {
         String report = "{\"app\":\"SHWTY Mobile\",\"result\":\"SELFTEST_PASS\",\"model\":" + model
                 + ",\"calc\":" + calc + ",\"image\":" + image + ",\"train\":" + train
                 + ",\"web_default\":false}";
-        File out = new File(getFilesDir(), "selftest.json");
-        FileOutputStream stream = new FileOutputStream(out);
-        stream.write(report.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        stream.close();
-        ui.post(() -> status.setText("SELFTEST_PASS written to files/selftest.json"));
+        writeProof("selftest.json", report);
+        ui.post(() -> {
+            status.setText("SELFTEST_PASS written to files/selftest.json");
+            addBubble("Tool", report);
+        });
     }
 }

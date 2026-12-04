@@ -714,3 +714,26 @@ async function runSelfTest() {
 }
 const selfTestBtn = document.getElementById('runSelfTest');
 if (selfTestBtn) selfTestBtn.addEventListener('click', runSelfTest);
+
+// ---------------------------------------------------------------------------
+// V13: light/dark theme toggle. Persisted locally; the default is the pinned
+// dark palette, so an unset value renders the same as before.
+// ---------------------------------------------------------------------------
+(function initTheme() {
+  const root = document.documentElement;
+  let stored = null;
+  try { stored = localStorage.getItem('hcs_studio_theme'); } catch (e) { stored = null; }
+  if (stored === 'light' || stored === 'dark') root.dataset.theme = stored;
+  const btn = document.getElementById('themeToggle');
+  if (!btn) return;
+  const sync = () => {
+    const light = root.dataset.theme === 'light';
+    btn.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+  };
+  sync();
+  btn.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem('hcs_studio_theme', root.dataset.theme); } catch (e) { /* local only */ }
+    sync();
+  });
+})();

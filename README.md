@@ -55,15 +55,17 @@ wheel, and a headless-built APK.
 
 ## Highlights in `v10.0.0-rc.4`
 
-| Area | What changed in V10 (built atop V9.5) |
+| Area | What changed (V10 highlights · V13 UI/UX) |
 |---|---|
+| **Studio UI redesign (V13, on `main`)** | Rebuilt Studio design system: sticky app bar with a live **light/dark** toggle, icon **navigation rail** (scrollable chips on mobile), and card/pill/toggle/skeleton components on one shared token palette. All four UI contract suites green — a11y `19 checks`, routes `9/9`, keyboard `40 focusables`, E2E `12 workflows` incl. 200 %-zoom (640 px) and `390×844`. Screenshots: `docs/screenshots/v13/`. |
+| **SHWTY Mobile chat redesign (V13, on `main`)** | Modern on-device chat UI: app bar + avatar, tappable command chips, captioned message bubbles, rounded composer, `Material.NoActionBar` with edge-to-edge insets. Emulator (API 35): `SELFTEST_PASS` and answer `Hello! How can I help you today?`; see `docs/screenshots/v13/android-emulator-chat.png`. |
 | **SHWTY Mobile local chat (`rc.4`+)** | Android APK with a pinned Apache-2.0 `SmolLM2-135M` ONNX model and MIT ONNX Runtime, fully local chat, RSI loop, tool commands, procedural image demo, prompt-adapter training demo and opt-in `web` tool (default off). Emulator-proven: chat answer, `SELFTEST_PASS`, 2-cycle RSI checkpoint; no physical-device or Gemini-quality claim. |
 | **Desktop one-click use (`rc.4`)** | The installer creates four user-scoped **Desktop** and Start Menu shortcuts: `HCSUDA Studio` (`hcsbridge-rest --open-browser`, loopback), `HCSUDA Phone Connect` (`--lan --open-browser`, explicit pairing opt-in), `HCSUDA Doctor` and `HCSUDA Coder`. `SETUP_EXE_PASS ... desktop_shortcuts=4` verifies target, arguments and removal on uninstall in a sandbox. |
 | **Direct phone connection (`rc.4`)** | Studio shows LAN state, bind address, port and the live 6-digit pairing code in **Settings → Phone Connect**; `OPEN_BROWSER_PHONE_STATUS_PASS scenarios=2` proves loopback and LAN modes. The code is never persisted; LAN has no TLS and is never the default. |
 | **One-click self-test (`rc.4`)** | **Settings → Run Quick Self-Test** calls eight real REST endpoints and reports `SELFTEST_PASS` with per-check detail; E2E verifies it in the browser alongside 12 workflows and a fresh screenshot. |
 | **Real-ESRGAN 4x ONNX (`hcsinfer`)** | Fixed `V9.5-F-007`: `hcsinfer upscale` and `hcsinfer image --upscale *.onnx` now dispatch `.onnx` super-resolution models (`real_esrgan_x4.onnx`, tiled 4x inference via `.venv` `onnxruntime`) with fail-closed dimension checks (`512x512 -> 2048x2048` verified). |
 | **SHWTY Mobile Vision->VLM->SSE & Voice** | `POST /api/v1/mobile/vision` supports bounded in-memory frame intake + optional local `SmolVLM2-500M` (`llama-mtmd-cli`) summary (`"analyze":true`), wired via Studio `#pinMobile` into `POST /api/v1/agent/stream` (`"include_mobile_frame":true`). Headless SDK 35 APK adds UDP discovery, 64 KiB vision frame upload, and Push-to-Talk Voice -> `whisper-cli` STT. |
-| **Silicon-Valley Studio UI/UX** | Dark-glass cockpit (`Studio v10.0.0-rc.4`) with instant **EN / DE / FR** switching, Zero-Knowledge preset cards, responsive reflow verified from `390x844` mobile & `640x400@2x` zoom up to `1920px`, keyboard traversal (38 focusables), and 9 tabs. |
+| **Silicon-Valley Studio UI/UX** | Dark-glass cockpit with instant **EN / DE / FR** switching, a live light/dark theme toggle, Zero-Knowledge preset cards, responsive reflow verified from `390x844` mobile & `640x400@2x` zoom up to `1440px`, keyboard traversal (40 focusables), and 9 sections. |
 | **Live animated Vulkan + CPU shaders** | `plasma_rgba_u32` compute animation driven through `POST /api/v1/visuals/frame` with real dispatch-time, Mpixel/s and backend (`Vulkan` vs `CPU`) telemetry streamed to the Studio canvas. |
 | **Built-in Agent IDE** | Workspace tree, file viewer, bounded tool runner, context pins, collapsible **Sequential Thinking**, and real `text/event-stream` (`POST /api/v1/agent/stream`) with System-One JEV routing. |
 | **Train & RSI tab** | Visual SD-Turbo/VLM/ESRGAN pipeline, a **Self-Healing RSI Loop** with a live **Auto-RSI after task** toggle, TIES-DARE/SLERP merge selection, and a training-loss chart. |
@@ -167,16 +169,17 @@ They are demos, not general-purpose models:
 
 ## Visual Proof Gallery
 
-Captured from `hcsbridge-rest` Studio `v10.0.0-rc.4` at 1280×800 and `390×844` mobile emulation (`docs/screenshots/v10/*.png`); the full set of 9 tab
-screenshots lives under `docs/screenshots/v10/` (including `route-sweep-v10rc4.json` and `e2e-workflows.json`).
+Captured from `hcsbridge-rest` Studio on `main` **V13** at 1440×900, 1280×800 and `390×844` mobile emulation (`docs/screenshots/v13/*.png`, incl. `route-sweep.json` and `e2e-workflows.json`). The V13 UI suites all pass: a11y `19 checks`, routes `9/9`, keyboard `40 focusables`, E2E `12 workflows`.
 
-| Overview | Train & RSI Loop |
+| Studio overview (V13, 1440×900) | Android SHWTY Mobile (V13) |
 | :---: | :---: |
-| ![Studio overview](docs/screenshots/v10/studio-overview-1280x800.png) | ![Train & RSI](docs/screenshots/v10/studio-train-rsi-1280x800.png) |
-| **Quick Self-Test (rc.4)** | **Live Shaders & CPU** |
-| ![Quick self-test](docs/screenshots/v10/studio-selftest-1280x800.png) | ![Live shaders](docs/screenshots/v10/studio-live-shaders-1280x800.png) |
-| **CUDA Migration** | |
-| ![CUDA migration](docs/screenshots/v10/studio-cuda-migration-1280x800.png) | |
+| ![Studio overview](docs/screenshots/v13/studio-overview-1440x900.png) | ![SHWTY Mobile](docs/screenshots/v13/android-emulator-chat.png) |
+| **Live Shaders & CPU** | **Train & RSI Loop** |
+| ![Live shaders](docs/screenshots/v13/route-visuals-tab-1280x800.png) | ![Train & RSI](docs/screenshots/v13/route-train-tab-1280x800.png) |
+| **CUDA Migration** | **Quick Self-Test** |
+| ![CUDA migration](docs/screenshots/v13/route-migrate-1280x800.png) | ![Quick self-test](docs/screenshots/v13/studio-selftest-1280x800.png) |
+| **Mobile reflow (390×844)** | **200 % zoom reflow (640×400)** |
+| ![Mobile reflow](docs/screenshots/v13/studio-mobile-390x844.png) | ![Zoom reflow](docs/screenshots/v13/studio-200pct-zoom-640x400.png) |
 
 ---
 
@@ -280,6 +283,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_android_apk.ps
 
 ## Documentation
 
+- [V13 Masterplan](docs/v13/V13_MASTERPLAN.md) · [V13 status](docs/v13/STATUS.md) · [V13 UI design system](docs/v13/UI_REDESIGN_SPEC.md) · [V13 evidence index](docs/v13/EVIDENCE_INDEX.md) · [V13 failures](docs/v13/FAILURES.md)
 - [V10 Masterplan](docs/v10/V10_MASTERPLAN.md) · [V9.5 Masterplan](docs/v9.5/MASTERPLAN.md) · [V9 status](docs/v9/STATUS.md) · [Known Limitations](docs/KNOWN_LIMITATIONS.md)
 - [Test Matrix](docs/TEST_MATRIX.md) · [Benchmark protocol](docs/v9/BENCHMARK_PROTOCOL.md) · [Release gates](docs/v9/RELEASE_GATES.md)
 - [CUDA Compatibility Matrix](docs/compatibility/cuda-api-matrix.md) · [Decisions (ADR index)](docs/v9/DECISIONS.md)
