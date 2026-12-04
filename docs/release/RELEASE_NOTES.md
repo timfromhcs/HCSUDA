@@ -7,6 +7,11 @@ number of verified capabilities is preferred over a long feature list that canno
 **Release identity:** tag `v10.0.0` (GitHub **latest**, not a prerelease), built from the tagged
 commit on the `windows-release` (Vulkan) and `windows-cpu-only` (CPU) Release presets.
 
+**Post-release note (2026-12-04):** the tagged commit's first hosted `CI` run flagged one stale
+version literal in a *unit-test oracle* (`tests/unit/test_api.cpp`), not in any shipped binary.
+The oracle was made drift-proof (it now compares against `HCS_VERSION_STRING`) in `4d1c398`, where
+`main` is green on all **9/9** CI jobs. The published artifacts are unaffected by that change.
+
 **Honest external boundaries:** the Windows installers are **unsigned** (no OV/EV Authenticode
 certificate; integrity is SHA-256 only). Hardware QA is verified on **AMD Ryzen 7 7735HS +
 AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA GPUs, a clean
