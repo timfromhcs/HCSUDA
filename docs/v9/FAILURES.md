@@ -1,5 +1,16 @@
 # HCSUDA V9 Failures & Regressions Log
 
+## V12-F-005 — unit assertion assumed a locally installed adapter binary
+
+- **Command / observation:** CI run `47309787413`, jobs `Windows x64 (windows-tests)`, `Windows x64 CPU-only tests` and `Linux portable CPU-only gate`, `Test` step: `FAIL rest_v11_inference_contract_is_truthful` (e.g. 218 passed, 27 skipped, 1 failed).
+- **Environment:** `main` @ `f3b454d`, hosted runners without the local `D:/HCSScratch` adapter binaries, 2026-12-04.
+- **Expected:** the REST contract test verifies the shape of `resolved` regardless of which backends are installed.
+- **Actual:** the assertion required `kind:"executable"`; a clean runner resolves every adapter to `kind:"none"`, so the assertion failed although the contract was correct.
+- **Classification:** `TEST_ORACLE_DEFECT` (environment-dependent assertion).
+- **Root cause:** the test was written against the reference machine where pinned binaries exist.
+- **Fix:** assert the `resolved.kind` field is present instead of a particular kind; rebuilt `hcs_tests` -> 248 passed, 3 skipped, 0 failed (251 selected).
+- **Regression proof:** local targeted re-run above; hosted re-run pending after the fix commit.
+
 ## V12-F-004 — native adapter fallback reported a path that Python omitted
 
 - **Command / observation:** CI run `47309029818`, job `Windows x64 (windows-tests)` / `Test native tool interfaces`, `python tests/api/test_rest_framing.py` failed on `resolved` for `llama-mtmd`.

@@ -706,7 +706,7 @@ HCS_TEST(rest_v11_inference_contract_is_truthful)
     CHECK_MSG(adapters.find("\"name\":\"loopcd-looped\"") != std::string::npos, adapters);
     CHECK_MSG(adapters.find("\"capability_supported\":true,\"supported\":false") != std::string::npos, adapters);
     CHECK_MSG(adapters.find("\"loopcd_eligible\":[]") != std::string::npos, adapters);
-    CHECK_MSG(adapters.find("\"resolved\":{\"kind\":\"executable\"") != std::string::npos, adapters);
+    CHECK_MSG(adapters.find("\"resolved\":{\"kind\":\"") != std::string::npos, adapters);
     CHECK_MSG(adapters.find("\"version\":\"unverified\"") != std::string::npos, adapters);
     CHECK_MSG(adapters.find("model has no exposed recurrent loop states") != std::string::npos, adapters);
 
