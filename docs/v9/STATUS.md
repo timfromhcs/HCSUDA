@@ -9,6 +9,7 @@
 - **Failures:** MSVC `C2676` from `std::filesystem::path::preferred_separator` (`wchar_t`) fixed with explicit `char` separators; a wrong `parents[1]` script path in the new harness fixed to `parents[2]`; Windows path case (`.exe`/`.EXE`) normalised in the parity assertion. No product regression remained after the re-runs.
 - **Regressions / unverified:** no new release artifact or tag; the full 6-preset sweep for a V12 RC snapshot remains V12-007. A1 (Authenticode), A2 (clean VM), A3 (Intel/NVIDIA) and a physical Android device remain external blockers.
 - **Next single work item:** V12-004 — C ABI/HCSIR/Vulkan parity and fixed CUDA positive/negative fixtures, then V12-005–007.
+- **Integration (2026-12-04 09:39 UTC / 10:39 Berlin):** committed the V11/V12 work stream as `2c40d806e07b9d5b2f6aa37aa0d383bc0971c378` on `codex/v12`, checked out `main`, merged the branch (fast-forward from `4845b93`), and pushed `main` (`4845b93..2c40d80`) plus `codex/v12` to `origin`. CI workflow run `47308518532` was queued on `2c40d80` at push time; no claim of a green hosted run until it completes. No tag or release asset was published.
 
 ## Checkpoint `V12-001` — baseline and LoopCD execution contract
 
