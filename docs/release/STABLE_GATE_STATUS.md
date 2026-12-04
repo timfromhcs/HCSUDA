@@ -1,6 +1,6 @@
-# Stable gate status - honest, evidence-linked (`v10.0.0`)
+# Stable gate status - honest, evidence-linked (`v10.1.0`)
 
-Current identity: product version `10.0.0`, tag `v10.0.0`.
+Current identity: product version `10.1.0`, tag `v10.1.0`.
 This document maps every mandatory gate in `AGENTSv9.md` §14 to real
 evidence or an open external owner boundary (A1–A3 in `docs/release/EXTERNAL_BLOCKERS.md`).
 Masterplans: `docs/v10/V10_MASTERPLAN.md` and `docs/v9.5/MASTERPLAN.md`.

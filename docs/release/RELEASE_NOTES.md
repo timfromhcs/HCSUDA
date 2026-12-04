@@ -1,16 +1,12 @@
-# HCSUDA 10.0.0 — release notes
+# HCSUDA 10.1.0 — release notes
 
-HCSUDA `v10.0.0` (HCS Unified Compute Runtime) is the first **stable** release of the 10.x line.
-It builds on `v10.0.0-rc.4` and adds the V13 Studio and SHWTY Mobile UI/UX modernization. A small
-number of verified capabilities is preferred over a long feature list that cannot be reproduced.
+HCSUDA `v10.1.0` (HCS Unified Compute Runtime) is a **minor** release that adds the V14–V16 UI/UX
+work on top of the stable `v10.0.0`. Studio and SHWTY Mobile gained deeper accessibility, clearer
+operational context and better chat ergonomics. Correctness and honest boundaries still take priority
+over feature count.
 
-**Release identity:** tag `v10.0.0` (GitHub **latest**, not a prerelease), built from the tagged
+**Release identity:** tag `v10.1.0` (GitHub **latest**, not a prerelease), built from the tagged
 commit on the `windows-release` (Vulkan) and `windows-cpu-only` (CPU) Release presets.
-
-**Post-release note (2026-12-04):** the tagged commit's first hosted `CI` run flagged one stale
-version literal in a *unit-test oracle* (`tests/unit/test_api.cpp`), not in any shipped binary.
-The oracle was made drift-proof (it now compares against `HCS_VERSION_STRING`) in `4d1c398`, where
-`main` is green on all **9/9** CI jobs. The published artifacts are unaffected by that change.
 
 **Honest external boundaries:** the Windows installers are **unsigned** (no OV/EV Authenticode
 certificate; integrity is SHA-256 only). Hardware QA is verified on **AMD Ryzen 7 7735HS +
@@ -18,17 +14,28 @@ AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA 
 disposable Windows VM and a physical Android device run remain externally blocked
 (`docs/release/EXTERNAL_BLOCKERS.md`). LAN mode is explicit opt-in and has **no TLS**.
 
-**Release artifacts (`v10.0.0`, Release build, built from the tagged commit):**
-* `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned, four desktop shortcuts)
-* `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned, four desktop shortcuts)
-* `hcsuda-10.0.0-py3-none-any.whl` (pure-Python fallback; `native_loaded=False`)
-* `SHWTY-Mobile-v10.0.0.apk` (Android SDK 35 debug-signed APK)
-* `SHA256SUMS-v10.0.0.txt`, per-artifact `.sha256` sidecars and CycloneDX SBOM
-  (`docs/release/sbom.json`). Exact digests are recorded in the published checksum file, not
-  inferred from documentation: Vulkan installer `d34db71a5960b9974e79b71410cba7e3cfb9d616b1a57e3a93453ed1dea29854` (also the `HCSUDA-Setup-x64.exe` alias), CPU installer `7e30b5d30ac9baf00910f34260d1f92ce9dcffd966353d2da3329a49b0786f16`, wheel `656e2c1ce71b2f05fd3f5fdcfa35ae5932a18b564ecea2a17fed26d447ea4c0e`, APK `250c166a420415525f69f5f2fb39572903a306907f6519cb51ef259b0133d499`.
+**Release artifacts (`v10.1.0`, Release build, built from the tagged commit):**
+* `HCSUDA-v10.1.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned, four desktop shortcuts) — SHA-256 `2a961f56c6434cfb1c73f2814e0987d780bdf1ca41f5e803d1c651cb472095dc` (also the `HCSUDA-Setup-x64.exe` alias)
+* `HCSUDA-v10.1.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned) — SHA-256 `ebdd26a733ef6ba2076515e8ede0167346c6946577ae32f5f5ddd27a030ec66c`
+* `hcsuda-10.1.0-py3-none-any.whl` (pure-Python fallback; `native_loaded=False`) — SHA-256 `25d914168e81d4d97680ea8041bc1ef81d5b35f95713418efe955afc365fe498`
+* `SHWTY-Mobile-v10.1.0.apk` (Android SDK 35 debug-signed APK) — SHA-256 `ea207f8aded5e7e65fba0f272348e454c6e68a257631bfd4583dd40c3d8737f8`
+* `SHA256SUMS-v10.1.0.txt`, per-artifact `.sha256` sidecars and CycloneDX SBOM (`docs/release/sbom.json`).
 * **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
-## What is new in `v10.0.0` (V13 UI/UX)
+## What is new in `v10.1.0` (V14–V16)
+
+* **Studio:** live KPI tiles; skeleton/loading + error/retry states; accessible charts (`role="img"` +
+  text alternative, `aria-busy`); verified light-theme contrast; skip link + focusable main +
+  `th scope="col"`; freshness timestamps; keyboard shortcuts (1–9, `/`); **comfortable/compact
+  density**; copy-telemetry; About provenance. Contract suites: a11y `19`, routes `9/9`,
+  keyboard `40 focusables`, E2E `12 workflows`.
+* **SHWTY Mobile:** starter prompts, send disabled until text, send→**Stop**; auto-scroll that yields
+  to the user; per-answer **Copy/Retry/Share**; honesty line; timestamps + message grouping;
+  `transcript.jsonl` persistence with restart replay; separate prefill/decode timing and tokens/s;
+  clear-conversation. Emulator (API 35): `SELFTEST_PASS`.
+* **Test oracle:** version assertion now compares against `HCS_VERSION_STRING` (drift-proof).
+
+## What shipped in `v10.0.0` (V13 UI/UX, included)
 
 * **Studio UI/UX redesign (V13):** shared HCS token palette, sticky app bar with a live **light/dark**
   theme toggle, icon navigation rail (scrollable chips on mobile), and card/pill/toggle/skeleton

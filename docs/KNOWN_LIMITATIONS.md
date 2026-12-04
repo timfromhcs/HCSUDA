@@ -1,10 +1,10 @@
-# Known limitations (`v10.0.0`)
+# Known limitations (`v10.1.0`)
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with
 `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/v9.5/MASTERPLAN.md`, and `docs/v10/V10_MASTERPLAN.md`.
 
-Current release identity: **product `10.0.0`, tag `v10.0.0`**. External gates A1 (code signing),
+Current release identity: **product `10.1.0`, tag `v10.1.0`**. External gates A1 (code signing),
 A2 (disposable clean VM) and A3 (physical Intel/NVIDIA hardware) remain owner-only and are
 explicitly disclosed rather than claimed.
 
@@ -222,7 +222,7 @@ is `docs/v9/RELEASE_GATES.md`.
   Gradle) and is **debug-signed**, not release-signed. It implements pairing, status, SSE chat,
   app-window frame upload, LAN discovery, and Push-to-Talk voice; no physical Android device has been tested yet.
 
-## Local AI adapters (`v10.0.0`)
+## Local AI adapters (`v10.1.0`)
 
 * Verified locally: Piper TTS → `whisper.cpp` STT round trip (EN), SD-Turbo
   (`steps=4, cfg=1.0`) text-to-image on the Radeon 680M (Vulkan), producing a real 512×512 PNG,

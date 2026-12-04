@@ -64,12 +64,12 @@ $unsigned = Join-Path $work 'shwty-unsigned.apk'
 $aligned = Join-Path $work 'shwty-aligned.apk'
 $outDir = Join-Path $repo 'artifacts'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$outApk = Join-Path $outDir 'SHWTY-Mobile-v10.0.0.apk'
+$outApk = Join-Path $outDir 'SHWTY-Mobile-v10.1.0.apk'
 
 Write-Host '1/7 aapt2 link (manifest + assets)'
 & $aapt2 link -o $unsigned --manifest (Join-Path $appDir 'AndroidManifest.xml') `
     -I $androidJar -A $assetsDir.Replace('\', '/') --min-sdk-version 24 --target-sdk-version 35 `
-    --version-code 100001 --version-name 10.0.0
+    --version-code 100100 --version-name 10.1.0
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed ($LASTEXITCODE)" }
 
 Write-Host '2/7 javac (Java 8 bytecode)'
