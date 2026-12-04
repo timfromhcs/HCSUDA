@@ -36,7 +36,29 @@ if (Test-Path -LiteralPath $work) { Remove-Item -Recurse -Force $work }
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 $classesDir = Join-Path $work 'classes'
 $dexDir = Join-Path $work 'dex'
-New-Item -ItemType Directory -Force -Path $classesDir, $dexDir | Out-Null
+$nativeDir = Join-Path $work 'native'
+$assetsDir = Join-Path $work 'assets'
+$modelSource = Join-Path $repo 'artifacts\android-models'
+$ortAar = Join-Path $repo 'artifacts\android-deps\onnxruntime-android-1.18.0.aar'
+foreach ($required in @($modelSource, $ortAar)) {
+    if (-not (Test-Path -LiteralPath $required)) { throw "missing local model/runtime asset: $required" }
+}
+New-Item -ItemType Directory -Force -Path $classesDir, $dexDir, $nativeDir, (Join-Path $assetsDir 'models') | Out-Null
+foreach ($entry in @(@('onnx\model_int8.onnx', 'model_int8.onnx'), @('vocab.json', 'vocab.json'), @('merges.txt', 'merges.txt'))) {
+    Copy-Item -LiteralPath (Join-Path $modelSource $entry[0]) -Destination (Join-Path $assetsDir ('models\' + $entry[1])) -Force
+}
+$ortZip = Join-Path $work 'ort-mobile.zip'
+$ortDir = Join-Path $work 'ort'
+Copy-Item -LiteralPath $ortAar -Destination $ortZip -Force
+Expand-Archive -LiteralPath $ortZip -DestinationPath $ortDir -Force
+$ortClasses = Join-Path $ortDir 'classes.jar'
+foreach ($abi in @('x86_64', 'arm64-v8a', 'armeabi-v7a', 'x86')) {
+    $source = Join-Path $ortDir ('jni\' + $abi)
+    if (-not (Test-Path -LiteralPath $source)) { continue }
+    $target = Join-Path $nativeDir ('lib\' + $abi)
+    New-Item -ItemType Directory -Force -Path $target | Out-Null
+    Get-ChildItem -Path $source -Filter *.so | Copy-Item -Destination $target -Force
+}
 
 $unsigned = Join-Path $work 'shwty-unsigned.apk'
 $aligned = Join-Path $work 'shwty-aligned.apk'
@@ -44,31 +66,42 @@ $outDir = Join-Path $repo 'artifacts'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $outApk = Join-Path $outDir 'SHWTY-Mobile-v10.0.0.apk'
 
-Write-Host '1/6 aapt2 link (manifest + no-resources)'
+Write-Host '1/7 aapt2 link (manifest + assets)'
 & $aapt2 link -o $unsigned --manifest (Join-Path $appDir 'AndroidManifest.xml') `
-    -I $androidJar --min-sdk-version 24 --target-sdk-version 35 `
-    --version-code 100000 --version-name 10.0.0
+    -I $androidJar -A $assetsDir.Replace('\', '/') --min-sdk-version 24 --target-sdk-version 35 `
+    --version-code 100001 --version-name 10.0.0
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed ($LASTEXITCODE)" }
 
-Write-Host '2/6 javac (Java 8 bytecode)'
+Write-Host '2/7 javac (Java 8 bytecode)'
 $sources = Get-ChildItem -Recurse -Filter *.java (Join-Path $appDir 'java') | ForEach-Object { $_.FullName }
-& javac -source 8 -target 8 -encoding UTF-8 -classpath $androidJar -d $classesDir $sources
+& javac -source 8 -target 8 -encoding UTF-8 -classpath "$androidJar;$ortClasses" -d $classesDir $sources
 if ($LASTEXITCODE -ne 0) { throw "javac failed ($LASTEXITCODE)" }
 
-Write-Host '3/6 d8 (dex)'
+Write-Host '3/7 d8 (dex)'
 $classFiles = Get-ChildItem -Recurse -Filter *.class $classesDir | ForEach-Object { $_.FullName }
-& $d8 --lib $androidJar --min-api 24 --output $dexDir $classFiles
+& $d8 --lib $androidJar --min-api 24 --output $dexDir $classFiles $ortClasses
 if ($LASTEXITCODE -ne 0) { throw "d8 failed ($LASTEXITCODE)" }
 
-Write-Host '4/6 add classes.dex'
+Write-Host '4/7 add classes.dex and native libraries'
 & jar --update --file $unsigned -C $dexDir 'classes.dex'
 if ($LASTEXITCODE -ne 0) { throw "jar update failed ($LASTEXITCODE)" }
+foreach ($lib in Get-ChildItem -Recurse -Filter *.so $nativeDir) {
+    $relative = $lib.FullName.Substring($nativeDir.Length + 1).Replace('\', '/')
+    & jar --update --file $unsigned -C $nativeDir $relative
+    if ($LASTEXITCODE -ne 0) { throw "jar native update failed ($LASTEXITCODE)" }
+}
 
-Write-Host '5/6 zipalign'
+Write-Host '5/7 normalize ZIP entry names (aapt2 emits backslashes on Windows)'
+$normalized = Join-Path $work 'normalized.apk'
+& python -B (Join-Path $repo 'scripts\fix_apk_zip.py') $unsigned $normalized
+if ($LASTEXITCODE -ne 0) { throw "zip normalization failed ($LASTEXITCODE)" }
+$unsigned = $normalized
+
+Write-Host '6/7 zipalign'
 & $zipAlign -f 4 $unsigned $aligned
 if ($LASTEXITCODE -ne 0) { throw "zipalign failed ($LASTEXITCODE)" }
 
-Write-Host '6/6 apksigner (debug keystore)'
+Write-Host '7/7 apksigner (debug keystore)'
 $keystore = Join-Path $env:USERPROFILE '.android\debug.keystore'
 if (-not (Test-Path -LiteralPath $keystore)) {
     & keytool -genkeypair -keystore $keystore -alias androiddebugkey -storepass android `

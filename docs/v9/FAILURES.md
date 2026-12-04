@@ -1,5 +1,15 @@
 # HCSUDA V9 Failures & Regressions Log
 
+## V12-F-006 — Android emulator inference chain (multiple environment/source defects)
+
+- **Observation:** first APK builds installed but failed in the x86_64 emulator with, in order: `UnsatisfiedLinkError libonnxruntime4j_jni.so not found`, backslash asset names (`models\model_int8.onnx`), `resources.arsc` compressed (install error `-124`), `ORT_INVALID_ARGUMENT - ONNX format model is not supported in this build`, `Supplied array has a zero dimension`, a native `SIGFPE` from a zero-dimension initializer, a `Range_2706` shape mismatch on second generation, and empty decoded text.
+- **Environment:** local AVD `hcsuda_rc4`, API 35 x86_64 with WHPX, 2026-12-04.
+- **Expected:** install, load model, generate text, RSI loop and self-test on-device.
+- **Actual / root causes:** native libs were skipped because `Copy-Item -LiteralPath` does not expand `*.so`; aapt2 emitted backslash ZIP entries on Windows; the post-processing recompressed `resources.arsc`; `onnxruntime-mobile` is a reduced build without ONNX-format support; ORT Java rejects zero-length tensor dimensions; ORT memory-pattern buffer reuse broke the second run; `BpeTokenizer.decode` looked up an `Integer` map with a `Long` key.
+- **Classification:** mixed `SOURCE_REGRESSION` and `ENVIRONMENT` (toolchain behaviour), resolved one at a time with re-runs, not guessed.
+- **Fixes:** wildcard copy for `.so`, a `scripts/fix_apk_zip.py` normalization step that forces `resources.arsc`/`lib/*` to `ZIP_STORED` before zipalign, full `onnxruntime-android` AAR (MIT), initial KV cache of length 1 with zeros and `setMemoryPatternOptimization(false)`, and the correct `Integer` key in the tokenizer.
+- **Regression proof:** `docs/v12/ANDROID_EMULATOR_EVIDENCE.md` — chat answer, RSI checkpoint, `SELFTEST_PASS`, screenshot; final `APK_BUILD_PASS ... sha256=4e8b6f49915632c9...`; `apksigner verify` v2/v3.
+
 ## V12-F-005 — unit assertion assumed a locally installed adapter binary
 
 - **Command / observation:** CI run `47309787413`, jobs `Windows x64 (windows-tests)`, `Windows x64 CPU-only tests` and `Linux portable CPU-only gate`, `Test` step: `FAIL rest_v11_inference_contract_is_truthful` (e.g. 218 passed, 27 skipped, 1 failed).

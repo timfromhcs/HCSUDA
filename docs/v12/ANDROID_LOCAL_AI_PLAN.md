@@ -1,6 +1,6 @@
 # SHWTY Mobile — lokaler Chat-Assistent mit RSI, Bild, Tools und Training (Plan)
 
-> **Status:** `Proposed` · 2026-12-04 · Basis `main` `9118db4` / `v10.0.0-rc.4`
+> **Status:** `Implemented (emulator-proven, partial feature honesty)` · 2026-12-04 · Basis `main` `3e74ba5`
 > **Ziel:** Die bestehende SHWTY-Mobile-App (bisher LAN-Client für `hcsbridge-rest`) zu einer
 > chat-zentrierten, lokal laufenden App ausbauen: lokal inferieren, RSI-Loop, Bildgenerierung,
 > Tool-Nutzung, begrenztes Modell-Training und optionaler Internet-Zugriff — ohne Cloud-Zwang,
@@ -142,3 +142,20 @@ Fail-Closed bei Unsupported, keine physikalischen Geräte-Claims ohne Gerät.
 6. Phase F (Tests/Doku/Release).
 
 Freigabe für Produktcode erst nach Phase A; bis dahin bleibt dieses Dokument der einzige Stand.
+
+---
+
+## 8. Umsetzungsstand (2026-12-04)
+
+- **Phase A–F productiv umgesetzt, mit ehrlichen Abweichungen:** Apache-2.0-Modell und MIT-Laufzeit
+  sind in `docs/v12/ANDROID_MODEL_PROVENANCE.md` gepinnt; `scripts/download_android_assets.py`
+  lädt sie explizit; Gewichte liegen nur unter `artifacts/` und nicht in Git.
+- **Chat/RSI/Tools/Bild/Training** sind im Emulator nachgewiesen
+  (`docs/v12/ANDROID_EMULATOR_EVIDENCE.md`): `Hello! How can I help you today?`,
+  `SELFTEST_PASS`, `rsi.json` mit 2 Zyklen und Checkpoint-Hash.
+- **Abweichungen vom ursprünglichen Ziel:** Bild ist prozeduraler Canvas-Demo-Generator
+  (kein Apache-2.0-Diffusionsmodell mit Nutzungsqualität verfügbar); Training ist ein
+  Prompt-/Beispiel-Digest ohne Gewichtsupdate (`weight_update:false`); `web` ist standardmäßig
+  aus und benötigt explizites Opt-in. Kein Gemini-Niveau, kein physisches Gerät.
+- **Offen:** physische ARM64-Geräte, echte Diffusions-/Trainingsmodelle mit geprüfter Lizenz,
+  On-Device-Gewichtsupdates und ein Release-Signaturpfad für die APK.

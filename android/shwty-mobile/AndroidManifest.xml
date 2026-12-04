@@ -11,6 +11,8 @@
     <application
         android:label="SHWTY Mobile"
         android:allowBackup="false"
+        android:debuggable="true"
+        android:extractNativeLibs="true"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"

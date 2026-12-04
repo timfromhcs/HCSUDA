@@ -1,5 +1,14 @@
 # HCSUDA V9 Status
 
+## Checkpoint `SHWTY Mobile` — local chat/RSI proven in Android emulator (2026-12-04 16:45 UTC / 17:45 Berlin)
+
+- **Work item:** replaced the LAN-only Android client with a chat-first local assistant. Pinned Apache-2.0 `SmolLM2-135M-Instruct-ONNX` (revision `b8a5c0f…`) and MIT `onnxruntime-android:1.18.0`; Java BPE tokenizer + KV-cache generation; tools (`calc`, `/rsi`, `/image`, `/train`, `/status`, opt-in `/web`); chat UI and intent-driven test hooks. Headless APK build extended with assets, native libs and ZIP normalization.
+- **Verification (exit 0, on local AVD `hcsuda_rc4`, API 35 x86_64 WHPX):** `scripts/build_android_apk.ps1` → `APK_BUILD_PASS bytes=157672668 sha256=4e8b6f49915632c9...`; `adb install` success; `apksigner verify` v2/v3 debug; chat via `--es prompt Hello` → `Hello! How can I help you today?`; `--es rsi test` → `{"ok":true,"promoted":true,"best_score":2,...,"cycles":[...2]}`; `--es selftest 1` → `SELFTEST_PASS` with `answer_chars=77`, `streamed_chars=77`, calc/image/train ok, `web_default:false`. Screenshot `docs/screenshots/android/emulator-chat.png`.
+- **Honest scope:** x86_64 emulator only, no physical ARM64 device; model quality is small-model demo; image is procedural canvas demo; training stores examples/digest only (`weight_update:false`); no automatic download/telemetry/model upload; no release-signed APK; A1–A3 remain open.
+- **Files changed:** `android/shwty-mobile/java/com/hcsuda/shwty/{MainActivity,BpeTokenizer,LocalEngine,LocalTools}.java`, `AndroidManifest.xml`, `scripts/{build_android_apk.ps1,fix_apk_zip.py,download_android_assets.py}`, `docs/v12/{ANDROID_LOCAL_AI_PLAN,ANDROID_MODEL_PROVENANCE,ANDROID_EMULATOR_EVIDENCE}.md`, `docs/screenshots/android/emulator-chat.png`, README/claims/evidence/failures/status.
+- **Failures fixed:** `V12-F-006` (native lib copy, aapt2 backslash assets, compressed `resources.arsc`, reduced ORT build, zero-dim KV tensors, memory-pattern buffer reuse, tokenizer key type).
+- **Next single work item:** V12-004; external blockers remain A1–A3 plus a physical Android device.
+
 ## Checkpoint `install.bat` — one-command local setup (2026-12-04 11:43 UTC / 12:43 Berlin)
 
 - **Work item:** add a repo-root `install.bat` that builds the Release installer from source when no artifact exists, installs HCSUDA per-user, creates the four Desktop/Start Menu shortcuts, copies the current `SHWTY-Mobile-v10.0.0.apk` to the Desktop and opens Studio via the shortcut. `HCSUDA_NO_OPEN=1` and `HCSUDA_TEST_LOCAL/ROAMING/DESKTOP` allow sandbox verification.
