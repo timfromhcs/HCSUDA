@@ -159,10 +159,11 @@ public final class MainActivity extends Activity {
         addChip(row, "Train", "/train example");
         addChip(row, "Web", "/web https://example.com");
         addChip(row, "Self-test", "/selftest");
+        addActionChip(row, "Clear", this::confirmClear);
         return hsv;
     }
 
-    private void addChip(LinearLayout row, String label, String command) {
+    private TextView chip(String label) {
         TextView chip = new TextView(this);
         chip.setText(label);
         chip.setTextColor(UiKit.TEXT);
@@ -175,11 +176,22 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = UiKit.dp(this, 8);
         chip.setLayoutParams(lp);
+        return chip;
+    }
+
+    private void addChip(LinearLayout row, String label, String command) {
+        TextView chip = chip(label);
         chip.setOnClickListener(v -> {
             input.setText(command);
             input.setSelection(input.getText().length());
             input.requestFocus();
         });
+        row.addView(chip);
+    }
+
+    private void addActionChip(LinearLayout row, String label, Runnable onClick) {
+        TextView chip = chip(label);
+        chip.setOnClickListener(v -> onClick.run());
         row.addView(chip);
     }
 
@@ -402,6 +414,18 @@ public final class MainActivity extends Activity {
         maybeScroll();
     }
 
+    private void addMeta(String text) {
+        TextView meta = new TextView(this);
+        meta.setText(text);
+        meta.setTextColor(UiKit.MUTED);
+        meta.setTextSize(11.5f);
+        meta.setPadding(UiKit.dp(this, 6), UiKit.dp(this, 2), UiKit.dp(this, 6), UiKit.dp(this, 2));
+        meta.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        chat.addView(meta);
+        maybeScroll();
+    }
+
     // ---------------------------------------------------------------- engine
 
     private void loadEngine() {
@@ -585,6 +609,30 @@ public final class MainActivity extends Activity {
         ui.post(() -> last.setText(shown));
         writeProof("last_answer.txt", shown);
         appendTranscript("SHWTY", shown);
+        if (engine != null && engine.lastTiming() != null && !engine.lastTiming().isEmpty()) {
+            ui.post(() -> addMeta("Generation: " + engine.lastTiming()));
+        }
+    }
+
+    private void confirmClear() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Clear conversation?")
+                .setMessage("This removes the local chat history and the RSI/last-answer proof files "
+                        + "stored on this device. Model files are kept.")
+                .setPositiveButton("Clear", (dialog, which) -> clearConversation())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void clearConversation() {
+        chat.removeAllViews();
+        lastCaptionRole = null;
+        for (String name : new String[]{"transcript.jsonl", "rsi.json", "last_answer.txt",
+                "selftest.json", "generated-image.png"}) {
+            File f = new File(getFilesDir(), name);
+            if (f.exists()) f.delete();
+        }
+        addBubble("SHWTY", "Conversation cleared. The local transcript and RSI proof files were removed.");
     }
 
     private void runSelfTest() throws Exception {

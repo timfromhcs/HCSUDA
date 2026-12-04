@@ -33,6 +33,12 @@ final class LocalEngine {
     private final int eosId;
     private final java.util.concurrent.atomic.AtomicBoolean cancelled =
             new java.util.concurrent.atomic.AtomicBoolean(false);
+    private volatile String lastTiming = "";
+
+    /** Human-readable, separately measured prefill/decode timing from the last generate(). */
+    String lastTiming() {
+        return lastTiming;
+    }
 
     /** Request cancellation of the current generation; the loop stops at the next token. */
     void cancel() {
@@ -77,6 +83,9 @@ final class LocalEngine {
 
     String generate(String prompt, TokenSink sink) throws Exception {
         cancelled.set(false);
+        long started = System.nanoTime();
+        long prefillMs = 0;
+        int generated = 0;
         String wrapped = "<|im_start|>system\nYou are SHWTY Mobile, a small local assistant. Answer briefly and accurately.\n"
                 + "<|im_end|>\n<|im_start|>user\n" + prompt + "<|im_end|>\n<|im_start|>assistant\n";
         long[] promptTokens = tokenizer.encode(wrapped);
@@ -123,11 +132,13 @@ final class LocalEngine {
                 inputs.put("past_key_values." + i + ".value", add(tensors, OnnxTensor.createTensor(env, pastValues[i])));
             }
             OrtSession.Result result = session.run(inputs);
+            if (step == 0) prefillMs = (System.nanoTime() - started) / 1000000L;
             try {
                 float[][][] logits = (float[][][]) result.get("logits").get().getValue();
                 long next = argmax(logits[0][logits[0].length - 1]);
                 if (next == eosId || next == 2) break;
                 all.add(Long.valueOf(next));
+                generated++;
                 String piece = tokenizer.decode(new long[]{next});
                 if (piece.length() > 0) {
                     text.append(piece);
@@ -148,6 +159,11 @@ final class LocalEngine {
                 for (OnnxTensor t : tensors) t.close();
             }
         }
+        long totalMs = (System.nanoTime() - started) / 1000000L;
+        long decodeMs = Math.max(1L, totalMs - prefillMs);
+        double tokensPerSecond = generated * 1000.0 / decodeMs;
+        lastTiming = String.format(Locale.ROOT,
+                "prefill %d ms · decode %d ms · %.1f tok/s", prefillMs, decodeMs, tokensPerSecond);
         String answer = text.toString().trim();
         if (answer.isEmpty()) answer = "(no output from the local model)";
         return answer;
