@@ -45,6 +45,8 @@ public final class MainActivity extends Activity {
     private volatile boolean generating;
     private volatile boolean autoScroll = true;
     private String lastUserText = "";
+    private String lastCaptionRole = null;
+    private boolean replaying = false;
     private int pad;
 
     @Override
@@ -68,8 +70,11 @@ public final class MainActivity extends Activity {
         root.setFocusableInTouchMode(true);
         root.requestFocus();
 
-        addBubble("SHWTY", "Hi! I'm SHWTY Mobile, running fully on-device with a small local model, "
-                + "so answers can be wrong. Ask me anything, or tap a command chip below.");
+        boolean hadHistory = loadTranscript();
+        if (!hadHistory) {
+            addBubble("SHWTY", "Hi! I'm SHWTY Mobile, running fully on-device with a small local model, "
+                    + "so answers can be wrong. Ask me anything, or tap a command chip below.");
+        }
         io.execute(this::loadEngine);
     }
 
@@ -300,13 +305,17 @@ public final class MainActivity extends Activity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
 
-        TextView caption = new TextView(this);
-        caption.setText(role);
-        caption.setTextSize(11f);
-        caption.setTypeface(Typeface.DEFAULT_BOLD);
-        caption.setTextColor(user ? UiKit.MUTED : UiKit.ACCENT);
-        caption.setPadding(UiKit.dp(this, 4), 0, UiKit.dp(this, 4), UiKit.dp(this, 3));
-        column.addView(caption);
+        if (!role.equals(lastCaptionRole)) {
+            TextView caption = new TextView(this);
+            caption.setText(role + " · " + new java.text.SimpleDateFormat("HH:mm", Locale.getDefault())
+                    .format(new java.util.Date()));
+            caption.setTextSize(11f);
+            caption.setTypeface(Typeface.DEFAULT_BOLD);
+            caption.setTextColor(user ? UiKit.MUTED : UiKit.ACCENT);
+            caption.setPadding(UiKit.dp(this, 4), 0, UiKit.dp(this, 4), UiKit.dp(this, 3));
+            column.addView(caption);
+        }
+        lastCaptionRole = role;
 
         TextView bubble = new TextView(this);
         bubble.setText(text);
@@ -332,6 +341,7 @@ public final class MainActivity extends Activity {
             actionRow.addView(buildActions(bubble));
             chat.addView(actionRow);
         }
+        if (!replaying && !"…".equals(text)) appendTranscript(role, text);
         maybeScroll();
         return bubble;
     }
@@ -428,6 +438,71 @@ public final class MainActivity extends Activity {
         out.close();
     }
 
+    private void appendTranscript(String role, String text) {
+        try {
+            FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "transcript.jsonl"), true);
+            String line = "{\"role\":" + LocalTools.quote(role) + ",\"text\":" + LocalTools.quote(text) + "}\n";
+            out.write(line.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.close();
+        } catch (Exception ignored) { }
+    }
+
+    /** Replays the last few stored messages; returns true if any were shown. */
+    private boolean loadTranscript() {
+        File file = new File(getFilesDir(), "transcript.jsonl");
+        if (!file.exists()) return false;
+        java.util.ArrayDeque<String[]> recent = new java.util.ArrayDeque<>();
+        try {
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
+                    new java.io.FileInputStream(file), java.nio.charset.StandardCharsets.UTF_8));
+            String line;
+            while ((line = r.readLine()) != null) {
+                String[] parsed = parseTranscriptLine(line);
+                if (parsed == null) continue;
+                if (recent.size() >= 20) recent.pollFirst();
+                recent.addLast(parsed);
+            }
+            r.close();
+        } catch (Exception e) {
+            return false;
+        }
+        if (recent.isEmpty()) return false;
+        replaying = true;
+        lastCaptionRole = null;
+        for (String[] m : recent) addBubble(m[0], m[1]);
+        replaying = false;
+        return true;
+    }
+
+    private static String[] parseTranscriptLine(String line) {
+        int r1 = line.indexOf("\"role\":\"");
+        int r2 = line.indexOf("\",\"text\":\"");
+        int t2 = line.lastIndexOf("\"}");
+        if (r1 < 0 || r2 < 0 || t2 < 0 || r2 < r1 || t2 < r2) return null;
+        return new String[]{line.substring(r1 + 8, r2), unescapeJson(line.substring(r2 + 10, t2))};
+    }
+
+    private static String unescapeJson(String s) {
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '\\' && i + 1 < s.length()) {
+                char n = s.charAt(++i);
+                switch (n) {
+                    case 'n': out.append('\n'); break;
+                    case 'r': out.append('\r'); break;
+                    case 't': out.append('\t'); break;
+                    case '"': out.append('"'); break;
+                    case '\\': out.append('\\'); break;
+                    default: out.append(n); break;
+                }
+            } else {
+                out.append(ch);
+            }
+        }
+        return out.toString();
+    }
+
     private void submit() {
         final String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
@@ -506,8 +581,10 @@ public final class MainActivity extends Activity {
             setGenerating(false);
         }
         final String finalAnswer = answer;
-        ui.post(() -> last.setText(finalAnswer == null || finalAnswer.isEmpty() ? "(stopped)" : finalAnswer));
-        writeProof("last_answer.txt", finalAnswer == null ? "(stopped)" : finalAnswer);
+        String shown = (finalAnswer == null || finalAnswer.isEmpty()) ? "(stopped)" : finalAnswer;
+        ui.post(() -> last.setText(shown));
+        writeProof("last_answer.txt", shown);
+        appendTranscript("SHWTY", shown);
     }
 
     private void runSelfTest() throws Exception {
