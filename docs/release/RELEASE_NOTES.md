@@ -4,6 +4,11 @@ HCSUDA `v10.0.0-rc.3` (HCS Unified Compute Runtime) builds on `v10.0.0-rc.2` and
 additive inference work. It is a release candidate, **not** a stable V11/V12 claim: V12 items
 004–007 remain open and A1–A3 remain externally blocked.
 
+**Release identity:** tag `v10.0.0-rc.3`, commit `d0c037fc600a3f5a108d65390da840983e1eaf87`,
+prerelease <https://github.com/timfromhcs/HCSUDA/releases/tag/v10.0.0-rc.3>. Hosted `CI` run
+`47315575712` and `Python Wheels (Cross-Platform)` run `47315640708` completed `success` on that
+exact commit; downloaded release assets re-hash to the published digests.
+
 **Honest external boundaries:** the Windows installers are **unsigned** (no OV/EV Authenticode
 certificate; integrity is SHA-256 only). Hardware QA is verified on **AMD Ryzen 7 7735HS +
 AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA GPUs, a clean

@@ -59,7 +59,7 @@ Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`bcc106c5
       `docs/design/SOTA_LANDSCAPE_2026.md`, this file.
 - [ ] Code signing with a publisher certificate — **no certificate configured**; the EXE is
       honestly unsigned and published with SHA-256 (A1).
-- [x] Current release candidate `v10.0.0-rc.3` (`release/v10.0.0-rc.3`) — artifacts and gates indexed in `docs/v9/EVIDENCE_INDEX.md`; stable `v10.0.0` is **not** claimed while A1–A3 are open.
+- [x] Current release candidate `v10.0.0-rc.3` (`release/v10.0.0-rc.3`) at commit `d0c037fc600a3f5a108d65390da840983e1eaf87`, published as a prerelease at <https://github.com/timfromhcs/HCSUDA/releases/tag/v10.0.0-rc.3>; gates indexed in `docs/v9/EVIDENCE_INDEX.md`; stable `v10.0.0` is **not** claimed while A1–A3 are open.
 - [x] `rc.3` artifact digests recorded in `artifacts/SHA256SUMS-v10.0.0-rc.3.txt`; Vulkan installer `8770744102c82eed5b83bf489fff06359546d0f61d6ab542bad1d3a23a5d2a80` (same bytes as the `HCSUDA-Setup-x64.exe` alias), CPU `60900010d4f6fafa6598fdb7e2ad0c508b59f1356d063d64455703ef01c620d5`, wheel `d42f330c54f1274e284fd2514825106449a84dd94a9fada5f70d1957c2ded062`, APK `5559eb63e744152b8fd9ebf53c3280cf0de497c5a28128818e0a16a9afc00919`.
 - [x] Historical release/tag `v4.0.0-rc.2` — published with the EXE, checksum and SBOM:
       <https://github.com/timfromhcs/HCSUDA/releases/tag/v4.0.0-rc.2>. Stable `v4.0.0` is **not**
