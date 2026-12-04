@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hcsuda"
-version = "10.0.0rc4"
+version = "10.0.0"
 description = "HCSUDA pure-Python fallback: Q8_0 quantization helpers, platform info, optional ctypes bridge to an externally provided native DLL"
 readme = "README.md"
 license = { text = "MIT" }

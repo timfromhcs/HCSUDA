@@ -1,32 +1,44 @@
-# HCSUDA 10.0.0-rc.4 — release notes
+# HCSUDA 10.0.0 — release notes
 
-HCSUDA `v10.0.0-rc.4` (HCS Unified Compute Runtime) builds on `v10.0.0-rc.3` and adds the
-desktop one-click workflow plus direct phone connection and a one-click self-test. It is a release
-candidate, **not** a stable V11/V12 claim: V12 items 004–007 remain open and A1–A3 remain
-externally blocked.
+HCSUDA `v10.0.0` (HCS Unified Compute Runtime) is the first **stable** release of the 10.x line.
+It builds on `v10.0.0-rc.4` and adds the V13 Studio and SHWTY Mobile UI/UX modernization. A small
+number of verified capabilities is preferred over a long feature list that cannot be reproduced.
 
-**Release identity:** tag `v10.0.0-rc.4`, commit `f14556aa84f1d6968c7e826c97909ddda6e5dfd3`,
-prerelease <https://github.com/timfromhcs/HCSUDA/releases/tag/v10.0.0-rc.4>. Hosted `CI` run
-`47324564117` and `Python Wheels (Cross-Platform)` run `47324623785` completed `success` on that
-exact commit; downloaded release assets re-hash to the published digests.
+**Release identity:** tag `v10.0.0` (GitHub **latest**, not a prerelease), built from the tagged
+commit on the `windows-release` (Vulkan) and `windows-cpu-only` (CPU) Release presets.
 
 **Honest external boundaries:** the Windows installers are **unsigned** (no OV/EV Authenticode
 certificate; integrity is SHA-256 only). Hardware QA is verified on **AMD Ryzen 7 7735HS +
 AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA GPUs, a clean
-disposable Windows VM and a physical Android device run are not claimed
+disposable Windows VM and a physical Android device run remain externally blocked
 (`docs/release/EXTERNAL_BLOCKERS.md`). LAN mode is explicit opt-in and has **no TLS**.
 
-**Release artifacts (`v10.0.0-rc.4`, all built from the tagged commit):**
+**Release artifacts (`v10.0.0`, Release build, built from the tagged commit):**
 * `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned, four desktop shortcuts)
 * `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned, four desktop shortcuts)
-* `hcsuda-10.0.0rc4-py3-none-any.whl` (pure-Python fallback; `native_loaded=False`)
+* `hcsuda-10.0.0-py3-none-any.whl` (pure-Python fallback; `native_loaded=False`)
 * `SHWTY-Mobile-v10.0.0.apk` (Android SDK 35 debug-signed APK)
-* `SHA256SUMS-v10.0.0-rc.4.txt`, per-artifact `.sha256` sidecars and CycloneDX SBOM
+* `SHA256SUMS-v10.0.0.txt`, per-artifact `.sha256` sidecars and CycloneDX SBOM
   (`docs/release/sbom.json`). Exact digests are recorded in the published checksum file, not
-  inferred from documentation: Vulkan installer `08b3486f9f8e29ec0119848f4c8bb97a378cced8100624aeef615b963ec88200` (also the `HCSUDA-Setup-x64.exe` alias), CPU installer `bab8fffc235654fe5eac5e195d0a09bd27eb037804b614cdc11198e13746bc40`, wheel `c763e14ab505206fe1a923e207affad536eefc3519f49f9304fbccdf1385ebc5`, APK `f9bdfff35729c8ae9039fc6103fd1d9f084486e85e0707616086189f9d8cea30`.
+  inferred from documentation: Vulkan installer `d34db71a5960b9974e79b71410cba7e3cfb9d616b1a57e3a93453ed1dea29854` (also the `HCSUDA-Setup-x64.exe` alias), CPU installer `7e30b5d30ac9baf00910f34260d1f92ce9dcffd966353d2da3329a49b0786f16`, wheel `656e2c1ce71b2f05fd3f5fdcfa35ae5932a18b564ecea2a17fed26d447ea4c0e`, APK `250c166a420415525f69f5f2fb39572903a306907f6519cb51ef259b0133d499`.
 * **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
-## What is new in `v10.0.0-rc.4`
+## What is new in `v10.0.0` (V13 UI/UX)
+
+* **Studio UI/UX redesign (V13):** shared HCS token palette, sticky app bar with a live **light/dark**
+  theme toggle, icon navigation rail (scrollable chips on mobile), and card/pill/toggle/skeleton
+  components. All four UI contract suites remain green — a11y `19 checks`, routes `9/9`, keyboard
+  `40 focusables`, E2E `12 workflows` incl. 200 %-zoom (640 px) and `390×844`. Screenshots:
+  `docs/screenshots/v13/`.
+* **SHWTY Mobile chat redesign (V13):** app bar + avatar, tappable command chips, captioned message
+  bubbles, rounded composer, `Material.NoActionBar` with edge-to-edge insets. Emulator (API 35):
+  `SELFTEST_PASS` and answer `Hello! How can I help you today?`.
+* **Focus-obscure regression fixed (`V13-F-002`):** restored the `scroll-margin` rule so keyboard
+  focus is never hidden under the viewport edge; `ctest windows-tests` → **7/7**.
+* **Verification on this release:** `DOC_CONSISTENCY_PASS`, `VERSION_MANIFEST_PASS` (`10.0.0`),
+  `BENCH_TABLE_PASS rows=8`, `SECRET_SCAN_PASS`, `check_supply_chain.py` clean, `ARTIFACT_PASS`.
+
+## What shipped in `v10.0.0-rc.4` (included)
 
 * **Desktop one-click use:** the installer creates user-scoped Desktop and Start Menu shortcuts
   `HCSUDA Studio` (`--open-browser`, loopback), `HCSUDA Phone Connect` (`--lan --open-browser`),

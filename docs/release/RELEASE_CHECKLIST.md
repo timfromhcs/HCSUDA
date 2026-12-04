@@ -1,4 +1,4 @@
-# Release checklist — evidence-based, current identity `v10.0.0-rc.4` (2026-12-02)
+# Release checklist - evidence-based, current identity `v10.0.0` (2026-12-04)
 
 Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_LOG.md` or
 `docs/AGENT_STATUS.md`. Unchecked items are external/owner actions, never silently passed.
@@ -59,8 +59,8 @@ Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256` (`bcc106c5
       `docs/design/SOTA_LANDSCAPE_2026.md`, this file.
 - [ ] Code signing with a publisher certificate — **no certificate configured**; the EXE is
       honestly unsigned and published with SHA-256 (A1).
-- [x] Current release candidate `v10.0.0-rc.4` (`release/v10.0.0-rc.4`) at commit `f14556aa84f1d6968c7e826c97909ddda6e5dfd3`, published as a prerelease at <https://github.com/timfromhcs/HCSUDA/releases/tag/v10.0.0-rc.4>; gates indexed in `docs/v9/EVIDENCE_INDEX.md`; stable `v10.0.0` is **not** claimed while A1–A3 are open.
-- [x] `rc.4` artifact digests recorded in `artifacts/SHA256SUMS-v10.0.0-rc.4.txt`; Vulkan installer `08b3486f9f8e29ec0119848f4c8bb97a378cced8100624aeef615b963ec88200` (same bytes as the `HCSUDA-Setup-x64.exe` alias), CPU `bab8fffc235654fe5eac5e195d0a09bd27eb037804b614cdc11198e13746bc40`, wheel `c763e14ab505206fe1a923e207affad536eefc3519f49f9304fbccdf1385ebc5`, APK `f9bdfff35729c8ae9039fc6103fd1d9f084486e85e0707616086189f9d8cea30`; both installers verified with `SETUP_EXE_PASS ... desktop_shortcuts=4`.
+- [x] Stable release `v10.0.0` published as a **latest** (non-prerelease) GitHub release at <https://github.com/timfromhcs/HCSUDA/releases/tag/v10.0.0>; gates indexed in `docs/v13/`; A1–A3 remain open and are recorded as owner-known external blockers, not silently green.
+- [x] `v10.0.0` artifact digests recorded in `artifacts/SHA256SUMS-v10.0.0.txt`; Vulkan installer `d34db71a5960b9974e79b71410cba7e3cfb9d616b1a57e3a93453ed1dea29854` (same bytes as the `HCSUDA-Setup-x64.exe` alias), CPU `7e30b5d30ac9baf00910f34260d1f92ce9dcffd966353d2da3329a49b0786f16`, wheel `656e2c1ce71b2f05fd3f5fdcfa35ae5932a18b564ecea2a17fed26d447ea4c0e`, APK `250c166a420415525f69f5f2fb39572903a306907f6519cb51ef259b0133d499`; `ARTIFACT_PASS`.
 - [x] Historical release/tag `v4.0.0-rc.2` — published with the EXE, checksum and SBOM:
       <https://github.com/timfromhcs/HCSUDA/releases/tag/v4.0.0-rc.2>. Stable `v4.0.0` is **not**
       claimed while A1–A3 are open.
