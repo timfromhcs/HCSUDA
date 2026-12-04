@@ -181,6 +181,20 @@ screenshots lives under `docs/screenshots/v10/` (including `route-sweep-v10rc4.j
 
 ## Quick Start
 
+### 0. All-in-one local setup from a checkout (`install.bat`)
+
+```bat
+install.bat
+```
+
+The batch builds the Release installer from source if no artifact is present, installs HCSUDA
+per-user, creates the four Desktop/Start Menu shortcuts, copies the current
+`SHWTY-Mobile-v10.0.0.apk` to your Desktop and opens HCSUDA Studio in the default browser. Use
+`HCSUDA_NO_OPEN=1` to suppress opening the browser and `HCSUDA_TEST_LOCAL` /
+`HCSUDA_TEST_ROAMING` / `HCSUDA_TEST_DESKTOP` to redirect the install into a sandbox. Verified by
+`powershell -File tests\installer\test_local_install_bat.ps1` → `LOCAL_INSTALL_BAT_PASS
+desktop_shortcuts=4 apk_digest_match=true`.
+
 ### 1. Windows single-file installers
 
 1. Download `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan) or `HCSUDA-v10.0.0-Setup-x64-CPU.exe`
@@ -251,6 +265,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_android_apk.ps
   - `SHWTY-Mobile-v10.0.0.apk` (Android SDK 35, debug-signed)
 - **Install test:** per-user install → `hcsdoctor --json` → reinstall (user data preserved) → uninstall,
    with the system `vulkan-1.dll` hash unchanged and all four desktop shortcuts checked (`tests/installer/test_setup_exe.ps1`).
+- **One-command local setup:** `install.bat` builds if needed, installs, places the APK on the
+   Desktop, creates four shortcuts and opens Studio; sandboxed run
+   (`tests/installer/test_local_install_bat.ps1`) → `LOCAL_INSTALL_BAT_PASS desktop_shortcuts=4
+   apk_digest_match=true opened=suppressed`. This is a repo convenience script; the published
+   installer payload itself is unchanged.
 - **Signing:** the Windows installers are **unsigned** (no Authenticode certificate; blocker A1).
 - **Evidence index:** [`docs/v10/V10_MASTERPLAN.md`](docs/v10/V10_MASTERPLAN.md) · [`docs/v9/EVIDENCE_INDEX.md`](docs/v9/EVIDENCE_INDEX.md) ·
   [Claims ledger](docs/v9/CLAIMS_LEDGER.md) · [Status](docs/v9/STATUS.md).

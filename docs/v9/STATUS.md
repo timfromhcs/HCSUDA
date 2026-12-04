@@ -1,5 +1,13 @@
 # HCSUDA V9 Status
 
+## Checkpoint `install.bat` — one-command local setup (2026-12-04 11:43 UTC / 12:43 Berlin)
+
+- **Work item:** add a repo-root `install.bat` that builds the Release installer from source when no artifact exists, installs HCSUDA per-user, creates the four Desktop/Start Menu shortcuts, copies the current `SHWTY-Mobile-v10.0.0.apk` to the Desktop and opens Studio via the shortcut. `HCSUDA_NO_OPEN=1` and `HCSUDA_TEST_LOCAL/ROAMING/DESKTOP` allow sandbox verification.
+- **Verification (exit 0):** `powershell -NoProfile -ExecutionPolicy Bypass -File tests/installer/test_local_install_bat.ps1 -RepoRoot <repo>` → `LOCAL_INSTALL_BAT_PASS desktop_shortcuts=4 apk_digest_match=true opened=suppressed`. The test installs into TEMP-local `LOCALAPPDATA`/`APPDATA`/Desktop, checks `hcsdoctor.exe`, all four `.lnk` files and the APK SHA-256 against `artifacts/SHWTY-Mobile-v10.0.0.apk`. `git diff --check`, version/doc/benchmark gates green.
+- **Files changed:** `install.bat`, `tests/installer/test_local_install_bat.ps1`, `README.md`, this file and `docs/v9/EVIDENCE_INDEX.md`.
+- **Scope:** repo convenience script added after the `v10.0.0-rc.4` tag; the published installer payload is unchanged and no new tag was created. No browser is opened in automated tests; a physical phone is still not tested.
+- **Next single work item:** V12-004; external A1–A3 and a physical phone run remain owner-blocked.
+
 ## Checkpoint `v10.0.0-rc.4` — desktop shortcut, direct phone connect and one-click self-test
 
 - **Time and Git:** 2026-12-04 11:07 UTC / 12:07 Europe/Berlin. Branch `release/v10.0.0-rc.4`, based on `main` `b0f4dd4bde0635c202e784740c348bf615994ea9`; release commit/tag `f14556aa84f1d6968c7e826c97909ddda6e5dfd3`.
