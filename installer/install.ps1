@@ -32,29 +32,32 @@ foreach ($item in $items) {
 
 Copy-Item -LiteralPath (Join-Path $source "uninstall.ps1") -Destination $InstallDir -Force
 
-# Shortcut is optional and user-scoped; Start Menu only, no desktop shortcut by default.
+# Shortcuts are user-scoped: Start Menu plus Desktop, with explicit LAN opt-in separated.
 try {
     $startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
+    New-Item -ItemType Directory -Force -Path $startMenu | Out-Null
+    $desktop = if ($env:HCSUDA_DESKTOP_DIR) { $env:HCSUDA_DESKTOP_DIR } else { [Environment]::GetFolderPath('Desktop') }
+    if ($desktop) { New-Item -ItemType Directory -Force -Path $desktop | Out-Null }
     $wsh = New-Object -ComObject WScript.Shell
-    $shortcut = $wsh.CreateShortcut((Join-Path $startMenu "HCSUDA Doctor.lnk"))
-    $shortcut.TargetPath = Join-Path $InstallDir "hcsdoctor.exe"
-    $shortcut.WorkingDirectory = $InstallDir
-    $shortcut.Description = "HCSUDA device and capability report"
-    $shortcut.Save()
-
-    $studioShortcut = $wsh.CreateShortcut((Join-Path $startMenu "HCSUDA Studio.lnk"))
-    $studioShortcut.TargetPath = Join-Path $InstallDir "hcsbridge-rest.exe"
-    $studioShortcut.WorkingDirectory = $InstallDir
-    $studioShortcut.Description = "HCSUDA Local Control Center & AI Studio"
-    $studioShortcut.Save()
-
-    $coderShortcut = $wsh.CreateShortcut((Join-Path $startMenu "HCSUDA Coder.lnk"))
-    $coderShortcut.TargetPath = Join-Path $InstallDir "hcscoder.exe"
-    $coderShortcut.WorkingDirectory = $InstallDir
-    $coderShortcut.Description = "HCSUDA Local Agentic Coding & Multimodal CLI"
-    $coderShortcut.Save()
+    $targets = @(
+        @{ Name = 'HCSUDA Doctor'; Exe = 'hcsdoctor.exe'; Args = ''; Description = 'HCSUDA device and capability report' },
+        @{ Name = 'HCSUDA Studio'; Exe = 'hcsbridge-rest.exe'; Args = '--open-browser'; Description = 'HCSUDA Local Control Center & AI Studio (loopback)' },
+        @{ Name = 'HCSUDA Phone Connect'; Exe = 'hcsbridge-rest.exe'; Args = '--lan --open-browser'; Description = 'HCSUDA Studio with explicit LAN phone pairing' },
+        @{ Name = 'HCSUDA Coder'; Exe = 'hcscoder.exe'; Args = ''; Description = 'HCSUDA Local Agentic Coding & Multimodal CLI' }
+    )
+    foreach ($target in $targets) {
+        foreach ($dir in @($startMenu, $desktop)) {
+            if (-not $dir) { continue }
+            $shortcut = $wsh.CreateShortcut((Join-Path $dir ($target.Name + '.lnk')))
+            $shortcut.TargetPath = Join-Path $InstallDir $target.Exe
+            $shortcut.Arguments = $target.Args
+            $shortcut.WorkingDirectory = $InstallDir
+            $shortcut.Description = $target.Description
+            $shortcut.Save()
+        }
+    }
 } catch {
-    if (-not $Quiet) { Write-Warning "could not create Start Menu shortcut: $_" }
+    if (-not $Quiet) { Write-Warning "could not create Start Menu/Desktop shortcuts: $_" }
 }
 
 $config = Join-Path $env:LOCALAPPDATA "HCSUDA"

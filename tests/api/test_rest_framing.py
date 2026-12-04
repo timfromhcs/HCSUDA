@@ -481,6 +481,27 @@ def loopcd_candidate_is_not_runtime_support():
     print("LOOPCD_CANDIDATE_GATE_PASS")
 
 
+def open_browser_flag_and_phone_status():
+    flags_env = {"HCSUDA_NO_BROWSER": "1"}
+    for flags, expected_lan in ((("--open-browser",), False),
+                                (("--lan", "--open-browser"), True)):
+        with running_server(*flags, env_overrides=flags_env) as (port, local):
+            auth = local + f"Authorization: Bearer {TOKEN}\r\n"
+            reply = request(port, "GET", "/api/v1/mobile/status", auth)
+            assert reply.startswith(b"HTTP/1.1 200 "), reply
+            state = json.loads(reply.split(b"\r\n\r\n", 1)[1])
+            lan = state["lan"]
+            assert lan["enabled"] is expected_lan, lan
+            assert lan["port"] == port, lan
+            if expected_lan:
+                assert len(lan["pairing_code"]) == 6 and lan["pairing_code"].isdigit(), lan
+                assert lan["bind_address"] == "0.0.0.0", lan
+                assert lan["pairing_required"] is True, lan
+            else:
+                assert lan["pairing_code"] == "" and lan["pairing_required"] is False, lan
+    print("OPEN_BROWSER_PHONE_STATUS_PASS scenarios=2")
+
+
 def python_native_adapter_contract_agree():
     script = Path(__file__).resolve().parents[2] / "scripts" / "hcs_inference_adapters.py"
     fields = ("name", "modality", "env", "available", "resolved", "capabilities",
@@ -528,6 +549,7 @@ if __name__ == "__main__":
     mcp_http_local_client()
     translation_jobs()
     loopcd_candidate_is_not_runtime_support()
+    open_browser_flag_and_phone_status()
     python_native_adapter_contract_agree()
     openapi_all_routes_contract()
     if "--with-sdk" in sys.argv[2:]:

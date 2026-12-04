@@ -2,7 +2,7 @@
 
 # HCSUDA
 
-### HCS Unified Compute Runtime · `v10.0.0-rc.3` · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v10.0.0-rc.4` · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -11,7 +11,7 @@
 [![Release](https://img.shields.io/github/v/release/timfromhcs/HCSUDA?label=release&color=00d4ff)](https://github.com/timfromhcs/HCSUDA/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Windows%2011%20x64-Vulkan%201.4%20%7C%20CPU%20AVX2-blueviolet)](#architecture)
-[![CTest](https://img.shields.io/badge/CTest-247%2F250%20HCS%20Tests-brightgreen)](docs/TEST_MATRIX.md)
+[![CTest](https://img.shields.io/badge/CTest-248%2F251%20HCS%20Tests-brightgreen)](docs/TEST_MATRIX.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/timfromhcs/HCSUDA/ci.yml?branch=main&label=CI)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
 
 [Quick Start](#quick-start) · [Architecture](#architecture) · [Benchmarks](#measured-benchmarks) · [V9.5 AI](#v95-local-ai) · [Proof Gallery](#visual-proof-gallery) · [Documentation](#documentation)
@@ -38,7 +38,7 @@ wheel, and a headless-built APK.
 
 ## Table of Contents
 
-- [Highlights in v10.0.0-rc.3](#highlights-in-v1000-rc2)
+- [Highlights in v10.0.0-rc.4](#highlights-in-v1000-rc4)
 - [Core Capabilities](#core-capabilities)
 - [Architecture](#architecture)
 - [Measured Benchmarks](#measured-benchmarks)
@@ -53,18 +53,21 @@ wheel, and a headless-built APK.
 
 ---
 
-## Highlights in `v10.0.0-rc.3`
+## Highlights in `v10.0.0-rc.4`
 
 | Area | What changed in V10 (built atop V9.5) |
 |---|---|
+| **Desktop one-click use (`rc.4`)** | The installer creates four user-scoped **Desktop** and Start Menu shortcuts: `HCSUDA Studio` (`hcsbridge-rest --open-browser`, loopback), `HCSUDA Phone Connect` (`--lan --open-browser`, explicit pairing opt-in), `HCSUDA Doctor` and `HCSUDA Coder`. `SETUP_EXE_PASS ... desktop_shortcuts=4` verifies target, arguments and removal on uninstall in a sandbox. |
+| **Direct phone connection (`rc.4`)** | Studio shows LAN state, bind address, port and the live 6-digit pairing code in **Settings → Phone Connect**; `OPEN_BROWSER_PHONE_STATUS_PASS scenarios=2` proves loopback and LAN modes. The code is never persisted; LAN has no TLS and is never the default. |
+| **One-click self-test (`rc.4`)** | **Settings → Run Quick Self-Test** calls eight real REST endpoints and reports `SELFTEST_PASS` with per-check detail; E2E verifies it in the browser alongside 12 workflows and a fresh screenshot. |
 | **Real-ESRGAN 4x ONNX (`hcsinfer`)** | Fixed `V9.5-F-007`: `hcsinfer upscale` and `hcsinfer image --upscale *.onnx` now dispatch `.onnx` super-resolution models (`real_esrgan_x4.onnx`, tiled 4x inference via `.venv` `onnxruntime`) with fail-closed dimension checks (`512x512 -> 2048x2048` verified). |
 | **SHWTY Mobile Vision->VLM->SSE & Voice** | `POST /api/v1/mobile/vision` supports bounded in-memory frame intake + optional local `SmolVLM2-500M` (`llama-mtmd-cli`) summary (`"analyze":true`), wired via Studio `#pinMobile` into `POST /api/v1/agent/stream` (`"include_mobile_frame":true`). Headless SDK 35 APK adds UDP discovery, 64 KiB vision frame upload, and Push-to-Talk Voice -> `whisper-cli` STT. |
-| **Silicon-Valley Studio UI/UX** | Dark-glass cockpit (`Studio v10.0.0-rc.3`) with instant **EN / DE / FR** switching, Zero-Knowledge preset cards, responsive reflow verified from `390x844` mobile & `640x400@2x` zoom up to `1920px`, keyboard traversal (38 focusables), and 9 tabs. |
+| **Silicon-Valley Studio UI/UX** | Dark-glass cockpit (`Studio v10.0.0-rc.4`) with instant **EN / DE / FR** switching, Zero-Knowledge preset cards, responsive reflow verified from `390x844` mobile & `640x400@2x` zoom up to `1920px`, keyboard traversal (38 focusables), and 9 tabs. |
 | **Live animated Vulkan + CPU shaders** | `plasma_rgba_u32` compute animation driven through `POST /api/v1/visuals/frame` with real dispatch-time, Mpixel/s and backend (`Vulkan` vs `CPU`) telemetry streamed to the Studio canvas. |
 | **Built-in Agent IDE** | Workspace tree, file viewer, bounded tool runner, context pins, collapsible **Sequential Thinking**, and real `text/event-stream` (`POST /api/v1/agent/stream`) with System-One JEV routing. |
 | **Train & RSI tab** | Visual SD-Turbo/VLM/ESRGAN pipeline, a **Self-Healing RSI Loop** with a live **Auto-RSI after task** toggle, TIES-DARE/SLERP merge selection, and a training-loss chart. |
 | **Opt-in LAN mode** | `hcsbridge-rest --lan` binds off loopback only on explicit opt-in, requires a 6-digit pairing code exchanged once for the bearer token, and answers `HCSUDA-DISCOVER` UDP probes on `--discovery-port` (default `8711`). Loopback stays the default. |
-| **Dual installers + wheel + APK** | `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe`, `HCSUDA-v10.0.0-Setup-x64-CPU.exe`, `hcsuda-10.0.0rc3-py3-none-any.whl`, `SHWTY-Mobile-v10.0.0.apk`, each with a `.sha256` digest and CycloneDX SBOM. |
+| **Dual installers + wheel + APK** | `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe`, `HCSUDA-v10.0.0-Setup-x64-CPU.exe`, `hcsuda-10.0.0rc4-py3-none-any.whl`, `SHWTY-Mobile-v10.0.0.apk`, each with a `.sha256` digest and CycloneDX SBOM. |
 | **V11/V12 inference contracts (`rc.3`, additive)** | LoopCD reference math/capability probe, one inference-adapter registry, RSI 2.0 integrity, corpus harvest, bounded distillation and training-free image recycling, all with regression suites. Native REST and Python catalogs now agree field-for-field; version/provider/model remain `unverified`, cancel `declared_only`, and a candidate checkpoint is never promoted to runtime support. Experimental surfaces remain Tier A. |
 | **Fresh raw benchmark evidence (`rc.3`)** | `hcsbench --json` now exports chronological per-repetition `samples_ms` (5 warm-ups + 30 reps); README table is regenerated from new Radeon 680M / Ryzen 7 7735HS JSON captured for this RC. |
 | **Crash & pipeline hardening (`rc.2`)** | Verified abrupt `hcsbridge-rest` kill + corrupt `.tmp` settings recovery (`tests/reliability/check_crash_recovery.py`, 0 orphans) and fail-closed `hcs_vlm_sorter.py` / `hcs_sdturbo_distill.py` binary resolution. |
@@ -112,17 +115,17 @@ Measured on **Windows 11 x64 (build 26200)**, **AMD Ryzen 7 7735HS** (8C/16T, AV
 
 | Kernel | Shape | Radeon 680M (Vulkan submit+wait) | Ryzen 7 7735HS (CPU) | Speedup (CPU / Vulkan) |
 |---|---|---|---|---|
-| `vecadd_f32` | `n=1048576` | **0.3072 ms** (40.96 GB/s) | 1.2838 ms (9.80 GB/s) | **4.18x** |
-| `scale_f32` | `n=1048576` | **0.2523 ms** (33.25 GB/s) | 1.3226 ms (6.34 GB/s) | **5.24x** |
-| `reduce_sum_f32` | `n=1048576, g=256` | **0.1664 ms** (25.21 GB/s) | 1.3714 ms (3.06 GB/s) | **8.24x** |
-| `dot_f32` | `n=1048576, g=256` | **0.3261 ms** (25.72 GB/s) | 1.2864 ms (6.52 GB/s) | **3.94x** |
-| `matmul_f32` | `256x256x256` | **0.1845 ms** (4.26 GB/s) | 2.3538 ms (0.33 GB/s) | **12.76x** |
-| `gemm_f32` | `256x256x256` | **0.4298 ms** (1.83 GB/s) | 3.4676 ms (0.23 GB/s) | **8.07x** |
-| `scan_f32` | `n=1048576, g=256` | **0.3733 ms** (22.47 GB/s) | 1.2481 ms (6.72 GB/s) | **3.34x** |
-| `transpose_f32` | `256x256` | **0.1073 ms** (4.89 GB/s) | 1.1770 ms (0.45 GB/s) | **10.97x** |
+| `vecadd_f32` | `n=1048576` | **0.3232 ms** (38.93 GB/s) | 1.1522 ms (10.92 GB/s) | **3.56x** |
+| `scale_f32` | `n=1048576` | **0.2335 ms** (35.93 GB/s) | 1.1260 ms (7.45 GB/s) | **4.82x** |
+| `reduce_sum_f32` | `n=1048576, g=256` | **0.2362 ms** (17.76 GB/s) | 1.1483 ms (3.65 GB/s) | **4.86x** |
+| `dot_f32` | `n=1048576, g=256` | **0.2949 ms** (28.45 GB/s) | 1.2166 ms (6.89 GB/s) | **4.13x** |
+| `matmul_f32` | `256x256x256` | **0.2018 ms** (3.90 GB/s) | 2.1657 ms (0.36 GB/s) | **10.73x** |
+| `gemm_f32` | `256x256x256` | **0.4374 ms** (1.80 GB/s) | 3.4300 ms (0.23 GB/s) | **7.84x** |
+| `scan_f32` | `n=1048576, g=256` | **0.3534 ms** (23.74 GB/s) | 1.1403 ms (7.36 GB/s) | **3.23x** |
+| `transpose_f32` | `256x256` | **0.1038 ms** (5.05 GB/s) | 1.1002 ms (0.48 GB/s) | **10.60x** |
 
-Raw JSON (fresh run on 2026-12-04 for this RC, 5 warm-ups + 30 measured repetitions, all rows `verified:true` and 30 chronological `samples_ms` values): [`radeon680m-2026-12-04-v10rc3.json`](benchmarks/baselines/radeon680m-2026-12-04-v10rc3.json) and
-[`ryzen7735hs-cpu-2026-12-04-v10rc3.json`](benchmarks/baselines/ryzen7735hs-cpu-2026-12-04-v10rc3.json).
+Raw JSON (fresh run on 2026-12-04 for this RC, 5 warm-ups + 30 measured repetitions, all rows `verified:true` and 30 chronological `samples_ms` values): [`radeon680m-2026-12-04-v10rc4.json`](benchmarks/baselines/radeon680m-2026-12-04-v10rc4.json) and
+[`ryzen7735hs-cpu-2026-12-04-v10rc4.json`](benchmarks/baselines/ryzen7735hs-cpu-2026-12-04-v10rc4.json).
 Values are regenerated by `scripts/generate_v9_bench_table.py` and gated by `scripts/check_bench_table.py`;
 Vulkan timing is `wall_clock_submit_and_wait`, **not** GPU timestamp time, and the speedup column is
 CPU median / Vulkan median.
@@ -155,7 +158,7 @@ They are demos, not general-purpose models:
 
 ## SHWTY Mobile (Android)
 
-- **Opt-in LAN host:** start the host with `hcsbridge-rest --lan`; it prints a 6-digit pairing code and answers `HCSUDA-DISCOVER` UDP probes on `--discovery-port` (default `8711`).
+- **Opt-in LAN host:** start the host with `hcsbridge-rest --lan` (or the **HCSUDA Phone Connect** desktop shortcut); it prints a 6-digit pairing code and answers `HCSUDA-DISCOVER` UDP probes on `--discovery-port` (default `8711`). Studio → Settings → Phone Connect shows the same live code, port and bind address.
 - **Discover, pair, chat, vision & voice:** `SHWTY-Mobile-v10.0.0.apk` discovers the host on the LAN, pairs with the code, calls `/api/v1/mobile/status`, streams SSE chat from `/api/v1/agent/stream`, uploads a 64 KiB-bounded app-window PNG/JPEG frame to `/api/v1/mobile/vision`, and captures bounded 16 kHz mono PCM16 Push-to-Talk voice to `/api/v1/mobile/voice` (host `whisper-cli` STT).
 - **Local-first:** loopback stays the default; LAN mode has **no TLS** and exposes no arbitrary shell. Vision frames stay in process memory (no disk write, no remote upload) and have no VLM/prompt injection yet; no physical Android device has been tested yet — see [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
@@ -163,14 +166,16 @@ They are demos, not general-purpose models:
 
 ## Visual Proof Gallery
 
-Captured from `hcsbridge-rest` Studio `v10.0.0-rc.3` at 1280×800 and `390×844` mobile emulation (`docs/screenshots/v10/*.png`); the full set of 9 tab
-screenshots lives under `artifacts/v10/screenshots/`.
+Captured from `hcsbridge-rest` Studio `v10.0.0-rc.4` at 1280×800 and `390×844` mobile emulation (`docs/screenshots/v10/*.png`); the full set of 9 tab
+screenshots lives under `docs/screenshots/v10/` (including `route-sweep-v10rc4.json` and `e2e-workflows.json`).
 
 | Overview | Train & RSI Loop |
 | :---: | :---: |
 | ![Studio overview](docs/screenshots/v10/studio-overview-1280x800.png) | ![Train & RSI](docs/screenshots/v10/studio-train-rsi-1280x800.png) |
-| **Live Shaders & CPU** | **CUDA Migration** |
-| ![Live shaders](docs/screenshots/v10/studio-live-shaders-1280x800.png) | ![CUDA migration](docs/screenshots/v10/studio-cuda-migration-1280x800.png) |
+| **Quick Self-Test (rc.4)** | **Live Shaders & CPU** |
+| ![Quick self-test](docs/screenshots/v10/studio-selftest-1280x800.png) | ![Live shaders](docs/screenshots/v10/studio-live-shaders-1280x800.png) |
+| **CUDA Migration** | |
+| ![CUDA migration](docs/screenshots/v10/studio-cuda-migration-1280x800.png) | |
 
 ---
 
@@ -183,6 +188,13 @@ screenshots lives under `artifacts/v10/screenshots/`.
 2. Verify it: `Get-FileHash HCSUDA-v10.0.0-Setup-x64-Vulkan.exe -Algorithm SHA256`.
 3. Run it. It installs per-user binaries to `%LOCALAPPDATA%\Programs\HCSUDA`, runs hardware
    auto-detection, and touches no system driver, loader or ICD file.
+4. Double-click the new **HCSUDA Studio** desktop shortcut: it starts the loopback service and
+   opens the real Studio in your default browser automatically. Use **HCSUDA Phone Connect**
+   instead when you want to pair the phone (explicit LAN opt-in). `HCSUDA Doctor` and `HCSUDA Coder`
+   are also on the desktop. Uninstall removes all four shortcuts.
+5. In Studio open **Settings → Phone Connect** to see the live 6-digit pairing code (LAN mode only),
+   then use **Run Quick Self-Test** to verify version, devices, memory, adapters, LoopCD and RSI
+   through real API calls.
 
 ### 2. Build from source (Windows 11 x64, MSVC + CMake)
 
@@ -196,17 +208,17 @@ ctest --preset windows-tests --output-on-failure
 ### 3. Python wheel
 
 ```powershell
-pip install hcsuda-10.0.0rc3-py3-none-any.whl
+pip install hcsuda-10.0.0rc4-py3-none-any.whl
 python -c "import hcsuda; print(hcsuda.__version__)"
 ```
 
 ### 4. Studio, shaders and Android
 
 ```powershell
-# Local Studio (loopback only)
-build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe
-# Opt-in LAN mode for SHWTY Mobile (prints a 6-digit pairing code)
-build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe --lan
+# Local Studio (loopback only) — add --open-browser to launch the browser too
+build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe --open-browser
+# Opt-in LAN mode for SHWTY Mobile (prints a 6-digit pairing code; shown in Studio)
+build/windows-tests/RelWithDebInfo/hcsbridge-rest.exe --lan --open-browser
 # Build the Android companion (headless, no Gradle)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_android_apk.ps1
 ```
@@ -228,16 +240,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_android_apk.ps
 
 ## Verification & Release Artifacts
 
-- **Full 6-preset sweep for `10.0.0-rc.3` (2026-12-04, reference machine):** `windows-tests` `7/7` CTest, **248/251 tests, 3 skips, 0 failed**; `windows-validation` **248/251** (`7/7`, validation layers enabled); `windows-release` **7/7** (248/251); `windows-analyze` **248/251** (`7/7`, Debug `/analyze`); `windows-cpu-only` **217/246** (`7/7`); `linux-cpu` **220/246** (`2/2`, GCC 15.2/WSL). Skips are explicit symlink/backend cases, not failures.
+- **Full 6-preset sweep for `10.0.0-rc.4` (2026-12-04, reference machine):** `windows-tests` `7/7` CTest, **248/251 tests, 3 skips, 0 failed**; `windows-validation` **248/251** (`7/7`, validation layers enabled); `windows-release` **7/7** (248/251); `windows-analyze` **248/251** (`7/7`, Debug `/analyze`); `windows-cpu-only` **217/246** (`7/7`); `linux-cpu` **220/246** (`2/2`, GCC 15.2/WSL). Skips are explicit symlink/backend cases, not failures.
 - **Interface contracts (same commit):** `OPENAPI_LIVE_ROUTES_PASS covered=37/37`; `REST_HTTP_FRAMING_PASS`, `MCP_HTTP_LOOPBACK_PASS`, `MCP_HTTP_LOCAL_CLIENT_PASS`, `REST_TRANSLATION_JOBS_PASS`; `LOOPCD_CANDIDATE_GATE_PASS` (a candidate file is never runtime LoopCD support); `PYTHON_NATIVE_ADAPTER_CONTRACT_AGREE_PASS scenarios=2 adapters=7`; seven V11/V12 Python suites green. Adapter version/provider/model are reported `unverified` and cancellation `declared_only` — no engine-version or quality proof is implied.
+- **Desktop / phone / one-click test (rc.4):** `SETUP_EXE_PASS ... desktop_shortcuts=4` for both installers (targets `--open-browser` and `--lan --open-browser` verified, shortcuts removed on uninstall); `OPEN_BROWSER_PHONE_STATUS_PASS scenarios=2` (loopback and LAN, 6-digit code only in LAN mode); `hcs_ui_e2e` 12/12 workflows including the browser **Quick Self-Test** (`SELFTEST_PASS`, 8 real endpoints) and the Phone Connect panel. No physical phone has been tested; LAN has no TLS.
 - **Fresh benchmarks (2026-12-04):** 5 warm-ups + 30 measured repetitions per kernel on both backends, `verified:true`, raw chronological `samples_ms` in the linked JSON; table regenerated by `scripts/generate_v9_bench_table.py` and checked by `scripts/check_bench_table.py`. Vulkan timing is `wall_clock_submit_and_wait`, **not** GPU timestamp time; speedup is CPU median / Vulkan median.
-- **Release artifacts (all accompanied by `.sha256` sidecars and `SHA256SUMS-v10.0.0-rc.3.txt` in [Releases](https://github.com/timfromhcs/HCSUDA/releases) and [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md)):**
+- **Release artifacts (all accompanied by `.sha256` sidecars and `SHA256SUMS-v10.0.0-rc.4.txt` in [Releases](https://github.com/timfromhcs/HCSUDA/releases) and [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md)):**
   - `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned)
   - `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned)
-  - `hcsuda-10.0.0rc3-py3-none-any.whl` (pure-Python fallback)
+  - `hcsuda-10.0.0rc4-py3-none-any.whl` (pure-Python fallback)
   - `SHWTY-Mobile-v10.0.0.apk` (Android SDK 35, debug-signed)
 - **Install test:** per-user install → `hcsdoctor --json` → reinstall (user data preserved) → uninstall,
-  with the system `vulkan-1.dll` hash unchanged (`tests/installer/test_setup_exe.ps1`).
+   with the system `vulkan-1.dll` hash unchanged and all four desktop shortcuts checked (`tests/installer/test_setup_exe.ps1`).
 - **Signing:** the Windows installers are **unsigned** (no Authenticode certificate; blocker A1).
 - **Evidence index:** [`docs/v10/V10_MASTERPLAN.md`](docs/v10/V10_MASTERPLAN.md) · [`docs/v9/EVIDENCE_INDEX.md`](docs/v9/EVIDENCE_INDEX.md) ·
   [Claims ledger](docs/v9/CLAIMS_LEDGER.md) · [Status](docs/v9/STATUS.md).

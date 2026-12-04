@@ -960,10 +960,14 @@ std::string handleRequest(const std::string& method, const std::string& target,
                      "\",\"vlm_summary\":\"" + escapeJson(config.mobileSession->vlm_summary) + "\"}";
         }
         return response(200, "{\"ok\":true,\"lan\":{\"enabled\":" +
-                                 std::string(config.lanEnabled ? "true" : "false") +
-                                 ",\"pairing_required\":" +
-                                 std::string(pairingRequired ? "true" : "false") +
-                                 "},\"device_count\":" + std::to_string(devCount) +
+                                  std::string(config.lanEnabled ? "true" : "false") +
+                                  ",\"pairing_required\":" +
+                                  std::string(pairingRequired ? "true" : "false") +
+                                  ",\"pairing_code\":\"" +
+                                  (pairingRequired ? escapeJson(config.pairingCode) : "") +
+                                  "\",\"port\":" + std::to_string(config.port) +
+                                  ",\"bind_address\":\"" + escapeJson(config.bindAddress) +
+                                  "\"},\"device_count\":" + std::to_string(devCount) +
                                  ",\"primary_device\":\"" + escapeJson(primary) +
                                  "\",\"version\":\"" + hcsGetVersionString() +
                                  "\",\"last_mobile_frame\":" + vision + "}");

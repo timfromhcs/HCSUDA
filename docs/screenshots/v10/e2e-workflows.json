@@ -24,6 +24,11 @@
       "devices": 2,
       "error": ""
     },
+    "phone_and_selftest": {
+      "checks": 8,
+      "lan_offline_state": true,
+      "passed": 8
+    },
     "settings_roundtrip": {
       "reset_ok": true,
       "saved_cap": "2048",
@@ -74,12 +79,18 @@
       "turbo_steps": 4,
       "vlm_verdict": "accept"
     },
+    "v11_adapters_and_loopcd_ui": {
+      "badge": "LoopCD: Tier A only",
+      "hasTable": true,
+      "loopcdDisabled": true,
+      "rows": 7
+    },
     "zoom_200pct_reflow": {
       "innerWidth": 640,
       "scrollWidth": 640
     }
   },
-  "date": "2026-12-02",
+  "date": "2026-12-04",
   "mobile_screenshot": "docs\\screenshots\\v10\\studio-mobile-390x844.png",
   "result": "PASS",
   "zoom_screenshot": "docs\\screenshots\\v10\\studio-200pct-zoom-640x400.png"

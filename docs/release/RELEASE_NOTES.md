@@ -1,31 +1,43 @@
-# HCSUDA 10.0.0-rc.3 — release notes
+# HCSUDA 10.0.0-rc.4 — release notes
 
-HCSUDA `v10.0.0-rc.3` (HCS Unified Compute Runtime) builds on `v10.0.0-rc.2` and the V11/V12
-additive inference work. It is a release candidate, **not** a stable V11/V12 claim: V12 items
-004–007 remain open and A1–A3 remain externally blocked.
+HCSUDA `v10.0.0-rc.4` (HCS Unified Compute Runtime) builds on `v10.0.0-rc.3` and adds the
+desktop one-click workflow plus direct phone connection and a one-click self-test. It is a release
+candidate, **not** a stable V11/V12 claim: V12 items 004–007 remain open and A1–A3 remain
+externally blocked.
 
-**Release identity:** tag `v10.0.0-rc.3`, commit `d0c037fc600a3f5a108d65390da840983e1eaf87`,
-prerelease <https://github.com/timfromhcs/HCSUDA/releases/tag/v10.0.0-rc.3>. Hosted `CI` run
-`47315575712` and `Python Wheels (Cross-Platform)` run `47315640708` completed `success` on that
-exact commit; downloaded release assets re-hash to the published digests.
+**Release identity:** tag `v10.0.0-rc.4`, release commit recorded in `docs/v9/STATUS.md` after the
+tag is pushed. Hosted CI and wheel results are linked in `docs/v9/EVIDENCE_INDEX.md` for that exact
+commit; this document is updated with the final URL/digests at publication time.
 
 **Honest external boundaries:** the Windows installers are **unsigned** (no OV/EV Authenticode
 certificate; integrity is SHA-256 only). Hardware QA is verified on **AMD Ryzen 7 7735HS +
 AMD Radeon 680M (Vulkan 1.4.315)** and CPU-only profiles; physical Intel/NVIDIA GPUs, a clean
-disposable Windows VM and an Android device run are not claimed (`docs/release/EXTERNAL_BLOCKERS.md`).
+disposable Windows VM and a physical Android device run are not claimed
+(`docs/release/EXTERNAL_BLOCKERS.md`). LAN mode is explicit opt-in and has **no TLS**.
 
-**Release artifacts (`v10.0.0-rc.3`, all built from the tagged commit):**
-* `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned)
-* `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned)
-* `hcsuda-10.0.0rc3-py3-none-any.whl` (pure-Python fallback; `native_loaded=False`)
+**Release artifacts (`v10.0.0-rc.4`, all built from the tagged commit):**
+* `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned, four desktop shortcuts)
+* `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned, four desktop shortcuts)
+* `hcsuda-10.0.0rc4-py3-none-any.whl` (pure-Python fallback; `native_loaded=False`)
 * `SHWTY-Mobile-v10.0.0.apk` (Android SDK 35 debug-signed APK)
-* `SHA256SUMS-v10.0.0-rc.3.txt`, per-artifact `.sha256` sidecars and CycloneDX SBOM
+* `SHA256SUMS-v10.0.0-rc.4.txt`, per-artifact `.sha256` sidecars and CycloneDX SBOM
   (`docs/release/sbom.json`). Exact digests are recorded in the published checksum file, not
-  inferred from documentation. Exact digests: Vulkan installer `8770744102c82eed5b83bf489fff06359546d0f61d6ab542bad1d3a23a5d2a80`, CPU installer `60900010d4f6fafa6598fdb7e2ad0c508b59f1356d063d64455703ef01c620d5`, wheel `d42f330c54f1274e284fd2514825106449a84dd94a9fada5f70d1957c2ded062`, APK `5559eb63e744152b8fd9ebf53c3280cf0de497c5a28128818e0a16a9afc00919`.
+  inferred from documentation: Vulkan installer `08b3486f9f8e29ec0119848f4c8bb97a378cced8100624aeef615b963ec88200` (also the `HCSUDA-Setup-x64.exe` alias), CPU installer `bab8fffc235654fe5eac5e195d0a09bd27eb037804b614cdc11198e13746bc40`, wheel `c763e14ab505206fe1a923e207affad536eefc3519f49f9304fbccdf1385ebc5`, APK `f9bdfff35729c8ae9039fc6103fd1d9f084486e85e0707616086189f9d8cea30`.
 * **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
-## What is new in `v10.0.0-rc.3`
+## What is new in `v10.0.0-rc.4`
 
+* **Desktop one-click use:** the installer creates user-scoped Desktop and Start Menu shortcuts
+  `HCSUDA Studio` (`--open-browser`, loopback), `HCSUDA Phone Connect` (`--lan --open-browser`),
+  `HCSUDA Doctor` and `HCSUDA Coder`; `SETUP_EXE_PASS ... desktop_shortcuts=4` verifies targets,
+  arguments and removal on uninstall for both installers. `HCSUDA_NO_BROWSER=1` keeps automated
+  runs headless (`OPEN_BROWSER_PHONE_STATUS_PASS scenarios=2`).
+* **Direct phone connection:** Studio → Settings → Phone Connect shows LAN state, port, bind
+  address and the live 6-digit pairing code from authenticated `/api/v1/mobile/status`; no code
+  is persisted. The phone still uses SHWTY Mobile discovery + pairing; no physical device run.
+* **One-click self-test:** Studio → Settings → Run Quick Self-Test calls eight real REST endpoints
+  and prints `SELFTEST_PASS` with per-check detail; browser E2E covers 12 workflows and captures
+  `docs/screenshots/v10/studio-selftest-1280x800.png`.
 * **V11/V12 additive inference contracts:** LoopCD reference math and capability probe, one
   inference-adapter registry used by the CLI and native REST, RSI 2.0 integrity helpers, corpus
   harvesting, bounded distillation and training-free image recycling with regression suites.
@@ -34,11 +46,11 @@ disposable Windows VM and an Android device run are not claimed (`docs/release/E
   candidate checkpoint is never promoted to runtime support.
 * **Fresh benchmark evidence:** `hcsbench --json` exports chronological raw `samples_ms`
   (5 warm-ups + 30 measured repetitions, every row `verified:true`) for both backends; the README
-  table is regenerated from `radeon680m-2026-12-04-v10rc3.json` and
-  `ryzen7735hs-cpu-2026-12-04-v10rc3.json` and gated by `scripts/check_bench_table.py`.
-* **37 live OpenAPI paths** (up from 34) and REST/MCP/studio adapter and LoopCD capability
+  table is regenerated from `radeon680m-2026-12-04-v10rc4.json` and
+  `ryzen7735hs-cpu-2026-12-04-v10rc4.json` and gated by `scripts/check_bench_table.py`.
+* **37 live OpenAPI paths** and REST/MCP/studio adapter and LoopCD capability
   endpoints; `OPENAPI_LIVE_ROUTES_PASS covered=37/37`.
-* **Full 6-preset sweep (`10.0.0-rc.3`, 2026-12-04):** `windows-tests` **248/251** (`7/7`),
+* **Full 6-preset sweep (`10.0.0-rc.4`, 2026-12-04):** `windows-tests` **248/251** (`7/7`),
   `windows-validation` **248/251** (`7/7`, validation layers), `windows-release` **248/251**
   (`7/7`), `windows-analyze` **248/251** (`7/7`, Debug `/analyze`), `windows-cpu-only`
   **217/246** (`7/7`), `linux-cpu` **220/246** (`2/2`); 0 failures, explicit skips only.

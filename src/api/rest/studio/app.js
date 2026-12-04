@@ -645,3 +645,72 @@ async function loadV11Contract() {
 const refreshV11Btn = document.getElementById('refreshV11Adapters');
 if (refreshV11Btn) refreshV11Btn.addEventListener('click', loadV11Contract);
 loadV11Contract();
+
+async function loadPhoneStatus() {
+  const el = document.getElementById('phoneStatus');
+  if (!el) return;
+  try {
+    const ms = await get('/api/v1/mobile/status');
+    const lan = ms.lan || {};
+    const code = lan.pairing_code || '';
+    el.textContent = 'LAN: ' + (lan.enabled ? 'on' : 'off') +
+      '\nPairing code: ' + (code || 'not available here (start the Phone Connect shortcut)') +
+      '\nPort: ' + (lan.port || '—') + ' · Bind: ' + (lan.bind_address || '—') +
+      '\nOn phone: open SHWTY Mobile, discover this PC, enter the 6-digit code.';
+  } catch (e) {
+    el.textContent = 'Phone status unavailable: ' + e.message;
+  }
+}
+const refreshPhoneBtn = document.getElementById('refreshPhone');
+if (refreshPhoneBtn) refreshPhoneBtn.addEventListener('click', loadPhoneStatus);
+loadPhoneStatus();
+
+const copyPairingBtn = document.getElementById('copyPairing');
+if (copyPairingBtn) copyPairingBtn.addEventListener('click', async () => {
+  const el = document.getElementById('phoneStatus');
+  const match = (el?.textContent || '').match(/Pairing code: (\d{6})/);
+  if (!match) {
+    if (el) el.textContent += '\nNo active pairing code to copy.';
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(match[1]);
+    if (el) el.textContent += '\nCopied pairing code ' + match[1] + ' to clipboard.';
+  } catch (e) {
+    if (el) el.textContent += '\nPairing code ' + match[1] + ' (select it to copy).';
+  }
+});
+
+async function runSelfTest() {
+  const out = document.getElementById('selfTestOut');
+  if (!out) return;
+  out.textContent = 'Running quick self-test…';
+  const checks = [];
+  const cases = [
+    ['health', '/api/v1/health', v => v.status],
+    ['version', '/api/v1/version', v => v.version + ' / ABI ' + v.api_version],
+    ['devices', '/api/v1/runtime/status', v => v.devices.length + ' devices'],
+    ['memory budget', '/api/v1/memory/budget', v => v.devices.length + ' budgets'],
+    ['inference probe', '/api/v1/infer/probe', v => v.backend || 'CPU'],
+    ['adapters', '/api/v1/inference/adapters', v => v.adapters.length + ' adapters'],
+    ['LoopCD', '/api/v1/inference/loopcd', v => v.supported ? 'supported' : 'Tier A only'],
+    ['RSI 2.0', '/api/v1/rsi/status', v => JSON.stringify(v.integrity || v.ok || 'available')]
+  ];
+  for (const [name, path, describe] of cases) {
+    try {
+      checks.push({ name, ok: true, detail: describe(await get(path)) });
+    } catch (e) {
+      checks.push({ name, ok: false, detail: e.message });
+    }
+  }
+  const failed = checks.filter(c => !c.ok);
+  const result = {
+    result: failed.length ? 'SELFTEST_FAIL' : 'SELFTEST_PASS',
+    passed: checks.length - failed.length,
+    total: checks.length,
+    checks
+  };
+  out.textContent = JSON.stringify(result, null, 2);
+}
+const selfTestBtn = document.getElementById('runSelfTest');
+if (selfTestBtn) selfTestBtn.addEventListener('click', runSelfTest);

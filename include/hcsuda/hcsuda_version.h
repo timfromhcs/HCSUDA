@@ -12,7 +12,7 @@
 #define HCS_VERSION_MINOR 0
 #define HCS_VERSION_PATCH 0
 
-#define HCS_VERSION_STRING "10.0.0-rc.3"
+#define HCS_VERSION_STRING "10.0.0-rc.4"
 #define HCS_API_VERSION 1u
 #define HCS_MAX_DEVICES 16
 

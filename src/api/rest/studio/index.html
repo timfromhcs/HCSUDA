@@ -308,6 +308,19 @@ hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onn
    <p class="note">Every setting has a default, is validated by the service and can be reset.
    The API token is intentionally not persisted.</p>
   </section>
+  <section><h2>Phone Connect &amp; Quick Self-Test</h2>
+   <div class="row">
+    <button class="secondary" id="refreshPhone">Refresh Phone Status</button>
+    <button class="secondary" id="copyPairing">Copy pairing code</button>
+    <button class="primary" id="runSelfTest">Run Quick Self-Test</button>
+   </div>
+   <pre id="phoneStatus" aria-live="polite">Checking phone connection…</pre>
+   <pre id="selfTestOut" aria-live="polite">Quick self-test not run yet.</pre>
+   <p class="note">Desktop <strong>HCSUDA Studio</strong> opens this page on loopback.
+   <strong>HCSUDA Phone Connect</strong> starts the same page with LAN mode and a fresh 6-digit
+   pairing code; no code is persisted. On the phone, open SHWTY Mobile, discover this PC and enter
+   the displayed code. LAN mode is explicit opt-in and has no TLS.</p>
+  </section>
   <div class="grid">
    <section><h2>About</h2>
     <p>HCSUDA — HCS Unified Compute Runtime. Made with love by HCSMedia &amp; timfromhcs.</p>

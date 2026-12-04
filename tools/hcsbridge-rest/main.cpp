@@ -16,11 +16,14 @@
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <shellapi.h>
 
 #include <csignal>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <memory>
@@ -70,6 +73,7 @@ int main(int argc, char** argv)
     hcs::rest::RestConfig config;
     bool experimentalJobs = false;
     bool bindExplicit = false;
+    bool openBrowser = false;
     uint16_t discoveryPort = 8711;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
@@ -89,6 +93,8 @@ int main(int argc, char** argv)
             config.experimentalMcpHttp = true;
         } else if (std::strcmp(argv[i], "--experimental-jobs") == 0) {
             experimentalJobs = true;
+        } else if (std::strcmp(argv[i], "--open-browser") == 0) {
+            openBrowser = true;
         } else if (std::strcmp(argv[i], "--lan") == 0) {
             config.lanEnabled = true;
         } else if (std::strcmp(argv[i], "--bind") == 0 && i + 1 < argc) {
@@ -110,9 +116,11 @@ int main(int argc, char** argv)
         } else if (std::strcmp(argv[i], "--help") == 0) {
             std::printf("usage: hcsbridge-rest [--port N] [--token 64-hex] [--lan]"
                         " [--bind ADDR] [--pairing-code 6-digits] [--discovery-port N]"
-                        " [--experimental-mcp-http] [--experimental-jobs]\n"
+                        " [--experimental-mcp-http] [--experimental-jobs] [--open-browser]\n"
                         "  --lan enables phone pairing and, unless --bind is given, binds 0.0.0.0;"
-                        " it also answers UDP discovery on --discovery-port (default 8711).\n");
+                        " it also answers UDP discovery on --discovery-port (default 8711).\n"
+                        "  --open-browser opens loopback /ui/ in the default browser;"
+                        " HCSUDA_NO_BROWSER=1 suppresses it for automated tests.\n");
             return 0;
         }
     }
@@ -247,6 +255,23 @@ int main(int argc, char** argv)
                      config.bindAddress.c_str(), config.port);
     }
     std::fprintf(stderr, "bearer token: %s\n", config.token.c_str());
+
+    if (openBrowser) {
+        char* noBrowser = nullptr;
+        size_t noBrowserLength = 0;
+        _dupenv_s(&noBrowser, &noBrowserLength, "HCSUDA_NO_BROWSER");
+        const bool suppressed = noBrowser != nullptr;
+        std::free(noBrowser);
+        if (!suppressed) {
+            const std::string url = "http://127.0.0.1:" + std::to_string(config.port) + "/ui/";
+            const HINSTANCE launched = ::ShellExecuteA(nullptr, "open", url.c_str(), nullptr,
+                                                       nullptr, SW_SHOWNORMAL);
+            if (reinterpret_cast<intptr_t>(launched) <= 32) {
+                std::fprintf(stderr, "could not open the default browser; open %s manually\n",
+                             url.c_str());
+            }
+        }
+    }
 
     hcs::rest::RateLimitState limiter; /* one budget per server process, not per connection */
     while (!g_stop) {

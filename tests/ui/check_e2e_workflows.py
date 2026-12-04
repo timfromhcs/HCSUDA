@@ -255,6 +255,26 @@ def main(rest_exe, chrome_exe, out_dir=None):
                    "settings reset")
         checks["settings_roundtrip"] = {"saved_cap": saved_cap, "saved_threads": saved_threads, "reset_ok": True}
 
+        # 5b. Phone Connect state and one-click quick self-test (real API calls)
+        click_selector("#refreshPhone")
+        phone = wait_until("(() => { const t = document.getElementById('phoneStatus').textContent; return t.includes('LAN:') && t.includes('Pairing code:') ? t : ''; })()",
+                           "phone connect status")
+        click_selector("#runSelfTest")
+        selftest = wait_until("(() => { try { const j = JSON.parse(document.getElementById('selfTestOut').textContent); return j.result === 'SELFTEST_PASS' ? j : null; } catch { return null; } })()",
+                              "quick self test", timeout=30.0)
+        checks["phone_and_selftest"] = {
+            "lan_offline_state": "LAN: off" in phone,
+            "checks": selftest["total"],
+            "passed": selftest["passed"],
+        }
+        if out_dir:
+            Path(out_dir).mkdir(parents=True, exist_ok=True)
+            shot = cdp("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": False})
+            raw = base64.b64decode(shot["data"])
+            if raw[:8] != b"\x89PNG\r\n\x1a\n" or len(raw) < 4096:
+                raise RuntimeError("Invalid self-test screenshot")
+            (Path(out_dir) / "studio-selftest-1280x800.png").write_bytes(raw)
+
         # 6. 200%-zoom-equivalent reflow check (640x400 CSS viewport @ 2x scale = 1280x800 physical)
         click_selector("#tabs .tab-btn[data-tab='all']")
         cdp("Emulation.setDeviceMetricsOverride", {

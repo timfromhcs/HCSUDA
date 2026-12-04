@@ -1,0 +1,143 @@
+{
+  "commit": "b0f4dd4bde0635c202e784740c348bf615994ea9",
+  "date": "2026-12-04",
+  "result": "PASS",
+  "routes": [
+    {
+      "active": "all",
+      "bytes": 140336,
+      "failures": [],
+      "name": "Overview",
+      "pressed": [
+        "all"
+      ],
+      "screenshot": "docs\\screenshots\\v10\\route-all-1280x800.png",
+      "tab": "all",
+      "visible_panels": [
+        "all",
+        "ide-tab",
+        "visuals-tab",
+        "studio",
+        "train-tab",
+        "models",
+        "migrate",
+        "mcp-tab",
+        "settings-tab"
+      ]
+    },
+    {
+      "active": "ide-tab",
+      "bytes": 112100,
+      "failures": [],
+      "name": "Agent IDE",
+      "pressed": [
+        "ide-tab"
+      ],
+      "screenshot": "docs\\screenshots\\v10\\route-ide-tab-1280x800.png",
+      "tab": "ide-tab",
+      "visible_panels": [
+        "ide-tab"
+      ]
+    },
+    {
+      "active": "visuals-tab",
+      "bytes": 207428,
+      "failures": [],
+      "name": "Live Shaders & CPU",
+      "pressed": [
+        "visuals-tab"
+      ],
+      "screenshot": "docs\\screenshots\\v10\\route-visuals-tab-1280x800.png",
+      "tab": "visuals-tab",
+      "visible_panels": [
+        "visuals-tab"
+      ]
+    },
+    {
+      "active": "studio",
+      "bytes": 114193,
+      "failures": [],
+      "name": "AI & Voice Studio",
+      "pressed": [
+        "studio"
+      ],
+      "screenshot": "docs\\screenshots\\v10\\route-studio-1280x800.png",
+      "tab": "studio",
+      "visible_panels": [
+        "studio"
+      ]
+    },
+    {
+      "active": "train-tab",
+      "bytes": 117753,
+      "failures": [],
+      "name": "Train & RSI Loop",
+      "pressed": [
+        "train-tab"
+      ],
+      "screenshot": "docs\\screenshots\\v10\\route-train-tab-1280x800.png",
+      "tab": "train-tab",
+      "visible_panels": [
+        "train-tab"
+      ]
+    },
+    {
+      "active": "models",
+      "bytes": 111017,
+      "failures": [],
+      "name": "Model Vault",
+      "pressed": [
+        "models"
+      ],
+      "screenshot": "docs\\screenshots\\v10\\route-models-1280x800.png",
+      "tab": "models",
+      "visible_panels": [
+        "models"
+      ]
+    },
+    {
+      "active": "migrate",
+      "bytes": 128163,
+      "failures": [],
+      "name": "CUDA Migration",
+      "pressed": [
+        "migrate"
+      ],
+      "screenshot": "docs\\screenshots\\v10\\route-migrate-1280x800.png",
+      "tab": "migrate",
+      "visible_panels": [
+        "migrate"
+      ]
+    },
+    {
+      "active": "mcp-tab",
+      "bytes": 99064,
+      "failures": [],
+      "name": "MCP & API",
+      "pressed": [
+        "mcp-tab"
+      ],
+      "screenshot": "docs\\screenshots\\v10\\route-mcp-tab-1280x800.png",
+      "tab": "mcp-tab",
+      "visible_panels": [
+        "mcp-tab"
+      ]
+    },
+    {
+      "active": "settings-tab",
+      "bytes": 111059,
+      "failures": [],
+      "name": "Settings & Safety",
+      "pressed": [
+        "settings-tab"
+      ],
+      "screenshot": "docs\\screenshots\\v10\\route-settings-tab-1280x800.png",
+      "tab": "settings-tab",
+      "visible_panels": [
+        "settings-tab"
+      ]
+    }
+  ],
+  "tabs": 9,
+  "viewport": "1280x800"
+}

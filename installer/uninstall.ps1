@@ -23,10 +23,14 @@ foreach ($file in $files) {
 }
 
 try {
-    foreach ($lnk in @("HCSUDA Doctor.lnk", "HCSUDA Studio.lnk", "HCSUDA Coder.lnk")) {
-        $shortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$lnk"
-        if (Test-Path -LiteralPath $shortcut) {
-            Remove-Item -LiteralPath $shortcut -Force
+    $desktop = if ($env:HCSUDA_DESKTOP_DIR) { $env:HCSUDA_DESKTOP_DIR } else { [Environment]::GetFolderPath('Desktop') }
+    foreach ($lnk in @("HCSUDA Doctor.lnk", "HCSUDA Studio.lnk", "HCSUDA Phone Connect.lnk", "HCSUDA Coder.lnk")) {
+        foreach ($dir in @((Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"), $desktop)) {
+            if (-not $dir) { continue }
+            $shortcut = Join-Path $dir $lnk
+            if (Test-Path -LiteralPath $shortcut) {
+                Remove-Item -LiteralPath $shortcut -Force
+            }
         }
     }
 } catch { }
