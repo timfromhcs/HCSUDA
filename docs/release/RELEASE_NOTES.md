@@ -5,9 +5,10 @@ desktop one-click workflow plus direct phone connection and a one-click self-tes
 candidate, **not** a stable V11/V12 claim: V12 items 004–007 remain open and A1–A3 remain
 externally blocked.
 
-**Release identity:** tag `v10.0.0-rc.4`, release commit recorded in `docs/v9/STATUS.md` after the
-tag is pushed. Hosted CI and wheel results are linked in `docs/v9/EVIDENCE_INDEX.md` for that exact
-commit; this document is updated with the final URL/digests at publication time.
+**Release identity:** tag `v10.0.0-rc.4`, commit `f14556aa84f1d6968c7e826c97909ddda6e5dfd3`,
+prerelease <https://github.com/timfromhcs/HCSUDA/releases/tag/v10.0.0-rc.4>. Hosted `CI` run
+`47324564117` and `Python Wheels (Cross-Platform)` run `47324623785` completed `success` on that
+exact commit; downloaded release assets re-hash to the published digests.
 
 **Honest external boundaries:** the Windows installers are **unsigned** (no OV/EV Authenticode
 certificate; integrity is SHA-256 only). Hardware QA is verified on **AMD Ryzen 7 7735HS +

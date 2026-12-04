@@ -1,6 +1,6 @@
 # HCSUDA V9 Release Gates
 
-> **Snapshot:** 2026-12-04, tag `v10.0.0-rc.4` (final SHA in `docs/v9/STATUS.md`).
+> **Snapshot:** 2026-12-04, tag `v10.0.0-rc.4` at `f14556aa84f1d6968c7e826c97909ddda6e5dfd3`.
 > **Evidence commands:** `cmake --build` + `ctest` for all six presets, `python -B tests/api/test_rest_framing.py <hcsbridge-rest>`, `hcsbench --json --device 0/1 --warmup 5 --reps 30`, and the version/doc/OpenAPI/secret/benchmark/ABI/supply-chain gates.
 > **Active contract:** `AGENTS.md`; `AGENTSv9.md` is the labelled ratification snapshot (ADR-V9-001).
 >
