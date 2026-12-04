@@ -18,7 +18,14 @@
 | V13-003 | ✅ | Android-Chat-UI modernisiert (`MainActivity` + neues `UiKit`), Theme `Material.NoActionBar`, Edge-to-Edge-Insets, Blasen/Chips/Composer. Headless-APK-Build + Emulator-Selbsttest grün. |
 | V13-004 | ✅ | Verifikations-Sweep auf dem Snapshot: ctest `windows-tests` (siehe unten), UI-Suiten, Emulator. Rohartefakte unter `artifacts/v13/d85d408/`. |
 | V13-005 | ✅ | `hcsbench --json --reps 30 --warmup 5` (Gerät 0 = Vulkan+CPU, Gerät 1 = CPU) als Rohproben gesichert; `check_bench_table.py` → `BENCH_TABLE_PASS rows=8`. |
-| V13-006 | ⏳ aktiv | README/Doku/Evidenz aktualisieren, Commit, Merge nach `main`, Push. |
+| V13-006 | ✅ | README/Doku/Evidenz aktualisiert; `feat/v13-ui-modernization` (`b5872e0`) nach `main` gemergt (`32ec11e`) und zu `origin/main` gepusht (`d85d408..32ec11e`). |
+
+## Abschluss, 2026-12-04 16:5x UTC
+
+- Feature-Commit `b5872e0` auf `feat/v13-ui-modernization`; Merge `32ec11e` auf `main`; `git push origin main` → `d85d408..32ec11e` (Exit 0).
+- `ctest --test-dir build/v12-windows-tests -C RelWithDebInfo` → **100 % (7/7)**.
+- `DOC_CONSISTENCY_PASS`, `BENCH_TABLE_PASS rows=8`, `VERSION_MANIFEST_PASS`, `SECRET_SCAN_PASS (439 files)`.
+- Kein neuer Stable-Tag; A1–A5 bleiben externe Gates. Die laufenden Rohartefakte liegen unter `artifacts/v13/d85d408/` (Ausgangs-SHA des Snapshots).
 
 ## Ausgeführte Befehle und Ergebnisse
 
