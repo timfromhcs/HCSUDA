@@ -2,7 +2,7 @@
 
 # HCSUDA
 
-### HCS Unified Compute Runtime · `v10.0.0` · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v10.1.0` · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -38,7 +38,7 @@ wheel, and a headless-built APK.
 
 ## Table of Contents
 
-- [Highlights in v10.0.0](#highlights-in-v1000)
+- [Highlights in v10.1.0](#highlights-in-v1010)
 - [Core Capabilities](#core-capabilities)
 - [Architecture](#architecture)
 - [Measured Benchmarks](#measured-benchmarks)
@@ -53,13 +53,13 @@ wheel, and a headless-built APK.
 
 ---
 
-## Highlights in `v10.0.0`
+## Highlights in `v10.1.0`
 
 | Area | What changed (V10 highlights · V13 UI/UX) |
 |---|---|
 | **Studio UI redesign (V13, on `main`)** | Rebuilt Studio design system: sticky app bar with a live **light/dark** toggle, icon **navigation rail** (scrollable chips on mobile), and card/pill/toggle/skeleton components on one shared token palette. All four UI contract suites green — a11y `19 checks`, routes `9/9`, keyboard `40 focusables`, E2E `12 workflows` incl. 200 %-zoom (640 px) and `390×844`. Screenshots: `docs/screenshots/v13/`. |
 | **SHWTY Mobile chat redesign (V13, on `main`)** | Modern on-device chat UI: app bar + avatar, tappable command chips, captioned message bubbles, rounded composer, `Material.NoActionBar` with edge-to-edge insets. Emulator (API 35): `SELFTEST_PASS` and answer `Hello! How can I help you today?`; see `docs/screenshots/v13/android-emulator-chat.png`. |
-| **UI polish (V14, on `main`)** | Studio: live KPI tiles, skeleton/loading + error/retry states, accessible charts (`role="img"` + text alternative) and a verified light-theme contrast matrix. SHWTY Mobile: tappable starter prompts, send disabled until there is text, send→**Stop** (engine cancellation), auto-scroll that yields when you scroll up, per-answer **Copy/Retry** (44 dp targets), and an honesty line. See `docs/v14/`. |
+| **UI/UX rounds V14–V16 (`10.1.0`)** | Studio: live KPI tiles, skeleton/loading + error/retry states, accessible charts, verified light-theme contrast, skip link + focusable main + table scopes, freshness timestamps, keyboard shortcuts (1–9, `/`), **comfortable/compact density**, copy-telemetry, About provenance. SHWTY Mobile: starter prompts, send→**Stop**, auto-scroll that yields, per-answer **Copy/Retry/Share**, honesty line, timestamp + message grouping, `transcript.jsonl` persistence, separate **prefill/decode** timing, and clear-conversation. See `docs/v14/`, `docs/v15/`, `docs/v16/`. |
 | **SHWTY Mobile local chat (`rc.4`+)** | Android APK with a pinned Apache-2.0 `SmolLM2-135M` ONNX model and MIT ONNX Runtime, fully local chat, RSI loop, tool commands, procedural image demo, prompt-adapter training demo and opt-in `web` tool (default off). Emulator-proven: chat answer, `SELFTEST_PASS`, 2-cycle RSI checkpoint; no physical-device or Gemini-quality claim. |
 | **Desktop one-click use (`10.0.0`)** | The installer creates four user-scoped **Desktop** and Start Menu shortcuts: `HCSUDA Studio` (`hcsbridge-rest --open-browser`, loopback), `HCSUDA Phone Connect` (`--lan --open-browser`, explicit pairing opt-in), `HCSUDA Doctor` and `HCSUDA Coder`. `SETUP_EXE_PASS ... desktop_shortcuts=4` verifies target, arguments and removal on uninstall in a sandbox. |
 | **Direct phone connection (`10.0.0`)** | Studio shows LAN state, bind address, port and the live 6-digit pairing code in **Settings → Phone Connect**; `OPEN_BROWSER_PHONE_STATUS_PASS scenarios=2` proves loopback and LAN modes. The code is never persisted; LAN has no TLS and is never the default. |
@@ -71,7 +71,7 @@ wheel, and a headless-built APK.
 | **Built-in Agent IDE** | Workspace tree, file viewer, bounded tool runner, context pins, collapsible **Sequential Thinking**, and real `text/event-stream` (`POST /api/v1/agent/stream`) with System-One JEV routing. |
 | **Train & RSI tab** | Visual SD-Turbo/VLM/ESRGAN pipeline, a **Self-Healing RSI Loop** with a live **Auto-RSI after task** toggle, TIES-DARE/SLERP merge selection, and a training-loss chart. |
 | **Opt-in LAN mode** | `hcsbridge-rest --lan` binds off loopback only on explicit opt-in, requires a 6-digit pairing code exchanged once for the bearer token, and answers `HCSUDA-DISCOVER` UDP probes on `--discovery-port` (default `8711`). Loopback stays the default. |
-| **Dual installers + wheel + APK** | `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe`, `HCSUDA-v10.0.0-Setup-x64-CPU.exe`, `hcsuda-10.0.0-py3-none-any.whl`, `SHWTY-Mobile-v10.0.0.apk`, each with a `.sha256` digest and CycloneDX SBOM. |
+| **Dual installers + wheel + APK** | `HCSUDA-v10.1.0-Setup-x64-Vulkan.exe`, `HCSUDA-v10.1.0-Setup-x64-CPU.exe`, `hcsuda-10.1.0-py3-none-any.whl`, `SHWTY-Mobile-v10.1.0.apk`, each with a `.sha256` digest and CycloneDX SBOM. |
 | **V11/V12 inference contracts (`rc.3`, additive)** | LoopCD reference math/capability probe, one inference-adapter registry, RSI 2.0 integrity, corpus harvest, bounded distillation and training-free image recycling, all with regression suites. Native REST and Python catalogs now agree field-for-field; version/provider/model remain `unverified`, cancel `declared_only`, and a candidate checkpoint is never promoted to runtime support. Experimental surfaces remain Tier A. |
 | **Fresh raw benchmark evidence (`rc.3`)** | `hcsbench --json` now exports chronological per-repetition `samples_ms` (5 warm-ups + 30 reps); README table is regenerated from new Radeon 680M / Ryzen 7 7735HS JSON captured for this RC. |
 | **Crash & pipeline hardening (`rc.2`)** | Verified abrupt `hcsbridge-rest` kill + corrupt `.tmp` settings recovery (`tests/reliability/check_crash_recovery.py`, 0 orphans) and fail-closed `hcs_vlm_sorter.py` / `hcs_sdturbo_distill.py` binary resolution. |
@@ -163,7 +163,7 @@ They are demos, not general-purpose models:
 ## SHWTY Mobile (Android)
 
 - **Opt-in LAN host:** start the host with `hcsbridge-rest --lan` (or the **HCSUDA Phone Connect** desktop shortcut); it prints a 6-digit pairing code and answers `HCSUDA-DISCOVER` UDP probes on `--discovery-port` (default `8711`). Studio → Settings → Phone Connect shows the same live code, port and bind address.
-- **Discover, pair, chat, vision & voice:** `SHWTY-Mobile-v10.0.0.apk` discovers the host on the LAN, pairs with the code, calls `/api/v1/mobile/status`, streams SSE chat from `/api/v1/agent/stream`, uploads a 64 KiB-bounded app-window PNG/JPEG frame to `/api/v1/mobile/vision`, and captures bounded 16 kHz mono PCM16 Push-to-Talk voice to `/api/v1/mobile/voice` (host `whisper-cli` STT).
+- **Discover, pair, chat, vision & voice:** `SHWTY-Mobile-v10.1.0.apk` discovers the host on the LAN, pairs with the code, calls `/api/v1/mobile/status`, streams SSE chat from `/api/v1/agent/stream`, uploads a 64 KiB-bounded app-window PNG/JPEG frame to `/api/v1/mobile/vision`, and captures bounded 16 kHz mono PCM16 Push-to-Talk voice to `/api/v1/mobile/voice` (host `whisper-cli` STT).
 - **Local-first:** loopback stays the default; LAN mode has **no TLS** and exposes no arbitrary shell. Vision frames stay in process memory (no disk write, no remote upload) and have no VLM/prompt injection yet; no physical Android device has been tested yet — see [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
 ---
@@ -194,7 +194,7 @@ install.bat
 
 The batch builds the Release installer from source if no artifact is present, installs HCSUDA
 per-user, creates the four Desktop/Start Menu shortcuts, copies the current
-`SHWTY-Mobile-v10.0.0.apk` to your Desktop and opens HCSUDA Studio in the default browser. Use
+`SHWTY-Mobile-v10.1.0.apk` to your Desktop and opens HCSUDA Studio in the default browser. Use
 `HCSUDA_NO_OPEN=1` to suppress opening the browser and `HCSUDA_TEST_LOCAL` /
 `HCSUDA_TEST_ROAMING` / `HCSUDA_TEST_DESKTOP` to redirect the install into a sandbox. Verified by
 `powershell -File tests\installer\test_local_install_bat.ps1` → `LOCAL_INSTALL_BAT_PASS
@@ -202,9 +202,9 @@ desktop_shortcuts=4 apk_digest_match=true`.
 
 ### 1. Windows single-file installers
 
-1. Download `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan) or `HCSUDA-v10.0.0-Setup-x64-CPU.exe`
+1. Download `HCSUDA-v10.1.0-Setup-x64-Vulkan.exe` (Vulkan) or `HCSUDA-v10.1.0-Setup-x64-CPU.exe`
    together with the matching `.sha256` from [Releases](https://github.com/timfromhcs/HCSUDA/releases).
-2. Verify it: `Get-FileHash HCSUDA-v10.0.0-Setup-x64-Vulkan.exe -Algorithm SHA256`.
+2. Verify it: `Get-FileHash HCSUDA-v10.1.0-Setup-x64-Vulkan.exe -Algorithm SHA256`.
 3. Run it. It installs per-user binaries to `%LOCALAPPDATA%\Programs\HCSUDA`, runs hardware
    auto-detection, and touches no system driver, loader or ICD file.
 4. Double-click the new **HCSUDA Studio** desktop shortcut: it starts the loopback service and
@@ -227,7 +227,7 @@ ctest --preset windows-tests --output-on-failure
 ### 3. Python wheel
 
 ```powershell
-pip install hcsuda-10.0.0-py3-none-any.whl
+pip install hcsuda-10.1.0-py3-none-any.whl
 python -c "import hcsuda; print(hcsuda.__version__)"
 ```
 
@@ -264,11 +264,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_android_apk.ps
 - **Desktop / phone / one-click test (rc.4):** `SETUP_EXE_PASS ... desktop_shortcuts=4` for both installers (targets `--open-browser` and `--lan --open-browser` verified, shortcuts removed on uninstall); `OPEN_BROWSER_PHONE_STATUS_PASS scenarios=2` (loopback and LAN, 6-digit code only in LAN mode); `hcs_ui_e2e` 12/12 workflows including the browser **Quick Self-Test** (`SELFTEST_PASS`, 8 real endpoints) and the Phone Connect panel. No physical phone has been tested; LAN has no TLS.
 - **Android local chat / emulator proof:** `docs/v12/ANDROID_EMULATOR_EVIDENCE.md` (chat answer, `SELFTEST_PASS`, 2-cycle RSI checkpoint, API-35 x86_64 emulator screenshot), `docs/v12/ANDROID_MODEL_PROVENANCE.md` (Apache-2.0 model + MIT runtime hashes), `scripts/download_android_assets.py`. No physical phone, no release-signed APK, image/training are demos.
 - **Fresh benchmarks (2026-12-04):** 5 warm-ups + 30 measured repetitions per kernel on both backends, `verified:true`, raw chronological `samples_ms` in the linked JSON; table regenerated by `scripts/generate_v9_bench_table.py` and checked by `scripts/check_bench_table.py`. Vulkan timing is `wall_clock_submit_and_wait`, **not** GPU timestamp time; speedup is CPU median / Vulkan median.
-- **Release artifacts (all accompanied by `.sha256` sidecars and `SHA256SUMS-v10.0.0-rc.4.txt` in [Releases](https://github.com/timfromhcs/HCSUDA/releases) and [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md)):**
-  - `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned)
-  - `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned)
-  - `hcsuda-10.0.0-py3-none-any.whl` (pure-Python fallback)
-  - `SHWTY-Mobile-v10.0.0.apk` (Android SDK 35, debug-signed)
+- **Release artifacts (all accompanied by `.sha256` sidecars and `SHA256SUMS-v10.1.0.txt` in [Releases](https://github.com/timfromhcs/HCSUDA/releases) and [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md)):**
+  - `HCSUDA-v10.1.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned)
+  - `HCSUDA-v10.1.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned)
+  - `hcsuda-10.1.0-py3-none-any.whl` (pure-Python fallback)
+  - `SHWTY-Mobile-v10.1.0.apk` (Android SDK 35, debug-signed)
 - **Install test:** per-user install → `hcsdoctor --json` → reinstall (user data preserved) → uninstall,
    with the system `vulkan-1.dll` hash unchanged and all four desktop shortcuts checked (`tests/installer/test_setup_exe.ps1`).
 - **One-command local setup:** `install.bat` builds if needed, installs, places the APK on the
