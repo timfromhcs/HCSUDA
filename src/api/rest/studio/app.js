@@ -141,11 +141,15 @@ function esc(v) {
 }
 function table(rows, columns) {
   if (!rows.length) return '<p class="note">No data.</p>';
+  const isNum = v => typeof v === 'number' ||
+    (typeof v === 'string' && /^-?\d[\d.,]*$/.test(v.trim()));
   return '<table><thead><tr>' + columns.map(c => '<th>' + c.label + '</th>').join('') +
-    '</tr></thead><tbody>' + rows.map(r => '<tr>' + columns.map(c =>
-      '<td>' + (r[c.key] === undefined || r[c.key] === null
-        ? 'Not exposed by this driver/API' : esc(r[c.key])) +
-      '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+    '</tr></thead><tbody>' + rows.map(r => '<tr>' + columns.map(c => {
+      const raw = r[c.key];
+      const missing = raw === undefined || raw === null;
+      const cls = !missing && isNum(raw) ? ' class="num"' : '';
+      return '<td' + cls + '>' + (missing ? 'Not exposed by this driver/API' : esc(raw)) + '</td>';
+    }).join('') + '</tr>').join('') + '</tbody></table>';
 }
 function switchTab(target) {
   document.querySelectorAll('#tabs .tab-btn').forEach(b => {
@@ -281,6 +285,23 @@ async function refresh() {
       { key: 'budget_bytes', label: 'Budget bytes (reported)' },
       { key: 'usage_bytes', label: 'Usage bytes (reported)' }
     ]) + '<p class="note">Heap/budget/usage come from Vulkan and are not a VRAM size.</p>';
+    // V14-001: lead with the numbers. Live KPI tiles above the detail tables.
+    try {
+      const totalBudget = budget.devices.reduce((a, d) => a + (Number(d.budget_bytes) || 0), 0);
+      const gpu = status.devices.find(d => d.backend === 'Vulkan') || status.devices[0];
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setText('kpiRuntime', health.status || 'ok');
+      setText('kpiRuntimeSub', 'checked ' + new Date().toLocaleTimeString());
+      setText('kpiDevices', String(status.devices.length));
+      setText('kpiDevicesSub', gpu ? (gpu.name + ' · ' + gpu.backend) : 'no device reported');
+      setText('kpiBudget', (totalBudget / (1024 * 1024 * 1024)).toFixed(1) + ' GiB');
+      setText('kpiBudgetSub', 'driver-reported budget, not VRAM');
+      setText('kpiVersion', version.version || '—');
+      setText('kpiVersionSub', 'C ABI ' + version.api_version + ' · local-first');
+    } catch (kpiError) {
+      const el = document.getElementById('kpiRuntimeSub');
+      if (el) el.textContent = 'unavailable';
+    }
     const p = await get('/api/v1/infer/probe');
     document.getElementById('probe').innerHTML = table([
       { k: 'Device', v: p.device || 'CPU' },

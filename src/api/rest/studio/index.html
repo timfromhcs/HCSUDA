@@ -44,6 +44,12 @@
 </nav>
 <main>
  <div data-panel="all">
+  <div class="kpi-row" id="kpis" aria-live="polite">
+   <div class="kpi"><div class="kpi-k">Runtime</div><div class="kpi-v" id="kpiRuntime">—</div><div class="kpi-sub" id="kpiRuntimeSub">loading…</div></div>
+   <div class="kpi"><div class="kpi-k">Devices</div><div class="kpi-v" id="kpiDevices">—</div><div class="kpi-sub" id="kpiDevicesSub">Vulkan + CPU</div></div>
+   <div class="kpi"><div class="kpi-k">Memory budget</div><div class="kpi-v" id="kpiBudget">—</div><div class="kpi-sub" id="kpiBudgetSub">reported, not VRAM</div></div>
+   <div class="kpi"><div class="kpi-k">Product</div><div class="kpi-v" id="kpiVersion">—</div><div class="kpi-sub" id="kpiVersionSub">local-first</div></div>
+  </div>
   <div class="hero-presets">
     <button type="button" class="preset-card" id="presetVoice">
       <div class="preset-title"><span data-i18n="preset_voice_t">1-Click Voice (EN/DE/FR)</span><span class="pill pill-ok">Ready</span></div>
