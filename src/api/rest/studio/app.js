@@ -263,6 +263,7 @@ if (visBenchBtn) visBenchBtn.addEventListener('click', async () => {
   await renderShaderFrame('auto');
 });
 
+let lastTelemetry = null;
 function skeletonBlock(rows) {
   let out = '';
   for (let i = 0; i < rows; i++) out += '<div class="skeleton skel-row"></div>';
@@ -281,11 +282,11 @@ async function refresh() {
   if (retryButton) retryButton.classList.add('hidden');
   const statusEl = document.getElementById('status');
   if (statusEl) statusEl.setAttribute('aria-busy', 'true');
-  try {
-    const health = await get('/api/v1/health');
+  try {    const health = await get('/api/v1/health');
     const version = await get('/api/v1/version');
     const status = await get('/api/v1/runtime/status');
     document.getElementById('aboutVersion').textContent = version.version;
+    document.getElementById('aboutApi').textContent = String(version.api_version);
     document.getElementById('status').innerHTML =
       'Runtime: <code>' + health.status + '</code> · Product: ' + version.product +
       ' · Version: ' + version.version + ' · C ABI: ' + version.api_version +
@@ -329,6 +330,11 @@ async function refresh() {
       { k: 'whisper-cli (STT)', v: p.has_whisper ? 'Ready' : 'Not found' },
       { k: 'tts-onnx (Kokoro/Piper)', v: p.has_python_onnx ? 'Ready' : 'Not found' }
     ], [{ key: 'k', label: 'Component' }, { key: 'v', label: 'Status' }]);
+    lastTelemetry = {
+      health: health.status, product: version.product, version: version.version,
+      api_version: version.api_version, device_count: status.devices.length,
+      devices: status.devices, budget: budget.devices, sampled_at: new Date().toISOString()
+    };
     await loadModels();
     await loadMobileStatus();
     await loadV11Contract();
@@ -343,6 +349,26 @@ async function refresh() {
 }
 const retryRefreshBtn = document.getElementById('retryRefresh');
 if (retryRefreshBtn) retryRefreshBtn.addEventListener('click', () => refresh());
+const copyTelemetryBtn = document.getElementById('copyTelemetry');
+if (copyTelemetryBtn) copyTelemetryBtn.addEventListener('click', () => {
+  const text = JSON.stringify(lastTelemetry || { note: 'no telemetry yet' }, null, 2);
+  const note = document.getElementById('lastUpdated');
+  const pre = document.getElementById('telemetryOut');
+  if (pre) { pre.textContent = text; pre.classList.remove('hidden'); }
+  let copied = false;
+  try {
+    const scratch = document.createElement('textarea');
+    scratch.value = text;
+    scratch.setAttribute('readonly', '');
+    scratch.style.position = 'fixed';
+    scratch.style.top = '-1000px';
+    document.body.appendChild(scratch);
+    scratch.select();
+    copied = document.execCommand('copy');
+    document.body.removeChild(scratch);
+  } catch (e) { copied = false; }
+  if (note) note.textContent = copied ? 'telemetry copied to clipboard' : 'clipboard blocked — shown below';
+});
 async function loadModels() {
   try {
     const m = await get('/api/v1/models');

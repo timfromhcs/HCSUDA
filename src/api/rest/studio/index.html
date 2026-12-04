@@ -80,9 +80,11 @@
    <div class="row">
     <button class="primary" id="refresh" data-i18n="btn_refresh">Refresh Telemetry</button>
     <button class="secondary hidden" id="retryRefresh">Retry telemetry</button>
+    <button class="secondary" id="copyTelemetry">Copy telemetry</button>
     <span class="note" id="lastUpdated" aria-live="polite"></span>
     <span class="note" data-i18n="dash_note">Every value is queried live from Vulkan/CPU. Unavailable sensors report “Not exposed by this driver/API”.</span>
    </div>
+   <pre id="telemetryOut" class="hidden" aria-live="polite"></pre>
     <p class="error" id="error" role="status" aria-live="polite"></p>
   </section>
   <div class="grid">
@@ -347,7 +349,8 @@ hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onn
     <p class="note">Small local models can produce incorrect answers. Every value in this Studio is queried live from the runtime, never invented.</p>
     <p>Independent project; not affiliated with, endorsed by or sponsored by NVIDIA. “CUDA” is a
     trademark of NVIDIA and appears here only to describe migration tooling.</p>
-    <p>Runtime version: <code id="aboutVersion">loading…</code></p>
+    <p>Runtime version: <code id="aboutVersion">loading…</code> · C ABI <code id="aboutApi">1</code></p>
+    <p>Source &amp; releases: <a href="https://github.com/timfromhcs/HCSUDA" target="_blank" rel="noopener">github.com/timfromhcs/HCSUDA</a></p>
    </section>
    <section><h2>Compatibility &amp; Safety Notice</h2>
     <p>HCSUDA is an independent Vulkan compute runtime with CUDA-source migration tooling. It is
