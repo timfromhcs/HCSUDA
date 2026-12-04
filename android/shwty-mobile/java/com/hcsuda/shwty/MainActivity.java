@@ -378,6 +378,12 @@ public final class MainActivity extends Activity {
                 submit();
             }
         }));
+        actions.addView(actionButton("Share", () -> {
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(android.content.Intent.EXTRA_TEXT, String.valueOf(bubble.getText()));
+            startActivity(android.content.Intent.createChooser(send, "Share answer"));
+        }));
         return actions;
     }
 
