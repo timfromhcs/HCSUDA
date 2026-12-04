@@ -23,7 +23,9 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <random>
+#include <string>
 #include <vector>
 
 namespace hcs::rest {
@@ -131,6 +133,76 @@ std::string escapeJson(const std::string& text)
         }
     }
     return out;
+}
+
+struct AdapterResolution {
+    std::string kind;
+    std::string path;
+    bool available = false;
+};
+
+bool adapterFileExists(const std::string& candidate)
+{
+    if (candidate.empty() || candidate.size() > 4096) return false;
+    std::error_code ec;
+    return std::filesystem::is_regular_file(std::filesystem::path(candidate), ec);
+}
+
+std::string findOnPath(const char* executable)
+{
+    const char* pathValue = std::getenv("PATH");
+    if (pathValue == nullptr || *pathValue == '\0') return {};
+    const std::string search(pathValue);
+#ifdef _WIN32
+    constexpr char separator = ';';
+    constexpr char pathSeparator = '\\';
+    constexpr const char* extension = ".exe";
+#else
+    constexpr char separator = ':';
+    constexpr char pathSeparator = '/';
+    constexpr const char* extension = "";
+#endif
+    size_t begin = 0;
+    while (begin <= search.size()) {
+        const size_t end = search.find(separator, begin);
+        const std::string dir =
+            search.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
+        const std::string prefix = dir.empty() ? std::string()
+            : dir + pathSeparator;
+        const std::string direct = prefix + executable;
+        if (adapterFileExists(direct)) return direct;
+        if (*extension != '\0') {
+            const std::string withExtension = direct + extension;
+            if (adapterFileExists(withExtension)) return withExtension;
+        }
+        if (end == std::string::npos) break;
+        begin = end + 1;
+    }
+    return {};
+}
+
+AdapterResolution resolveAdapter(const char* envName,
+                                 std::initializer_list<const char*> executables,
+                                 const char* defaultPath,
+                                 const char* pythonModule)
+{
+    if (const char* value = std::getenv(envName); value != nullptr && *value != '\0') {
+        const std::string candidate(value);
+        return {"executable", candidate, adapterFileExists(candidate)};
+    }
+    for (const char* executable : executables) {
+        const std::string found = findOnPath(executable);
+        if (!found.empty()) return {"executable", found, true};
+    }
+    if (defaultPath != nullptr && *defaultPath != '\0') {
+        return {"executable", defaultPath, adapterFileExists(defaultPath)};
+    }
+    if (pythonModule != nullptr && *pythonModule != '\0') {
+        const bool host = !findOnPath("python").empty() || !findOnPath("python3").empty() ||
+                          !findOnPath("py").empty();
+        return {"python_module", pythonModule, host};
+    }
+    return {"none", "", false};
 }
 
 bool extractJsonString(const std::string& json, const char* key, std::string& out)
@@ -1776,12 +1848,12 @@ std::string handleRequest(const std::string& method, const std::string& target,
             qreq.use_vulkan = true;
             const auto qres = hcs::inference::runQloraTrain(qreq);
             if (qres.ok) {
-                const bool promoted = qres.final_loss < qres.initial_loss;
-                char rsiBuf[224];
+                char rsiBuf[256];
                 std::snprintf(rsiBuf, sizeof(rsiBuf),
                               "\"enabled\":true,\"cycle_ok\":true,\"scope\":\"bounded_synthetic_qlora_cycle\","
-                              "\"promoted\":%s,\"initial_loss\":%.6f,\"final_loss\":%.6f,\"backend\":",
-                              promoted ? "true" : "false", qres.initial_loss, qres.final_loss);
+                              "\"promoted\":false,\"promotion_reason\":\"synthetic_training_only\","
+                              "\"initial_loss\":%.6f,\"final_loss\":%.6f,\"backend\":",
+                              qres.initial_loss, qres.final_loss);
                 emit("rsi", "{" + std::string(rsiBuf) + "\"" + escapeJson(qres.backend) + "\"}");
             } else {
                 emit("rsi", "{\"enabled\":true,\"cycle_ok\":false,\"error\":\"" +
@@ -1862,6 +1934,13 @@ std::string handleRequest(const std::string& method, const std::string& target,
                                  std::string(scoreBuf) + ",\"label\":\"" + escapeJson(label) +
                                  "\",\"vlm_gate\":\"SmolVLM2+blur-entropy\"}");
     }
+    if (method == "POST" && path == "/api/v1/inference/loopcd") {
+        if (!body.empty() && !validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        return response(409, errorBody(409, "loopcd_unavailable",
+                                        "no local backend exposes recurrent loop states or logits"));
+    }
     if (method == "POST" && path == "/api/v1/rsi/cycle") {
         if (!body.empty() && !validJsonObjectBody(body)) {
             return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
@@ -1881,20 +1960,103 @@ std::string handleRequest(const std::string& method, const std::string& target,
         if (!qres.ok) {
             return response(500, errorBody(500, "rsi_failed", qres.error));
         }
-        // Promotion is decided by the measured validation loss, never assumed.
-        const bool promoted = qres.final_loss < qres.initial_loss;
         char lossBuf[160];
         std::snprintf(lossBuf, sizeof(lossBuf),
                       "\"initial_loss\":%.6f,\"final_loss\":%.6f,\"loss_gain\":%.6f",
                       qres.initial_loss, qres.final_loss, qres.initial_loss - qres.final_loss);
         return response(200, "{\"ok\":true,\"scope\":\"bounded_synthetic_qlora_cycle\","
-                             "\"merge_strategy\":\"" + strategy + "\",\"promoted\":" +
-                             std::string(promoted ? "true" : "false") + "," +
+                             "\"merge_strategy\":\"" + strategy + "\",\"promoted\":false,"
+                             "\"promotion_reason\":\"synthetic_training_only\"," +
                              std::string(lossBuf) + ",\"train\":" + qres.json + "}");
     }
     if (method != "GET") {
         return response(404, errorBody(404, "not_found",
                                        "no such endpoint; arbitrary code execution is not exposed"));
+    }
+    if (path == "/api/v1/inference/adapters") {
+        struct AdapterRow {
+            const char* name;
+            const char* modality;
+            const char* env;
+            const char* executable;
+            const char* default_path;
+            const char* python_module;
+            bool hidden;
+            bool logits;
+            bool streaming;
+        };
+        static const AdapterRow rows[] = {
+            {"llama", "text", "HCS_LLAMA_CLI", "llama-cli",
+             "D:/HCSScratch/bin-llama-vk/llama-cli.exe", "", false, false, true},
+            {"llama-mtmd", "vision", "HCS_MTMD_CLI", "llama-mtmd-cli",
+             "D:/HCSScratch/bin-llama-vk/llama-mtmd-cli.exe", "", false, false, true},
+            {"sd", "image", "HCS_SD_CLI", "sd-cli",
+             "D:/HCSScratch/bin-sd-vk/sd-cli.exe", "", false, false, false},
+            {"whisper", "audio", "HCS_WHISPER_CLI", "whisper-cli",
+             "D:/HCSScratch/build-whisper-vk/bin/Release/whisper-cli.exe", "", false, false, false},
+            {"onnx-upscale", "image", "HCS_PYTHON", nullptr, "",
+             "scripts/hcs_upscale_onnx.py", false, false, false},
+            {"tts", "audio", "HCS_PYTHON", nullptr, "",
+             "scripts/hcs_tts_helper.py", false, false, false},
+            {"loopcd-looped", "text", "HCS_LOOPED_CLI", "looped-cli", "",
+             "", true, true, true},
+        };
+        std::string bodyOut = "{\"ok\":true,\"schema_version\":1,\"count\":7,"
+                              "\"loopcd_eligible\":[],\"adapters\":[";
+        for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) {
+            const auto& row = rows[i];
+            const std::initializer_list<const char*> executables =
+                row.executable != nullptr ? std::initializer_list<const char*>{row.executable}
+                                          : std::initializer_list<const char*>{};
+            const auto resolved = resolveAdapter(row.env, executables, row.default_path, row.python_module);
+            const bool capable = row.hidden && row.logits;
+            std::string unsupported;
+            if (capable) {
+                unsupported = "\"no loop-state runner registered for execution\"";
+            } else {
+                unsupported = "\"model has no exposed recurrent loop states\","
+                              "\"backend exposes neither logits nor hidden states\"";
+            }
+            if (!resolved.available) {
+                if (!unsupported.empty()) unsupported += ",";
+                unsupported += "\"backend not found (set " + std::string(row.env) + ")\"";
+            }
+            if (i != 0) {
+                bodyOut += ",";
+            }
+            const std::string available = resolved.available ? "true" : "false";
+            bodyOut += "{\"name\":\"" + std::string(row.name) + "\",\"modality\":\"" +
+                       std::string(row.modality) + "\",\"env\":\"" + std::string(row.env) +
+                       "\",\"available\":" + available +
+                       ",\"resolved\":{\"kind\":\"" + resolved.kind + "\",\"path\":\"" +
+                       escapeJson(resolved.path) + "\",\"available\":" + available + "}" +
+                       ",\"capabilities\":{\"loop_states\":" + (row.hidden ? "true" : "false") +
+                       ",\"hidden_access\":" + (row.hidden ? "true" : "false") +
+                       ",\"logits_access\":" + (row.logits ? "true" : "false") +
+                       ",\"streaming\":" + (row.streaming ? "true" : "false") +
+                       ",\"cancel\":true},\"loopcd\":{\"capability_supported\":" +
+                       (capable ? "true" : "false") +
+                       ",\"supported\":false,\"modes\":[]},\"unsupported\":[" + unsupported +
+                       "],\"evidence\":{\"mode\":\"" + resolved.kind +
+                       "\",\"version\":\"unverified\",\"provider\":\"unverified\","
+                       "\"model\":\"unverified\",\"cancel\":\"declared_only\","
+                       "\"reason\":\"read-only catalog; no version or model probe executed\"}}";
+        }
+        bodyOut += "]}";
+        return response(200, bodyOut);
+    }
+    if (path == "/api/v1/inference/loopcd") {
+        return response(200, "{\"ok\":true,\"tier\":\"A-reference-only\",\"supported\":false,"
+                             "\"modes\":[],\"reason\":\"no local backend exposes recurrent loop states or logits\"}");
+    }
+    if (path == "/api/v1/rsi/status") {
+        const std::filesystem::path reportPath("artifacts/v11/train/rsi-loop-report.json");
+        return response(200, "{\"ok\":true,\"gate\":\"v11_integrity\","
+                             "\"promotion_policy\":\"heldout_gain+entropy_floor+distinct_4gram+JEV\","
+                             "\"promotion_enabled\":false,"
+                              "\"report_present\":" +
+                                  std::string(std::filesystem::exists(reportPath) ? "true" : "false") +
+                                  ",\"report_path\":\"" + reportPath.generic_string() + "\"}");
     }
     if (path == "/api/v1/version") {
         return response(200, "{\"product\":\"" + std::string(HCS_PRODUCT_NAME) +

@@ -39,12 +39,13 @@ def request(port, method, target, headers, body=b"", *, fragmented=False, timeou
 
 
 @contextmanager
-def running_server(*flags):
+def running_server(*flags, env_overrides=None):
     with socket.socket() as reserve:
         reserve.bind((HOST, 0))
         port = reserve.getsockname()[1]
     sandbox = tempfile.mkdtemp(prefix="hcsuda-rest-test-")
     env = os.environ.copy()
+    env.update(env_overrides or {})
     env["LOCALAPPDATA"] = sandbox
     env["APPDATA"] = sandbox
     with subprocess.Popen(
@@ -344,7 +345,11 @@ def openapi_all_routes_contract():
         ]:
             assert code_of(request(port, "POST", p, local + f"Content-Length: {len(valid_body)}\r\n", valid_body)) == 401
             assert code_of(request(port, "POST", p, auth + "Content-Length: 2\r\n", b"{x")) == 400
-            assert code_of(request(port, "POST", p, auth + f"Content-Length: {len(valid_body)}\r\n", valid_body)) == 200
+            valid_reply = request(port, "POST", p, auth + f"Content-Length: {len(valid_body)}\r\n", valid_body)
+            assert code_of(valid_reply) == 200, valid_reply
+            if p == "/api/v1/rsi/cycle":
+                rsi = json.loads(valid_reply.split(b"\r\n\r\n", 1)[1])
+                assert rsi["promoted"] is False and rsi["promotion_reason"] == "synthetic_training_only", rsi
             covered.add(p)
 
         # /api/v1/agent/stream (SSE text/event-stream)
@@ -438,8 +443,83 @@ def openapi_all_routes_contract():
         assert code_of(request(port, "POST", "/mcp", mcp_hdr, mcp_body)) == 200
         covered.add("/mcp")
 
+        # 10. V11 inference adapters, LoopCD capability gate, and RSI 2.0 status
+        adapters_resp = request(port, "GET", "/api/v1/inference/adapters", auth)
+        assert code_of(adapters_resp) == 200 and b'"count":7' in adapters_resp
+        covered.add("/api/v1/inference/adapters")
+
+        loopcd_get = request(port, "GET", "/api/v1/inference/loopcd", auth)
+        assert code_of(loopcd_get) == 200 and b'"supported":false' in loopcd_get
+        assert code_of(request(port, "POST", "/api/v1/inference/loopcd", auth + "Content-Length: 2\r\n", b"{}")) == 409
+        covered.add("/api/v1/inference/loopcd")
+
+        rsi_status = request(port, "GET", "/api/v1/rsi/status", auth)
+        assert code_of(rsi_status) == 200 and b"v11_integrity" in rsi_status
+        covered.add("/api/v1/rsi/status")
+
     assert covered == expected_paths, f"missing={expected_paths - covered} extra={covered - expected_paths}"
     print(f"OPENAPI_LIVE_ROUTES_PASS covered={len(covered)}/{len(expected_paths)}")
+
+
+def loopcd_candidate_is_not_runtime_support():
+    with tempfile.TemporaryDirectory() as candidate_dir:
+        candidate = Path(candidate_dir) / "looped-cli.exe"
+        candidate.write_bytes(b"synthetic candidate fixture")
+        for configured in (candidate, candidate.parent):
+            with running_server(env_overrides={"HCS_LOOPED_CLI": str(configured)}) as (port, local):
+                auth = local + f"Authorization: Bearer {TOKEN}\r\n"
+                reply = request(port, "GET", "/api/v1/inference/adapters", auth)
+                assert reply.startswith(b"HTTP/1.1 200 "), reply
+                catalog = json.loads(reply.split(b"\r\n\r\n", 1)[1])
+                row = next(adapter for adapter in catalog["adapters"] if adapter["name"] == "loopcd-looped")
+                assert catalog["loopcd_eligible"] == [], catalog
+                assert row["loopcd"]["supported"] is False, row
+                assert row["loopcd"]["modes"] == [], row
+                reply = request(port, "POST", "/api/v1/inference/loopcd",
+                                auth + "Content-Length: 2\r\n", b"{}")
+                assert reply.startswith(b"HTTP/1.1 409 "), reply
+    print("LOOPCD_CANDIDATE_GATE_PASS")
+
+
+def python_native_adapter_contract_agree():
+    script = Path(__file__).resolve().parents[2] / "scripts" / "hcs_inference_adapters.py"
+    fields = ("name", "modality", "env", "available", "resolved", "capabilities",
+              "loopcd", "unsupported", "evidence")
+    with tempfile.TemporaryDirectory() as fixture_dir:
+        fixture = Path(fixture_dir)
+        for name in ("llama-cli.exe", "looped-cli.exe", "python.exe"):
+            (fixture / name).write_bytes(b"synthetic adapter fixture")
+        env_names = ("HCS_LLAMA_CLI", "HCS_MTMD_CLI", "HCS_SD_CLI",
+                     "HCS_WHISPER_CLI", "HCS_LOOPED_CLI")
+        scenarios = (
+            {name: str(fixture / "looped-cli.exe") for name in env_names},
+            {**{name: "" for name in env_names},
+             "PATH": str(fixture) + os.pathsep + os.environ.get("PATH", "")},
+        )
+        for overrides in scenarios:
+            with running_server(env_overrides=overrides) as (port, local):
+                auth = local + f"Authorization: Bearer {TOKEN}\r\n"
+                reply = request(port, "GET", "/api/v1/inference/adapters", auth)
+                assert reply.startswith(b"HTTP/1.1 200 "), reply
+                native = json.loads(reply.split(b"\r\n\r\n", 1)[1])
+            env = os.environ.copy()
+            env.update(overrides)
+            result = subprocess.run(
+                [sys.executable, "-B", str(script), "--probe"],
+                capture_output=True, env=env, check=True,
+            )
+            python = json.loads(result.stdout)
+            assert native["count"] == python["count"] == 7, (native, python)
+            assert native["loopcd_eligible"] == python["loopcd_eligible"] == []
+            for native_row, python_row in zip(native["adapters"], python["adapters"]):
+                for field in fields:
+                    expected = python_row[field]
+                    actual = native_row[field]
+                    if field == "resolved" and os.name == "nt":
+                        expected = {**expected, "path": os.path.normcase(expected["path"])}
+                        actual = {**actual, "path": os.path.normcase(actual["path"])}
+                    assert actual == expected, (field, native_row, python_row)
+    print("PYTHON_NATIVE_ADAPTER_CONTRACT_AGREE_PASS scenarios=2 adapters=7")
 
 
 if __name__ == "__main__":
@@ -447,6 +527,8 @@ if __name__ == "__main__":
     mcp_http()
     mcp_http_local_client()
     translation_jobs()
+    loopcd_candidate_is_not_runtime_support()
+    python_native_adapter_contract_agree()
     openapi_all_routes_contract()
     if "--with-sdk" in sys.argv[2:]:
         mcp_http_sdk_optional()

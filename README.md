@@ -226,7 +226,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_android_apk.ps
 
 ## Verification & Release Artifacts
 
-- **Full 6-preset sweep (2026-12-02, `10.0.0-rc.2`):** `windows-tests` `7/7` CTest, **247/250 tests, 3 skips, 0 failed**; `windows-validation` **247/250** (`7/7`, validation layers); `windows-release` **7/7**; `windows-analyze` **247/250** (`7/7`, Debug `/analyze`); `windows-cpu-only` **216/245** (`7/7`); `linux-cpu` **219/245** (`2/2`, GCC 15.2.0/WSL). Skips are explicit symlink/backend cases.
+- **Full 6-preset sweep (2026-12-02, `10.0.0-rc.2`):** `windows-tests` `7/7` CTest, **247 passed of 250 selected, 3 skips, 0 failed**; `windows-validation` **247/250** (`7/7`, validation layers); `windows-release` **7/7**; `windows-analyze` **247/250** (`7/7`, Debug `/analyze`); `windows-cpu-only` **216/245** (`7/7`); `linux-cpu` **219/245** (`2/2`, GCC 15.2.0/WSL). Skips are explicit symlink/backend cases.
+- **V12 working tree (`codex/v12` atop `4845b93`, 2026-12-04):** `windows-tests` `7/7` CTest, **248/251** tests, 3 skips, 0 failures; native/Python adapter catalog parity `PYTHON_NATIVE_ADAPTER_CONTRACT_AGREE_PASS scenarios=2 adapters=7`, `LOOPCD_CANDIDATE_GATE_PASS`, `OPENAPI_LIVE_ROUTES_PASS covered=37/37`; seven V11/V12 Python regression suites green. This is an unreleased working tree, not a new stable tag; A1–A3 remain open.
 - **Release artifacts (all accompanied by `.sha256` sidecars and `SHA256SUMS-v10.0.0-rc.2.txt` in [Releases](https://github.com/timfromhcs/HCSUDA/releases) and [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md)):**
   - `HCSUDA-v10.0.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned)
   - `HCSUDA-v10.0.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned)

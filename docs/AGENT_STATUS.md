@@ -7,6 +7,7 @@ blockers and remaining work. The Radeon reference run for `3d291ba` passed 213 t
 machine upgrade from `v3.0.0-rc.2`, uninstall and data-retention checks.
 
 > **Release identity:** product `10.0.0-rc.2`, tag `v10.0.0-rc.2`, `247/250` HCS tests (`windows-tests` `7/7` CTest targets; 34 OpenAPI paths; crash recovery `CRASH_RECOVERY_PASS`; `390x844` mobile reflow + `SmolVLM2` `mobile/vision` -> `agent/stream`; full 6-preset sweep green 2026-12-02).
+> **Current V12 working tree (2026-12-04):** branch `codex/v12` atop `4845b93`, `windows-tests` `7/7` CTest, `248/251` tests; 37 OpenAPI paths live-covered; adapter catalog parity and LoopCD fail-closed gates green. Unreleased; no stable tag.
 > **External owner boundaries:** Code signing (A1), Clean-VM QA (A2), and physical Intel/NVIDIA
 > hardware QA (A3) remain external/owner-only and are explicitly disclosed in `docs/KNOWN_LIMITATIONS.md`
 > and `docs/release/EXTERNAL_BLOCKERS.md`.

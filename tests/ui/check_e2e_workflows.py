@@ -287,6 +287,15 @@ def main(rest_exe, chrome_exe, out_dir=None):
         )
         if not has_mobile_pin:
             raise RuntimeError("Missing #pinMobile or #mobileVisionBadge in Agent IDE panel")
+        v11_ui = evaluate("""(() => ({
+            hasTable: !!document.getElementById('v11AdaptersTable'),
+            rows: document.querySelectorAll('#v11AdaptersTable tbody tr').length,
+            loopcdDisabled: !!(document.getElementById('runLoopcdBtn') && document.getElementById('runLoopcdBtn').disabled),
+            badge: (document.getElementById('loopcdBadge') || {}).textContent || ''
+        }))()""")
+        if not v11_ui["hasTable"] or v11_ui["rows"] != 7 or not v11_ui["loopcdDisabled"]:
+            raise RuntimeError(f"V11 Studio adapter/LoopCD state unexpected: {v11_ui}")
+        checks["v11_adapters_and_loopcd_ui"] = v11_ui
         cdp("Emulation.setDeviceMetricsOverride", {
             "width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True
         })

@@ -1,5 +1,22 @@
 # HCSUDA V9 Status
 
+## Checkpoint `V12-003` — native/Python adapter contract parity and a valid 7/7 CTest tree
+
+- **Time and Git:** 2026-12-04 09:37 UTC / 10:37 Europe/Berlin. Branch `codex/v12`, baseline and HEAD `4845b93195d49edbd3d90ef1144153874c1193bf`; the inherited V11/V12 working tree remains uncommitted at this checkpoint.
+- **Work item:** finished the remaining V12-003 adapter part. `src/api/rest/rest_server.cpp` and `scripts/hcs_inference_adapters.py` now resolve binaries identically (env override -> PATH -> pinned path -> Python host) and expose the same row fields. Version/provider/model are explicitly `unverified`; cancellation is `declared_only`; a candidate file or directory never becomes runtime LoopCD support. Restored `tests/ui/capture_ui.ps1` and `tests/ui/check_a11y.ps1` byte-for-byte from `HEAD` because `CMakeLists.txt` still registers them.
+- **Tests/builds run (all exit 0):** rebuild of `hcsbridge-rest`, `hcs_tests`, `hcs_c_abi_smoke` in `build/v12-windows-tests`; `ctest --test-dir build/v12-windows-tests -C RelWithDebInfo --output-on-failure --timeout 180` -> **7/7** including capture, a11y, keyboard, routes and E2E; native unit runner **248 passed, 3 skipped, 0 failed (251 selected)**. Live REST harness -> `REST_HTTP_FRAMING_PASS`, `MCP_HTTP_LOOPBACK_PASS`, `MCP_HTTP_LOCAL_CLIENT_PASS`, `REST_TRANSLATION_JOBS_PASS`, `LOOPCD_CANDIDATE_GATE_PASS`, `PYTHON_NATIVE_ADAPTER_CONTRACT_AGREE_PASS scenarios=2 adapters=7`, `OPENAPI_LIVE_ROUTES_PASS covered=37/37`. Seven V11/V12 Python suites: 11+7+12+1+4+5+4 tests green. `windows-validation` 2/2 (**248/251**, no `VUID-`), `windows-cpu-only` 2/2 (**217/246**), `linux-cpu` 2/2 (**220/246**). Gates: `VERSION_MANIFEST_PASS`, `DOC_CONSISTENCY_PASS tests=248/251`, `OPENAPI_PASS (37 paths)`, `SECRET_SCAN_PASS (397 files)`, `BENCH_TABLE_PASS rows=8`, `C_ABI_MANIFEST_PASS functions=39`, supply chain `failures: []`, `git diff --check` clean.
+- **Files changed:** `src/api/rest/rest_server.cpp`, `scripts/hcs_inference_adapters.py`, `tests/api/test_rest_framing.py`, `tests/unit/test_rest.cpp`, `tests/ui/capture_ui.ps1`, `tests/ui/check_a11y.ps1`, `README.md`, `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/v9/RELEASE_GATES.md`, `docs/v9/EVIDENCE_INDEX.md`, `docs/v11/CLAIMS_LEDGER.md`, `docs/v12/V12_MASTERPLAN.md`, this file.
+- **Failures:** MSVC `C2676` from `std::filesystem::path::preferred_separator` (`wchar_t`) fixed with explicit `char` separators; a wrong `parents[1]` script path in the new harness fixed to `parents[2]`; Windows path case (`.exe`/`.EXE`) normalised in the parity assertion. No product regression remained after the re-runs.
+- **Regressions / unverified:** no new release artifact or tag; the full 6-preset sweep for a V12 RC snapshot remains V12-007. A1 (Authenticode), A2 (clean VM), A3 (Intel/NVIDIA) and a physical Android device remain external blockers.
+- **Next single work item:** V12-004 — C ABI/HCSIR/Vulkan parity and fixed CUDA positive/negative fixtures, then V12-005–007.
+
+## Checkpoint `V12-001` — baseline and LoopCD execution contract
+
+- **Time and Git:** 2026-12-04 09:05 UTC / 10:05 Europe/Berlin. Branch `codex/v12`, baseline and HEAD `4845b93195d49edbd3d90ef1144153874c1193bf`, with inherited V11 work in the working tree.
+- **Completed:** Reconciled the branch and plans, reviewed primary research and comparison projects, and fixed false LoopCD execution readiness in the native API and experimental Python catalog. Regression tests cover a candidate file and a directory.
+- **Evidence and next work:** [V12 Masterplan and execution log](../v12/V12_MASTERPLAN.md#6-ausführungsprotokoll) records files, commands, exits, environment failure V12-F-001, local evidence and the next work item. Signing, a clean VM and other physical GPU vendors remain separate gates.
+- **Follow-up at 09:12 UTC / 10:12 Berlin:** Fixed the recurrent Qwen2 layer masks, example roles and masked logit selection. The local offline Qwen2.5-0.5B smoke completed with one training step and three recurrent passes. Also closed the false synthetic-RSI promotion path. The current branch remains a mixed V11/V12 working tree at the baseline SHA. The masterplan records the remaining adapter and release gates.
+
 ## Checkpoint `V10-002` — V10 RC2 Hardening: Mobile Vision VLM->SSE, 390px Reflow, Crash Recovery & Fail-Closed Pipelines
 
 - **Timestamps:** `2026-12-02T10:09:00Z` / `2026-12-02T11:09:00+01:00`.

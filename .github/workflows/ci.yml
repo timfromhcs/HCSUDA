@@ -52,6 +52,21 @@ jobs:
           if ($exe) { & $exe.FullName --json } else { Write-Error "hcsdoctor not built" }
         shell: pwsh
 
+      - name: Test inference capability and evidence contracts
+        if: matrix.preset == 'windows-tests'
+        shell: pwsh
+        run: |
+          $tests = @(
+            'test_hcs_loopcd',
+            'test_hcs_inference_adapters',
+            'test_hcs_rsi2',
+            'test_harvest_v11_corpus'
+          )
+          foreach ($test in $tests) {
+            python -B "tests/inference/$test.py"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
   cpu-only-tests:
     name: Windows x64 CPU-only tests
     runs-on: windows-2022

@@ -488,8 +488,8 @@ HCS_TEST(rest_sd_turbo_vlm_sort_and_rsi_contract)
     CHECK(statusIs(rsi, 200));
     CHECK_MSG(rsi.find("\"merge_strategy\":\"ties\"") != std::string::npos, rsi);
     CHECK_MSG(rsi.find("\"scope\":\"bounded_synthetic_qlora_cycle\"") != std::string::npos, rsi);
-    // Promotion is a measured verdict, never a hard-coded claim.
-    CHECK_MSG(rsi.find("\"promoted\":") != std::string::npos, rsi);
+    CHECK_MSG(rsi.find("\"promoted\":false") != std::string::npos, rsi);
+    CHECK_MSG(rsi.find("\"promotion_reason\":\"synthetic_training_only\"") != std::string::npos, rsi);
     CHECK_MSG(rsi.find("\"initial_loss\":") != std::string::npos, rsi);
     CHECK_MSG(rsi.find("\"final_loss\":") != std::string::npos, rsi);
     CHECK_MSG(rsi.find("jev_score") == std::string::npos, rsi);
@@ -522,6 +522,8 @@ HCS_TEST(rest_auto_rsi_toggle_drives_agent_stream)
     CHECK(statusIs(on, 200));
     CHECK_MSG(on.find("\"enabled\":true") != std::string::npos, on);
     CHECK_MSG(on.find("\"cycle_ok\":true") != std::string::npos, on);
+    CHECK_MSG(on.find("\"promoted\":false") != std::string::npos, on);
+    CHECK_MSG(on.find("\"promotion_reason\":\"synthetic_training_only\"") != std::string::npos, on);
 
     hcsShutdown();
     std::filesystem::remove_all(tmp);
@@ -687,4 +689,38 @@ HCS_TEST(rest_mobile_voice_validates_and_handles_stt)
         "POST", "/api/v1/mobile/voice", auth,
         "{\"audio_wav_base64\":\"" + wav200ms + "\",\"language\":\"en\"}", config);
     CHECK_MSG(statusIs(res, 200) || statusIs(res, 409), res);
+}
+
+HCS_TEST(rest_v11_inference_contract_is_truthful)
+{
+    const auto config = configWithToken("token");
+    const std::string auth = authHeader("token");
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/inference/adapters", "", "", config), 401));
+
+    const std::string adapters =
+        hcs::rest::handleRequest("GET", "/api/v1/inference/adapters", auth, "", config);
+    CHECK(statusIs(adapters, 200));
+    CHECK_MSG(adapters.find("\"count\":7") != std::string::npos, adapters);
+    CHECK_MSG(adapters.find("\"name\":\"llama\"") != std::string::npos, adapters);
+    CHECK_MSG(adapters.find("\"capability_supported\":false,\"supported\":false") != std::string::npos, adapters);
+    CHECK_MSG(adapters.find("\"name\":\"loopcd-looped\"") != std::string::npos, adapters);
+    CHECK_MSG(adapters.find("\"capability_supported\":true,\"supported\":false") != std::string::npos, adapters);
+    CHECK_MSG(adapters.find("\"loopcd_eligible\":[]") != std::string::npos, adapters);
+    CHECK_MSG(adapters.find("\"resolved\":{\"kind\":\"executable\"") != std::string::npos, adapters);
+    CHECK_MSG(adapters.find("\"version\":\"unverified\"") != std::string::npos, adapters);
+    CHECK_MSG(adapters.find("model has no exposed recurrent loop states") != std::string::npos, adapters);
+
+    const std::string loopcd =
+        hcs::rest::handleRequest("GET", "/api/v1/inference/loopcd", auth, "", config);
+    CHECK(statusIs(loopcd, 200));
+    CHECK_MSG(loopcd.find("\"supported\":false") != std::string::npos, loopcd);
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/inference/loopcd", auth, "{}", config), 409));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/inference/loopcd", auth, "[]", config), 400));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/inference/loopcd", "", "{}", config), 401));
+
+    const std::string rsi =
+        hcs::rest::handleRequest("GET", "/api/v1/rsi/status", auth, "", config);
+    CHECK(statusIs(rsi, 200));
+    CHECK_MSG(rsi.find("v11_integrity") != std::string::npos, rsi);
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/rsi/status", auth, "{}", config), 404));
 }

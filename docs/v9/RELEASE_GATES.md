@@ -5,6 +5,12 @@
 > `ctest --preset windows-tests --output-on-failure`, and the same pair for
 > `windows-validation` / `windows-cpu-only` / `windows-release`; `windows-analyze` build only.
 > **Active contract:** `AGENTS.md`; `AGENTSv9.md` is the labelled ratification snapshot (ADR-V9-001).
+>
+> **V12 working-tree note (2026-12-04):** branch `codex/v12` atop `4845b93` adds the V11/V12
+> inference capability and evidence work. Re-verified locally: `windows-tests` `7/7` CTest and
+> `248/251` unit tests, 37/37 live OpenAPI paths, Python/native adapter contract parity,
+> LoopCD candidate fail-closed, 7 V11/V12 Python suites, version/doc/OpenAPI/secret/benchmark/
+> ABI/supply-chain gates. No stable tag and no new release artifact; A1–A3 stay open.
 
 | Gate | Description | Status |
 |---|---|---|

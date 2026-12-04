@@ -255,6 +255,16 @@ hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onn
     <div class="canvas-stage"><canvas id="rsiLossCanvas" width="320" height="160"></canvas></div>
    </section>
   </div>
+  <section>
+   <h2><span>V11 Inference Adapters, LoopCD &amp; RSI 2.0 Gate</span> <span class="pill pill-warn" id="loopcdBadge">LoopCD: Tier A only</span></h2>
+   <div class="row">
+    <button class="secondary" id="refreshV11Adapters">Refresh Adapters &amp; RSI Gate</button>
+    <button class="secondary" id="runLoopcdBtn" disabled title="No local backend exposes recurrent loop states or logits">Run LoopCD-Hidden</button>
+    <span class="note" id="loopcdReason">Checking LoopCD capability…</span>
+   </div>
+   <div id="v11AdaptersTable">Loading adapter capabilities…</div>
+   <pre id="v11RsiStatus" aria-live="polite">Checking RSI 2.0 integrity gate…</pre>
+  </section>
  </div>
 
  <div data-panel="models">

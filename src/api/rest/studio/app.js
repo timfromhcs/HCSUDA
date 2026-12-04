@@ -294,6 +294,7 @@ async function refresh() {
     ], [{ key: 'k', label: 'Component' }, { key: 'v', label: 'Status' }]);
     await loadModels();
     await loadMobileStatus();
+    await loadV11Contract();
   } catch (e) {
     document.getElementById('error').textContent = 'Request failed: ' + e.message;
   }
@@ -601,3 +602,46 @@ if (runRsiBtn) runRsiBtn.addEventListener('click', async () => {
     }
   } catch (e) { document.getElementById('rsiOut').textContent = e.message; }
 });
+
+async function loadV11Contract() {
+  const tbl = document.getElementById('v11AdaptersTable');
+  const badge = document.getElementById('loopcdBadge');
+  const reasonEl = document.getElementById('loopcdReason');
+  const btn = document.getElementById('runLoopcdBtn');
+  const rsiEl = document.getElementById('v11RsiStatus');
+  if (!tbl || !badge) return;
+  try {
+    const [ad, lc, rs] = await Promise.all([
+      get('/api/v1/inference/adapters'),
+      get('/api/v1/inference/loopcd'),
+      get('/api/v1/rsi/status')
+    ]);
+    tbl.innerHTML = table((ad.adapters || []).map(a => ({
+      name: a.name,
+      modality: a.modality,
+      available: a.available ? 'Ready' : 'Not configured',
+      loop_states: a.capabilities && a.capabilities.loop_states ? 'Yes' : 'No',
+      loopcd: a.loopcd && a.loopcd.supported ? 'Enabled' : 'Disabled'
+    })), [
+      { key: 'name', label: 'Adapter' },
+      { key: 'modality', label: 'Modality' },
+      { key: 'available', label: 'Binary' },
+      { key: 'loop_states', label: 'Loop States' },
+      { key: 'loopcd', label: 'LoopCD' }
+    ]);
+    const lcSupported = !!(lc && lc.supported);
+    badge.textContent = lcSupported ? 'LoopCD: Tier B Active' : 'LoopCD: Tier A only';
+    badge.className = 'pill ' + (lcSupported ? 'pill-ok' : 'pill-warn');
+    if (reasonEl) reasonEl.textContent = lc.reason || 'Ready';
+    if (btn) {
+      btn.disabled = !lcSupported;
+      btn.title = lcSupported ? 'Run LoopCD-Hidden contrast' : (lc.reason || 'LoopCD unavailable');
+    }
+    if (rsiEl) rsiEl.textContent = JSON.stringify(rs, null, 2);
+  } catch (e) {
+    tbl.textContent = 'V11 contract check failed: ' + e.message;
+  }
+}
+const refreshV11Btn = document.getElementById('refreshV11Adapters');
+if (refreshV11Btn) refreshV11Btn.addEventListener('click', loadV11Contract);
+loadV11Contract();
