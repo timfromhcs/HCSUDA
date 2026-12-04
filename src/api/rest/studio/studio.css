@@ -153,6 +153,7 @@ nav#tabs {
   box-shadow:0 8px 22px rgba(20,230,208,0.28);
 }
 .tab-btn.active .tab-ico { color:var(--ink); }
+.nav-hint { margin:8px 4px 2px; font-size:11px; line-height:1.4; }
 
 main { min-width:0; }
 .section-title { display:flex; align-items:center; gap:9px; }

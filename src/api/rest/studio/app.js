@@ -790,3 +790,23 @@ if (selfTestBtn) selfTestBtn.addEventListener('click', runSelfTest);
     sync();
   });
 })();
+
+// ---------------------------------------------------------------------------
+// V15-003: keyboard shortcuts — 1-9 switch sections, "/" focuses the first
+// input. Ignored while typing so it never fights the user.
+// ---------------------------------------------------------------------------
+document.addEventListener('keydown', (e) => {
+  const el = e.target;
+  const tag = el && el.tagName ? el.tagName : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el && el.isContentEditable)) return;
+  if (e.key === '/') {
+    const field = document.querySelector('main input, main textarea');
+    if (field) { e.preventDefault(); field.focus(); }
+    return;
+  }
+  if (e.key >= '1' && e.key <= '9') {
+    const buttons = Array.from(document.querySelectorAll('#tabs .tab-btn'));
+    const target = buttons[Number(e.key) - 1];
+    if (target) { e.preventDefault(); switchTab(target.dataset.tab); target.focus(); }
+  }
+});
