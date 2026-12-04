@@ -270,6 +270,15 @@ input[type="checkbox"]:checked::after { left:18px; background:#fff; }
 .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; }
 .hidden { display:none !important; }
 
+/* ------------------------------------------------- skip link (V15-001) */
+.skip-link {
+  position:absolute; left:10px; top:-56px; z-index:100;
+  background:linear-gradient(135deg, var(--blue), var(--accent)); color:var(--ink);
+  padding:9px 15px; border-radius:0 0 12px 12px; font-weight:700; text-decoration:none;
+  transition:top .15s;
+}
+.skip-link:focus { top:0; }
+
 /* ------------------------------------------------------------ misc blocks */
 .canvas-stage {
   position:relative; border-radius:var(--radius-sm); overflow:hidden;

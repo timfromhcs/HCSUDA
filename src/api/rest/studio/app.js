@@ -143,7 +143,7 @@ function table(rows, columns) {
   if (!rows.length) return '<p class="note">No data.</p>';
   const isNum = v => typeof v === 'number' ||
     (typeof v === 'string' && /^-?\d[\d.,]*$/.test(v.trim()));
-  return '<table><thead><tr>' + columns.map(c => '<th>' + c.label + '</th>').join('') +
+  return '<table><thead><tr>' + columns.map(c => '<th scope="col">' + c.label + '</th>').join('') +
     '</tr></thead><tbody>' + rows.map(r => '<tr>' + columns.map(c => {
       const raw = r[c.key];
       const missing = raw === undefined || raw === null;
@@ -333,6 +333,8 @@ async function refresh() {
     await loadMobileStatus();
     await loadV11Contract();
     if (statusEl) statusEl.setAttribute('aria-busy', 'false');
+    const updated = document.getElementById('lastUpdated');
+    if (updated) updated.textContent = 'updated ' + new Date().toLocaleTimeString();
   } catch (e) {
     document.getElementById('error').textContent = 'Request failed: ' + e.message;
     if (retryButton) retryButton.classList.remove('hidden');
