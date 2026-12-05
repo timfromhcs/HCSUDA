@@ -4,19 +4,32 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v19/V19_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-05 06:20 UTC / 07:20 Europe/Berlin
+## Letzter Checkpoint — 2026-12-05 07:15 UTC / 08:15 Europe/Berlin
 
-- **Branch:** `feat/v19-rust-cuda-clone`, Basis `main` @ `616ce05`, HEAD `1d0838d` (Plan-Commit).
-- **Aktives Arbeitspaket:** V19-001 (`crates/hcsuda-ir`).
-- **Abgeschlossen:** Plan + ADR-V19-001; V19-000 Baseline-Verifikation.
+- **Branch:** `feat/v19-rust-cuda-clone`, HEAD `2cae085` (V19-001-Commit).
+- **Aktives Arbeitspaket:** V19-002 (`crates/hcsuda-trans`).
+- **Abgeschlossen:** Plan, V19-000, V19-001.
 
 ## Ergebnis je Arbeitspaket
 
 | ID | Status | Ergebnis |
 |---|---|---|
-| Plan | ✅ | `docs/v19/V19_MASTERPLAN.md` + ADR-V19-001 + Status/Failures/Evidence angelegt; Commit `1d0838d`. |
-| V19-000 | ✅ | Baseline `ctest` (RelWithDebInfo, `build/v12-windows-tests`) → **7/7 PASS** (100%), Log `artifacts/v19/616ce05/baseline.log` (lokal; `artifacts/` ist gitignored — siehe EVIDENCE_INDEX-Regel). |
-| V19-001…009 | ⬜ | offen (siehe Masterplan §5). |
+| Plan | ✅ | `docs/v19/V19_MASTERPLAN.md` + ADR-V19-001; Commit `1d0838d`. |
+| V19-000 | ✅ | Baseline `ctest` 7/7 PASS; Log `artifacts/v19/616ce05/baseline.log`. Commit `2157b49`. |
+| V19-001 | ✅ | `crates/hcsuda-ir`: Datenmodell, `parser.rs` (1:1 C++-Parser-Port), Interpreter (Semantik-Fix: Param-Bindung nach Position wie C++), 13 Tests grün (4 parser + 9 oracle inkl. LCG-Differenzkorpus, Step-Limit, Out-of-Bounds, FMA-Literale), `cargo clippy -D warnings` + `cargo fmt` sauber. Commit `2cae085`. |
+| V19-002…009 | ⬜ | offen (siehe Masterplan §5). |
+
+## V19-001 Befunde (ehrlich)
+
+- Parser-Port deckt die volle HCSIR-v1-Grammatik ab: Header/Version, buffer/param/const/local_size,
+  alle 21 Opcodes, Terminator- und Cross-Block-Sichtbarkeitsprüfung, 1-MiB-Limit, finite Literale.
+- Diagnostik-Nachricht und Zeilennummern sind identisch zum C++-Format („HCSIR line N: …").
+- Param-Bindung: C++ interpretiert `args.params[p]` **nach Deklarationsposition**, nicht nach
+  valueId — Rust ist korrigiert; Differenztest deckt das ab.
+- Integer-Literale im C++-Pfad geben `IntLit` (Typ I32) und Float-Literale `F32`; `requireType`
+  verhindert Mischungen. Identisch gespiegelt.
+- **Noch offen (bewusst):** Binary-Serialisierung (serialize/deserialize) ist nicht Teil von
+  V19-001 — sie kommt mit V19-004 (FFI) zurück, wenn die Differential-Harness sie braucht.
 
 ## Regeln (aus dem Masterplan, verbindlich)
 
