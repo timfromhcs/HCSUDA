@@ -82,6 +82,22 @@ HCS_API hcsResult hcsFlowCreate(hcsContext context, const hcsFlowDesc* desc,
 HCS_API hcsResult hcsFlowSynchronize(hcsFlow flow, uint64_t timeout_ns);
 HCS_API void hcsFlowDestroy(hcsFlow flow);
 
+/*
+ * EXPERIMENTAL additive (V20-007): per-dispatch GPU timestamps on the Vulkan backend.
+ * Enable per context, then read the time of the most recently completed dispatch.
+ * The CPU backend returns HCS_E_UNSUPPORTED_FEATURE (honest wall-clock fallback).
+ * Values include the dispatch's command-buffer span on the GPU timeline, not host
+ * submit or wait overhead. Capability-gated on timestampValidBits > 0.
+ */
+typedef struct hcsGpuTimeInfo {
+    uint32_t struct_size; /* set to sizeof(hcsGpuTimeInfo) before calling */
+    uint32_t valid;       /* 1 when gpu_ns holds a fresh measurement */
+    uint64_t gpu_ns;      /* measured GPU time in nanoseconds */
+} hcsGpuTimeInfo;
+
+HCS_API hcsResult hcsGpuTimingEnable(hcsContext context, uint32_t enabled);
+HCS_API hcsResult hcsGetLastDispatchGpuTime(hcsContext context, hcsGpuTimeInfo* out);
+
 /* Kernels and dispatch ---------------------------------------------------- */
 
 /* Additive, ABI-compatible kernel inventory (HCS_API_VERSION stays 1). */

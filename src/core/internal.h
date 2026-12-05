@@ -90,6 +90,10 @@ public:
     virtual hcsResult createProgramKernel(hcs_program_t* program, hcs_kernel_t* kernel) = 0;
     virtual hcsResult synchronize() = 0;
     virtual const char* name() const = 0;
+    /* V20-007: optional per-dispatch GPU timestamps (Vulkan only; CPU keeps the
+     * unsupported default so hcsbench degrades honestly to wall-clock mode). */
+    virtual hcsResult setGpuTiming(bool /*enabled*/) { return HCS_E_UNSUPPORTED_FEATURE; }
+    virtual hcsResult lastGpuTime(uint64_t* /*out_ns*/) { return HCS_E_UNSUPPORTED_FEATURE; }
 };
 
 std::unique_ptr<BackendContext> createCpuContext(hcs_device_t* device, uint64_t memory_cap);

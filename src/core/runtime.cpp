@@ -538,6 +538,28 @@ void hcsFlowDestroy(hcsFlow flow)
     delete flow;
 }
 
+hcsResult hcsGpuTimingEnable(hcsContext context, uint32_t enabled)
+{
+    if (!context || !context->impl) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsGpuTimingEnable",
+                         "context must not be null");
+    }
+    return observeContextResult(context, context->impl->setGpuTiming(enabled != 0));
+}
+
+hcsResult hcsGetLastDispatchGpuTime(hcsContext context, hcsGpuTimeInfo* out)
+{
+    if (!context || !out || out->struct_size < sizeof(hcsGpuTimeInfo)) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsGetLastDispatchGpuTime",
+                         "context and out must not be null");
+    }
+    uint64_t ns = 0;
+    const hcsResult result = observeContextResult(context, context->impl->lastGpuTime(&ns));
+    out->valid = result == HCS_SUCCESS ? 1u : 0u;
+    out->gpu_ns = result == HCS_SUCCESS ? ns : 0u;
+    return result;
+}
+
 hcsResult hcsEventCreate(hcsContext context, hcsEvent* out_event)
 {
     if (!context || !out_event) {

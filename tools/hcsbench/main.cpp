@@ -29,6 +29,7 @@ struct Options {
     uint32_t matSize = 256;
     std::string cacheDir;
     bool json = false;
+    bool gpuTime = false;
 };
 
 struct Timing {
@@ -36,18 +37,36 @@ struct Timing {
     double p10Ms = 0.0;
     double p90Ms = 0.0;
     std::vector<double> samplesMs;
+    std::vector<double> gpuSamplesMs;
+    bool gpuMode = false;
+    double gpuMedianMs = 0.0;
     bool ok = false;
     std::string error;
 };
 
-Timing measure(int warmup, int reps, const std::function<hcsResult()>& fn)
+Timing measure(hcsContext context, bool wantGpuTime, int warmup, int reps,
+               const std::function<hcsResult()>& fn)
 {
     Timing timing;
+    if (wantGpuTime && context) {
+        timing.gpuMode = hcsGpuTimingEnable(context, 1) == HCS_SUCCESS;
+    }
+    auto gpuSample = [&]() {
+        if (!timing.gpuMode) {
+            return;
+        }
+        hcsGpuTimeInfo info{};
+        info.struct_size = sizeof(info);
+        if (hcsGetLastDispatchGpuTime(context, &info) == HCS_SUCCESS && info.valid != 0) {
+            timing.gpuSamplesMs.push_back(static_cast<double>(info.gpu_ns) / 1e6);
+        }
+    };
     for (int i = 0; i < warmup; ++i) {
         if (fn() != HCS_SUCCESS) {
             timing.error = "warm-up dispatch failed";
             return timing;
         }
+        gpuSample();
     }
     std::vector<double> samples;
     samples.reserve(static_cast<size_t>(reps));
@@ -63,6 +82,7 @@ Timing measure(int warmup, int reps, const std::function<hcsResult()>& fn)
             return timing;
         }
         samples.push_back(std::chrono::duration<double, std::milli>(end - begin).count());
+        gpuSample();
     }
     timing.samplesMs = samples;
     std::sort(samples.begin(), samples.end());
@@ -76,6 +96,11 @@ Timing measure(int warmup, int reps, const std::function<hcsResult()>& fn)
     timing.medianMs = pick(0.5);
     timing.p10Ms = pick(0.1);
     timing.p90Ms = pick(0.9);
+    if (!timing.gpuSamplesMs.empty()) {
+        std::vector<double> gpu = timing.gpuSamplesMs;
+        std::sort(gpu.begin(), gpu.end());
+        timing.gpuMedianMs = gpu[gpu.size() / 2];
+    }
     timing.ok = true;
     return timing;
 }
@@ -145,16 +170,27 @@ void printRow(const BenchRow& row, bool json, bool firstJson)
             std::snprintf(sample, sizeof(sample), "%.6f", row.timing.samplesMs[i]);
             samples += sample;
         }
+        std::string gpuSamples;
+        for (size_t i = 0; i < row.timing.gpuSamplesMs.size(); ++i) {
+            if (i != 0) gpuSamples += ',';
+            char sample[32];
+            std::snprintf(sample, sizeof(sample), "%.6f", row.timing.gpuSamplesMs[i]);
+            gpuSamples += sample;
+        }
         std::printf("%s{\"device\":\"%s\",\"backend\":\"%s\",\"kernel\":\"%s\","
-                    "\"shape\":\"%s\",\"timing_mode\":\"wall_clock_submit_and_wait\","
+                    "\"shape\":\"%s\",\"timing_mode\":\"%s\","
                     "\"sample_count\":%zu,\"samples_ms\":[%s],"
                     "\"median_ms\":%.6f,\"p10_ms\":%.6f,"
-                    "\"p90_ms\":%.6f,\"gb_per_s\":%.3f,\"gflop_per_s\":%.3f,"
+                    "\"p90_ms\":%.6f,\"gpu_samples_ms\":[%s],\"gpu_median_ms\":%.6f,"
+                    "\"gb_per_s\":%.3f,\"gflop_per_s\":%.3f,"
                     "\"verified\":%s}",
                     firstJson ? "" : ",", row.device.c_str(), row.backend.c_str(),
-                    row.kernel.c_str(), row.shape.c_str(), row.timing.samplesMs.size(),
+                    row.kernel.c_str(), row.shape.c_str(),
+                    row.timing.gpuMode ? "gpu_timestamp" : "wall_clock_submit_and_wait",
+                    row.timing.samplesMs.size(),
                     samples.c_str(), row.timing.medianMs,
-                    row.timing.p10Ms, row.timing.p90Ms, gbs, gflops,
+                    row.timing.p10Ms, row.timing.p90Ms, gpuSamples.c_str(),
+                    row.timing.gpuMedianMs, gbs, gflops,
                     row.verified ? "true" : "false");
         return;
     }
@@ -168,6 +204,10 @@ void printRow(const BenchRow& row, bool json, bool firstJson)
                 row.kernel.c_str(), row.shape.c_str(), row.timing.medianMs,
                 row.timing.p10Ms, row.timing.p90Ms, gbs, gflops,
                 row.verified ? "  [verified]" : "");
+    if (row.timing.gpuMode) {
+        std::printf("  %-14s %-18s GPU(ts) median %8.4f ms\n", "", "",
+                    row.timing.gpuMedianMs);
+    }
 }
 
 uint32_t vkMajor(uint32_t v) { return (v >> 22) & 0x7Fu; }
@@ -197,10 +237,12 @@ int main(int argc, char** argv)
             options.cacheDir = argv[++i];
         } else if (std::strcmp(arg, "--list-kernels") == 0) {
             listKernels = true;
+        } else if (std::strcmp(arg, "--gpu-time") == 0) {
+            options.gpuTime = true;
         } else if (std::strcmp(arg, "--help") == 0) {
             std::printf("usage: hcsbench [--json] [--device N] [--reps N] [--warmup N]\n"
                         "                [--size elements] [--mat dim] [--cache-dir path]\n"
-                        "                [--list-kernels]\n");
+                        "                [--gpu-time] [--list-kernels]\n");
             return 0;
         }
     }
@@ -242,6 +284,9 @@ int main(int argc, char** argv)
     if (!options.json) {
         std::printf("%s HCSBENCH %s\n", HCS_PRODUCT_NAME, hcsGetVersionString());
         std::printf("Each sample = one dispatch including submit + fence wait (V1 is synchronous).\n");
+        if (options.gpuTime) {
+            std::printf("--gpu-time: samples additionally record GPU-timeline ns per dispatch.\n");
+        }
         std::printf("warm-up %d, repetitions %d, vec elements %u, matmul %ux%ux%u\n\n",
                     options.warmup, options.reps, options.vecElements, options.matSize,
                     options.matSize, options.matSize);
@@ -323,7 +368,7 @@ int main(int argc, char** argv)
                     row.shape = "n=" + std::to_string(n);
                     row.gbytes = 3.0 * n * sizeof(float) / 1e9;
                     row.gflops = 2.0 * n / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     /* Verify against a double-precision host reference. */
@@ -394,7 +439,7 @@ int main(int argc, char** argv)
                     row.shape = "n=" + std::to_string(n);
                     row.gbytes = 2.0 * n * sizeof(float) / 1e9;
                     row.gflops = n / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     if (row.timing.ok) {
@@ -453,7 +498,7 @@ int main(int argc, char** argv)
                     row.shape = "n=" + std::to_string(n) + ", g=" + std::to_string(groups);
                     row.gbytes = n * sizeof(float) / 1e9;
                     row.gflops = n / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     if (row.timing.ok) {
@@ -519,7 +564,7 @@ int main(int argc, char** argv)
                                 std::to_string(d);
                     row.gbytes = (2.0 * d * d + static_cast<double>(d) * d) * sizeof(float) / 1e9;
                     row.gflops = 2.0 * d * d * d / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     if (row.timing.ok) {
@@ -590,7 +635,7 @@ int main(int argc, char** argv)
                     row.shape = std::to_string(d) + "x" + std::to_string(d);
                     row.gbytes = (static_cast<double>(d) * d + 2.0 * d) * sizeof(float) / 1e9;
                     row.gflops = 2.0 * d * d / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     if (row.timing.ok) {
@@ -672,7 +717,7 @@ int main(int argc, char** argv)
                     row.shape = "n=" + std::to_string(n) + ", g=" + std::to_string(groups);
                     row.gbytes = 2.0 * n * sizeof(float) / 1e9;
                     row.gflops = 2.0 * n / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         hcsResult result = hcsDispatch(dotKernel, &dotDesc, nullptr);
                         if (result == HCS_SUCCESS) {
                             result = hcsDispatch(finalKernel, &finalDesc, nullptr);
@@ -743,7 +788,7 @@ int main(int argc, char** argv)
                                 std::to_string(d);
                     row.gbytes = (3.0 * static_cast<double>(d) * d) * sizeof(float) / 1e9;
                     row.gflops = 2.0 * d * d * d / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     if (row.timing.ok) {
@@ -807,7 +852,7 @@ int main(int argc, char** argv)
                     fillRow.kernel = "fill_f32";
                     fillRow.shape = "n=" + std::to_string(n);
                     fillRow.gbytes = static_cast<double>(n) * sizeof(float) / 1e9;
-                    fillRow.timing = measure(options.warmup, options.reps, [&]() {
+                    fillRow.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(fillKernel, &fillDesc, nullptr);
                     });
                     if (fillRow.timing.ok) {
@@ -832,7 +877,7 @@ int main(int argc, char** argv)
                     copyRow.kernel = "copy_f32";
                     copyRow.shape = "n=" + std::to_string(n);
                     copyRow.gbytes = 2.0 * n * sizeof(float) / 1e9;
-                    copyRow.timing = measure(options.warmup, options.reps, [&]() {
+                    copyRow.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(copyKernel, &copyDesc, nullptr);
                     });
                     if (copyRow.timing.ok) {
@@ -891,7 +936,7 @@ int main(int argc, char** argv)
                     row.kernel = names[op];
                     row.shape = "n=" + std::to_string(n);
                     row.gbytes = 3.0 * n * sizeof(float) / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     if (row.timing.ok) {
@@ -939,7 +984,7 @@ int main(int argc, char** argv)
                     row.kernel = "clamp_f32";
                     row.shape = "n=" + std::to_string(n);
                     row.gbytes = 2.0 * n * sizeof(float) / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     if (row.timing.ok) {
@@ -995,7 +1040,7 @@ int main(int argc, char** argv)
                     row.kernel = names[op];
                     row.shape = std::to_string(d) + "x" + std::to_string(d);
                     row.gbytes = static_cast<double>(elemCount) * sizeof(float) * (op == 2 ? 2 : 3) / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     if (row.timing.ok) {
@@ -1050,7 +1095,7 @@ int main(int argc, char** argv)
                     row.shape = "n=" + std::to_string(n) + ", g=" + std::to_string(groups);
                     row.gbytes = 2.0 * n * sizeof(float) / 1e9;
                     row.gflops = n / 1e9;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     if (row.timing.ok) {
@@ -1113,7 +1158,7 @@ int main(int argc, char** argv)
                     row.shape = std::to_string(d) + "x" + std::to_string(d);
                     row.gbytes = 2.0 * static_cast<double>(elements) * sizeof(float) / 1e9;
                     row.gflops = 0.0;
-                    row.timing = measure(options.warmup, options.reps, [&]() {
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps, [&]() {
                         return hcsDispatch(kernel, &desc, nullptr);
                     });
                     if (row.timing.ok) {

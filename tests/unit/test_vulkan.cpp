@@ -137,6 +137,52 @@ HCS_TEST(vulkan_flow_timeline_signal_wait_pass)
     }
 }
 
+/* V20-007: per-dispatch GPU timestamps behind the timestampValidBits gate. The
+ * measurement must be positive, monotone-plausible and from the GPU timeline. */
+HCS_TEST(vulkan_gpu_timestamps_report_dispatch_time)
+{
+    DeviceSession session;
+    if (!openVulkan(&session)) {
+        return;
+    }
+    const uint32_t n = 1u << 20;
+    std::vector<float> a(n, 1.0f), b(n, 2.0f);
+    hcsBuffer bufA = upload(session.context, a);
+    hcsBuffer bufB = upload(session.context, b);
+    hcsBuffer bufC = upload(session.context, std::vector<float>(n, 0.0f));
+    CHECK(bufA && bufB && bufC);
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "vecadd_f32", &kernel));
+    PushConsts push{n, 1.0f, 0, 0};
+    auto desc = makeDispatch({bufA, bufB, bufC}, (n + 63) / 64, &push, sizeof(push));
+
+    const hcsResult enable = hcsGpuTimingEnable(session.context, 1);
+    CHECK_EQ(enable, HCS_SUCCESS);
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+
+    hcsGpuTimeInfo info{};
+    info.struct_size = sizeof(info);
+    HCS_REQUIRE_OK(hcsGetLastDispatchGpuTime(session.context, &info));
+    CHECK_EQ(info.valid, 1u);
+    CHECK_MSG(info.gpu_ns > 0, "GPU timestamp must be positive");
+    /* A 1M-element vecadd on the 680M is far below 100 ms of GPU time; anything
+     * larger signals a period/unit bug. */
+    CHECK_MSG(info.gpu_ns < 100ull * 1000 * 1000, "GPU time implausibly large");
+    std::printf("  measured GPU time: %.3f ms\n", static_cast<double>(info.gpu_ns) / 1e6);
+
+    /* Disabling must surface the honest unsupported result, not stale data. */
+    HCS_REQUIRE_OK(hcsGpuTimingEnable(session.context, 0));
+    info = {};
+    info.struct_size = sizeof(info);
+    CHECK_EQ(hcsGetLastDispatchGpuTime(session.context, &info), HCS_E_UNSUPPORTED_FEATURE);
+    CHECK_EQ(info.valid, 0u);
+
+    hcsKernelDestroy(kernel);
+    hcsBufferDestroy(bufA);
+    hcsBufferDestroy(bufB);
+    hcsBufferDestroy(bufC);
+}
+
 HCS_TEST(vulkan_vecadd_matches_cpu_reference)
 {
     DeviceSession session;

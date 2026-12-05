@@ -97,6 +97,11 @@ namespace {
     X(vkDestroySemaphore)                                     \
     X(vkWaitSemaphores)                                       \
     X(vkSignalSemaphore)                                      \
+    X(vkCreateQueryPool)                                      \
+    X(vkDestroyQueryPool)                                     \
+    X(vkCmdResetQueryPool)                                    \
+    X(vkCmdWriteTimestamp)                                    \
+    X(vkGetQueryPoolResults)                                  \
     X(vkCmdBindPipeline)                                      \
     X(vkCmdBindDescriptorSets)                                \
     X(vkCmdPushConstants)                                     \
@@ -552,6 +557,19 @@ bool hasComputeQueue(VkPhysicalDevice physical, uint32_t* familyIndex)
     return false;
 }
 
+/* V20-007: timestamp validity for the compute queue family (0 = unsupported). */
+uint32_t timestampValidBits(VkPhysicalDevice physical, uint32_t family)
+{
+    uint32_t count = 0;
+    g_api.vkGetPhysicalDeviceQueueFamilyProperties(physical, &count, nullptr);
+    if (count == 0 || family >= count) {
+        return 0;
+    }
+    std::vector<VkQueueFamilyProperties> families(count);
+    g_api.vkGetPhysicalDeviceQueueFamilyProperties(physical, &count, families.data());
+    return families[family].timestampValidBits;
+}
+
 void populateDeviceRecord(hcs_device_t* device, VkPhysicalDevice physical, uint32_t index)
 {
     device->backend = HCS_BACKEND_VULKAN;
@@ -919,6 +937,7 @@ public:
                  "device has no compute-capable queue family");
             return false;
         }
+        timestampValidBits_ = timestampValidBits(physical_, queueFamily_);
 
         const float priority = 1.0f;
         VkDeviceQueueCreateInfo queueInfo{};
@@ -1280,6 +1299,17 @@ public:
                                      VK_SHADER_STAGE_COMPUTE_BIT, 0,
                                      desc->push_constants_size, desc->push_constants);
         }
+        /* V20-007: bracket the dispatch on the GPU timeline when timing is enabled.
+         * Slot ring keeps earlier in-flight queries intact; the barrier below stays
+         * outside the measured span only logically, both writes are cheap. */
+        if (gpuTiming_ && g_api.vkCmdWriteTimestamp) {
+            VkQueryPool pool = timestampPools_[timestampSlot_ % kTimestampSlots];
+            if (pool != VK_NULL_HANDLE) {
+                g_api.vkCmdResetQueryPool(commandBuffer, pool, 0, 2);
+                g_api.vkCmdWriteTimestamp(commandBuffer,
+                                          VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, pool, 0);
+            }
+        }
         g_api.vkCmdDispatch(commandBuffer, desc->group_count_x, desc->group_count_y,
                             desc->group_count_z);
         /* Queue submission order alone does not make shader writes visible to later
@@ -1292,6 +1322,14 @@ public:
         g_api.vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                                    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT,
                                    0, 1, &memoryBarrier, 0, nullptr, 0, nullptr);
+        if (gpuTiming_ && g_api.vkCmdWriteTimestamp) {
+            VkQueryPool pool = timestampPools_[timestampSlot_ % kTimestampSlots];
+            if (pool != VK_NULL_HANDLE) {
+                g_api.vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                                          pool, 1);
+                ++timestampSlot_;
+            }
+        }
         vk = g_api.vkEndCommandBuffer(commandBuffer);
         if (vk != VK_SUCCESS) {
             releaseSubmission({commandBuffer, VK_NULL_HANDLE, set});
@@ -1372,6 +1410,88 @@ public:
         return mapVkResult(g_api.vkDeviceWaitIdle(device_), "vulkan.deviceWaitIdle");
     }
 
+    /* V20-007: GPU timestamps. Enabling allocates the query-pool ring lazily; the
+     * capability gate is timestampValidBits on the compute queue family. */
+    hcsResult setGpuTiming(bool enabled) override
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!device_) {
+            return HCS_E_NOT_INITIALIZED;
+        }
+        if (!enabled) {
+            gpuTiming_ = false;
+            return HCS_SUCCESS;
+        }
+        if (timestampValidBits_ == 0) {
+            return fail(HCS_E_UNSUPPORTED_FEATURE, "vulkan.gpuTiming",
+                        "compute queue family supports no timestamps");
+        }
+        if (!g_api.vkCreateQueryPool) {
+            return fail(HCS_E_UNSUPPORTED_FEATURE, "vulkan.gpuTiming",
+                        "timestamp query functions unavailable");
+        }
+        for (uint32_t i = 0; i < kTimestampSlots; ++i) {
+            if (timestampPools_[i] != VK_NULL_HANDLE) {
+                continue;
+            }
+            VkQueryPoolCreateInfo info{};
+            info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+            info.queryType = VK_QUERY_TYPE_TIMESTAMP;
+            info.queryCount = 2;
+            const VkResult vk =
+                g_api.vkCreateQueryPool(device_, &info, nullptr, &timestampPools_[i]);
+            if (vk != VK_SUCCESS) {
+                gpuTiming_ = false;
+                return mapVkResult(vk, "vulkan.gpuTiming");
+            }
+        }
+        gpuTiming_ = true;
+        return HCS_SUCCESS;
+    }
+
+    hcsResult lastGpuTime(uint64_t* out_ns) override
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!device_ || !out_ns) {
+            return HCS_E_NOT_INITIALIZED;
+        }
+        if (!gpuTiming_) {
+            return fail(HCS_E_UNSUPPORTED_FEATURE, "vulkan.lastGpuTime",
+                        "GPU timing is not enabled");
+        }
+        VkPhysicalDeviceProperties props{};
+        g_api.vkGetPhysicalDeviceProperties(physical_, &props);
+        const double period = static_cast<double>(props.limits.timestampPeriod);
+        if (period <= 0.0) {
+            return fail(HCS_E_UNSUPPORTED_FEATURE, "vulkan.lastGpuTime",
+                        "device reports no timestamp period");
+        }
+        /* The latest slot is (timestampSlot_ - 1) mod N; read it with WAIT_BIT. The
+         * caller has already synchronized, so this returns immediately. */
+        const uint32_t slot = (timestampSlot_ + kTimestampSlots - 1) % kTimestampSlots;
+        VkQueryPool pool = timestampPools_[slot];
+        if (pool == VK_NULL_HANDLE) {
+            return fail(HCS_E_UNSUPPORTED_FEATURE, "vulkan.lastGpuTime",
+                        "no timestamp was recorded");
+        }
+        uint64_t values[2] = {0, 0};
+        const VkResult vk = g_api.vkGetQueryPoolResults(
+            device_, pool, 0, 2, sizeof(values), values,
+            sizeof(uint64_t), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
+        if (vk == VK_NOT_READY) {
+            return fail(HCS_E_TIMEOUT, "vulkan.lastGpuTime", "timestamps not ready");
+        }
+        if (vk != VK_SUCCESS) {
+            return mapVkResult(vk, "vulkan.lastGpuTime");
+        }
+        if (values[1] <= values[0]) {
+            return fail(HCS_E_INTERNAL, "vulkan.lastGpuTime", "non-monotone timestamps");
+        }
+        *out_ns = static_cast<uint64_t>(
+            static_cast<double>(values[1] - values[0]) * period);
+        return HCS_SUCCESS;
+    }
+
 private:
     void destroy()
     {
@@ -1399,6 +1519,12 @@ private:
         }
         if (fence_) {
             g_api.vkDestroyFence(device_, fence_, nullptr);
+        }
+        for (uint32_t i = 0; i < kTimestampSlots; ++i) {
+            if (timestampPools_[i] != VK_NULL_HANDLE && g_api.vkDestroyQueryPool) {
+                g_api.vkDestroyQueryPool(device_, timestampPools_[i], nullptr);
+                timestampPools_[i] = VK_NULL_HANDLE;
+            }
         }
         if (commandPool_) {
             g_api.vkDestroyCommandPool(device_, commandPool_, nullptr);
@@ -1583,6 +1709,12 @@ private:
     uint32_t queueFamily_ = 0;
     uint32_t maxWorkgroupCount_[3]{};
     bool timelineCapable_ = false;
+    uint32_t timestampValidBits_ = 0;
+    static constexpr uint32_t kTimestampSlots = 8;
+    VkQueryPool timestampPools_[kTimestampSlots]{};
+    uint32_t timestampSlot_ = 0;
+    bool gpuTiming_ = false;
+    volatile uint64_t lastGpuNs_ = 0;
     VkCommandPool commandPool_ = VK_NULL_HANDLE;
     VkCommandBuffer commandBuffer_ = VK_NULL_HANDLE;
     VkFence fence_ = VK_NULL_HANDLE;

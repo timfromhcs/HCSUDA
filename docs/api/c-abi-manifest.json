@@ -29,6 +29,8 @@
     "hcsFlowCreate",
     "hcsFlowSynchronize",
     "hcsFlowDestroy",
+    "hcsGpuTimingEnable",
+    "hcsGetLastDispatchGpuTime",
     "hcsEnumerateKernels",
     "hcsKernelCreate",
     "hcsKernelDestroy",

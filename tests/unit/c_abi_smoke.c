@@ -252,6 +252,23 @@ int main(void)
             "null program rejected");
 
     hcsGraphDestroy(graph);
+    /* V20-007 additive GPU timing: supported on Vulkan, honest unsupported on CPU. */
+    {
+        const hcsResult timing = hcsGpuTimingEnable(ctx, 1);
+        C_CHECK(timing == HCS_SUCCESS || timing == HCS_E_UNSUPPORTED_FEATURE,
+                "gpu timing enable must be success or honest unsupported");
+        if (timing == HCS_SUCCESS) {
+            hcsGpuTimeInfo gpu = {0};
+            gpu.struct_size = sizeof(gpu);
+            C_CHECK_OK(hcsGetLastDispatchGpuTime(ctx, &gpu), "last gpu time");
+            C_CHECK_OK(hcsGpuTimingEnable(ctx, 0), "gpu timing disable");
+        }
+        /* Size-guard contract: an undersized struct is rejected. */
+        hcsGpuTimeInfo small = {0};
+        small.struct_size = sizeof(uint32_t);
+        C_CHECK(hcsGetLastDispatchGpuTime(ctx, &small) == HCS_E_INVALID_ARGUMENT,
+                "undersized gpu time struct must be rejected");
+    }
     hcsGraphDestroy(NULL);
     hcsProgramDestroy(NULL);
     hcsEventDestroy(ev);
@@ -272,7 +289,7 @@ int main(void)
     C_CHECK_OK(hcsInit(&init_desc), "re-init");
     C_CHECK_OK(hcsShutdown(), "shutdown 2");
 
-    printf("C_ABI_SMOKE_PASS api_version=%u version=%s symbols=39\n",
+    printf("C_ABI_SMOKE_PASS api_version=%u version=%s symbols=41\n",
            hcsGetApiVersion(), hcsGetVersionString());
     return 0;
 }
