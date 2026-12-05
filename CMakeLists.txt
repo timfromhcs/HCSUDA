@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
-    VERSION 10.1.0
+    VERSION 10.2.0-rc.1
     DESCRIPTION "HCS Unified Compute Runtime"
     LANGUAGES C CXX)
 
@@ -181,15 +181,22 @@ target_include_directories(hcsuda_core
 # files, so this thin shim re-exports the stable C ABI as hcsuda_shim.dll/.so.
 # It adds no behavior: every exported function forwards 1:1 to the hcsuda.h
 # entry point. Loaded transitively by tests/rust/ffi_smoke.rs when built.
+#
+# Linux gate note (V19-009): the runtime's thread_local last-error storage is
+# compiled local-exec TLS, which a shared object cannot relocate. The shim is
+# therefore Windows-only until a PIC/initial-exec TLS pass is measured — the
+# Rust FFI smoke SKIPs honestly on Linux (hcsuda-rt build.rs finds no shim).
 # ---------------------------------------------------------------------------
-add_library(hcsuda_shim SHARED
-    src/core/shim/exports.c)
-target_link_libraries(hcsuda_shim PRIVATE hcsuda_core)
-target_include_directories(hcsuda_shim
-    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
-    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-if(MSVC)
-    target_compile_definitions(hcsuda_shim PRIVATE HCS_SHIM_EXPORTS)
+if(WIN32)
+    add_library(hcsuda_shim SHARED
+        src/core/shim/exports.c)
+    target_link_libraries(hcsuda_shim PRIVATE hcsuda_core)
+    target_include_directories(hcsuda_shim
+        PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    if(MSVC)
+        target_compile_definitions(hcsuda_shim PRIVATE HCS_SHIM_EXPORTS)
+    endif()
 endif()
 
 target_compile_definitions(hcsuda_core PRIVATE

@@ -1,12 +1,15 @@
-# HCSUDA 10.1.0 — release notes
+# HCSUDA 10.2.0-rc.1 - release notes
 
-HCSUDA `v10.1.0` (HCS Unified Compute Runtime) is a **minor** release that adds the V14–V16 UI/UX
-work on top of the stable `v10.0.0`. Studio and SHWTY Mobile gained deeper accessibility, clearer
-operational context and better chat ergonomics. Correctness and honest boundaries still take priority
-over feature count.
+HCSUDA `v10.2.0-rc.1` (HCS Unified Compute Runtime) is a **release candidate** that adds the
+V19 Rust compiler-frontend port on top of the stable `v10.1.0`. The CUDA-clone pipeline now has a
+byte-identical Rust mirror (IR model + parser + interpreter, CUDA scanner/translator, PTX importer
+with an integer extension, safe FFI bindings plus a thin shared-library shim), an HCSIR integer
+bitwise/shift extension implemented synchronously in both languages, a Rust CI job and a
+documented SOTA research mirror. Correctness and honest boundaries still take priority over
+feature count.
 
-**Release identity:** tag `v10.1.0` (GitHub **latest**, not a prerelease), built from the tagged
-commit on the `windows-release` (Vulkan) and `windows-cpu-only` (CPU) Release presets.
+**Release identity:** tag `v10.2.0-rc.1` (GitHub **prerelease**), built from the tagged commit on
+the `windows-release` (Vulkan) and `windows-cpu-only` (CPU) Release presets.
 
 **Honest external boundaries:** the Windows installers are **unsigned** (no OV/EV Authenticode
 certificate; integrity is SHA-256 only). Hardware QA is verified on **AMD Ryzen 7 7735HS +
