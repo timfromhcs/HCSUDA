@@ -4,20 +4,21 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v19/V19_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-05 07:15 UTC / 08:15 Europe/Berlin
+## Letzter Checkpoint — 2026-12-05 07:50 UTC / 08:50 Europe/Berlin
 
-- **Branch:** `feat/v19-rust-cuda-clone`, HEAD `2cae085` (V19-001-Commit).
-- **Aktives Arbeitspaket:** V19-002 (`crates/hcsuda-trans`).
-- **Abgeschlossen:** Plan, V19-000, V19-001.
+- **Branch:** `feat/v19-rust-cuda-clone`, HEAD `ee54c4e` (V19-002-Commit).
+- **Aktives Arbeitspaket:** V19-003 (`crates/hcsuda-ptx`).
+- **Abgeschlossen:** Plan, V19-000, V19-001, V19-002. Backup-Automation `aut_243b8f3ab001rz9gSn0BjLVa4a` aktiv (25-Min-Ping bis 06.12.).
 
 ## Ergebnis je Arbeitspaket
 
 | ID | Status | Ergebnis |
 |---|---|---|
-| Plan | ✅ | `docs/v19/V19_MASTERPLAN.md` + ADR-V19-001; Commit `1d0838d`. |
-| V19-000 | ✅ | Baseline `ctest` 7/7 PASS; Log `artifacts/v19/616ce05/baseline.log`. Commit `2157b49`. |
-| V19-001 | ✅ | `crates/hcsuda-ir`: Datenmodell, `parser.rs` (1:1 C++-Parser-Port), Interpreter (Semantik-Fix: Param-Bindung nach Position wie C++), 13 Tests grün (4 parser + 9 oracle inkl. LCG-Differenzkorpus, Step-Limit, Out-of-Bounds, FMA-Literale), `cargo clippy -D warnings` + `cargo fmt` sauber. Commit `2cae085`. |
-| V19-002…009 | ⬜ | offen (siehe Masterplan §5). |
+| Plan | ✅ | Masterplan + ADR-V19-001; Commit `1d0838d`. |
+| V19-000 | ✅ | Baseline `ctest` 7/7 PASS; Commit `2157b49`. |
+| V19-001 | ✅ | `hcsuda-ir` (Modell, Parser, Interpreter) 13 Tests grün; Commit `2cae085`. |
+| V19-002 | ✅ | `hcsuda-trans`: Scanner (24 Regeln, Comment/String-Masking, JSON-Form) + Translator (13 Shapes, alle fail-closed-Guards) als 1:1-Port. 10 Paritätstests grün inkl. vecadd-Fixture→IR→Run-Lauf und allen C++-Ablehnungsnachrichten. clippy/fmt sauber. Commit `ee54c4e`. |
+| V19-003…009 | ⬜ | offen (siehe Masterplan §5). |
 
 ## V19-001 Befunde (ehrlich)
 
