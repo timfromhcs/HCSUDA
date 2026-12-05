@@ -137,6 +137,56 @@ HCS_TEST(vulkan_flow_timeline_signal_wait_pass)
     }
 }
 
+/* V20-008: device-local buffers with staging transfers. The env switch forces the
+ * discrete-style path even on UMA so the staging code stays covered on the reference
+ * machine; the roundtrip must be value-exact and the buffer must NOT be host-mapped. */
+HCS_TEST(vulkan_device_local_staging_roundtrip)
+{
+    _putenv_s("HCS_VK_FORCE_DEVICE_LOCAL", "1");
+    DeviceSession session;
+    const bool opened = openVulkan(&session);
+    if (!opened) {
+        _putenv_s("HCS_VK_FORCE_DEVICE_LOCAL", "");
+        return;
+    }
+    const uint32_t n = 1u << 15;
+    std::vector<float> a(n), b(n), expected(n);
+    fillPattern(a, 3.0f, 41);
+    fillPattern(b, 7.0f, 42);
+    for (uint32_t i = 0; i < n; ++i) {
+        expected[i] = a[i] + b[i];
+    }
+
+    hcsBuffer bufA = upload(session.context, a);
+    hcsBuffer bufB = upload(session.context, b);
+    hcsBuffer bufC = upload(session.context, std::vector<float>(n, 0.0f));
+    CHECK(bufA && bufB && bufC);
+    CHECK_MSG(bufA->host == nullptr, "forced device-local buffer must not be host-mapped");
+
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "vecadd_f32", &kernel));
+    PushConsts push{n, 1.0f, 0, 0};
+    auto desc = makeDispatch({bufA, bufB, bufC}, (n + 63) / 64, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+
+    double worst = 0.0;
+    CHECK_MSG(approxEqual(expected, download(bufC, n), 1e-5, 1e-6, &worst),
+              "staging roundtrip diverged from the reference");
+
+    /* Clear path through staging must zero device-local contents. */
+    HCS_REQUIRE_OK(hcsBufferClear(bufC, 0, n * sizeof(float)));
+    std::vector<float> zeros = download(bufC, n);
+    bool allZero = true;
+    for (float v : zeros) allZero = allZero && v == 0.0f;
+    CHECK_MSG(allZero, "clear through staging must zero the buffer");
+
+    hcsKernelDestroy(kernel);
+    hcsBufferDestroy(bufA);
+    hcsBufferDestroy(bufB);
+    hcsBufferDestroy(bufC);
+    _putenv_s("HCS_VK_FORCE_DEVICE_LOCAL", "");
+}
+
 /* V20-007: per-dispatch GPU timestamps behind the timestampValidBits gate. The
  * measurement must be positive, monotone-plausible and from the GPU timeline. */
 HCS_TEST(vulkan_gpu_timestamps_report_dispatch_time)

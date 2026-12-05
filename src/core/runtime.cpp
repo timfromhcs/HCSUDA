@@ -418,6 +418,20 @@ hcsResult hcsBufferCreate(hcsContext context, const hcsBufferDesc* desc,
     return HCS_SUCCESS;
 }
 
+hcsResult hcs::BackendContext::uploadBuffer(hcs_buffer_t* buffer, uint64_t offset,
+                                           const void* src, uint64_t size)
+{
+    std::memcpy(static_cast<uint8_t*>(buffer->host) + offset, src, static_cast<size_t>(size));
+    return HCS_SUCCESS;
+}
+
+hcsResult hcs::BackendContext::downloadBuffer(hcs_buffer_t* buffer, uint64_t offset, void* dst,
+                                             uint64_t size)
+{
+    std::memcpy(dst, static_cast<uint8_t*>(buffer->host) + offset, static_cast<size_t>(size));
+    return HCS_SUCCESS;
+}
+
 hcsResult hcsBufferUpload(hcsBuffer buffer, uint64_t offset, const void* src,
                           uint64_t size)
 {
@@ -433,9 +447,8 @@ hcsResult hcsBufferUpload(hcsBuffer buffer, uint64_t offset, const void* src,
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferUpload",
                          "upload range exceeds the buffer size");
     }
-    std::memcpy(static_cast<uint8_t*>(buffer->host) + offset, src,
-                static_cast<size_t>(size));
-    return HCS_SUCCESS;
+    return observeContextResult(buffer->context,
+                                buffer->context->impl->uploadBuffer(buffer, offset, src, size));
 }
 
 hcsResult hcsBufferDownload(hcsBuffer buffer, uint64_t offset, void* dst, uint64_t size)
@@ -452,9 +465,8 @@ hcsResult hcsBufferDownload(hcsBuffer buffer, uint64_t offset, void* dst, uint64
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferDownload",
                          "download range exceeds the buffer size");
     }
-    std::memcpy(dst, static_cast<uint8_t*>(buffer->host) + offset,
-                static_cast<size_t>(size));
-    return HCS_SUCCESS;
+    return observeContextResult(
+        buffer->context, buffer->context->impl->downloadBuffer(buffer, offset, dst, size));
 }
 
 hcsResult hcsBufferClear(hcsBuffer buffer, uint64_t offset, uint64_t size)
@@ -471,8 +483,26 @@ hcsResult hcsBufferClear(hcsBuffer buffer, uint64_t offset, uint64_t size)
         return hcs::fail(HCS_E_INVALID_ARGUMENT, "hcsBufferClear",
                          "clear range exceeds the buffer size");
     }
-    std::memset(static_cast<uint8_t*>(buffer->host) + offset, 0,
-                static_cast<size_t>(size));
+    if (buffer->host) {
+        std::memset(static_cast<uint8_t*>(buffer->host) + offset, 0,
+                    static_cast<size_t>(size));
+        return HCS_SUCCESS;
+    }
+    /* Device-local buffer: upload zeroes in bounded chunks through the staging path. */
+    static constexpr uint64_t kChunk = 64 * 1024;
+    std::vector<uint8_t> zero(static_cast<size_t>(std::min(size, kChunk)), 0);
+    uint64_t done = 0;
+    while (done < size) {
+        const uint64_t n = std::min(kChunk, size - done);
+        const hcsResult r =
+            observeContextResult(buffer->context,
+                                 buffer->context->impl->uploadBuffer(buffer, offset + done,
+                                                                    zero.data(), n));
+        if (r != HCS_SUCCESS) {
+            return r;
+        }
+        done += n;
+    }
     return HCS_SUCCESS;
 }
 

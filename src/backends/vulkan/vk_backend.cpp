@@ -25,6 +25,7 @@
 #include <functional>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -106,6 +107,7 @@ namespace {
     X(vkCmdBindDescriptorSets)                                \
     X(vkCmdPushConstants)                                     \
     X(vkCmdPipelineBarrier)                                   \
+    X(vkCmdCopyBuffer)                                        \
     X(vkCmdDispatch)
 
 struct VkApi {
@@ -916,6 +918,13 @@ private:
 
 class VulkanContext final : public BackendContext {
 public:
+    struct StagingSlot {
+        VkBuffer buffer = VK_NULL_HANDLE;
+        VkDeviceMemory memory = VK_NULL_HANDLE;
+        void* mapped = nullptr;
+        uint64_t capacity = 0;
+    };
+
     VulkanContext(hcs_device_t* device, uint64_t memoryCap)
         : deviceRecord_(device), memoryCap_(memoryCap)
     {
@@ -938,6 +947,26 @@ public:
             return false;
         }
         timestampValidBits_ = timestampValidBits(physical_, queueFamily_);
+        {
+            /* V20-008: a device with a DEVICE_LOCAL memory type that is NOT host-visible
+             * (discrete-style) gets device-local storage buffers plus staging transfers.
+             * UMA devices keep the direct host-visible path. */
+            VkPhysicalDeviceMemoryProperties memProps{};
+            g_api.vkGetPhysicalDeviceMemoryProperties(physical_, &memProps);
+            for (uint32_t i = 0; i < memProps.memoryTypeCount; ++i) {
+                const VkMemoryPropertyFlags flags = memProps.memoryTypes[i].propertyFlags;
+                if ((flags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0 &&
+                    (flags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) == 0) {
+                    preferDeviceLocal_ = true;
+                    break;
+                }
+            }
+            /* Test switch: force the staging path on UMA devices so it stays covered.
+             * Device-local types exist there too, just host-visible as well. */
+            if (std::getenv("HCS_VK_FORCE_DEVICE_LOCAL") != nullptr) {
+                preferDeviceLocal_ = true;
+            }
+        }
 
         const float priority = 1.0f;
         VkDeviceQueueCreateInfo queueInfo{};
@@ -1079,13 +1108,26 @@ public:
 
         VkPhysicalDeviceMemoryProperties memProps{};
         g_api.vkGetPhysicalDeviceMemoryProperties(physical_, &memProps);
-        const uint32_t typeIndex = findMemoryType(memProps, requirements.memoryTypeBits,
-                                                  VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-                                                      VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        uint32_t typeIndex = UINT32_MAX;
+        bool hostVisibleType = false;
+        if (preferDeviceLocal_) {
+            /* Discrete-style: device-local first (preferred), required flags only. */
+            typeIndex = findMemoryType(memProps, requirements.memoryTypeBits,
+                                       VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        }
+        if (typeIndex == UINT32_MAX || !preferDeviceLocal_) {
+            const uint32_t hostType = findMemoryType(
+                memProps, requirements.memoryTypeBits,
+                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+            if (hostType != UINT32_MAX) {
+                typeIndex = hostType;
+                hostVisibleType = true;
+            }
+        }
         if (typeIndex == UINT32_MAX) {
             g_api.vkDestroyBuffer(device_, vkBuffer, nullptr);
             return fail(HCS_E_UNSUPPORTED_FEATURE, "vulkan.bufferCreate",
-                        "no host-visible coherent memory type available");
+                        "no suitable memory type available");
         }
 
         VkMemoryAllocateInfo alloc{};
@@ -1106,11 +1148,13 @@ public:
         }
 
         void* mapped = nullptr;
-        result = g_api.vkMapMemory(device_, memory, 0, VK_WHOLE_SIZE, 0, &mapped);
-        if (result != VK_SUCCESS) {
-            g_api.vkFreeMemory(device_, memory, nullptr);
-            g_api.vkDestroyBuffer(device_, vkBuffer, nullptr);
-            return mapVkResult(result, "vulkan.mapMemory");
+        if (hostVisibleType) {
+            result = g_api.vkMapMemory(device_, memory, 0, VK_WHOLE_SIZE, 0, &mapped);
+            if (result != VK_SUCCESS) {
+                g_api.vkFreeMemory(device_, memory, nullptr);
+                g_api.vkDestroyBuffer(device_, vkBuffer, nullptr);
+                return mapVkResult(result, "vulkan.mapMemory");
+            }
         }
 
         buffer->vk_buffer = reinterpret_cast<void*>(vkBuffer);
@@ -1119,6 +1163,158 @@ public:
         buffer->host = mapped;
         allocated_ += requirements.size;
         return HCS_SUCCESS;
+    }
+
+    /* V20-008: staging ring for device-local buffers (round-robin, grows per slot).
+     * Transfers are synchronous one-shot submits; the documented V1 contract already
+     * treats upload/download as completed on return. */
+    StagingSlot* stagingFor(uint64_t size)
+    {
+        StagingSlot& slot = staging_[stagingSlot_++ % kStagingSlots];
+        if (slot.capacity >= size && slot.buffer != VK_NULL_HANDLE) {
+            return &slot;
+        }
+        if (slot.buffer) {
+            g_api.vkDestroyBuffer(device_, slot.buffer, nullptr);
+            slot.buffer = VK_NULL_HANDLE;
+        }
+        if (slot.mapped) {
+            g_api.vkUnmapMemory(device_, slot.memory);
+            slot.mapped = nullptr;
+        }
+        if (slot.memory) {
+            g_api.vkFreeMemory(device_, slot.memory, nullptr);
+            slot.memory = VK_NULL_HANDLE;
+        }
+        VkBufferCreateInfo info{};
+        info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+        info.size = size;
+        info.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+        info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+        if (g_api.vkCreateBuffer(device_, &info, nullptr, &slot.buffer) != VK_SUCCESS) {
+            slot.buffer = VK_NULL_HANDLE;
+            return nullptr;
+        }
+        VkMemoryRequirements requirements{};
+        g_api.vkGetBufferMemoryRequirements(device_, slot.buffer, &requirements);
+        VkPhysicalDeviceMemoryProperties memProps{};
+        g_api.vkGetPhysicalDeviceMemoryProperties(physical_, &memProps);
+        const uint32_t type = findMemoryType(
+            memProps, requirements.memoryTypeBits,
+            VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        if (type == UINT32_MAX) {
+            return nullptr;
+        }
+        VkMemoryAllocateInfo alloc{};
+        alloc.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+        alloc.allocationSize = requirements.size;
+        alloc.memoryTypeIndex = type;
+        if (g_api.vkAllocateMemory(device_, &alloc, nullptr, &slot.memory) != VK_SUCCESS) {
+            return nullptr;
+        }
+        if (g_api.vkBindBufferMemory(device_, slot.buffer, slot.memory, 0) != VK_SUCCESS) {
+            return nullptr;
+        }
+        if (g_api.vkMapMemory(device_, slot.memory, 0, VK_WHOLE_SIZE, 0, &slot.mapped) !=
+            VK_SUCCESS) {
+            slot.mapped = nullptr;
+            return nullptr;
+        }
+        slot.capacity = size;
+        return &slot;
+    }
+
+    hcsResult stagingTransfer(hcs_buffer_t* buffer, uint64_t offset, const void* src,
+                              void* dst, uint64_t size, bool toDevice)
+    {
+        StagingSlot* slot = stagingFor(size);
+        if (!slot) {
+            return fail(HCS_E_OUT_OF_MEMORY, "vulkan.staging",
+                        "staging buffer allocation failed");
+        }
+        auto vkTarget = reinterpret_cast<VkBuffer>(buffer->vk_buffer);
+        if (toDevice) {
+            std::memcpy(slot->mapped, src, static_cast<size_t>(size));
+        }
+        VkCommandBufferBeginInfo begin{};
+        begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+        begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+        VkResult vk = g_api.vkBeginCommandBuffer(commandBuffer_, &begin);
+        if (vk != VK_SUCCESS) {
+            return mapVkResult(vk, "vulkan.staging.begin");
+        }
+        VkBufferCopy region{};
+        region.srcOffset = 0;
+        region.dstOffset = offset;
+        region.size = size;
+        if (toDevice) {
+            g_api.vkCmdCopyBuffer(commandBuffer_, slot->buffer, vkTarget, 1, &region);
+        } else {
+            region.dstOffset = 0;
+            region.srcOffset = offset;
+            g_api.vkCmdCopyBuffer(commandBuffer_, vkTarget, slot->buffer, 1, &region);
+        }
+        VkMemoryBarrier barrier{};
+        barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        barrier.dstAccessMask = toDevice ? (VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT)
+                                         : VK_ACCESS_HOST_READ_BIT;
+        g_api.vkCmdPipelineBarrier(commandBuffer_, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                   toDevice ? VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT
+                                            : VK_PIPELINE_STAGE_HOST_BIT,
+                                   0, 1, &barrier, 0, nullptr, 0, nullptr);
+        vk = g_api.vkEndCommandBuffer(commandBuffer_);
+        if (vk != VK_SUCCESS) {
+            return mapVkResult(vk, "vulkan.staging.end");
+        }
+        VkSubmitInfo submit{};
+        submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+        submit.commandBufferCount = 1;
+        submit.pCommandBuffers = &commandBuffer_;
+        vk = g_api.vkResetFences(device_, 1, &fence_);
+        if (vk == VK_SUCCESS) {
+            vk = g_api.vkQueueSubmit(queue_, 1, &submit, fence_);
+        }
+        if (vk == VK_SUCCESS) {
+            vk = g_api.vkWaitForFences(device_, 1, &fence_, VK_TRUE, UINT64_MAX);
+        }
+        if (vk != VK_SUCCESS) {
+            return mapVkResult(vk, "vulkan.staging.submit");
+        }
+        if (!toDevice) {
+            std::memcpy(dst, slot->mapped, static_cast<size_t>(size));
+        }
+        return HCS_SUCCESS;
+    }
+
+    hcsResult uploadBuffer(hcs_buffer_t* buffer, uint64_t offset, const void* src,
+                           uint64_t size) override
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!device_) {
+            return HCS_E_NOT_INITIALIZED;
+        }
+        if (buffer->host) {
+            std::memcpy(static_cast<uint8_t*>(buffer->host) + offset, src,
+                        static_cast<size_t>(size));
+            return HCS_SUCCESS;
+        }
+        return stagingTransfer(buffer, offset, src, nullptr, size, true);
+    }
+
+    hcsResult downloadBuffer(hcs_buffer_t* buffer, uint64_t offset, void* dst,
+                             uint64_t size) override
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!device_) {
+            return HCS_E_NOT_INITIALIZED;
+        }
+        if (buffer->host) {
+            std::memcpy(dst, static_cast<uint8_t*>(buffer->host) + offset,
+                        static_cast<size_t>(size));
+            return HCS_SUCCESS;
+        }
+        return stagingTransfer(buffer, offset, nullptr, dst, size, false);
     }
 
     void destroyBuffer(hcs_buffer_t* buffer) override
@@ -1526,6 +1722,22 @@ private:
                 timestampPools_[i] = VK_NULL_HANDLE;
             }
         }
+        for (uint32_t i = 0; i < kStagingSlots; ++i) {
+            StagingSlot& slot = staging_[i];
+            if (slot.buffer) {
+                g_api.vkDestroyBuffer(device_, slot.buffer, nullptr);
+                slot.buffer = VK_NULL_HANDLE;
+            }
+            if (slot.mapped && slot.memory) {
+                g_api.vkUnmapMemory(device_, slot.memory);
+                slot.mapped = nullptr;
+            }
+            if (slot.memory) {
+                g_api.vkFreeMemory(device_, slot.memory, nullptr);
+                slot.memory = VK_NULL_HANDLE;
+            }
+            slot.capacity = 0;
+        }
         if (commandPool_) {
             g_api.vkDestroyCommandPool(device_, commandPool_, nullptr);
         }
@@ -1710,6 +1922,10 @@ private:
     uint32_t maxWorkgroupCount_[3]{};
     bool timelineCapable_ = false;
     uint32_t timestampValidBits_ = 0;
+    bool preferDeviceLocal_ = false;
+    static constexpr uint32_t kStagingSlots = 4;
+    StagingSlot staging_[kStagingSlots]{};
+    uint32_t stagingSlot_ = 0;
     static constexpr uint32_t kTimestampSlots = 8;
     VkQueryPool timestampPools_[kTimestampSlots]{};
     uint32_t timestampSlot_ = 0;

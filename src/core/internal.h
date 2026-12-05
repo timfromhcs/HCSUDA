@@ -94,6 +94,14 @@ public:
      * unsupported default so hcsbench degrades honestly to wall-clock mode). */
     virtual hcsResult setGpuTiming(bool /*enabled*/) { return HCS_E_UNSUPPORTED_FEATURE; }
     virtual hcsResult lastGpuTime(uint64_t* /*out_ns*/) { return HCS_E_UNSUPPORTED_FEATURE; }
+    /* V20-008: transfer path. The default is the host-mapped memcpy contract used by
+     * the CPU backend and host-visible Vulkan buffers; the Vulkan backend overrides it
+     * for device-local buffers with a staging copy. Defined in runtime.cpp where
+     * hcs_buffer_t is complete. */
+    virtual hcsResult uploadBuffer(hcs_buffer_t* buffer, uint64_t offset, const void* src,
+                                   uint64_t size);
+    virtual hcsResult downloadBuffer(hcs_buffer_t* buffer, uint64_t offset, void* dst,
+                                     uint64_t size);
 };
 
 std::unique_ptr<BackendContext> createCpuContext(hcs_device_t* device, uint64_t memory_cap);

@@ -26,11 +26,17 @@ explicitly disclosed rather than claimed.
 * **HCSGraph is a linear-chain subset.** Nodes must be added in topological order with
   dependencies pointing to earlier nodes; replay is sequential on one flow. No parallel DAG
   scheduling, no automatic dependency inference, no buffer lifetime tracking.
-* **Buffers are host-visible and coherent.** This is the native path on integrated/UMA GPUs
-  (the reference 680M) and a documented slower fallback on discrete GPUs. Device-local
-  allocation with staging is planned. The context budget accounts for live Vulkan allocations.
-  Dispatch barriers make shader writes visible to later dispatches and host reads. The caller
-  still waits on flow or event completion before accessing GPU results.
+* **Buffer memory mode depends on the device.** UMA devices (the reference 680M) keep the
+  direct host-visible, coherent mapping — no staging copy. Devices that expose a DEVICE_LOCAL
+  memory type which is *not* host-visible (discrete-style) get device-local storage buffers
+  with a 4-slot staging ring and synchronous one-shot copy submits (V20-008). `HOST_VISIBLE`
+  in the buffer usage therefore means "read/write through the API", not "always mapped".
+  `HCS_VK_FORCE_DEVICE_LOCAL=1` forces the staging path on UMA for testing. The staging path
+  is verified on the 680M only via that switch; no physical discrete GPU has run it yet.
+  The context budget accounts for live Vulkan allocations (staging slots are fixed-size and
+  excluded from the cap — document-level caveat). Dispatch barriers make shader writes
+  visible to later dispatches and host reads. The caller still waits on flow or event
+  completion before accessing GPU results.
 * **Buffer-count limits differ by backend on purpose.** The public descriptor carries up to
   `kMaxBuffers` (8) entries, but the Vulkan backend rejects a dispatch above
   `kStorageBindingCount` (4) with `HCS_E_INVALID_ARGUMENT` because it cannot bind more. The CPU
