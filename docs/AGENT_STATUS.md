@@ -1,4 +1,12 @@
-# Agent status — current truth (2026-12-01)
+# Agent status — current truth (2026-12-05)
+
+> **Release identity:** product `10.2.0-rc.1` (V19 Rust compiler-frontend port RC), tag `v10.2.0-rc.1`,
+> **252** C++ unit tests (0 failed) on the Vulkan-enabled Windows presets, **224** Linux CPU passed
+> (0 failed), `7/7` CTest on all six presets; 39 C-ABI functions manifest-passed; 48 Rust workspace
+> tests + `cargo clippy -D warnings` clean; full CUDA-clone Rust pipeline byte-identical to the C++
+> oracle; HCSIR integer bitwise/shift extension tested in both languages; V19 evidence in
+> `docs/v19/STATUS.md` and `docs/v19/EVIDENCE_INDEX.md`. V13 Studio + Android UI redesign verified
+> 2026-12-04.
 
 The V5 foundation branch started from `592fe65`, equal to `origin/main` at inventory.
 [The V5 engineering checkpoint](agent-scratchpad/SESSION.md) maps the current plans, release
@@ -6,7 +14,7 @@ blockers and remaining work. The Radeon reference run for `3d291ba` passed 213 t
 2, and the CPU-only run passed 183 and skipped 27. A staged native installer passed the reference
 machine upgrade from `v3.0.0-rc.2`, uninstall and data-retention checks.
 
-> **Release identity:** product `10.1.0`, tag `v10.1.0`, **248/251** HCS tests on the four Vulkan-enabled Windows presets, **217/246** CPU-only Windows, **220/246** Linux CPU, `7/7` CTest on all six presets; 37 OpenAPI paths live-covered; fresh 5×30 raw benchmark JSON; crash recovery `CRASH_RECOVERY_PASS`; 390x844 mobile reflow + `SmolVLM2` `mobile/vision` -> `agent/stream`. V13 Studio + Android UI redesign verified 2026-12-04.
+> **Release identity (previous stable, 10.1.0):** product `10.1.0`, tag `v10.1.0`, **248/251** HCS tests on the four Vulkan-enabled Windows presets, **217/246** CPU-only Windows, **220/246** Linux CPU, `7/7` CTest on all six presets; 37 OpenAPI paths live-covered; fresh 5×30 raw benchmark JSON; crash recovery `CRASH_RECOVERY_PASS`; 390x844 mobile reflow + `SmolVLM2` `mobile/vision` -> `agent/stream`. V13 Studio + Android UI redesign verified 2026-12-04.
 > **V11/V12 integration (2026-12-04):** merged from `codex/v12` into `release/v10.0.0-rc.4`; native/Python adapter catalog parity and LoopCD fail-closed gates green. Additive and experimental; no stable V11/V12 claim.
 > **External owner boundaries:** Code signing (A1), Clean-VM QA (A2), and physical Intel/NVIDIA
 > hardware QA (A3) remain external/owner-only and are explicitly disclosed in `docs/KNOWN_LIMITATIONS.md`

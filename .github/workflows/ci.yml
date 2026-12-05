@@ -168,6 +168,28 @@ jobs:
       - name: Verify WASM reference kernel
         run: node webgpu-demo/test-wasm.mjs
 
+  rust-toolchain:
+    name: Rust crates (build, clippy, fmt, tests)
+    strategy:
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable, 2026-11-15
+        with:
+          components: clippy, rustfmt
+      # No cache step: pinned hashes must be verified upstream before use and
+      # the workspace is small enough that a cold build is fast and honest.
+      - name: cargo build
+        run: cargo build --workspace --all-targets
+      - name: cargo fmt
+        run: cargo fmt -- --check
+      - name: cargo clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: cargo test (FFI smoke SKIPs honestly without the C++ shim)
+        run: cargo test --workspace
+
   static-analysis:
     name: Windows x64 MSVC static analysis
     runs-on: windows-2022

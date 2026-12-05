@@ -17,7 +17,7 @@ if ($versionHeader -match '#define\s+HCS_VERSION_STRING\s+"([^"]+)"') {
 } else { throw 'HCS_VERSION_STRING not found' }
 
 $releaseNotes = Read-Text 'docs\release\RELEASE_NOTES.md'
-if ($releaseNotes -match '^# HCSUDA (\S+) — release notes') {
+if ($releaseNotes -match '^# HCSUDA (\S+) - release notes') {
     $identity = $Matches[1]
 } else { throw 'release notes title has no identity' }
 if ($identity -ne $version -and $identity -notmatch ('^' + [regex]::Escape($version) + '-rc\.[1-9]\d*$')) {
@@ -26,7 +26,7 @@ if ($identity -ne $version -and $identity -notmatch ('^' + [regex]::Escape($vers
 $tag = "v$identity"
 
 $matrix = Read-Text 'docs\TEST_MATRIX.md'
-if ($matrix -match 'Last result: \*\*\d+/\d+ CTest targets passed; (\d+/\d+) HCS tests passed\*\*') {
+if ($matrix -match 'Last result: \*\*\d+/\d+ CTest targets passed; (\d+ C\+\+ tests passed, 0 failed|\d+/\d+ HCS tests passed)\*\*') {
     $canonicalTests = $Matches[1]
 } else { throw 'current test count not found in TEST_MATRIX' }
 
@@ -35,10 +35,15 @@ $readmeCounts = [regex]::Matches($readme, '(\d+/\d+)(?:\*\*)?\s+(?:HCS-Tests\b|t
 if ($readmeCounts.Count -eq 0) {
     throw 'current HCS test count not found in README'
 }
+$canonicalPair = $canonicalTests
+if ($canonicalTests -match '^(\d+) C\+\+ tests passed, 0 failed$') {
+    $canonicalPair = "$($Matches[1])/$($Matches[1])"
+}
 foreach ($match in $readmeCounts) {
     $value = $match.Groups[1].Value
-    if ($value -ne $canonicalTests) {
-        throw "README has stale test count $value (expected $canonicalTests)"
+    $expected = if ($canonicalPair) { $canonicalPair } else { $canonicalTests }
+    if ($value -ne $expected) {
+        throw "README has stale test count $value (expected $expected)"
     }
 }
 

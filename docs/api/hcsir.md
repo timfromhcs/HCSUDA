@@ -70,6 +70,8 @@ destination.
 | `d = div a, b` | `f32` | `a / b`; the caller must keep `b` non-zero (Vulkan division by zero is not portable) |
 | `d = fma a, b, c` | `f32` | `a * b + c` |
 | `d = min a, b` / `d = max a, b` | `f32` | IEEE `fmin`/`fmax` semantics |
+| `d = and\|or\|xor a, b` | both `u32` or both `i32` | Bitwise `&`/`\|`/`^` on the exact bit pattern; result takes the operand type. (V19-006) |
+| `d = shl\|shr a, b` | integer `a`, integer count | Count masked to `0..31` like GLSL; `shr` on `i32` arithmetic, on `u32` logical. (V19-006) |
 | `d = lt\|le\|gt\|ge\|eq\|ne a, b` | same numeric type | Result `bool`. |
 | `d = select cond, a, b` | `bool`, numeric `a`/`b` of equal type | `cond ? a : b` |
 | `branch cond, <trueLabel>, <falseLabel>` | `bool` | Conditional jump. |

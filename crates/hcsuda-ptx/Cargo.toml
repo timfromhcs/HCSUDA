@@ -1,0 +1,11 @@
+[package]
+name = "hcsuda-ptx"
+description = "Experimental textual PTX importer to HCSIR v1 (Rust mirror of hcs::ptx, extended integer subset)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+[dev-dependencies]
+hcsuda-ir = { path = "../hcsuda-ir" }

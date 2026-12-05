@@ -1,10 +1,11 @@
-# Known limitations (`v10.1.0`)
+# Known limitations (`v10.2.0-rc.1`)
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with
-`docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/v9.5/MASTERPLAN.md`, and `docs/v10/V10_MASTERPLAN.md`.
+`docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/v9.5/MASTERPLAN.md`, `docs/v10/V10_MASTERPLAN.md`,
+and `docs/v19/V19_MASTERPLAN.md`.
 
-Current release identity: **product `10.1.0`, tag `v10.1.0`**. External gates A1 (code signing),
+Current release identity: **product `10.2.0-rc.1` (V19 RC), tag `v10.2.0-rc.1`**. External gates A1 (code signing),
 A2 (disposable clean VM) and A3 (physical Intel/NVIDIA hardware) remain owner-only and are
 explicitly disclosed rather than claimed.
 
