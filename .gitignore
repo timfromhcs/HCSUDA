@@ -46,6 +46,15 @@ desktop.ini
 *.key
 *.pem
 secrets/
+*.env
+!*.env.example
+
+# Local agent working data (REA loop) — never commit
+/rea/
+D:/rea/
+
+# Upstream clones for clean-room study — never commit
+/upstream/
 
 # Local agent/tool working files (not product sources)
 /.serena/
@@ -55,3 +64,4 @@ secrets/
 # Rust build outputs
 /target/
 
+rea/

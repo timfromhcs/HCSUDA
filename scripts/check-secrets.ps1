@@ -11,7 +11,10 @@ try {
         'github_pat_[A-Za-z0-9_]{20,}',
         '-----BEGIN (RSA|EC|OPENSSH|DSA)? ?PRIVATE KEY-----',
         'AKIA[0-9A-Z]{16}',
-        'sk-[A-Za-z0-9]{32,}'
+        'sk-[A-Za-z0-9]{32,}',
+        'sk-or-v1-[A-Za-z0-9]{20,}',
+        'REA_[A-Z_]*KEY\s*[=:]\s*[''"][^''" ]{8,}',
+        'sk-ant-[A-Za-z0-9-]{20,}'
     )
     $hits = @()
     foreach ($file in $files) {
