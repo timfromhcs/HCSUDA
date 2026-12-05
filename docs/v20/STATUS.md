@@ -1,8 +1,9 @@
 # HCSUDA V20 — Status
 
-> Aktives Arbeitspaket, letzter grüner Stand und nächste Schritte. Plan: `docs/v20/V20_MASTERPLAN.md`.
+> Plan: `docs/v20/V20_MASTERPLAN.md`. **V20 ist abgeschlossen** — alle Pakete V20-000…V20-010 ✅,
+> alle Gates §6 grün. Stable-Tagging (`v10.2.0`) bleibt Owner-Gate; RC `v10.2.0-rc.1` ist live.
 
-## Letzter Checkpoint — 2026-12-05 (Plan-Phase)
+## Letzter Checkpoint — 2026-12-05 (V20 abgeschlossen)
 
 | ID | Status | Ergebnis |
 |---|---|---|
@@ -27,3 +28,4 @@
 | V20-007 | ✅ | **GPU-Timestamp-Queries (G3/G10):** additive C-ABI `hcsGpuTimingEnable`/`hcsGetLastDispatchGpuTime` + `hcsGpuTimeInfo`; Vulkan: QueryPool-Ring (8 Slots × 2 Queries), Gate `timestampValidBits>0`, `vkCmdWriteTimestamp` um den Dispatch, `WAIT_BIT`-Read, `timestampPeriod`-Umrechnung, Destroy-Ring; CPU → ehrlich `HCS_E_UNSUPPORTED_FEATURE`. hcsbench `--gpu-time` emittiert `timing_mode:"gpu_timestamp"` + `gpu_samples_ms`/`gpu_median_ms`; BENCHMARK_PROTOCOL getrennt dokumentiert. C-ABI-Manifest +2 (41). Test: `vulkan_gpu_timestamps_report_dispatch_time` PASS (**0.189 ms** für 1M vecadd), Disable-Test ehrlich unsupported. **254 passed, 0 failed**. RT-G2-Rohdaten: 18/18 Rows `gpu_timestamp`, alle gpu_median > 0 (`artifacts/v20/bench-gpu-time.json`). |
 | V20-008 | ✅ | **Device-local + Staging-Ring (G2):** Zwei-Pass-Memory-Type-Wahl (DEVICE_LOCAL bevorzugt, host-visible Fallback), UMA behält Direktpfad; Staging-Ring (4 Slots, wachsend, round-robin) + synchroner One-Shot-Copy mit Barrieren für Upload/Download/Clear; Transfer-Hooks im Backend-Vertrag (CPU-Default = memcpy). `HCS_VK_FORCE_DEVICE_LOCAL=1` als Testschalter deckt den Pfad auf UMA ab. Test `vulkan_device_local_staging_roundtrip` (nicht-gemappter Puffer, 32k vecadd wertgleich, Clear über Staging) PASS — **255 passed, 0 failed**, unter Validation **0 VUID**. KNOWN_LIMITATIONS präzisiert (Memory-Modus pro Gerät, Staging-Ausschluss aus dem Cap, körperliche Diskret-GPU-Evidenz offen). |
 | V20-009 | ✅ | **HCSIR-Bitwise auf der GPU (G4):** neues Build-Fixture `tests/fixtures/ir/bitops.hcsir` (and/or/xor/shl/shr über `invocation`, Ergebnis-Mapping via eq/select) läuft durch hcscc→glslc→SPIR-V-Einbettung und echten Vulkan-Dispatch; 1024 Invocations wertgleich zum C++-Erwartungsrechner. Ehrliche Parser-Erweiterung beidseitig: Integer-Literale übernehmen den Typ des anderen Integer-Operanden (`and i, 15` auf u32); GLSL-Lowering hängt `u`-Suffix für U32-Literale an (sonst `int & uint`-Fehler). 1. Fehlversuch: unvollständige 4..7-Mapping-Tabelle → `is7` ergänzt. Ergebnis: **256 passed, 0 failed**, unter Validation **0 VUID**. |
+| V20-010 | ✅ | **Full-Sweep + Gates (RT/REA-Gates alle grün):** `windows-tests` 7/7 (256/0) · `windows-validation` 7/7 (0 VUID über Timeline/Staging/Bitops) · `windows-release` 7/7 · `windows-analyze` 7/7 · `windows-cpu-only` 7/7 · `linux-cpu` 2/2 (224/0 nach Portabilitäts-Fix `setEnv` statt `_putenv_s`) · Rust Workspace 48 grün · alle Vertrags-Gates PASS (VERSION_MANIFEST, DOC_CONSISTENCY 256, OPENAPI 37, C_ABI_MANIFEST 41, BENCH_TABLE, supply-chain, SECRET_SCAN). Tag-Entscheidung: `v10.2.0-rc.1` bleibt veröffentlicht; Stability-Tagging (v10.2.0 stable) ist **Owner-Gate** gemäß AGENTS.md §2.1 — der Stable-Pfad ist evidenzseitig frei gegeben. |
