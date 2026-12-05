@@ -14,9 +14,15 @@ explicitly disclosed rather than claimed.
 * **Async dispatch requires a flow.** `hcsDispatch(kernel, desc, NULL)` still submits and
   waits synchronously. Passing an `hcsFlow` submits without waiting; the caller must call
   `hcsFlowSynchronize` (or wait on a recorded `hcsEvent`) before reading host-visible output.
-* **HEvent is a flow-order marker**, not a timeline semaphore. Waiting polls fence status in
-  submission order. Synchronizing a flow preserves its cumulative submission numbers and
-  previously recorded events. `HCS_CAP_TIMELINE_SEMAPHORE` is not used yet.
+* **HEvent is a flow-order marker**, not a public timeline object. Since V20-006 a flow on a
+  timeline-capable device (Vulkan 1.2 `timelineSemaphore` queried and `HCS_CAP_TIMELINE_SEMAPHORE`
+  reported) uses a monotone timeline semaphore as its internal master clock: synchronization is
+  one `vkWaitSemaphores` on the highest signaled value instead of per-fence polling, and the
+  legacy `vkQueueSubmit` value is transmitted via `VkTimelineSemaphoreSubmitInfo`. Devices
+  without the capability keep the proven fence path unchanged. `HEvent` itself stays a marker
+  that waits on the flow counter; the public API adds no timeline object or value handles.
+  The fence fallback is code-uncovered on the reference 680M (device is capable); it ran in
+  every pre-V20 release and its code path is untouched.
 * **HCSGraph is a linear-chain subset.** Nodes must be added in topological order with
   dependencies pointing to earlier nodes; replay is sequential on one flow. No parallel DAG
   scheduling, no automatic dependency inference, no buffer lifetime tracking.

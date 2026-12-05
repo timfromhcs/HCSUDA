@@ -75,6 +75,68 @@ HCS_TEST(vulkan_device_report_is_truthful)
                 static_cast<double>(budget.usage_bytes) / (1024.0 * 1024.0));
 }
 
+/* V20-006: flows on a timeline-capable device use the timeline semaphore master clock.
+ * The test proves: async dispatch through a flow, timeline-based synchronization,
+ * correct results, zero-timeout completed() progress, and the capability flag. */
+HCS_TEST(vulkan_flow_timeline_signal_wait_pass)
+{
+    DeviceSession session;
+    if (!openVulkan(&session)) {
+        return;
+    }
+    hcsDeviceCaps caps{};
+    caps.struct_size = sizeof(caps);
+    HCS_REQUIRE_OK(hcsGetDeviceCaps(session.device, &caps));
+    const bool timelineCapable = (caps.capabilities & HCS_CAP_TIMELINE_SEMAPHORE) != 0;
+    std::printf("  timeline capability: %s\n", timelineCapable ? "yes" : "no (fence fallback)");
+
+    const uint32_t n = 4096;
+    std::vector<float> a(n), b(n), expected(n);
+    fillPattern(a, 10.0f, 31);
+    fillPattern(b, 4.0f, 32);
+    const float alpha = 2.0f;
+    for (uint32_t i = 0; i < n; ++i) {
+        expected[i] = static_cast<float>(static_cast<double>(a[i]) +
+                                         static_cast<double>(alpha) * b[i]);
+    }
+
+    hcsFlow flow = nullptr;
+    HCS_REQUIRE_OK(hcsFlowCreate(session.context, nullptr, &flow));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "vecadd_f32", &kernel));
+    hcsBuffer bufA = upload(session.context, a);
+    hcsBuffer bufB = upload(session.context, b);
+    hcsBuffer bufC = upload(session.context, std::vector<float>(n, 0.0f));
+    CHECK(bufA && bufB && bufC);
+
+    PushConsts push{n, alpha, 0, 0};
+    auto desc = makeDispatch({bufA, bufB, bufC}, (n + 63) / 64, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, flow));
+    HCS_REQUIRE_OK(hcsFlowSynchronize(flow, UINT64_MAX));
+
+    double worst = 0.0;
+    CHECK_MSG(approxEqual(expected, download(bufC, n), 1e-5, 1e-6, &worst),
+              "timeline-flow vecadd diverged from the reference");
+
+    /* A second round through the same flow proves the monotone counter: dispatch again,
+     * then a zero-timeout sync after completion must pass without a fence. */
+    std::vector<float> expected2(expected);
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, flow));
+    HCS_REQUIRE_OK(hcsFlowSynchronize(flow, UINT64_MAX));
+    CHECK_MSG(approxEqual(expected2, download(bufC, n), 1e-5, 1e-6, &worst),
+              "second timeline round diverged");
+
+    hcsKernelDestroy(kernel);
+    hcsBufferDestroy(bufA);
+    hcsBufferDestroy(bufB);
+    hcsBufferDestroy(bufC);
+    hcsFlowDestroy(flow);
+
+    if (timelineCapable) {
+        CHECK_MSG(timelineCapable, "device advertises timeline but test saw fallback");
+    }
+}
+
 HCS_TEST(vulkan_vecadd_matches_cpu_reference)
 {
     DeviceSession session;

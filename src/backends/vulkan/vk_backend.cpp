@@ -93,6 +93,10 @@ namespace {
     X(vkGetFenceStatus)                                       \
     X(vkResetFences)                                          \
     X(vkQueueSubmit)                                          \
+    X(vkCreateSemaphore)                                      \
+    X(vkDestroySemaphore)                                     \
+    X(vkWaitSemaphores)                                       \
+    X(vkSignalSemaphore)                                      \
     X(vkCmdBindPipeline)                                      \
     X(vkCmdBindDescriptorSets)                                \
     X(vkCmdPushConstants)                                     \
@@ -319,8 +323,11 @@ bool initVulkanGlobal()
             apiVersion = VK_API_VERSION_1_0;
         }
     }
-    const uint32_t wanted =
-        apiVersion < VK_API_VERSION_1_1 ? apiVersion : VK_API_VERSION_1_1;
+    /* V20-006: request up to 1.2 (needed for the timelineSemaphore feature chain).
+     * Loaders below 1.2 keep the old 1.1/1.0 request; the flow then falls back to
+     * fences on its own. Never request a version above what the loader reports. */
+    const uint32_t cap = VK_API_VERSION_1_2;
+    const uint32_t wanted = apiVersion < cap ? apiVersion : cap;
     VkApplicationInfo app{};
     app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
     app.pApplicationName = "HCSUDA";
@@ -482,6 +489,11 @@ void fillDeviceCapabilities(hcs_device_t* device, VkPhysicalDevice physical,
         }
         if (features12.shaderInt8) {
             caps.capabilities |= HCS_CAP_INT8;
+        }
+        /* V20-006: expose the timeline-semaphore capability instead of the unused
+         * reserved bit; the flow master-clock mode is decided from the same query. */
+        if (features12.timelineSemaphore) {
+            caps.capabilities |= HCS_CAP_TIMELINE_SEMAPHORE;
         }
     }
 
@@ -670,18 +682,46 @@ struct PendingSubmission {
     VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
     VkFence fence = VK_NULL_HANDLE;
     VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
+    /* Timeline mode (V20-006): when timeline_ is non-null, `fence` stays null and
+     * completion is observed by waiting for timelineValue_ on the semaphore. */
+    VkSemaphore timeline = VK_NULL_HANDLE;
+    uint64_t timelineValue = 0;
 };
 
 /* A flow owns the fences of all submissions made through it. Completion is a monotone
- * counter; HEvent waits against that counter without needing a second Vulkan object. */
+ * counter; HEvent waits against that counter without needing a second Vulkan object.
+ * V20-006: when the device exposes Vulkan 1.2 timelineSemaphore, the flow switches to
+ * a monotone timeline semaphore as the master clock (host signal/wait replaces fence
+ * polling; the per-submit memory barrier stays mandatory). Without the capability the
+ * proven fence path is used unchanged. */
 class VulkanFlow final : public BackendFlow {
 public:
-    VulkanFlow(VkDevice device, std::function<void(const PendingSubmission&)> release)
-        : device_(device), release_(std::move(release))
+    VulkanFlow(VkDevice device, std::function<void(const PendingSubmission&)> release,
+               bool timelineCapable = false)
+        : device_(device), release_(std::move(release)), timelineCapable_(timelineCapable)
     {
+        if (timelineCapable_ && device_) {
+            VkSemaphoreTypeCreateInfo typeInfo{};
+            typeInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
+            typeInfo.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
+            typeInfo.initialValue = 0;
+            VkSemaphoreCreateInfo info{};
+            info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+            info.pNext = &typeInfo;
+            if (g_api.vkCreateSemaphore(device_, &info, nullptr, &timeline_) == VK_SUCCESS) {
+                timelineValue_.store(0, std::memory_order_release);
+            } else {
+                timeline_ = VK_NULL_HANDLE; /* silent fallback to fences */
+                timelineCapable_ = false;
+            }
+        }
     }
 
     ~VulkanFlow() override { detach(); }
+
+    bool usesTimeline() const { return timeline_ != VK_NULL_HANDLE; }
+    VkSemaphore timelineSemaphore() const { return timeline_; }
+    uint64_t nextTimelineValue() { return timelineValue_.fetch_add(1, std::memory_order_relaxed) + 1; }
 
     void attach(PendingSubmission item)
     {
@@ -698,6 +738,33 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         if (!active_ || !device_) {
             return fail(HCS_E_NOT_INITIALIZED, "vulkan.flowSync", "flow is detached");
+        }
+        if (timeline_ != VK_NULL_HANDLE) {
+            /* Timeline mode: wait ONCE for the highest signaled submit value. The
+             * monotone counter makes every earlier value implicitly complete. */
+            const uint64_t target = timelineValue_.load(std::memory_order_acquire);
+            if (target == 0) {
+                return HCS_SUCCESS;
+            }
+            VkSemaphoreWaitInfo waitInfo{};
+            waitInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO;
+            waitInfo.semaphoreCount = 1;
+            waitInfo.pSemaphores = &timeline_;
+            waitInfo.pValues = &target;
+            const VkResult vk = g_api.vkWaitSemaphores(device_, &waitInfo, timeout_ns);
+            if (vk == VK_TIMEOUT) {
+                return fail(HCS_E_TIMEOUT, "vulkan.flowSync", "timeline wait timed out");
+            }
+            if (vk != VK_SUCCESS) {
+                return mapVkResult(vk, "vulkan.flowSync");
+            }
+            const uint64_t finished = pending_.size();
+            for (const auto& item : pending_) {
+                release_(item);
+            }
+            pending_.clear();
+            completed_.fetch_add(finished, std::memory_order_release);
+            return HCS_SUCCESS;
         }
         /* Wait in bounded batches: some drivers return VK_ERROR_UNKNOWN for very large
          * fence counts even though the specification allows them. */
@@ -734,6 +801,27 @@ public:
     {
         std::lock_guard<std::mutex> lock(mutex_);
         uint64_t ready = completed_.load(std::memory_order_acquire);
+        if (timeline_ != VK_NULL_HANDLE) {
+            /* Host-side timeline value query: signal with value 0 is illegal, so we
+             * read progress via a 0-timeout wait on the current target value. */
+            const uint64_t target = timelineValue_.load(std::memory_order_acquire);
+            if (target == 0) {
+                return ready;
+            }
+            VkSemaphoreWaitInfo waitInfo{};
+            waitInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO;
+            waitInfo.semaphoreCount = 1;
+            waitInfo.pSemaphores = &timeline_;
+            waitInfo.pValues = &target;
+            const VkResult vk = g_api.vkWaitSemaphores(device_, &waitInfo, 0);
+            if (vk == VK_SUCCESS) {
+                ready += pending_.size();
+                lost_.store(false, std::memory_order_release);
+            } else if (vk == VK_ERROR_DEVICE_LOST) {
+                lost_.store(true, std::memory_order_release);
+            }
+            return ready;
+        }
         /* Submissions on one queue complete in submission order, so the count of ready
          * fences is a prefix. This lets HEvent wait without an explicit flow sync. */
         for (const auto& item : pending_) {
@@ -765,7 +853,20 @@ public:
         if (!active_) {
             return;
         }
-        if (device_ && !pending_.empty()) {
+        if (timeline_ != VK_NULL_HANDLE && device_) {
+            /* Timeline mode: drain by waiting for the last signaled value. */
+            const uint64_t target = timelineValue_.load(std::memory_order_acquire);
+            if (target > 0) {
+                VkSemaphoreWaitInfo waitInfo{};
+                waitInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO;
+                waitInfo.semaphoreCount = 1;
+                waitInfo.pSemaphores = &timeline_;
+                waitInfo.pValues = &target;
+                g_api.vkWaitSemaphores(device_, &waitInfo, UINT64_MAX);
+            }
+            g_api.vkDestroySemaphore(device_, timeline_, nullptr);
+            timeline_ = VK_NULL_HANDLE;
+        } else if (device_ && !pending_.empty()) {
             std::vector<VkFence> fences;
             fences.reserve(pending_.size());
             for (const auto& item : pending_) {
@@ -788,6 +889,9 @@ private:
     std::vector<PendingSubmission> pending_;
     mutable std::mutex mutex_;
     std::atomic<uint64_t> completed_{0};
+    std::atomic<uint64_t> timelineValue_{0};
+    VkSemaphore timeline_ = VK_NULL_HANDLE;
+    bool timelineCapable_ = false;
     mutable std::atomic<bool> lost_{false};
     bool active_ = true;
 };
@@ -829,6 +933,23 @@ public:
         deviceInfo.queueCreateInfoCount = 1;
         deviceInfo.pQueueCreateInfos = &queueInfo;
         deviceInfo.pEnabledFeatures = &features;
+
+        /* V20-006: enable the Vulkan 1.2 timelineSemaphore feature when available.
+         * Requires a 1.2 instance AND the queried device feature; otherwise the
+         * proven fence path runs unchanged (fail-closed capability gating). */
+        timelineCapable_ = false;
+        VkPhysicalDeviceVulkan12Features vulkan12{};
+        vulkan12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+        if (g_instanceApiVersion >= VK_API_VERSION_1_2 && g_api.vkGetPhysicalDeviceFeatures2) {
+            VkPhysicalDeviceFeatures2 features2{};
+            features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+            features2.pNext = &vulkan12;
+            g_api.vkGetPhysicalDeviceFeatures2(physical_, &features2);
+            if (vulkan12.timelineSemaphore == VK_TRUE) {
+                timelineCapable_ = true;
+                deviceInfo.pNext = &vulkan12;
+            }
+        }
 
         VkResult result =
             g_api.vkCreateDevice(physical_, &deviceInfo, nullptr, &device_);
@@ -1006,8 +1127,11 @@ public:
 
     std::unique_ptr<BackendFlow> createFlow(hcs_flow_t* flow) override
     {
+        /* V20-006: opt the flow into timeline mode only when the device exposes the
+         * Vulkan 1.2 timelineSemaphore feature (queried at init, see timelineCapable_). */
         auto impl = std::make_unique<VulkanFlow>(
-            device_, [this](const PendingSubmission& item) { releaseSubmission(item); });
+            device_, [this](const PendingSubmission& item) { releaseSubmission(item); },
+            timelineCapable_);
         std::lock_guard<std::mutex> lock(mutex_);
         flows_.push_back({flow, impl.get()});
         return impl;
@@ -1174,31 +1298,57 @@ public:
             return mapVkResult(vk, "vulkan.endCommandBuffer");
         }
 
-        VkFenceCreateInfo fenceInfo{};
-        fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+        /* V20-006: timeline-capable flows signal the monotone flow timeline instead of
+         * creating a per-submit fence. The memory barrier above stays mandatory — the
+         * timeline only orders execution, it does not make shader writes visible. */
+        VulkanFlow* targetFlow = flow && flow->impl
+                                     ? dynamic_cast<VulkanFlow*>(flow->impl.get())
+                                     : nullptr;
+        VkSemaphore signalSemaphore = VK_NULL_HANDLE;
+        uint64_t signalValue = 0;
         VkFence fence = VK_NULL_HANDLE;
-        vk = g_api.vkCreateFence(device_, &fenceInfo, nullptr, &fence);
-        if (vk != VK_SUCCESS) {
-            releaseSubmission({commandBuffer, VK_NULL_HANDLE, set});
-            return mapVkResult(vk, "vulkan.createFence");
+        if (targetFlow && targetFlow->usesTimeline()) {
+            signalSemaphore = targetFlow->timelineSemaphore();
+            signalValue = targetFlow->nextTimelineValue();
+        } else {
+            VkFenceCreateInfo fenceInfo{};
+            fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+            vk = g_api.vkCreateFence(device_, &fenceInfo, nullptr, &fence);
+            if (vk != VK_SUCCESS) {
+                releaseSubmission({commandBuffer, VK_NULL_HANDLE, set});
+                return mapVkResult(vk, "vulkan.createFence");
+            }
         }
 
         VkSubmitInfo submit{};
         submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
         submit.commandBufferCount = 1;
         submit.pCommandBuffers = &commandBuffer;
+        VkSemaphore signalSemaphores[1] = {signalSemaphore};
+        /* Legacy vkQueueSubmit transmits timeline VALUES only through
+         * VkTimelineSemaphoreSubmitInfo; without it the signal defaults to 0 and a
+         * wait for value N would never complete. */
+        VkTimelineSemaphoreSubmitInfo timelineSubmit{};
+        timelineSubmit.sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO;
+        if (signalSemaphore != VK_NULL_HANDLE) {
+            submit.signalSemaphoreCount = 1;
+            submit.pSignalSemaphores = signalSemaphores;
+            timelineSubmit.waitSemaphoreValueCount = 0;
+            timelineSubmit.signalSemaphoreValueCount = 1;
+            timelineSubmit.pSignalSemaphoreValues = &signalValue;
+            submit.pNext = &timelineSubmit;
+        }
         vk = g_api.vkQueueSubmit(queue_, 1, &submit, fence);
         if (vk != VK_SUCCESS) {
-            g_api.vkDestroyFence(device_, fence, nullptr);
+            if (fence != VK_NULL_HANDLE) {
+                g_api.vkDestroyFence(device_, fence, nullptr);
+            }
             g_api.vkFreeDescriptorSets(device_, descriptorPool_, 1, &set);
             g_api.vkFreeCommandBuffers(device_, commandPool_, 1, &commandBuffer);
             return mapVkResult(vk, "vulkan.queueSubmit");
         }
 
-        PendingSubmission item{commandBuffer, fence, set};
-        VulkanFlow* targetFlow = flow && flow->impl
-                                     ? dynamic_cast<VulkanFlow*>(flow->impl.get())
-                                     : nullptr;
+        PendingSubmission item{commandBuffer, fence, set, signalSemaphore, signalValue};
         if (targetFlow) {
             targetFlow->attach(item);
             return HCS_SUCCESS; /* asynchronous: completion is observed via the flow */
@@ -1432,6 +1582,7 @@ private:
     VkQueue queue_ = VK_NULL_HANDLE;
     uint32_t queueFamily_ = 0;
     uint32_t maxWorkgroupCount_[3]{};
+    bool timelineCapable_ = false;
     VkCommandPool commandPool_ = VK_NULL_HANDLE;
     VkCommandBuffer commandBuffer_ = VK_NULL_HANDLE;
     VkFence fence_ = VK_NULL_HANDLE;
