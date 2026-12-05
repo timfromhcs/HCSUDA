@@ -574,16 +574,12 @@ impl Parser {
                 let left = self.operand_type(&instruction.a)?;
                 let right = self.operand_type(&instruction.b)?;
                 /* A bare integer literal follows the other operand's integer type. */
-                let left = if instruction.a.kind == OperandKind::IntLit
-                    && is_integer_type(right)
-                {
+                let left = if instruction.a.kind == OperandKind::IntLit && is_integer_type(right) {
                     right
                 } else {
                     left
                 };
-                let right = if instruction.b.kind == OperandKind::IntLit
-                    && is_integer_type(left)
-                {
+                let right = if instruction.b.kind == OperandKind::IntLit && is_integer_type(left) {
                     left
                 } else {
                     right
