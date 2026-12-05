@@ -7,8 +7,10 @@
 //! element count, Branch/Jump resolve through a block-name map, and a bounded
 //! step counter prevents runaway loops.
 
+pub mod lower_glsl;
 pub mod parser;
 
+pub use lower_glsl::{lower_glsl, LowerError};
 pub use parser::{compile, ParseError, ParseErrorKind};
 
 /// Source/serialization bounds, mirrored from `hcsir.h`.
