@@ -6,10 +6,22 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <string>
 #include <vector>
+
+namespace {
+void setEnv(const char* name, const char* value)
+{
+#if defined(_WIN32)
+    _putenv_s(name, value);
+#else
+    setenv(name, value, 1);
+#endif
+}
+} // namespace
 
 using namespace testutil;
 
@@ -142,11 +154,11 @@ HCS_TEST(vulkan_flow_timeline_signal_wait_pass)
  * machine; the roundtrip must be value-exact and the buffer must NOT be host-mapped. */
 HCS_TEST(vulkan_device_local_staging_roundtrip)
 {
-    _putenv_s("HCS_VK_FORCE_DEVICE_LOCAL", "1");
+    setEnv("HCS_VK_FORCE_DEVICE_LOCAL", "1");
     DeviceSession session;
     const bool opened = openVulkan(&session);
     if (!opened) {
-        _putenv_s("HCS_VK_FORCE_DEVICE_LOCAL", "");
+        setEnv("HCS_VK_FORCE_DEVICE_LOCAL", "");
         return;
     }
     const uint32_t n = 1u << 15;
@@ -184,7 +196,7 @@ HCS_TEST(vulkan_device_local_staging_roundtrip)
     hcsBufferDestroy(bufA);
     hcsBufferDestroy(bufB);
     hcsBufferDestroy(bufC);
-    _putenv_s("HCS_VK_FORCE_DEVICE_LOCAL", "");
+    setEnv("HCS_VK_FORCE_DEVICE_LOCAL", "");
 }
 
 /* V20-007: per-dispatch GPU timestamps behind the timestampValidBits gate. The
