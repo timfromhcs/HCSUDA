@@ -259,6 +259,26 @@ hcsResult lowerGlsl(const Module& module, std::string* out)
                         literalText(instruction.c, operandType) + ");\n";
                 break;
             }
+            case Op::And:
+            case Op::Or:
+            case Op::Xor:
+            case Op::Shl:
+            case Op::Shr: {
+                Type operandType = Type::I32;
+                if (instruction.a.kind == Operand::Kind::Value &&
+                    instruction.a.id < module.valueTypes.size()) {
+                    operandType = module.valueTypes[instruction.a.id];
+                }
+                const char* symbol = instruction.op == Op::And  ? "&"
+                                     : instruction.op == Op::Or ? "|"
+                                     : instruction.op == Op::Xor ? "^"
+                                     : instruction.op == Op::Shl ? "<<"
+                                                                 : ">>";
+                text += "            " + dst + " = (" +
+                        literalText(instruction.a, operandType) + " " + symbol + " (" +
+                        literalText(instruction.b, Type::U32) + " & 31u));\n";
+                break;
+            }
             case Op::Branch: {
                 const auto trueIt = blockIndex.find(instruction.targetTrue);
                 const auto falseIt = blockIndex.find(instruction.targetFalse);

@@ -515,6 +515,61 @@ struct Parser {
                 return error(HCS_E_INVALID_ARGUMENT,
                              "comparison operands must have the same numeric type");
             }
+        } else if (opToken == "and" || opToken == "or" || opToken == "xor") {
+            if (offset + 2 != tokens.size()) {
+                return error(HCS_E_INVALID_ARGUMENT, "invalid bitwise operand count");
+            }
+            if (opToken == "and") {
+                instruction.op = Op::And;
+            } else if (opToken == "or") {
+                instruction.op = Op::Or;
+            } else {
+                instruction.op = Op::Xor;
+            }
+            hcsResult defineResult = defineValue(tokens[0], Type::I32, &instruction.dst);
+            if (defineResult != HCS_SUCCESS) {
+                return defineResult;
+            }
+            if (resolveOperand(tokens[offset], &instruction.a, Type::I32) != HCS_SUCCESS ||
+                resolveOperand(tokens[offset + 1], &instruction.b, Type::I32) !=
+                    HCS_SUCCESS) {
+                return HCS_E_INVALID_ARGUMENT;
+            }
+            Type left = Type::Void, right = Type::Void;
+            operandType(instruction.a, &left);
+            operandType(instruction.b, &right);
+            if (!isIntegerType(left) || left != right) {
+                return error(HCS_E_INVALID_ARGUMENT,
+                             "bitwise operands must be integers of the same type");
+            }
+            /* The declared result type follows the operand type (U32 or I32). */
+            module.valueTypes[instruction.dst] = left;
+        } else if (opToken == "shl" || opToken == "shr") {
+            if (offset + 2 != tokens.size()) {
+                return error(HCS_E_INVALID_ARGUMENT, "invalid shift operand count");
+            }
+            instruction.op = opToken == "shl" ? Op::Shl : Op::Shr;
+            hcsResult defineResult = defineValue(tokens[0], Type::I32, &instruction.dst);
+            if (defineResult != HCS_SUCCESS) {
+                return defineResult;
+            }
+            if (resolveOperand(tokens[offset], &instruction.a, Type::I32) != HCS_SUCCESS ||
+                resolveOperand(tokens[offset + 1], &instruction.b, Type::I32) !=
+                    HCS_SUCCESS) {
+                return HCS_E_INVALID_ARGUMENT;
+            }
+            Type left = Type::Void, right = Type::Void;
+            operandType(instruction.a, &left);
+            operandType(instruction.b, &right);
+            if (!isIntegerType(left)) {
+                return error(HCS_E_INVALID_ARGUMENT,
+                             "shift operand must be an integer");
+            }
+            if (!isIntegerType(right)) {
+                return error(HCS_E_INVALID_ARGUMENT,
+                             "shift count must be an integer");
+            }
+            module.valueTypes[instruction.dst] = left;
         } else if (opToken == "select") {
             if (offset + 3 != tokens.size()) {
                 return error(HCS_E_INVALID_ARGUMENT,
@@ -834,6 +889,11 @@ const char* opName(Op op)
     case Op::Jump: return "jump";
     case Op::Barrier: return "barrier";
     case Op::Ret: return "ret";
+    case Op::And: return "and";
+    case Op::Or: return "or";
+    case Op::Xor: return "xor";
+    case Op::Shl: return "shl";
+    case Op::Shr: return "shr";
     default: return "?";
     }
 }
@@ -1013,6 +1073,62 @@ hcsResult run(const Module& module, const RunArgs& args, uint32_t invocationCoun
                     operandValue(instruction.b, values, &a);
                     operandValue(instruction.c, values, &b);
                     values[instruction.dst] = cond != 0.0 ? a : b;
+                    isSet[instruction.dst] = true;
+                    break;
+                }
+                case Op::And:
+                case Op::Or:
+                case Op::Xor:
+                case Op::Shl:
+                case Op::Shr: {
+                    /* Integer ops run on the exact int32/uint32 bit pattern the
+                     * values carry; the f64 register file round-trips through the
+                     * canonical integer type of the operands. Shift counts are
+                     * masked to 0..31 exactly like GLSL shift operations. */
+                    const Type operandType = instruction.a.kind == Operand::Kind::Value
+                                                 && instruction.a.id < module.valueTypes.size()
+                                             ? module.valueTypes[instruction.a.id]
+                                             : Type::I32;
+                    long long aInt = 0;
+                    long long bInt = 0;
+                    double aDouble = 0.0;
+                    double bDouble = 0.0;
+                    operandValue(instruction.a, values, &aDouble);
+                    operandValue(instruction.b, values, &bDouble);
+                    aInt = static_cast<long long>(aDouble);
+                    bInt = static_cast<long long>(bDouble);
+                    long long result = 0;
+                    const uint32_t shiftMask = static_cast<uint32_t>(bInt) & 31u;
+                    if (operandType == Type::U32) {
+                        uint32_t ua = static_cast<uint32_t>(aInt);
+                        uint32_t ub = static_cast<uint32_t>(bInt);
+                        uint32_t uresult = 0;
+                        switch (instruction.op) {
+                        case Op::And: uresult = ua & ub; break;
+                        case Op::Or: uresult = ua | ub; break;
+                        case Op::Xor: uresult = ua ^ ub; break;
+                        case Op::Shl: uresult = ua << shiftMask; break;
+                        case Op::Shr: uresult = ua >> shiftMask; break;
+                        default: break;
+                        }
+                        result = static_cast<long long>(uresult);
+                    } else {
+                        int32_t ia = static_cast<int32_t>(aInt);
+                        int32_t ib = static_cast<int32_t>(bInt);
+                        int32_t iresult = 0;
+                        switch (instruction.op) {
+                        case Op::And: iresult = ia & ib; break;
+                        case Op::Or: iresult = ia | ib; break;
+                        case Op::Xor: iresult = ia ^ ib; break;
+                        case Op::Shl: iresult = static_cast<int32_t>(
+                                          static_cast<uint32_t>(ia) << shiftMask);
+                                      break;
+                        case Op::Shr: iresult = ia >> shiftMask; break; /* arithmetic shift */
+                        default: break;
+                        }
+                        result = static_cast<long long>(iresult);
+                    }
+                    values[instruction.dst] = static_cast<double>(result);
                     isSet[instruction.dst] = true;
                     break;
                 }

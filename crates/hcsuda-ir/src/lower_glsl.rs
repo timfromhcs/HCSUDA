@@ -309,6 +309,26 @@ pub fn lower_glsl(module: &Module) -> Result<String, LowerError> {
                         literal_text(&instruction.c, operand_type)
                     ));
                 }
+                Op::And | Op::Or | Op::Xor | Op::Shl | Op::Shr => {
+                    let mut operand_type = Type::I32;
+                    if instruction.a.kind == OperandKind::Value {
+                        if let Some(t) = module.value_types.get(instruction.a.id as usize) {
+                            operand_type = *t;
+                        }
+                    }
+                    let symbol = match instruction.op {
+                        Op::And => "&",
+                        Op::Or => "|",
+                        Op::Xor => "^",
+                        Op::Shl => "<<",
+                        _ => ">>",
+                    };
+                    text.push_str(&format!(
+                        "            {dst} = ({} {symbol} ({} & 31u));\n",
+                        literal_text(&instruction.a, operand_type),
+                        literal_text(&instruction.b, Type::U32)
+                    ));
+                }
                 Op::Branch => {
                     let true_idx = block_index[&instruction.target_true.as_str()];
                     let false_idx = block_index[&instruction.target_false.as_str()];

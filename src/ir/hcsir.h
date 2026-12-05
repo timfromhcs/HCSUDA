@@ -51,7 +51,15 @@ enum class Op {
     Branch,
     Jump,
     Barrier,
-    Ret
+    Ret,
+    /* V19-006 integer bitwise/shift ops (HCSIR v1 additive extension).
+     * Strictly integer: both operands must be U32 or both I32 (shift count
+     * may be U32). Shifts mask the count to 0..31 exactly like GLSL. */
+    And,
+    Or,
+    Xor,
+    Shl,
+    Shr
 };
 
 struct Operand {

@@ -556,6 +556,63 @@ impl Parser {
                     ));
                 }
             }
+            "and" | "or" | "xor" => {
+                if offset + 2 != tokens.len() {
+                    return Err(self.error(
+                        ParseErrorKind::InvalidArgument,
+                        "invalid bitwise operand count",
+                    ));
+                }
+                instruction.op = match match_token {
+                    "and" => Op::And,
+                    "or" => Op::Or,
+                    _ => Op::Xor,
+                };
+                instruction.dst = self.define_value(&tokens[0], Type::I32)?;
+                instruction.a = self.resolve_operand(&tokens[offset])?;
+                instruction.b = self.resolve_operand(&tokens[offset + 1])?;
+                let left = self.operand_type(&instruction.a)?;
+                let right = self.operand_type(&instruction.b)?;
+                if !is_integer_type(left) || left != right {
+                    return Err(self.error(
+                        ParseErrorKind::InvalidArgument,
+                        "bitwise operands must be integers of the same type",
+                    ));
+                }
+                /* The declared result type follows the operand type (U32 or I32). */
+                self.module.value_types[instruction.dst as usize] = left;
+            }
+            "shl" | "shr" => {
+                if offset + 2 != tokens.len() {
+                    return Err(self.error(
+                        ParseErrorKind::InvalidArgument,
+                        "invalid shift operand count",
+                    ));
+                }
+                instruction.op = if match_token == "shl" {
+                    Op::Shl
+                } else {
+                    Op::Shr
+                };
+                instruction.dst = self.define_value(&tokens[0], Type::I32)?;
+                instruction.a = self.resolve_operand(&tokens[offset])?;
+                instruction.b = self.resolve_operand(&tokens[offset + 1])?;
+                let left = self.operand_type(&instruction.a)?;
+                let right = self.operand_type(&instruction.b)?;
+                if !is_integer_type(left) {
+                    return Err(self.error(
+                        ParseErrorKind::InvalidArgument,
+                        "shift operand must be an integer",
+                    ));
+                }
+                if !is_integer_type(right) {
+                    return Err(self.error(
+                        ParseErrorKind::InvalidArgument,
+                        "shift count must be an integer",
+                    ));
+                }
+                self.module.value_types[instruction.dst as usize] = left;
+            }
             "select" => {
                 if offset + 3 != tokens.len() {
                     return Err(self.error(

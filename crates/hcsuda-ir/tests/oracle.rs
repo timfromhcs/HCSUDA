@@ -4,7 +4,7 @@
 //! interpreter (`src/ir/hcsir.cpp`) for the same fixtures; the fixtures were
 //! recorded from a debug build of `hcs_tests` on 2026-12-05 (SHA 2157b49).
 
-use hcsuda_ir::{limits, Op, Operand, RunArgs, RunError, Type};
+use hcsuda_ir::{compile, limits, lower_glsl, run, Op, Operand, RunArgs, RunError, Type};
 
 fn vecadd_module() -> hcsuda_ir::Module {
     // entry:
@@ -109,6 +109,11 @@ fn op_names_match_cxx_exactly() {
         (Op::Jump, "jump"),
         (Op::Barrier, "barrier"),
         (Op::Ret, "ret"),
+        (Op::And, "and"),
+        (Op::Or, "or"),
+        (Op::Xor, "xor"),
+        (Op::Shl, "shl"),
+        (Op::Shr, "shr"),
     ];
     assert_eq!(
         expected.len(),
@@ -305,6 +310,147 @@ fn limits_mirror_hcsir_h() {
     assert_eq!(limits::MAX_IDENTIFIER, 128);
     assert_eq!(limits::MAX_STEPS_PER_INVOCATION, 100_000);
     assert_eq!(limits::VERSION, 1);
+}
+
+/* V19-006: integer bitwise/shift extension — Rust mirror of the C++
+ * conformance tests (ir_integer_bitwise_ops_execute and friends). */
+
+const BITOPS_IR: &str = "hcsir 1
+kernel bitops
+buffer 0 out : f32
+const seven : i32 = 7
+const three : i32 = 3
+local_size 4
+
+entry:
+  idx = invocation
+  a = and seven, three
+  o = or seven, three
+  x = xor seven, three
+  l = shl seven, three
+  r = shr seven, three
+  checkA = eq a, 3
+  checkO = eq o, 7
+  checkX = eq x, 4
+  checkL = eq l, 56
+  checkR = eq r, 0
+  b1 = select checkA, 1, 0
+  b2 = select checkO, 2, 0
+  b3 = select checkX, 4, 0
+  b4 = select checkL, 8, 0
+  b5 = select checkR, 16, 0
+  s1 = or b1, b2
+  s2 = or s1, b3
+  s3 = or s2, b4
+  sum = or s3, b5
+  all = eq sum, 31
+  outv = select all, 81.0, 0.0
+  store out, idx, outv
+  ret
+";
+
+#[test]
+fn integer_bitwise_ops_execute_like_cxx() {
+    let module = compile(BITOPS_IR).expect("compile");
+    let n = 4usize;
+    let mut out = vec![0.0f32; n];
+    let mut args = RunArgs {
+        buffers: vec![(0, &mut out)],
+        params: vec![],
+    };
+    run(&module, &mut args, n as u32).expect("run");
+    for value in out.iter() {
+        assert!((value - 81.0).abs() < 1e-6, "got {value}");
+    }
+}
+
+#[test]
+fn shift_count_is_masked_like_glsl() {
+    let source = "hcsir 1
+kernel shiftmask
+buffer 0 out : f32
+const one : i32 = 1
+const thirtyfive : i32 = 35
+local_size 1
+
+entry:
+  idx = invocation
+  v = shl one, thirtyfive
+  hit = eq v, 8
+  outv = select hit, 8.0, 0.0
+  store out, idx, outv
+  ret
+";
+    let module = compile(source).expect("compile");
+    let mut out = vec![0.0f32; 1];
+    let mut args = RunArgs {
+        buffers: vec![(0, &mut out)],
+        params: vec![],
+    };
+    run(&module, &mut args, 1).expect("run");
+    assert!(
+        (out[0] - 8.0).abs() < 1e-6,
+        "1 << (35 & 31) == 8, got {}",
+        out[0]
+    );
+}
+
+#[test]
+fn unsigned_shift_fills_zeros_like_cxx() {
+    let source = "hcsir 1
+kernel ushift
+buffer 0 out : f32
+const big : u32 = 4294967295
+const half : u32 = 2147483647
+local_size 1
+
+entry:
+  idx = invocation
+  v = shr big, 1
+  hit = eq v, half
+  outv = select hit, 2147483648.0, 0.0
+  store out, idx, outv
+  ret
+";
+    let module = compile(source).expect("compile");
+    let mut out = vec![0.0f32; 1];
+    let mut args = RunArgs {
+        buffers: vec![(0, &mut out)],
+        params: vec![],
+    };
+    run(&module, &mut args, 1).expect("run");
+    // f32 rounds 2147483647 to 2147483648.0; the C++ test accepts 1.0 tolerance.
+    assert!((out[0] - 2147483648.0).abs() < 1.0, "got {}", out[0]);
+}
+
+#[test]
+fn bitwise_rejects_float_operands_like_cxx() {
+    let rejected = [
+        "hcsir 1\nkernel k\nconst a : f32 = 1.0\nconst b : f32 = 2.0\nlocal_size 1\nentry:\n  v = and a, b\n  ret\n",
+        "hcsir 1\nkernel k\nconst a : f32 = 1.5\nconst b : i32 = 2\nlocal_size 1\nentry:\n  v = shl a, b\n  ret\n",
+        "hcsir 1\nkernel k\nconst a : i32 = 1\nconst b : u32 = 2\nlocal_size 1\nentry:\n  v = xor a, b\n  ret\n",
+    ];
+    for source in rejected {
+        let err = compile(source).expect_err("must reject");
+        assert!(
+            err.message.contains("integers") || err.message.contains("integer"),
+            "{source}: {err}"
+        );
+    }
+}
+
+#[test]
+fn glsl_lowering_masks_shift_counts_like_cxx() {
+    let module = compile(BITOPS_IR).expect("compile");
+    let glsl = lower_glsl(&module).expect("lower");
+    // The GLSL lowering must emit the (count & 31u) mask for shifts.
+    assert!(glsl.contains(" & 31u)"), "{glsl}");
+    // Bitwise symbols appear as operators, not function calls.
+    assert!(glsl.contains(" & ("), "{glsl}");
+    assert!(glsl.contains(" | ("), "{glsl}");
+    assert!(glsl.contains(" ^ ("), "{glsl}");
+    assert!(glsl.contains(" << ("), "{glsl}");
+    assert!(glsl.contains(" >> ("), "{glsl}");
 }
 
 /// Deterministic pseudo-random differential corpus: LCG with a fixed seed so

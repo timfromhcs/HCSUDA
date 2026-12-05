@@ -82,9 +82,15 @@ pub enum Op {
     Jump,
     Barrier,
     Ret,
+    /// V19-006 integer bitwise/shift ops (HCSIR v1 additive extension).
+    And,
+    Or,
+    Xor,
+    Shl,
+    Shr,
 }
 
-pub const ALL_OPS: [Op; 21] = [
+pub const ALL_OPS: [Op; 26] = [
     Op::Invocation,
     Op::Load,
     Op::Store,
@@ -106,6 +112,11 @@ pub const ALL_OPS: [Op; 21] = [
     Op::Jump,
     Op::Barrier,
     Op::Ret,
+    Op::And,
+    Op::Or,
+    Op::Xor,
+    Op::Shl,
+    Op::Shr,
 ];
 
 impl Op {
@@ -133,6 +144,11 @@ impl Op {
             Op::Jump => "jump",
             Op::Barrier => "barrier",
             Op::Ret => "ret",
+            Op::And => "and",
+            Op::Or => "or",
+            Op::Xor => "xor",
+            Op::Shl => "shl",
+            Op::Shr => "shr",
         }
     }
 
@@ -404,6 +420,44 @@ pub fn run(module: &Module, args: &mut RunArgs<'_>, invocation_count: u32) -> Re
                         let a = operand_value(&instruction.b, &values);
                         let b = operand_value(&instruction.c, &values);
                         values[instruction.dst as usize] = if cond != 0.0 { a } else { b };
+                    }
+                    Op::And | Op::Or | Op::Xor | Op::Shl | Op::Shr => {
+                        /* Integer ops run on the exact int32/uint32 bit pattern;
+                         * shift counts mask to 0..31 exactly like GLSL shifts. */
+                        let operand_type = if instruction.a.kind == OperandKind::Value {
+                            module
+                                .value_types
+                                .get(instruction.a.id as usize)
+                                .copied()
+                                .unwrap_or(Type::I32)
+                        } else {
+                            Type::I32
+                        };
+                        let a_int = operand_value(&instruction.a, &values) as i64;
+                        let b_int = operand_value(&instruction.b, &values) as i64;
+                        let shift_mask = (b_int as u32) & 31;
+                        let result: i64 = if operand_type == Type::U32 {
+                            let ua = a_int as u32;
+                            let ub = b_int as u32;
+                            match instruction.op {
+                                Op::And => (ua & ub) as i64,
+                                Op::Or => (ua | ub) as i64,
+                                Op::Xor => (ua ^ ub) as i64,
+                                Op::Shl => (ua.wrapping_shl(shift_mask)) as i64,
+                                _ => (ua.wrapping_shr(shift_mask)) as i64,
+                            }
+                        } else {
+                            let ia = a_int as i32;
+                            let ib = b_int as i32;
+                            match instruction.op {
+                                Op::And => (ia & ib) as i64,
+                                Op::Or => (ia | ib) as i64,
+                                Op::Xor => (ia ^ ib) as i64,
+                                Op::Shl => ((ia as u32).wrapping_shl(shift_mask)) as i32 as i64,
+                                _ => (ia.wrapping_shr(shift_mask)) as i64, // arithmetic shift
+                            }
+                        };
+                        values[instruction.dst as usize] = result as f64;
                     }
                     Op::Branch => {
                         let cond = operand_value(&instruction.a, &values);

@@ -331,10 +331,137 @@ HCS_TEST(ir_rejects_non_finite_literals)
     const char* literals[] = {"nan", "inf", "-inf", "1e400"};
     for (const char* literal : literals) {
         const std::string source = std::string("hcsir 1\nkernel k\nconst bad : f32 = ") +
-                                   literal + ";\nlocal_size 1\nentry:\n  ret\n";
+                                   literal + "\nlocal_size 1\nentry:\n  ret\n";
         Module module;
         CHECK_EQ(hcs::ir::compile(source.data(), source.size(), &module), HCS_E_INVALID_ARGUMENT);
         CHECK_MSG(lastMessage().find("invalid constant literal") != std::string::npos,
+                  lastMessage());
+    }
+}
+
+/* V19-006: integer bitwise/shift extension. Positive semantics on I32 and U32,
+ * including the documented 0..31 shift-count mask and arithmetic right shift.
+ * Integer results stay in the integer type domain; the f32 output carries the
+ * value through the documented select-of-constants pattern (HCSIR v1 has no
+ * explicit conversion op — select with a bool condition is the verified bridge). */
+HCS_TEST(ir_integer_bitwise_ops_execute)
+{
+    const char* source = R"(hcsir 1
+kernel bitops
+buffer 0 out : f32
+const seven : i32 = 7
+const three : i32 = 3
+local_size 4
+
+entry:
+  idx = invocation
+  a = and seven, three
+  o = or seven, three
+  x = xor seven, three
+  l = shl seven, three
+  r = shr seven, three
+  checkA = eq a, 3
+  checkO = eq o, 7
+  checkX = eq x, 4
+  checkL = eq l, 56
+  checkR = eq r, 0
+  b1 = select checkA, 1, 0
+  b2 = select checkO, 2, 0
+  b3 = select checkX, 4, 0
+  b4 = select checkL, 8, 0
+  b5 = select checkR, 16, 0
+  s1 = or b1, b2
+  s2 = or s1, b3
+  s3 = or s2, b4
+  sum = or s3, b5
+  all = eq sum, 31
+  outv = select all, 81.0, 0.0
+  store out, idx, outv
+  ret
+)";
+    Module module;
+    HCS_REQUIRE_OK(hcs::ir::compile(source, std::strlen(source), &module));
+    /* 7&3=3, 7|3=7, 7^3=4, 7<<3=56, 7>>3=0 — each result verified with an
+     * I32 comparison; the f32 select stores the documented all-pass value. */
+    const uint32_t n = 4;
+    std::vector<float> out(n, 0.0f);
+    RunArgs args = makeArgs({&out});
+    HCS_REQUIRE_OK(hcs::ir::run(module, args, n));
+    for (uint32_t i = 0; i < n; ++i) {
+        CHECK_NEAR(out[i], 81.0, 1e-6);
+    }
+}
+
+HCS_TEST(ir_shift_count_is_masked_like_glsl)
+{
+    /* Shift by 35 → masked to 3 (GLSL semantics), documented behavior. */
+    const char* source = R"(hcsir 1
+kernel shiftmask
+buffer 0 out : f32
+const one : i32 = 1
+const thirtyfive : i32 = 35
+local_size 1
+
+entry:
+  idx = invocation
+  v = shl one, thirtyfive
+  hit = eq v, 8
+  outv = select hit, 8.0, 0.0
+  store out, idx, outv
+  ret
+)";
+    Module module;
+    HCS_REQUIRE_OK(hcs::ir::compile(source, std::strlen(source), &module));
+    std::vector<float> out(1, 0.0f);
+    RunArgs args = makeArgs({&out});
+    HCS_REQUIRE_OK(hcs::ir::run(module, args, 1));
+    CHECK_NEAR(out[0], 8.0, 1e-6); /* 1 << (35 & 31) == 1 << 3 */
+}
+
+HCS_TEST(ir_unsigned_shift_fills_zeros)
+{
+    /* U32 logical right shift fills with zeros; I32 arithmetic shift sign-fills. */
+    const char* source = R"(hcsir 1
+kernel ushift
+buffer 0 out : f32
+const big : u32 = 4294967295
+const half : u32 = 2147483647
+local_size 1
+
+entry:
+  idx = invocation
+  v = shr big, 1
+  hit = eq v, half
+  outv = select hit, 2147483648.0, 0.0
+  store out, idx, outv
+  ret
+)";
+    Module module;
+    HCS_REQUIRE_OK(hcs::ir::compile(source, std::strlen(source), &module));
+    std::vector<float> out(1, 0.0f);
+    RunArgs args = makeArgs({&out});
+    HCS_REQUIRE_OK(hcs::ir::run(module, args, 1));
+    /* 0xFFFFFFFF >> 1 == 0x7FFFFFFF; f32 rounds 2147483647 to 2147483648.0,
+     * so the tolerance check must accept the f32-representable value. */
+    CHECK_NEAR(out[0], 2147483648.0, 1.0);
+}
+
+HCS_TEST(ir_bitwise_rejects_float_operands)
+{
+    const std::string rejected[] = {
+        "hcsir 1\nkernel k\nconst a : f32 = 1.0\nconst b : f32 = 2.0\nlocal_size 1\n"
+        "entry:\n  v = and a, b\n  ret\n",
+        "hcsir 1\nkernel k\nconst a : f32 = 1.5\nconst b : i32 = 2\nlocal_size 1\n"
+        "entry:\n  v = shl a, b\n  ret\n",
+        "hcsir 1\nkernel k\nconst a : i32 = 1\nconst b : u32 = 2\nlocal_size 1\n"
+        "entry:\n  v = xor a, b\n  ret\n",
+    };
+    for (const auto& source : rejected) {
+        Module module;
+        CHECK_EQ(hcs::ir::compile(source.data(), source.size(), &module),
+                 HCS_E_INVALID_ARGUMENT);
+        CHECK_MSG(lastMessage().find("integers") != std::string::npos ||
+                      lastMessage().find("integer") != std::string::npos,
                   lastMessage());
     }
 }
