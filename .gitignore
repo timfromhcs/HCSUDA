@@ -51,3 +51,7 @@ secrets/
 /.serena/
 /NEWPLAN.md
 *.db
+
+# Rust build outputs
+/target/
+
