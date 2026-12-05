@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/hcsuda-ir"]
+members = ["crates/hcsuda-ir", "crates/hcsuda-trans"]
 
 [workspace.package]
 version = "10.2.0-rc.1"

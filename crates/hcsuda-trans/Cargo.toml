@@ -1,0 +1,10 @@
+[package]
+name = "hcsuda-trans"
+description = "CUDA-source scanner and narrow elementwise translator (Rust mirror of hcs::cudascan / hcs::cudatranslate)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+hcsuda-ir = { path = "../hcsuda-ir" }

@@ -5,3 +5,10 @@ version = 4
 [[package]]
 name = "hcsuda-ir"
 version = "10.2.0-rc.1"
+
+[[package]]
+name = "hcsuda-trans"
+version = "10.2.0-rc.1"
+dependencies = [
+ "hcsuda-ir",
+]
