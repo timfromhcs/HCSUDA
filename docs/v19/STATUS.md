@@ -4,11 +4,36 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v19/V19_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-05 10:00 UTC / 11:00 Europe/Berlin (V19-007/008)
+## Letzter Checkpoint — 2026-12-05 10:30 UTC / 11:30 Europe/Berlin (V19-009 Sweep)
 
-- **Branch:** `feat/v19-rust-cuda-clone`, HEAD `1e5399a` (V19-008-Commit).
-- **Aktives Arbeitspaket:** V19-009 (Full-Sweep, Gates, Merge, Release).
-- **Abgeschlossen:** Plan, V19-000…008. Backup-Automation `aut_243b8f3ab001rz9gSn0BjLVa4a` aktiv.
+- **Branch:** `feat/v19-rust-cuda-clone`, HEAD `a5dee63`.
+- **Aktives Arbeitspaket:** V19-009 (Merge + Push + Release) — Sweep-Phase abgeschlossen.
+- **Abgeschlossen:** Plan, V19-000…008 + V19-009-Sweep.
+
+## V19-009 Sweep-Ergebnisse (alle 2026-12-05, Referenzmaschine Radeon 680M)
+
+| Gate/Preset | Ergebnis |
+|---|---|
+| `windows-tests` (RelWithDebInfo) | CTest **7/7**, hcs_tests **252 passed, 0 failed** (255 selected, 3 skips) |
+| `windows-validation` (Debug + VK_LAYER) | CTest **7/7** |
+| `windows-release` (Release) | CTest **7/7** |
+| `windows-cpu-only` (Release, kein Vulkan) | CTest **7/7** |
+| `linux-cpu` (GCC/WSL) | CTest **2/2**, hcs_tests **224 passed, 0 failed** (250 selected, 26 skips) |
+| Rust Workspace | **48 Tests grün**, clippy `-D warnings` 0, `fmt --check` 0 |
+| Rust FFI (echter Lauf) | vecadd_f32 über `hcsuda_shim.dll` auf Vulkan-Gerät 1, **64/64 Werte korrekt** |
+| `SECRET_SCAN_PASS` | 505 tracked files |
+| `DOC_CONSISTENCY_PASS` | version=10.2.0-rc.1 tag=v10.2.0-rc.1 tests=252 |
+| `VERSION_MANIFEST_PASS` | base=label=10.2.0-rc.1, pyproject=10.2.0rc1 |
+| `OPENAPI_PASS` | 37 paths, 8 required endpoints |
+| `C_ABI_MANIFEST_PASS` | api_version=1, functions=39 |
+| `BENCH_TABLE_PASS` | rows=8 |
+| Supply chain | `failures: []`, SBOM 5 components, 6 notice files |
+| `DOC_GATE_REGRESSION_PASS` | Gate-Fix V19-F-001 verifiziert |
+
+## Fehler dieser Phase
+
+- **V19-F-001** (gelöst): Em-Dash im doc-gate Regex (siehe FAILURES.md).
+- **V19-F-002** (gelöst, mit Plattformgrenze): Shim-TLS auf Linux — Shim Windows-only bis V20-PIC-Pass.
 
 ## Ergebnis je Arbeitspaket
 
