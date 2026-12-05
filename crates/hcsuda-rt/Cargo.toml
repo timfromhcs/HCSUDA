@@ -1,0 +1,15 @@
+[package]
+name = "hcsuda-rt"
+description = "Safe Rust bindings for the HCSUDA stable C ABI (HCS_API_VERSION 1)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+
+# Link against the hcsuda_shim shared library (built by the hcsuda_shim CMake
+# target, forwarded C ABI around hcsuda_core). The search path is provided via
+# RUSTFLAGS or the cargo config; tests locate the DLL at runtime through
+# HCSUDA_SHIM_PATH, so no build.rs hard-codes an absolute build-tree path.
+

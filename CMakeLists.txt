@@ -173,6 +173,25 @@ target_include_directories(hcsuda_core
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+# ---------------------------------------------------------------------------
+# Shared-library shim for foreign-language bindings (V19-004)
+#
+# The core runtime is a STATIC archive by design (single-process products).
+# Rust/Python bindings load one shared library instead of linking C++ object
+# files, so this thin shim re-exports the stable C ABI as hcsuda_shim.dll/.so.
+# It adds no behavior: every exported function forwards 1:1 to the hcsuda.h
+# entry point. Loaded transitively by tests/rust/ffi_smoke.rs when built.
+# ---------------------------------------------------------------------------
+add_library(hcsuda_shim SHARED
+    src/core/shim/exports.c)
+target_link_libraries(hcsuda_shim PRIVATE hcsuda_core)
+target_include_directories(hcsuda_shim
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+if(MSVC)
+    target_compile_definitions(hcsuda_shim PRIVATE HCS_SHIM_EXPORTS)
+endif()
+
 target_compile_definitions(hcsuda_core PRIVATE
     HCS_ENABLE_VULKAN=$<BOOL:${HCS_ENABLE_VULKAN}>
     HCS_USE_VALIDATION_LAYERS=$<BOOL:${HCS_VALIDATION_LAYERS}>)
