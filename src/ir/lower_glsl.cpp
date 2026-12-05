@@ -49,6 +49,13 @@ std::string literalText(const Operand& operand, Type target)
         }
         return text;
     }
+    if (target == Type::U32) {
+        /* GLSL distinguishes int/uint strictly; a bare literal breaks expressions
+         * such as (1 & 31u), so unsigned contexts get the u suffix. */
+        std::snprintf(buffer, sizeof(buffer), "%lluu",
+                      static_cast<long long>(operand.number));
+        return buffer;
+    }
     std::snprintf(buffer, sizeof(buffer), "%lld",
                   static_cast<long long>(operand.number));
     return buffer;

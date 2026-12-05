@@ -13,6 +13,49 @@
  */
 extern const unsigned char hcs_spv_ir_vecadd[];
 extern const unsigned int hcs_spv_ir_vecadd_len;
+extern const unsigned char hcs_spv_ir_bitops[];
+extern const unsigned int hcs_spv_ir_bitops_len;
+
+/* V20-009: an HCSIR module using the integer bitwise/shift opcodes (V19-006) must
+ * lower to GLSL with (count & 31u) masking, compile, and compute the exact pattern
+ * on the GPU. Expected: ((i & 15) | 8) ^ 1 << 1 >> 2 ∈ {4,5,6,7}. */
+HCS_TEST(hcsir_generated_bitwise_spirv_runs_on_vulkan)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    hcsProgram program = nullptr;
+    HCS_REQUIRE_OK(hcsProgramCreateSpirv(
+        session.context, hcs_spv_ir_bitops, hcs_spv_ir_bitops_len, &program));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelFromProgram(program, &kernel));
+
+    const uint32_t n = 1024;
+    std::vector<float> out(n, -99.0f);
+    hcsBuffer buf = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, n * sizeof(float), nullptr, &buf));
+
+    auto desc = testutil::makeDispatch({buf}, n / 64, nullptr, 0);
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    HCS_REQUIRE_OK(hcsBufferDownload(buf, 0, out.data(), n * sizeof(float)));
+
+    uint32_t mismatches = 0;
+    for (uint32_t i = 0; i < n; ++i) {
+        const uint32_t expect = (((i & 15u) | 8u) ^ 1u) << 1u >> 2u;
+        if (out[i] != static_cast<float>(expect)) {
+            if (++mismatches <= 3) {
+                std::printf("  mismatch i=%u got %.1f want %u\n", i, out[i], expect);
+            }
+        }
+    }
+    CHECK_EQ(mismatches, 0u);
+
+    hcsKernelDestroy(kernel);
+    hcsProgramDestroy(program);
+    hcsBufferDestroy(buf);
+}
 
 HCS_TEST(hcsir_generated_spirv_runs_on_vulkan)
 {

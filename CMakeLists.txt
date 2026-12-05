@@ -82,7 +82,7 @@ if(HCS_ENABLE_VULKAN AND HCS_BUILD_TOOLS)
     set(HCS_IR_DIR "${CMAKE_CURRENT_BINARY_DIR}/ir")
     file(MAKE_DIRECTORY "${HCS_IR_DIR}")
     # Every fixture is lowered by hcscc and compiled by glslc during the build.
-    set(HCS_IR_FIXTURES vecadd vecminmax)
+    set(HCS_IR_FIXTURES vecadd vecminmax bitops)
     set(HCS_IR_SPV_FILES)
     set(HCS_IR_EMBED_FILES)
     foreach(fixture IN LISTS HCS_IR_FIXTURES)

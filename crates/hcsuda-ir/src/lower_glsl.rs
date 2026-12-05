@@ -80,7 +80,12 @@ fn literal_text(operand: &Operand, target: Type) -> String {
         }
         text
     } else {
-        format!("{}", operand.number as i64)
+        // U32 contexts need the GLSL u suffix on bare literals.
+        if target == Type::U32 {
+            format!("{}u", operand.number as i64)
+        } else {
+            format!("{}", operand.number as i64)
+        }
     }
 }
 

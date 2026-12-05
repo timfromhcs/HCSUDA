@@ -538,6 +538,14 @@ struct Parser {
             Type left = Type::Void, right = Type::Void;
             operandType(instruction.a, &left);
             operandType(instruction.b, &right);
+            /* A bare integer literal follows the other operand's integer type so
+             * `and idx, 15` works for u32 and i32 alike. */
+            if (instruction.a.kind == Operand::Kind::IntLit && isIntegerType(right)) {
+                left = right;
+            }
+            if (instruction.b.kind == Operand::Kind::IntLit && isIntegerType(left)) {
+                right = left;
+            }
             if (!isIntegerType(left) || left != right) {
                 return error(HCS_E_INVALID_ARGUMENT,
                              "bitwise operands must be integers of the same type");
@@ -561,6 +569,13 @@ struct Parser {
             Type left = Type::Void, right = Type::Void;
             operandType(instruction.a, &left);
             operandType(instruction.b, &right);
+            /* Shift-count literals follow the value operand's integer type. */
+            if (instruction.a.kind == Operand::Kind::IntLit && isIntegerType(right)) {
+                left = right;
+            }
+            if (instruction.b.kind == Operand::Kind::IntLit && isIntegerType(left)) {
+                right = left;
+            }
             if (!isIntegerType(left)) {
                 return error(HCS_E_INVALID_ARGUMENT,
                              "shift operand must be an integer");

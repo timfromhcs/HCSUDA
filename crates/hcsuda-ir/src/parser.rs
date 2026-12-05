@@ -573,6 +573,21 @@ impl Parser {
                 instruction.b = self.resolve_operand(&tokens[offset + 1])?;
                 let left = self.operand_type(&instruction.a)?;
                 let right = self.operand_type(&instruction.b)?;
+                /* A bare integer literal follows the other operand's integer type. */
+                let left = if instruction.a.kind == OperandKind::IntLit
+                    && is_integer_type(right)
+                {
+                    right
+                } else {
+                    left
+                };
+                let right = if instruction.b.kind == OperandKind::IntLit
+                    && is_integer_type(left)
+                {
+                    left
+                } else {
+                    right
+                };
                 if !is_integer_type(left) || left != right {
                     return Err(self.error(
                         ParseErrorKind::InvalidArgument,
@@ -597,8 +612,15 @@ impl Parser {
                 instruction.dst = self.define_value(&tokens[0], Type::I32)?;
                 instruction.a = self.resolve_operand(&tokens[offset])?;
                 instruction.b = self.resolve_operand(&tokens[offset + 1])?;
-                let left = self.operand_type(&instruction.a)?;
-                let right = self.operand_type(&instruction.b)?;
+                let mut left = self.operand_type(&instruction.a)?;
+                let mut right = self.operand_type(&instruction.b)?;
+                /* Shift-count literals follow the value operand's integer type. */
+                if instruction.a.kind == OperandKind::IntLit && is_integer_type(right) {
+                    left = right;
+                }
+                if instruction.b.kind == OperandKind::IntLit && is_integer_type(left) {
+                    right = left;
+                }
                 if !is_integer_type(left) {
                     return Err(self.error(
                         ParseErrorKind::InvalidArgument,
