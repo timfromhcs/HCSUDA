@@ -21,5 +21,10 @@ if (($bases | Select-Object -Unique).Count -ne 1 -or [string]::IsNullOrWhiteSpac
 if ($vHdr -ne $vPyinit) {
     throw "Pre-release label drift detected: Header=$vHdr PyInit=$vPyinit"
 }
+# CMake project(VERSION) accepts only X.Y.Z(.patch); the RC label lives in the
+# header/pyproject. CMake must be the bare base, never carry a suffix.
+if ($vCmake -ne (Get-BaseSemver $vCmake)) {
+    throw "CMake project VERSION must be bare semver (got $vCmake); RC label belongs in the version header"
+}
 
-Write-Output "VERSION_MANIFEST_PASS base=$vCmake label=$vHdr pyproject=$vPyproj"
+Write-Output "VERSION_MANIFEST_PASS base=$vCmake label=$vHdr pyproject=$vPyproj cmake_bare=$(Get-BaseSemver $vCmake)"

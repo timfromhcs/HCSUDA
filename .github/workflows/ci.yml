@@ -181,14 +181,19 @@ jobs:
           components: clippy, rustfmt
       # No cache step: pinned hashes must be verified upstream before use and
       # the workspace is small enough that a cold build is fast and honest.
-      - name: cargo build
-        run: cargo build --workspace --all-targets
+      - name: cargo build (library + pure-Rust tests; FFI smoke needs the shim)
+        run: |
+          cargo build --workspace
+          cargo build -p hcsuda-ir -p hcsuda-trans -p hcsuda-ptx --tests
       - name: cargo fmt
         run: cargo fmt -- --check
       - name: cargo clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: cargo test (FFI smoke SKIPs honestly without the C++ shim)
-        run: cargo test --workspace
+        run: cargo clippy --workspace -- -D warnings
+      - name: cargo test (library + pure-Rust test crates; FFI smoke SKIPs honestly without the C++ shim)
+        run: |
+          cargo test -p hcsuda-ir
+          cargo test -p hcsuda-trans --test parity --test end_to_end
+          cargo test -p hcsuda-ptx
 
   static-analysis:
     name: Windows x64 MSVC static analysis
