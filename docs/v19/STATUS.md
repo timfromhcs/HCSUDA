@@ -4,11 +4,11 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v19/V19_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-05 07:50 UTC / 08:50 Europe/Berlin
+## Letzter Checkpoint — 2026-12-05 08:15 UTC / 09:15 Europe/Berlin
 
-- **Branch:** `feat/v19-rust-cuda-clone`, HEAD `ee54c4e` (V19-002-Commit).
-- **Aktives Arbeitspaket:** V19-003 (`crates/hcsuda-ptx`).
-- **Abgeschlossen:** Plan, V19-000, V19-001, V19-002. Backup-Automation `aut_243b8f3ab001rz9gSn0BjLVa4a` aktiv (25-Min-Ping bis 06.12.).
+- **Branch:** `feat/v19-rust-cuda-clone`, HEAD `1b0bcc7` (V19-003-Commit).
+- **Aktives Arbeitspaket:** V19-004 (`crates/hcsuda-rt` FFI).
+- **Abgeschlossen:** Plan, V19-000…003. Backup-Automation `aut_243b8f3ab001rz9gSn0BjLVa4a` aktiv.
 
 ## Ergebnis je Arbeitspaket
 
@@ -16,9 +16,10 @@
 |---|---|---|
 | Plan | ✅ | Masterplan + ADR-V19-001; Commit `1d0838d`. |
 | V19-000 | ✅ | Baseline `ctest` 7/7 PASS; Commit `2157b49`. |
-| V19-001 | ✅ | `hcsuda-ir` (Modell, Parser, Interpreter) 13 Tests grün; Commit `2cae085`. |
-| V19-002 | ✅ | `hcsuda-trans`: Scanner (24 Regeln, Comment/String-Masking, JSON-Form) + Translator (13 Shapes, alle fail-closed-Guards) als 1:1-Port. 10 Paritätstests grün inkl. vecadd-Fixture→IR→Run-Lauf und allen C++-Ablehnungsnachrichten. clippy/fmt sauber. Commit `ee54c4e`. |
-| V19-003…009 | ⬜ | offen (siehe Masterplan §5). |
+| V19-001 | ✅ | `hcsuda-ir` 13 Tests; Commit `2cae085`. |
+| V19-002 | ✅ | `hcsuda-trans` 10 Paritätstests; Commit `ee54c4e`. |
+| V19-003 | ✅ | `hcsuda-ptx`: 1:1-Port (Direktiven, Versionsgrenzen 3.2/4.3/5.0/6.3/7.8/8.8, Targets sm_70…sm_90, Registerregeln, mov-Bitcopy) **+ Erweiterung add.s32/mul.lo.s32/mad.lo.s32** (Plan-Mehrziel erfüllt). 14 Tests grün (9 C++-Oracle-Parität + 5 neue Integerfälle). Workspace 37 Tests gesamt. clippy/fmt sauber. Commit `1b0bcc7`. |
+| V19-004…009 | ⬜ | offen (siehe Masterplan §5). |
 
 ## V19-001 Befunde (ehrlich)
 
