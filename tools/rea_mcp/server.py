@@ -27,7 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PROTOCOL_VERSION = "2026-11-25"
+PROTOCOL_VERSION = "2025-11-25"
 SERVER_INFO = {"name": "rea-agents", "version": "0.1.0"}
 
 ALLOWED_ROOTS = [Path(r"D:\HCSUDA"), Path(r"D:\rea")]

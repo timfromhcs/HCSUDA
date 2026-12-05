@@ -55,7 +55,7 @@ def main() -> int:
 
     # 1. Handshake
     resp = client.call("initialize", {
-        "protocolVersion": "2026-11-25",
+        "protocolVersion": "2025-11-25",
         "capabilities": {},
         "clientInfo": {"name": "rea-selftest", "version": "0.0.1"},
     }, req_id=1)
