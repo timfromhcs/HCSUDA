@@ -4,11 +4,27 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v19/V19_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-05 09:40 UTC / 10:40 Europe/Berlin (V19-006)
+## Letzter Checkpoint — 2026-12-05 10:00 UTC / 11:00 Europe/Berlin (V19-007/008)
 
-- **Branch:** `feat/v19-rust-cuda-clone`, HEAD `f1ddb53` (V19-006-Doku).
-- **Aktives Arbeitspaket:** V19-007 (SOTA-Referenz-Mirror `docs/research/`).
-- **Abgeschlossen:** Plan, V19-000…006. Backup-Automation `aut_243b8f3ab001rz9gSn0BjLVa4a` aktiv.
+- **Branch:** `feat/v19-rust-cuda-clone`, HEAD `1e5399a` (V19-008-Commit).
+- **Aktives Arbeitspaket:** V19-009 (Full-Sweep, Gates, Merge, Release).
+- **Abgeschlossen:** Plan, V19-000…008. Backup-Automation `aut_243b8f3ab001rz9gSn0BjLVa4a` aktiv.
+
+## Ergebnis je Arbeitspaket
+
+| ID | Status | Ergebnis |
+|---|---|---|
+| Plan | ✅ | Masterplan + ADR-V19-001; Commit `1d0838d`. |
+| V19-000 | ✅ | Baseline `ctest` 7/7 PASS; Commit `2157b49`. |
+| V19-001 | ✅ | `hcsuda-ir` 13 Tests; Commit `2cae085`. |
+| V19-002 | ✅ | `hcsuda-trans` 10 Paritätstests; Commit `ee54c4e`. |
+| V19-003 | ✅ | `hcsuda-ptx` 14 Tests + Integer-Erweiterung; Commit `1b0bcc7`. |
+| V19-004 | ✅ | `hcsuda-rt` FFI + `hcsuda_shim` DLL, echter Vulkan-Lauf; Commit `b955a8f`. |
+| V19-005 | ✅ | `lower_glsl.rs` byte-identisch + End-to-End; Commits `7a31d71`, `6d6c991`. |
+| V19-006 | ✅ | HCSIR bitwise/shift beidseitig; Commits `c98c9cd`, `f1ddb53`, `c6f503e`. |
+| V19-007 | ✅ | `docs/research/SOTA_CUDA_CLONE_LANDSCAPE.md`: 5 Quellen (chipStar IWOCL 2026, rust-gpu #614, NVIDIA cuda-rust, ZLUDA, HIPIFY/SYCLomatic) mit URL+Abrufdatum+Lizenz+Ableitung; SECRET_SCAN_PASS (504 files). Commit `de863ad`. |
+| V19-008 | ✅ | CI-Job `rust-toolchain` (windows-2022 + ubuntu-latest): build/fmt/clippy -D warnings/test; dtolnay-Action-Pin **verifiziert** gegen GitHub-API (`3900882…`, stable 2026-11-15); kein Cache-Schritt (unverifizierte Pins vermieden). Commit `1e5399a`. |
+| V19-009 | ⏳ | Full-Sweep läuft als nächstes. |
 
 ## Ergebnis je Arbeitspaket
 
