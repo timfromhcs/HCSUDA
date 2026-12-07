@@ -49,11 +49,43 @@ DEFAULT_MAX_STEPS = 15
 DEFAULT_TIMEOUT_S = 120
 
 # Commands the sandboxed toolbox may execute (prefix match on argv[0..1]).
+# "python3" is included for Linux runners where only python3 exists on PATH.
 ALLOWED_COMMANDS = (
     ("python",),
     ("python", "-m"),
+    ("python3",),
+    ("python3", "-m"),
     ("py",),
 )
+
+
+def _pythonWorks(candidate: str) -> bool:
+    """True if the interpreter starts and answers a trivial -c eval."""
+    exe = shutil.which(candidate)
+    if exe is None:
+        return False
+    try:
+        probe = subprocess.run(
+            [exe, "-c", "print(1)"], capture_output=True, text=True, timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return probe.returncode == 0 and probe.stdout.strip() == "1"
+
+
+def resolve_python(argv: list[str]) -> list[str]:
+    """Map 'python' to a working interpreter.
+
+    POSIX runners often lack the bare name or expose broken Windows shims
+    (WSL interop: /mnt/c/.../python exits 127), so probe candidates in order
+    and keep the first that actually executes."""
+    if argv and argv[0] == "python":
+        for candidate in ("python", "python3"):
+            if _pythonWorks(candidate):
+                return [candidate if candidate != "python" else "python"] + argv[1:] \
+                    if candidate == "python" else ["python3"] + argv[1:]
+        return list(argv)
+    return list(argv)
 
 
 # ---------------------------------------------------------------------------
@@ -156,6 +188,7 @@ class SandboxToolBox(ToolBox):
             )
             if not allowed:
                 return {"ok": False, "error": f"command not in allow-list: {argv[0]}"}
+            argv = resolve_python(argv)
             timeout = min(int(arguments.get("timeout_s", 30)), 120)
             try:
                 proc = subprocess.run(
@@ -222,7 +255,7 @@ def run_oracle(workdir: Path, oracle: dict) -> tuple[bool, str, str]:
     commands = oracle.get("commands") or []
     timeout = int(oracle.get("timeout_s", DEFAULT_TIMEOUT_S))
     for argv in commands:
-        argv = [str(a) for a in argv]
+        argv = resolve_python([str(a) for a in argv])
         try:
             proc = subprocess.run(
                 argv, cwd=str(workdir), capture_output=True, text=True,
