@@ -1,0 +1,60 @@
+#version 450
+// HCSUDA built-in kernel: GGUF/ggml Q8_0 -> F32 dequantize.
+// Q8_0 block layout (ggml spec): 34 bytes per block of 32 elements —
+// bytes [0..1] = IEEE-754 binary16 scale, bytes [2..33] = 32 signed 8-bit quants.
+// The 34-byte stride is not 4-byte aligned, so every byte is decoded from the
+// packed little-endian u32 word array with explicit alignment math.
+// dst[i] = scale(block(i/32)) * int8_quant(block(i/32), i%32)
+layout(local_size_x = 64) in;
+
+layout(binding = 0) buffer Q { uint q[]; };   /* packed little-endian u32 words */
+layout(binding = 1) buffer Y { float y[]; };
+
+layout(push_constant) uniform PC {
+    uint n;        /* element count */
+    uint pad0;
+    uint pad1;
+    uint pad2;
+} pc;
+
+float u16ToF32(uint h)
+{
+    uint sign = (h >> 15) & 1u;
+    uint exp = (h >> 10) & 31u;
+    uint man = h & 1023u;
+    float v;
+    if (exp == 0u) {
+        if (man == 0u) {
+            v = 0.0f;
+        } else {
+            v = float(man) / 1024.0f * pow(2.0f, -14.0f);
+        }
+    } else if (exp == 31u) {
+        v = (man == 0u) ? (1.0f / 0.0f) : (0.0f / 0.0f);
+    } else {
+        v = float(man | 1024u) / 1024.0f * pow(2.0f, float(int(exp) - 15));
+    }
+    return sign == 1u ? -v : v;
+}
+
+uint readByte(uint byteIdx)
+{
+    return (q[byteIdx >> 2] >> ((byteIdx & 3u) * 8u)) & 255u;
+}
+
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+    if (i < pc.n) {
+        const uint block = i / 32u;
+        const uint lane = i % 32u;
+        const uint blockBase = block * 34u;      /* bytes */
+        const uint scaleLo = readByte(blockBase);
+        const uint scaleHi = readByte(blockBase + 1u);
+        const float scale = u16ToF32(scaleLo | (scaleHi << 8));
+        /* Two's-complement int8 from the raw byte. */
+        const uint raw = readByte(blockBase + 2u + lane);
+        const int q8 = (raw & 128u) != 0u ? int(raw) - 256 : int(raw);
+        y[i] = scale * float(q8);
+    }
+}

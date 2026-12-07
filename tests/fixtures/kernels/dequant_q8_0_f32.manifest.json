@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "dequant_q8_0_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "y[i] = q8_0_scale(i/32) * int8_quant(i) with the ggml Q8_0 block layout (34 bytes per 32-element block: f16 scale + 32 signed bytes)",
+  "inputs": [
+    {
+      "name": "q",
+      "dtype": "u32",
+      "address_space": "storage"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "y",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "shape": {
+    "rank": 1,
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32",
+    "absolute_tolerance": 1e-06,
+    "relative_tolerance": 1e-06
+  },
+  "dispatch": {
+    "local_size_x": 64
+  },
+  "backends": [
+    {
+      "backend": "cpu",
+      "status": "verified",
+      "test_id": "dequant_q8_0_matches_cpu_oracle"
+    },
+    {
+      "backend": "vulkan",
+      "status": "verified",
+      "test_id": "dequant_q8_0_matches_cpu_oracle"
+    }
+  ],
+  "required_vulkan_features": [],
+  "benchmarks": [],
+  "limits": "element count must be a multiple of 32 for full blocks; byte-granular reads handle the 34-byte block stride without alignment padding",
+  "known_limitations": "quantized tensor dtype codes beyond Q8_0 (Q4_K, IQ-variants) are not covered by this kernel yet"
+}

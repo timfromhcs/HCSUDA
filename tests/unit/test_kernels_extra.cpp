@@ -1,5 +1,6 @@
 #include "test_framework.h"
 #include "test_helpers.h"
+#include "memory/hdd_ram_buffer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -918,4 +919,54 @@ HCS_TEST(plasma_rgba_matches_reference)
         hcsKernelDestroy(cKer);
         hcsBufferDestroy(cBuf);
     }
+}
+
+/* ---------- V21-002: Q8_0 dequantize kernel vs CPU oracle ---------- */
+
+HCS_TEST(dequant_q8_0_matches_cpu_oracle)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    /* 4 full Q8_0 blocks = 128 elements. Build quant data with the live CPU kernel
+       so the shader is compared against the same quantizer's oracle dequant. */
+    constexpr size_t kN = 128;
+    std::vector<float> src(kN);
+    testutil::fillPattern(src, 0.25f, 97);
+    std::vector<uint8_t> packed(kN / 32 * 34);
+    HCS_REQUIRE_OK(hcs::memory::quantizeF32ToQ8_0(src.data(), packed.data(), kN));
+
+    hcsBuffer q = nullptr, out = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, packed.size(), packed.data(), &q));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kN * sizeof(float), nullptr, &out));
+
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "dequant_q8_0_f32", &kernel));
+    testutil::PushConsts push{};
+    push.u0 = static_cast<uint32_t>(kN);
+    const uint32_t groups = (kN + 63) / 64;
+    auto desc = testutil::makeDispatch({q, out}, groups, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    std::vector<float> got(kN, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(out, 0, got.data(), kN * sizeof(float)));
+
+    std::vector<float> want(kN, 0.0f);
+    HCS_REQUIRE_OK(hcs::memory::dequantizeQ8_0ToF32(packed.data(), want.data(), kN));
+    for (size_t i = 0; i < kN; ++i) {
+        if (std::fabs(got[i] - want[i]) > 1e-6f) {
+            char text[160];
+            std::snprintf(text, sizeof(text), "i=%zu got=%.9g want=%.9g",
+                          i, got[i], want[i]);
+            hcstest::reportFailure(__FILE__, __LINE__, "dequant_q8_0_matches_cpu_oracle", text);
+            hcsBufferDestroy(q);
+            hcsBufferDestroy(out);
+            hcsKernelDestroy(kernel);
+            return;
+        }
+    }
+    hcsBufferDestroy(q);
+    hcsBufferDestroy(out);
+    hcsKernelDestroy(kernel);
 }
