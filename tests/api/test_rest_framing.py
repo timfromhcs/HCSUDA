@@ -325,6 +325,19 @@ def openapi_all_routes_contract():
         assert code_of(request(port, "POST", "/api/v1/settings/reset", auth)) == 200
         covered.add("/api/v1/settings/reset")
 
+        # 5b. Setup status + run (V21-002): authenticated, real probes, safe repair.
+        assert code_of(request(port, "GET", "/api/v1/setup/status", local)) == 401
+        setup_status = request(port, "GET", "/api/v1/setup/status", auth)
+        assert code_of(setup_status) == 200
+        assert b'"settings_ok":true' in setup_status and b'"reasons":[' in setup_status
+        covered.add("/api/v1/setup/status")
+        assert code_of(request(port, "POST", "/api/v1/setup/run", local)) == 401
+        setup_run = request(port, "POST", "/api/v1/setup/run",
+                            auth + "Content-Length: 2\r\n", b"{}")
+        assert code_of(setup_run) == 200
+        assert b'"directories_created":' in setup_run
+        covered.add("/api/v1/setup/run")
+
         # 6. POST compute/translation/studio endpoints
         cu_src = b"__global__ void k(const float* a, const float* b, float* c, int n){ int i=blockIdx.x*blockDim.x+threadIdx.x; if(i<n) c[i]=a[i]+b[i]; }"
         for p in ["/api/v1/translation/scan", "/api/v1/translate/scan"]:
