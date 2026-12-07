@@ -92,6 +92,16 @@ try {
         $checks += @{ Name = "contrast $($pair[0]) >= 4.5:1 ($([Math]::Round($ratio, 2)))"; Ok = ($ratio -ge 4.5) }
     }
 
+    # V21 (ADR-V21-001): the semantic token layer must stay wired to the pinned
+    # legacy values - parse studio.css and assert the alias chain exists so a
+    # future token edit cannot silently disconnect the contract colors.
+    $cssText = Get-Content (Join-Path (Split-Path (Split-Path $ServerExe)) 'src\api\rest\studio\studio.css') -Raw -ErrorAction SilentlyContinue
+    if ($cssText) {
+        $checks += @{ Name = 'semantic token layer present'; Ok = $cssText.Contains('--hcs-bg-primary') -and $cssText.Contains('--hcs-text-primary') -and $cssText.Contains('--hcs-border-default') -and $cssText.Contains('--hcs-status-ok') }
+        $checks += @{ Name = 'legacy aliases reference semantic layer'; Ok = $cssText.Contains('--bg:var(--hcs-bg-primary)') -and $cssText.Contains('--text:var(--hcs-text-primary)') -and $cssText.Contains('--accent:var(--hcs-accent)') }
+        $checks += @{ Name = 'reduced-motion contract'; Ok = $cssText.Contains('prefers-reduced-motion') -and $cssText.Contains('tabular-nums') }
+    }
+
     $failed = $checks | Where-Object { -not $_.Ok }
     foreach ($failedCheck in $failed) { Write-Host "FAIL: $($failedCheck.Name)" }
     if ($failed.Count -gt 0) { exit 1 }

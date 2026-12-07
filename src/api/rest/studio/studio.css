@@ -1,28 +1,73 @@
 /* ============================================================================
-   HCSUDA Studio — HCS design system v13
+   HCSUDA Studio - HCS design system v13
    Dark palette is pinned by tests/ui/check_a11y.ps1 (bg #060911, panel #0f1624,
    text #eef5ff, muted #8fa9c7, blue #38bdf8, accent #14e6d0). The :focus rule
    below is asserted verbatim by the accessibility contract test.
+
+   V21 token architecture (ADR-V21-001): three layers.
+   1. Primitives  --hcs-cyan-*, --hcs-blue-*, --hcs-obsidian-*  (raw values)
+   2. Semantic    --hcs-bg-*, --hcs-text-*, --hcs-border-*, --hcs-status-*
+                  (the ONLY layer new components may read)
+   3. Legacy      --bg, --panel, --text, ... are aliases of the semantic layer
+                  (values pinned by the a11y contract; existing classes keep
+                  working without rewrite).
    ============================================================================ */
 :root {
   color-scheme: dark;
-  --bg:#060911;
-  --bg-2:#080d18;
-  --panel:#0f1624;
-  --panel-2:#131d2e;
+  /* --- Layer 1: primitives (raw scales) --- */
+  --hcs-obsidian-0:#060911;
+  --hcs-obsidian-1:#080d18;
+  --hcs-obsidian-2:#0f1624;
+  --hcs-obsidian-3:#131d2e;
+  --hcs-slate-line:rgba(148,163,184,0.16);
+  --hcs-slate-line-2:rgba(148,163,184,0.30);
+  --hcs-cyan-300:#14e6d0;
+  --hcs-sky-400:#38bdf8;
+  --hcs-violet-400:#a78bfa;
+  --hcs-amber-400:#fbbf24;
+  --hcs-emerald-400:#34d399;
+  --hcs-rose-400:#fb7185;
+  --hcs-ink:#04121a;
+
+  /* --- Layer 2: semantic (components read these) --- */
+  --hcs-bg-primary:var(--hcs-obsidian-0);
+  --hcs-bg-secondary:var(--hcs-obsidian-2);
+  --hcs-bg-tertiary:var(--hcs-obsidian-3);
+  --hcs-bg-inset:var(--hcs-obsidian-1);
+  --hcs-text-primary:#eef5ff;
+  --hcs-text-secondary:#8fa9c7;
+  --hcs-text-muted:#64748b;
+  --hcs-border-subtle:var(--hcs-slate-line);
+  --hcs-border-default:var(--hcs-slate-line-2);
+  --hcs-accent:var(--hcs-cyan-300);
+  --hcs-accent-alt:var(--hcs-sky-400);
+  --hcs-status-ok:var(--hcs-emerald-400);
+  --hcs-status-warn:var(--hcs-amber-400);
+  --hcs-status-err:var(--hcs-rose-400);
+  --hcs-status-info:var(--hcs-violet-400);
+  --hcs-on-accent:var(--hcs-ink);
+  --hcs-duration-fast:120ms;
+  --hcs-duration-std:200ms;
+  --hcs-density-row:36px;
+
+  /* --- Layer 3: legacy aliases (pinned by check_a11y.ps1) --- */
+  --bg:var(--hcs-bg-primary);
+  --bg-2:var(--hcs-bg-inset);
+  --panel:var(--hcs-bg-secondary);
+  --panel-2:var(--hcs-bg-tertiary);
   --elevated:rgba(18,27,43,0.86);
-  --line:rgba(148,163,184,0.16);
-  --line-2:rgba(148,163,184,0.30);
-  --text:#eef5ff;
-  --muted:#8fa9c7;
-  --faint:#64748b;
-  --blue:#38bdf8;
-  --accent:#14e6d0;
-  --violet:#a78bfa;
-  --warn:#fbbf24;
-  --ok:#34d399;
-  --err:#fb7185;
-  --ink:#04121a;
+  --line:var(--hcs-border-subtle);
+  --line-2:var(--hcs-border-default);
+  --text:var(--hcs-text-primary);
+  --muted:var(--hcs-text-secondary);
+  --faint:var(--hcs-text-muted);
+  --blue:var(--hcs-accent-alt);
+  --accent:var(--hcs-accent);
+  --violet:var(--hcs-status-info);
+  --warn:var(--hcs-status-warn);
+  --ok:var(--hcs-status-ok);
+  --err:var(--hcs-status-err);
+  --ink:var(--hcs-on-accent);
   --radius:16px;
   --radius-sm:12px;
   --radius-xs:9px;
@@ -37,25 +82,42 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg:#eef2f8;
-  --bg-2:#e6ecf5;
-  --panel:#ffffff;
-  --panel-2:#f4f7fc;
+  /* --- primitives (light) --- */
+  --hcs-obsidian-0:#eef2f8;
+  --hcs-obsidian-1:#e6ecf5;
+  --hcs-obsidian-2:#ffffff;
+  --hcs-obsidian-3:#f4f7fc;
+  --hcs-slate-line:rgba(15,23,42,0.12);
+  --hcs-slate-line-2:rgba(15,23,42,0.24);
+  --hcs-cyan-300:#0f766e;
+  --hcs-sky-400:#0369a1;
+  --hcs-violet-400:#7c3aed;
+  --hcs-amber-400:#b45309;
+  --hcs-emerald-400:#047857;
+  --hcs-rose-400:#be123c;
+  --hcs-ink:#eafaf7;
+  /* --- semantic (light) --- */
+  --hcs-text-primary:#0b1220;
+  --hcs-text-secondary:#4b5b73;
+  --hcs-text-muted:#7b8798;
+  --hcs-on-accent:#eafaf7;
+  /* --- legacy aliases (light; pinned values preserved) --- */
   --elevated:rgba(255,255,255,0.90);
-  --line:rgba(15,23,42,0.12);
-  --line-2:rgba(15,23,42,0.24);
-  --text:#0b1220;
-  --muted:#4b5b73;
-  --faint:#7b8798;
-  --blue:#0369a1;
-  --accent:#0f766e;
-  --violet:#7c3aed;
-  --warn:#b45309;
-  --ok:#047857;
-  --err:#be123c;
-  --ink:#eafaf7;
   --shadow-2:0 10px 30px rgba(15,23,42,0.12);
   --shadow-3:0 22px 52px rgba(15,23,42,0.18);
+}
+
+/* --- V21 numeric + motion contract --- */
+.metric, .num, td.num, .mono, [data-numeric] {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 * { box-sizing:border-box; }
