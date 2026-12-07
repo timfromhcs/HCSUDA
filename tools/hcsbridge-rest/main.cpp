@@ -11,6 +11,8 @@
 #include "api/rest/rest_server.h"
 #include "core/internal.h"
 #include "hcsuda/hcsuda.h"
+#include "inference/runtime/inference_runtime.h"
+#include "service/download_jobs.h"
 #include "service/settings.h"
 #include "service/translation_jobs.h"
 
@@ -144,6 +146,35 @@ int main(int argc, char** argv)
             return 1;
         }
         config.translationJobs = translationJobs.get();
+    }
+    /* V21-005: model download jobs, always available in the bridge process.
+       Configuration (python/helper/modelDir) is resolved from the settings
+       store plus the backend probe; without a valid model dir the queue
+       rejects submissions with invalidRequest (fail closed). */
+    std::unique_ptr<hcs::service::DownloadJobs> downloadJobs;
+    try {
+        downloadJobs = std::make_unique<hcs::service::DownloadJobs>();
+        hcs::service::DownloadJobs::StartConfig dc;
+        const hcs::inference::RuntimeBackends backends = hcs::inference::probeBackends();
+        dc.pythonExe = backends.python_exe.string();
+        for (const char* candidate : {"scripts/hcs_hf_download.py", "hcs_hf_download.py"}) {
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(candidate, ec)) {
+                dc.helperScript = std::filesystem::absolute(std::filesystem::path(candidate), ec).string();
+                break;
+            }
+        }
+        hcs::service::SettingsStore modelSettings(std::filesystem::path{});
+        (void)modelSettings.load();
+        dc.modelDir = modelSettings.get().modelDir;
+        if (const char* token = std::getenv("HF_TOKEN")) {
+            dc.hfToken = token;
+        }
+        downloadJobs->configure(dc);
+        config.downloadJobs = downloadJobs.get();
+    } catch (const std::exception&) {
+        std::fprintf(stderr, "cannot start the download job worker\n");
+        return 1;
     }
     hcs::service::SettingsStore settings(std::filesystem::path{});
     (void)settings.load();

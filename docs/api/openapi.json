@@ -708,6 +708,97 @@
         }
       }
     },
+    "/api/v1/models/hf/fit": {
+      "get": {
+        "summary": "Classify a candidate file size against the measured hardware profile (token required)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Missing or invalid bytes parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/models/hf/download": {
+      "post": {
+        "summary": "Start a bounded model download (requires confirm:true; queue-bound; token required)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "repo": { "type": "string" },
+                  "file": { "type": "string" },
+                  "bytes": { "type": "integer", "format": "int64" },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["repo", "file", "confirm"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Job accepted"
+          },
+          "400": {
+            "description": "Invalid body, missing confirm, path traversal or oversize"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "429": {
+            "description": "Queue full"
+          }
+        }
+      }
+    },
+    "/api/v1/models/hf/download/{id}": {
+      "get": {
+        "summary": "Poll one download job (state, progress, error)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Malformed job id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Unknown job id"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancel one download job (queued/running only)",
+        "responses": {
+          "202": {
+            "description": "Cancellation accepted"
+          },
+          "400": {
+            "description": "Malformed job id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Unknown job id"
+          },
+          "409": {
+            "description": "Job already finished"
+          }
+        }
+      }
+    },
     "/api/v1/setup/status": {
       "get": {
         "summary": "Real setup readiness: settings, model dir, runtime backend, reasons (token required)",

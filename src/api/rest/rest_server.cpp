@@ -5,6 +5,7 @@
 #include "api/rest/ui_page.h"
 #include "service/settings.h"
 #include "service/translation_jobs.h"
+#include "service/download_jobs.h"
 #include "model_store/model_vault.h"
 #include "model_store/sha256.h"
 #include "inference/gguf_adapter/gguf_adapter.h"
@@ -1208,6 +1209,114 @@ std::string handleRequest(const std::string& method, const std::string& target,
 
     if (config.translationJobs && path.starts_with("/api/v1/jobs/")) {
         return translationJobResponse(*config.translationJobs, method, path, body);
+    }
+
+    /* V21-005: bounded model download jobs. */
+    if (method == "POST" && path == "/api/v1/models/hf/download" && config.downloadJobs) {
+        if (!validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        auto jsonStrField = [&](const char* key) {
+            const std::string needle = std::string("\"") + key + "\":";
+            const size_t pos = body.find(needle);
+            if (pos == std::string::npos) return std::string();
+            size_t cur = pos + needle.size();
+            while (cur < body.size() && (body[cur] == ' ' || body[cur] == '\t')) ++cur;
+            if (cur >= body.size() || body[cur] != '"') return std::string();
+            ++cur;
+            std::string value;
+            while (cur < body.size() && body[cur] != '"') {
+                if (body[cur] == '\\' && cur + 1 < body.size()) {
+                    value += body[cur + 1];
+                    cur += 2;
+                } else {
+                    value += body[cur];
+                    ++cur;
+                }
+            }
+            return value;
+        };
+        const std::string repo = jsonStrField("repo");
+        const std::string file = jsonStrField("file");
+        const bool confirm = body.find("\"confirm\":true") != std::string::npos;
+        uint64_t expectedBytes = 0;
+        {
+            const std::string needle = "\"bytes\":";
+            const size_t pos = body.find(needle);
+            if (pos != std::string::npos) {
+                size_t cur = pos + needle.size();
+                while (cur < body.size() && (body[cur] == ' ' || body[cur] == '\t')) ++cur;
+                uint64_t v = 0;
+                bool any = false;
+                while (cur < body.size() && body[cur] >= '0' && body[cur] <= '9') {
+                    v = v * 10 + static_cast<uint64_t>(body[cur] - '0');
+                    if (v > (1ULL << 45)) break;
+                    any = true;
+                    ++cur;
+                }
+                if (any) expectedBytes = v;
+            }
+        }
+        if (repo.empty() || file.empty()) {
+            return response(400, errorBody(400, "missing_fields",
+                                           "repo and file are required"));
+        }
+        if (!confirm) {
+            return response(400, errorBody(400, "confirm_required",
+                                           "downloads are explicit actions; send confirm:true"));
+        }
+        uint64_t id = 0;
+        switch (config.downloadJobs->submit(repo, file, expectedBytes, confirm, id)) {
+        case hcs::service::SubmitDownloadJob::accepted:
+            return response(202, "{\"id\":" + std::to_string(id) + "}",
+                            "Location: /api/v1/models/hf/download/" + std::to_string(id) + "\r\n");
+        case hcs::service::SubmitDownloadJob::invalidRequest:
+            return response(400, errorBody(400, "invalid_request",
+                                           "download request failed validation (path, size or configuration)"));
+        case hcs::service::SubmitDownloadJob::full:
+            return response(429, errorBody(429, "queue_full", "download queue is full"));
+        }
+    }
+    if (method == "GET" && path.starts_with("/api/v1/models/hf/download/") && config.downloadJobs) {
+        uint64_t id = 0;
+        {
+            const std::string idText = path.substr(strlen("/api/v1/models/hf/download/"));
+            if (idText.empty() || idText.find_first_not_of("0123456789") != std::string::npos) {
+                return response(400, errorBody(400, "invalid_id", "job id must be numeric"));
+            }
+            id = std::strtoull(idText.c_str(), nullptr, 10);
+        }
+        const auto snap = config.downloadJobs->get(id);
+        if (!snap) {
+            return response(404, errorBody(404, "not_found", "no such download job"));
+        }
+        std::string json = "{\"id\":" + std::to_string(snap->id) +
+                           ",\"state\":\"" + hcs::service::downloadJobStateName(snap->state) +
+                           "\",\"repo\":\"" + escapeJson(snap->repo) +
+                           "\",\"file\":\"" + escapeJson(snap->file) +
+                           "\",\"received_bytes\":" + std::to_string(snap->received_bytes) +
+                           ",\"expected_bytes\":" + std::to_string(snap->expected_bytes) +
+                           ",\"progress\":" + std::to_string(snap->progress);
+        if (!snap->error.empty()) {
+            json += ",\"error\":\"" + escapeJson(snap->error) + "\"";
+        }
+        json += "}";
+        return response(200, json);
+    }
+    if (method == "DELETE" && path.starts_with("/api/v1/models/hf/download/") && config.downloadJobs) {
+        const std::string idText = path.substr(strlen("/api/v1/models/hf/download/"));
+        if (idText.empty() || idText.find_first_not_of("0123456789") != std::string::npos) {
+            return response(400, errorBody(400, "invalid_id", "job id must be numeric"));
+        }
+        const uint64_t id = std::strtoull(idText.c_str(), nullptr, 10);
+        switch (config.downloadJobs->cancel(id)) {
+        case hcs::service::CancelDownloadJob::accepted:
+            return response(202, "{\"ok\":true,\"cancelled\":" + std::to_string(id) + "}");
+        case hcs::service::CancelDownloadJob::notFound:
+            return response(404, errorBody(404, "not_found", "no such download job"));
+        case hcs::service::CancelDownloadJob::terminal:
+            return response(409, errorBody(409, "terminal", "job already finished"));
+        }
     }
 
     if (method == "POST" && path == "/api/v1/translation/scan") {

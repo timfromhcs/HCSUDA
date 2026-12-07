@@ -8,6 +8,7 @@
 
 namespace hcs::service {
 class TranslationJobs;
+class DownloadJobs;
 }
 
 namespace hcs::rest {
@@ -53,6 +54,8 @@ struct RestConfig {
     std::string pairingCode; /* 6 digits; required when lanEnabled */
     MobileSession* mobileSession = nullptr;
     service::TranslationJobs* translationJobs = nullptr;
+    /* V21-005: bounded model download jobs (owned by the bridge process). */
+    service::DownloadJobs* downloadJobs = nullptr;
 };
 
 enum class FrameStatus { incomplete, complete, invalid, tooLarge };

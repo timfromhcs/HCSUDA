@@ -498,6 +498,34 @@ def openapi_all_routes_contract():
         covered.add("/api/v1/models/hf/tree")
         covered.add("/api/v1/models/hf/resolve")
 
+        # V21-005: download surface - no real network in tests; everything
+        # asserted here fails closed before any bytes move.
+        fit_resp = request(port, "GET", "/api/v1/models/hf/fit?bytes=1048576", auth)
+        assert code_of(fit_resp) == 200 and b'"fit":"' in fit_resp
+        assert code_of(request(port, "GET", "/api/v1/models/hf/fit", auth)) == 400
+        assert code_of(request(port, "GET", "/api/v1/models/hf/fit?bytes=abc", auth)) == 400
+        covered.add("/api/v1/models/hf/fit")
+
+        assert code_of(request(port, "POST", "/api/v1/models/hf/download", auth)) == 400
+        dl_no_confirm = request(
+            port, "POST", "/api/v1/models/hf/download",
+            auth + "Content-Type: application/json\r\nContent-Length: 38\r\n",
+            b'{"repo":"local/x","file":"m.gguf"}')
+        assert code_of(dl_no_confirm) == 400 and b"confirm_required" in dl_no_confirm
+        dl_traversal = request(
+            port, "POST", "/api/v1/models/hf/download",
+            auth + "Content-Type: application/json\r\nContent-Length: 52\r\n",
+            b'{"repo":"local/x","file":"../esc.gguf","confirm":true}')
+        assert code_of(dl_traversal) == 400
+        covered.add("/api/v1/models/hf/download")
+
+        dl_status = request(port, "GET", "/api/v1/models/hf/download/999999", auth)
+        assert code_of(dl_status) == 404
+        dl_malformed = request(port, "GET", "/api/v1/models/hf/download/abc", auth)
+        assert code_of(dl_malformed) == 400
+        assert code_of(request(port, "GET", "/api/v1/models/hf/download/1", local)) == 401
+        covered.add("/api/v1/models/hf/download/{id}")
+
     assert covered == expected_paths, f"missing={expected_paths - covered} extra={covered - expected_paths}"
     print(f"OPENAPI_LIVE_ROUTES_PASS covered={len(covered)}/{len(expected_paths)}")
 

@@ -2,8 +2,10 @@
 #include "test_helpers.h"
 
 #include "api/rest/rest_server.h"
+#include "service/download_jobs.h"
 
 #include <chrono>
+#include <cstdlib>
 #include <fstream>
 #include <filesystem>
 #include <string>
@@ -400,6 +402,84 @@ HCS_TEST(rest_hf_catalog_fail_closed)
     /* Without a token none of the catalog endpoints is exposed. */
     const std::string unauthorized = hcs::rest::handleRequest(
         "GET", "/api/v1/models/hf/search?q=x", "", "", config);
+    CHECK(statusIs(unauthorized, 401));
+}
+
+HCS_TEST(rest_download_jobs_fail_closed)
+{
+    hcs::rest::RestConfig config;
+    config.token = "token";
+    const std::string headers = authHeader("token") + "Content-Type: application/json\r\n";
+
+    /* Without a configured job queue the endpoints stay hidden. */
+    const std::string noQueue = hcs::rest::handleRequest(
+        "POST", "/api/v1/models/hf/download", headers,
+        "{\"repo\":\"a/b\",\"file\":\"m.gguf\",\"confirm\":true}", config);
+    CHECK(statusIs(noQueue, 404));
+
+    /* Missing confirm is rejected before any queue interaction. */
+    hcs::service::DownloadJobs jobs;
+    hcs::service::DownloadJobs::StartConfig dc;
+    dc.pythonExe = "python";
+    dc.helperScript = "scripts/hcs_hf_download.py";
+    dc.modelDir = std::filesystem::temp_directory_path().string();
+    jobs.configure(dc);
+    config.downloadJobs = &jobs;
+
+    const std::string noConfirm = hcs::rest::handleRequest(
+        "POST", "/api/v1/models/hf/download", headers,
+        "{\"repo\":\"a/b\",\"file\":\"m.gguf\"}", config);
+    CHECK(statusIs(noConfirm, 400));
+    CHECK_MSG(noConfirm.find("confirm_required") != std::string::npos, noConfirm);
+
+    /* Path traversal in file or repo fails closed. */
+    const std::string traversal = hcs::rest::handleRequest(
+        "POST", "/api/v1/models/hf/download", headers,
+        "{\"repo\":\"a/b\",\"file\":\"../escape.gguf\",\"confirm\":true}", config);
+    CHECK(statusIs(traversal, 400));
+
+    /* Oversized expected bytes fail closed. */
+    const std::string oversized = hcs::rest::handleRequest(
+        "POST", "/api/v1/models/hf/download", headers,
+        "{\"repo\":\"a/b\",\"file\":\"m.gguf\",\"confirm\":true,\"bytes\":9000000000000000}",
+        config);
+    CHECK(statusIs(oversized, 400));
+
+    /* Valid submission is accepted (202) and the job stays queued without
+       network progress because the repo/file reference is synthetic. */
+    const std::string ok = hcs::rest::handleRequest(
+        "POST", "/api/v1/models/hf/download", headers,
+        "{\"repo\":\"local/synthetic\",\"file\":\"never-downloaded.gguf\",\"confirm\":true,\"bytes\":1048576}",
+        config);
+    CHECK(statusIs(ok, 202));
+    const size_t idPos = ok.find("\"id\":");
+    CHECK_MSG(idPos != std::string::npos, ok.c_str());
+    const uint64_t jobId = std::strtoull(ok.c_str() + idPos + 5, nullptr, 10);
+    CHECK(jobId > 0);
+    const std::string status = hcs::rest::handleRequest(
+        "GET", "/api/v1/models/hf/download/" + std::to_string(jobId), headers, "", config);
+    CHECK(statusIs(status, 200));
+    CHECK_MSG(status.find("\"repo\":\"local/synthetic\"") != std::string::npos, status.c_str());
+
+    /* Cancel is accepted for a queued/running job; second cancel is terminal. */
+    const std::string cancelled = hcs::rest::handleRequest(
+        "DELETE", "/api/v1/models/hf/download/" + std::to_string(jobId), headers, "", config);
+    CHECK(statusIs(cancelled, 202));
+    const std::string cancelledAgain = hcs::rest::handleRequest(
+        "DELETE", "/api/v1/models/hf/download/" + std::to_string(jobId), headers, "", config);
+    CHECK(statusIs(cancelledAgain, 409));
+
+    /* Unknown id is 404; malformed id is 400. */
+    const std::string unknown = hcs::rest::handleRequest(
+        "GET", "/api/v1/models/hf/download/999999", headers, "", config);
+    CHECK(statusIs(unknown, 404));
+    const std::string malformed = hcs::rest::handleRequest(
+        "GET", "/api/v1/models/hf/download/abc", headers, "", config);
+    CHECK(statusIs(malformed, 400));
+
+    /* Unauthenticated access stays blocked. */
+    const std::string unauthorized = hcs::rest::handleRequest(
+        "GET", "/api/v1/models/hf/download/1", "", "", config);
     CHECK(statusIs(unauthorized, 401));
 }
 

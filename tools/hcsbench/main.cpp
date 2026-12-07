@@ -674,22 +674,29 @@ int main(int argc, char** argv)
             std::vector<float> w(static_cast<size_t>(qrows) * qcols), x(qcols);
             fill(w, 149);
             fill(x, 151);
-            std::vector<uint8_t> packed(rowStride * rows, 0u);
+            std::vector<uint8_t> packed(rowStride * qrows, 0u);
             bool quantOk = true;
-            for (uint32_t r = 0; r < rows; ++r) {
+            for (uint32_t r = 0; r < qrows; ++r) {
                 quantOk = quantOk && hcs::memory::quantizeF32ToQ8_0(
-                                         w.data() + static_cast<size_t>(r) * cols,
-                                         packed.data() + r * rowStride, cols) == HCS_SUCCESS;
+                                         w.data() + static_cast<size_t>(r) * qcols,
+                                         packed.data() + r * rowStride, qcols) == HCS_SUCCESS;
             }
             if (quantOk) {
-                std::vector<uint32_t> words(rowStride / 4 * rows, 0u);
+                std::vector<uint32_t> words(rowStride / 4 * qrows, 0u);
                 for (size_t b = 0; b < packed.size(); ++b) {
                     words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
                 }
                 hcsBuffer bufQ = nullptr, bufX2 = nullptr, bufY2 = nullptr;
-                if (hcsBufferCreate(context, words.size() * sizeof(uint32_t), &bufQ) == HCS_SUCCESS &&
-                    hcsBufferCreate(context, qcols * sizeof(float), &bufX2) == HCS_SUCCESS &&
-                    hcsBufferCreate(context, qrows * sizeof(float), &bufY2) == HCS_SUCCESS &&
+                hcsBufferDesc qDesc{}, xDesc{}, yDesc{};
+                qDesc.struct_size = sizeof(qDesc);
+                qDesc.size = static_cast<uint64_t>(words.size()) * sizeof(uint32_t);
+                xDesc.struct_size = sizeof(xDesc);
+                xDesc.size = static_cast<uint64_t>(qcols) * sizeof(float);
+                yDesc.struct_size = sizeof(yDesc);
+                yDesc.size = static_cast<uint64_t>(qrows) * sizeof(float);
+                if (hcsBufferCreate(context, &qDesc, &bufQ) == HCS_SUCCESS &&
+                    hcsBufferCreate(context, &xDesc, &bufX2) == HCS_SUCCESS &&
+                    hcsBufferCreate(context, &yDesc, &bufY2) == HCS_SUCCESS &&
                     hcsBufferUpload(bufQ, 0, words.data(), words.size() * sizeof(uint32_t)) == HCS_SUCCESS &&
                     hcsBufferUpload(bufX2, 0, x.data(), qcols * sizeof(float)) == HCS_SUCCESS) {
                     hcsKernel kernel = nullptr;
@@ -714,7 +721,7 @@ int main(int argc, char** argv)
                         row.kernel = "gemv_q8_0_f32";
                         row.shape = std::to_string(qrows) + "x" + std::to_string(qcols);
                         row.gbytes = (static_cast<double>(qrows) * rowBytes + qcols * sizeof(float) +
-                                      rows * sizeof(float)) / 1e9;
+                                      qrows * sizeof(float)) / 1e9;
                         row.gflops = 2.0 * qrows * qcols / 1e9;
                         row.timing = measure(context, options.gpuTime, options.warmup, options.reps,
                                              [&]() { return hcsDispatch(kernel, &desc, nullptr); });
@@ -722,12 +729,12 @@ int main(int argc, char** argv)
                             /* Oracle: dequant each row then dot in f64 (wide tolerance for
                              * the f32 accumulation-order difference). */
                             std::vector<float> expected(qrows, 0.0f);
-                            std::vector<float> rowF32(cols);
-                            for (uint32_t r = 0; r < rows; ++r) {
+                            std::vector<float> rowF32(qcols);
+                            for (uint32_t r = 0; r < qrows; ++r) {
                                 hcs::memory::dequantizeQ8_0ToF32(packed.data() + r * rowStride,
-                                                                 rowF32.data(), cols);
+                                                                 rowF32.data(), qcols);
                                 double acc = 0.0;
-                                for (uint32_t k = 0; k < cols; ++k) {
+                                for (uint32_t k = 0; k < qcols; ++k) {
                                     acc += static_cast<double>(rowF32[k]) *
                                            static_cast<double>(x[k]);
                                 }

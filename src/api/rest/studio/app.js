@@ -405,6 +405,178 @@ if (__modelFilterClear) __modelFilterClear.addEventListener('click', () => {
   if (__modelFilter) { __modelFilter.value = ''; __modelFilter.focus(); }
   renderModels();
 });
+
+// --------------------------- V21-005: Model Hub ----------------------------
+const fitBadge = (fit) => {
+  const cls = {
+    FULL_GPU: 'pill-ok', MARGINAL: 'pill-warn', PARTIAL: 'pill-info',
+    RAM: 'pill-info', OOM: 'pill-bad', UNKNOWN: 'pill-muted'
+  }[fit] || 'pill-muted';
+  const icon = { FULL_GPU: '✓', MARGINAL: '⚠', PARTIAL: '⇅', RAM: '▦', OOM: '✗', UNKNOWN: '?' }[fit] || '?';
+  return '<span class="pill ' + cls + '">' + icon + ' ' + esc(fit) + '</span>';
+};
+const fmtBytes = (b) => {
+  if (!b) return '—';
+  if (b >= 1024 * 1024 * 1024) return (b / (1024 * 1024 * 1024)).toFixed(2) + ' GiB';
+  if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(1) + ' MiB';
+  return b + ' B';
+};
+let hfProfileCache = null;
+async function hfProfile() {
+  if (!hfProfileCache) {
+    // A 1-byte probe returns the profile without any real file semantics.
+    const r = await get('/api/v1/models/hf/fit?bytes=1');
+    hfProfileCache = r.profile || {};
+  }
+  return hfProfileCache;
+}
+async function runHfSearch() {
+  const out = document.getElementById('hfResults');
+  const detail = document.getElementById('hfDetail');
+  if (!out) return;
+  const q = (document.getElementById('hfQuery') || { value: '' }).value.trim();
+  if (!q) { out.textContent = 'Type a search term first.'; return; }
+  out.textContent = 'Searching the Hub (opt-in network)…';
+  if (detail) detail.hidden = true;
+  try {
+    const r = await get('/api/v1/models/hf/search?q=' + encodeURIComponent(q) + '&limit=10');
+    if (!r.models || !r.models.length) { out.textContent = 'No results for "' + q + '".'; return; }
+    out.innerHTML = table(r.models.map(m => ({
+      repo: m.repo, gguf: m.gguf ? 'GGUF' : 'other', downloads: m.downloads, likes: m.likes
+    })), [
+      { key: 'repo', label: 'Repo' }, { key: 'gguf', label: 'Format' },
+      { key: 'downloads', label: 'Downloads' }, { key: 'likes', label: 'Likes' },
+      { key: '_open', label: '' }
+    ]).replace(/<tr>/g, (m, i) => m) ;
+    // Row buttons: attach after render via data attribute injection.
+    const rows = out.querySelectorAll('tbody tr');
+    r.models.forEach((m, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'secondary';
+      btn.textContent = 'Browse files';
+      btn.setAttribute('aria-label', 'Browse files of ' + m.repo);
+      btn.addEventListener('click', () => loadHfTree(m.repo));
+      const cell = rows[i] ? rows[i].insertCell(-1) : null;
+      if (cell) cell.appendChild(btn);
+    });
+    out.insertAdjacentHTML('beforeend', '<p class="note">' + r.count + ' repos. GGUF column reflects whether a .gguf file was visible in the listing.</p>');
+  } catch (e) { out.textContent = 'HF_CATALOG_FAIL ' + e.message; }
+}
+async function loadHfTree(repo) {
+  const detail = document.getElementById('hfDetail');
+  if (!detail) return;
+  detail.hidden = false;
+  detail.textContent = 'Loading ' + repo + '…';
+  try {
+    const [tree, profile] = await Promise.all([
+      get('/api/v1/models/hf/tree?repo=' + encodeURIComponent(repo)),
+      hfProfile()
+    ]);
+    const quants = Object.entries(tree.quants || {});
+    let html = '<h3>' + esc(repo) + '</h3>';
+    if (!quants.length) {
+      html += '<p class="note">No quantized GGUF files found (' +
+        (tree.other || []).length + ' other files, ' + (tree.mmproj || []).length + ' projector files).</p>';
+    } else {
+      html += '<p class="note">Hardware: ' + esc(profile.device || '?') +
+        ' · usable budget ' + fmtBytes(profile.usable_bytes) +
+        ' (planning value, not free memory).</p>';
+      html += table(quants.map(([fam, files]) => ({
+        quant: fam, files: files.length, bytes: fmtBytes(files.reduce((s, f) => s + (f.bytes || 0), 0)),
+        _browse: fam
+      })), [
+        { key: 'quant', label: 'Quant' }, { key: 'files', label: 'Files' },
+        { key: 'bytes', label: 'Size' }, { key: '_open', label: '' }
+      ]);
+    }
+    detail.innerHTML = html;
+    const rows = detail.querySelectorAll('tbody tr');
+    quants.forEach(([fam], i) => {
+      const btn = document.createElement('button');
+      btn.className = 'secondary';
+      btn.textContent = 'Resolve + fit';
+      btn.setAttribute('aria-label', 'Resolve ' + fam + ' files of ' + repo);
+      btn.addEventListener('click', () => resolveHfQuant(repo, fam));
+      const cell = rows[i] ? rows[i].insertCell(-1) : null;
+      if (cell) cell.appendChild(btn);
+    });
+  } catch (e) { detail.textContent = 'HF_TREE_FAIL ' + e.message; }
+}
+async function resolveHfQuant(repo, quant) {
+  const detail = document.getElementById('hfDetail');
+  if (!detail) return;
+  detail.textContent = 'Resolving ' + quant + ' of ' + repo + '…';
+  try {
+    const res = await postJson('/api/v1/models/hf/resolve', { repo, quant });
+    const files = res.files || [];
+    const withFit = await Promise.all(files.map(async (f) => {
+      try {
+        const fitRes = await get('/api/v1/models/hf/fit?bytes=' + (f.bytes || 0) + '&kv=0');
+        return Object.assign({}, f, { fit: fitRes.fit, reason: fitRes.reason });
+      } catch (e) {
+        return Object.assign({}, f, { fit: 'UNKNOWN', reason: e.message });
+      }
+    }));
+    let html = '<h3>' + esc(repo) + ' · ' + esc(quant) + '</h3>';
+    html += table(withFit.map(f => ({
+      file: f.path.split('/').pop(), bytes: fmtBytes(f.bytes), fit: '', _dl: f.path
+    })), [
+      { key: 'file', label: 'File' }, { key: 'bytes', label: 'Size' },
+      { key: 'fit', label: 'Fit' }, { key: '_dl', label: '' }
+    ]);
+    html += '<p class="note">Download writes only into the configured model directory and verifies SHA-256 against HuggingFace metadata.</p>';
+    detail.innerHTML = html;
+    const rows = detail.querySelectorAll('tbody tr');
+    withFit.forEach((f, i) => {
+      const row = rows[i];
+      if (!row) return;
+      const fitCell = row.cells[2];
+      if (fitCell) fitCell.innerHTML = fitBadge(f.fit);
+      const btn = document.createElement('button');
+      btn.className = 'primary';
+      btn.textContent = 'Download';
+      btn.setAttribute('aria-label', 'Download ' + f.path + ' (' + f.fit + ')');
+      btn.addEventListener('click', () => startHfDownload(repo, f.path, f.bytes));
+      const cell = row.insertCell(-1);
+      cell.appendChild(btn);
+    });
+  } catch (e) {
+    // The fail-closed payload lists the available quants.
+    detail.innerHTML = '<p class="note">Resolve failed: ' + esc(e.message) + '</p>';
+  }
+}
+async function startHfDownload(repo, file, bytes) {
+  const detail = document.getElementById('hfDetail');
+  if (!detail) return;
+  if (!window.confirm('Download ' + file + ' (' + fmtBytes(bytes) + ') into the configured model directory?')) return;
+  try {
+    const r = await postJson('/api/v1/models/hf/download', { repo, file, bytes, confirm: true });
+    const jobId = r.id;
+    const poll = document.createElement('pre');
+    poll.className = 'mono';
+    poll.setAttribute('aria-live', 'polite');
+    detail.appendChild(poll);
+    const tick = async () => {
+      try {
+        const s = await get('/api/v1/models/hf/download/' + jobId);
+        const pct = s.expected_bytes ? Math.round(100 * s.progress) : Math.round(100 * (s.progress || 0));
+        poll.textContent = s.state + ' ' + pct + '% (' + fmtBytes(s.received_bytes) + ')';
+        if (s.state === 'succeeded') { poll.textContent += ' — SHA-256 verified, file in vault.'; await loadModels(); return; }
+        if (s.state === 'failed') { poll.textContent += ' — ' + (s.error || 'failed'); return; }
+        if (s.state === 'cancelled') { poll.textContent += ' — cancelled.'; return; }
+        window.setTimeout(tick, 1500);
+      } catch (e) { poll.textContent = 'POLL_FAIL ' + e.message; }
+    };
+    tick();
+  } catch (e) {
+    detail.insertAdjacentHTML('beforeend', '<p class="note">DOWNLOAD_FAIL ' + esc(e.message) + '</p>');
+  }
+}
+const __hfSearchBtn = document.getElementById('hfSearchBtn');
+if (__hfSearchBtn) __hfSearchBtn.addEventListener('click', runHfSearch);
+const __hfQuery = document.getElementById('hfQuery');
+if (__hfQuery) __hfQuery.addEventListener('keydown', (e) => { if (e.key === 'Enter') runHfSearch(); });
+
 async function loadSettings() {
   try {
     const s = await get('/api/v1/settings');

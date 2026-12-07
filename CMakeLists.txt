@@ -165,6 +165,7 @@ add_library(hcsuda_core STATIC
     src/api/rest/ui_page.cpp
     src/service/settings.cpp
     src/service/translation_jobs.cpp
+    src/service/download_jobs.cpp
     src/backends/cpu/cpu_backend.cpp
     src/backends/vulkan/vk_backend.cpp
     ${HCS_STUDIO_UI_GENERATED}
