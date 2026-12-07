@@ -4,9 +4,26 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v21/V21_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-07 23:35 UTC (V21-005 abgeschlossen)
+## Letzter Checkpoint — 2026-12-08 00:10 UTC (V21-006/007 abgeschlossen)
 
-- **Branch:** `main` @ `f513e9c`.
+- **Branch:** `main` @ `2ce9ea0`.
+- **V21-006/007 ✅:** Agent-Bench-Harness + Fixtures:
+  `tools/agent_bench/harness.py` — sandboxed ToolBox (Pfad-Containment fail-closed,
+  Command-Allow-List python-only, str_replace fail-closed bei Mehrfach-Treffern),
+  deterministische Fixtures mit Oracle-Commands, pass@1 + unbiased pass@k (Chen et al.),
+  Wilson-95%-CI auf jeder Rate, Failure-Taxonomie (resolved/no_edit/max_steps/wrong_fix/
+  eval_timeout/oracle_error/overfit), Held-out-Overfit-Erkennung, Trajektorien in
+  workdirs, `hcs-agent-bench local v1` Label (nie SWE-bench).
+  10 Fixtures (bugfix/feature/refactor/test/data/cli/algo/docs, easy→hard).
+  **Loop-Fixes:** ScriptedBackend-Schema (thought/tool/arguments + finish) statt
+  tool_calls; classify_failure-Reihenfolge (max_steps vor no_edit); ToolBox.call
+  fängt Exceptions → Traversal-Test prüft strukturiertes Fehler-dict; pytest-Oracle
+  timeout 30s (der algo-Fixture-Bug loopt endlos → ehrlicher eval_timeout).
+  **Verifikationslauf (10 Fixtures, scripted-weak-policy):** 1 resolved / 8 no_edit /
+  1 eval_timeout — Pipeline komplett, Klassifikation korrekt, Label ehrlich.
+  CTest **8/8** inkl. neuem `hcs_agent_bench_selftest`.
+  Commits `2ce9ea0`.
+- **Nächstes:** V21-008 Log→Dataset-Exporter (Redaktion, Dedup, Split-Integrität, Opt-in).
 - **V21-005 ✅:** Model-Downloader komplett:
   `src/service/download_jobs.{h,cpp}` (Bounded-Queue mit einem Worker, shared-cancel-Flag,
   Pfad-Containment doppelt — C++ canonical check + Helper-Präfixcheck), 
@@ -88,7 +105,8 @@
 | V21-003 | ✅ | HF-Catalog-Backend live verifiziert; Commit `50ac497`. |
 | V21-004 | ✅ | Fit-Klassen + Hardware-Profil live auf 680M; Commit `2bff91e`. |
 | V21-005 | ✅ | Downloader + Model-Hub-Tab + Live-E2E; Commit `f513e9c`. |
-| V21-006…012 | ⬜ | offen (siehe Masterplan §4). |
+| V21-006/007 | ✅ | Agent-Bench-Harness + 10 Fixtures + Selftest im CTest; Commit `2ce9ea0`. |
+| V21-008…012 | ⬜ | offen (siehe Masterplan §4). |
 
 ## Fehler dieser Phase
 
