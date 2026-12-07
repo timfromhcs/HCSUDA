@@ -4,9 +4,22 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v21/V21_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-07 22:05 UTC (V21-003 abgeschlossen)
+## Letzter Checkpoint — 2026-12-07 22:50 UTC (V21-004 abgeschlossen)
 
-- **Branch:** `main` @ `50ac497`. Loop läuft nach `docs/v21/V21_MASTERPLAN.md` §4.
+- **Branch:** `main` @ `2bff91e`.
+- **V21-004 ✅:** Hardware-Profil-Engine: `src/inference/runtime/hardware_profile.{h,cpp}` —
+  `probeHardwareProfile()` misst RAM (GlobalMemoryStatusEx/sysinfo) + Vulkan-Memory-Budget
+  (hcsGetMemoryBudget mit HCS_MEMORY_FLAG_INTEGRATED → echte UMA-Erkennung, keine Heuristik);
+  `classifyGgufFit()` mit 6 ehrlichen Klassen (FULL_GPU/MARGINAL/PARTIAL/RAM/OOM/UNKNOWN),
+  Planning-Fractions (0.55 UMA / 0.90 discrete / 0.65 RAM — gguf-autopilot clean-room),
+  0.6 GiB-Overhead-Modell, MARGINAL = <1 GiB-Headroom, Overflow-Guards; UNKNOWN nie positiv.
+  REST `GET /api/v1/models/hf/fit?bytes=&kv=` mit Profil-Einbettung.
+  **Tests:** alle 6 Klassen synthetisch abgedeckt (16 GiB-UMA-Profil + 8 GiB-discrete-Profil,
+  Overflow-Guard); Probe-Test verlangt gemessene Felder. 264/267 unit (0 failed).
+  **Live-Verifikation auf 680M:** UMA=true, usable 5.1 GiB (9.3 GiB heap × 0.55, durch
+  Driver-Budget begrenzt); 6 GiB → RAM (nach Planungsbudget), 30 GiB → OOM, ohne
+  ?bytes → 400. Commit `2bff91e`.
+- **Nächstes:** V21-005 Downloader (Job-Modell, .part-Resume, SHA-256, UI Model-Hub-Tab).
 - **V21-003 ✅:** HF-Catalog: `scripts/hcs_hf_catalog.py` (stdlib-only: search/tree/resolve
   + GGUF-Header-Reader über HTTP-Range-Requests mit selftest; Quant-Gruppierung mit
   MMPROJ/OTHER-Buckets; Ambiguität fail-closed mit strukturiertem File-List-Payload);
@@ -55,7 +68,8 @@
 | V21-001 | ✅ | Token-System + Kontrast-/Token-Gate; Commit `51f8f6a`. |
 | V21-002 | ✅ | Setup-Endpoints + UI-Sektion + gguf-Wrapper; Commit `95bea81`. |
 | V21-003 | ✅ | HF-Catalog-Backend live verifiziert; Commit `50ac497`. |
-| V21-004…012 | ⬜ | offen (siehe Masterplan §4). |
+| V21-004 | ✅ | Fit-Klassen + Hardware-Profil live auf 680M; Commit `2bff91e`. |
+| V21-005…012 | ⬜ | offen (siehe Masterplan §4). |
 
 ## Fehler dieser Phase
 
