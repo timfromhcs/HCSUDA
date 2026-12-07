@@ -753,6 +753,66 @@ int main(int argc, char** argv)
             }
         }
 
+        /* V21-002: dequant_q8_0_f32 throughput. n=1Mi elements (~32768 blocks). */
+        {
+            const uint32_t qn = 1024 * 1024;
+            const size_t packedBytes = static_cast<size_t>(qn) / 32 * 34;
+            std::vector<float> src(qn);
+            fill(src, 163);
+            std::vector<uint8_t> packed(packedBytes, 0u);
+            if (hcs::memory::quantizeF32ToQ8_0(src.data(), packed.data(), qn) == HCS_SUCCESS) {
+                std::vector<uint32_t> words((packedBytes + 3) / 4, 0u);
+                for (size_t b = 0; b < packedBytes; ++b) {
+                    words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+                }
+                hcsBufferDesc qDesc{}, yDesc{};
+                qDesc.struct_size = sizeof(qDesc);
+                qDesc.size = static_cast<uint64_t>(words.size()) * sizeof(uint32_t);
+                yDesc.struct_size = sizeof(yDesc);
+                yDesc.size = static_cast<uint64_t>(qn) * sizeof(float);
+                hcsBuffer bufQ = nullptr, bufY = nullptr;
+                if (hcsBufferCreate(context, &qDesc, &bufQ) == HCS_SUCCESS &&
+                    hcsBufferCreate(context, &yDesc, &bufY) == HCS_SUCCESS &&
+                    hcsBufferUpload(bufQ, 0, words.data(), words.size() * sizeof(uint32_t)) == HCS_SUCCESS) {
+                    hcsKernel kernel = nullptr;
+                    if (hcsKernelCreate(context, "dequant_q8_0_f32", &kernel) == HCS_SUCCESS) {
+                        struct {
+                            uint32_t n, p0, p1, p2;
+                        } push{qn, 0, 0, 0};
+                        hcsDispatchDesc desc{};
+                        desc.struct_size = sizeof(desc);
+                        desc.buffer_count = 2;
+                        desc.buffers[0] = bufQ;
+                        desc.buffers[1] = bufY;
+                        desc.group_count_x = (qn + 63) / 64;
+                        desc.group_count_y = 1;
+                        desc.group_count_z = 1;
+                        desc.push_constants_size = sizeof(push);
+                        std::memcpy(desc.push_constants, &push, sizeof(push));
+                        BenchRow row;
+                        row.device = deviceName;
+                        row.backend = backendName;
+                        row.kernel = "dequant_q8_0_f32";
+                        row.shape = "n=" + std::to_string(qn);
+                        row.gbytes = (static_cast<double>(packedBytes) + qn * sizeof(float)) / 1e9;
+                        row.gflops = 0.0;
+                        row.timing = measure(context, options.gpuTime, options.warmup, options.reps,
+                                             [&]() { return hcsDispatch(kernel, &desc, nullptr); });
+                        if (row.timing.ok) {
+                            std::vector<float> expected(qn, 0.0f);
+                            hcs::memory::dequantizeQ8_0ToF32(packed.data(), expected.data(), qn);
+                            row.verified = verifyOutput(bufY, expected, 1e-6f, "dequant_q8_0_f32",
+                                                        deviceName.c_str());
+                        }
+                        rows.push_back(row);
+                        hcsKernelDestroy(kernel);
+                    }
+                }
+                if (bufQ) hcsBufferDestroy(bufQ);
+                if (bufY) hcsBufferDestroy(bufY);
+            }
+        }
+
         /* dot: partial products, then a single-workgroup final reduction. */
         {
             const uint32_t n = options.vecElements;
