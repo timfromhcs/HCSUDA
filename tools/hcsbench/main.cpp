@@ -813,6 +813,88 @@ int main(int argc, char** argv)
             }
         }
 
+        /* V21-003: fused F16 GEMV. rows=256, cols=1024 (hidden-size class),
+           word-aligned row stride (cols*2 bytes). */
+        {
+            const uint32_t qrows = 256, qcols = 1024;
+            const size_t rowBytes = static_cast<size_t>(qcols) * 2;
+            const size_t rowStride = ((rowBytes + 3) / 4) * 4;
+            std::vector<float> w(static_cast<size_t>(qrows) * qcols), x(qcols);
+            fill(w, 181);
+            fill(x, 191);
+            std::vector<uint16_t> bits(static_cast<size_t>(qrows) * qcols);
+            hcs::memory::quantizeF32ToF16(w.data(), bits.data(), w.size());
+            std::vector<uint32_t> words(rowStride / 4 * qrows, 0u);
+            for (uint32_t r = 0; r < qrows; ++r) {
+                for (uint32_t k = 0; k < qcols; ++k) {
+                    const size_t byteIdx = static_cast<size_t>(r) * rowStride + k * 2;
+                    const uint32_t half = bits[static_cast<size_t>(r) * qcols + k];
+                    words[byteIdx >> 2] |= (k & 1u) == 0u ? half : (half << 16);
+                }
+            }
+            hcsBufferDesc wDesc{}, xDesc{}, yDesc{};
+            wDesc.struct_size = sizeof(wDesc);
+            wDesc.size = static_cast<uint64_t>(words.size()) * sizeof(uint32_t);
+            xDesc.struct_size = sizeof(xDesc);
+            xDesc.size = static_cast<uint64_t>(qcols) * sizeof(float);
+            yDesc.struct_size = sizeof(yDesc);
+            yDesc.size = static_cast<uint64_t>(qrows) * sizeof(float);
+            hcsBuffer bufW = nullptr, bufX2 = nullptr, bufY2 = nullptr;
+            if (hcsBufferCreate(context, &wDesc, &bufW) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &xDesc, &bufX2) == HCS_SUCCESS &&
+                hcsBufferCreate(context, &yDesc, &bufY2) == HCS_SUCCESS &&
+                hcsBufferUpload(bufW, 0, words.data(), words.size() * sizeof(uint32_t)) == HCS_SUCCESS &&
+                hcsBufferUpload(bufX2, 0, x.data(), qcols * sizeof(float)) == HCS_SUCCESS) {
+                hcsKernel kernel = nullptr;
+                if (hcsKernelCreate(context, "gemv_f16_f32", &kernel) == HCS_SUCCESS) {
+                    struct {
+                        uint32_t nrows, ncols, roundUpWords, pad0;
+                    } push{qrows, qcols, static_cast<uint32_t>(rowStride / 4), 0};
+                    hcsDispatchDesc desc{};
+                    desc.struct_size = sizeof(desc);
+                    desc.buffer_count = 3;
+                    desc.buffers[0] = bufW;
+                    desc.buffers[1] = bufX2;
+                    desc.buffers[2] = bufY2;
+                    desc.group_count_x = qrows;
+                    desc.group_count_y = 1;
+                    desc.group_count_z = 1;
+                    desc.push_constants_size = sizeof(push);
+                    std::memcpy(desc.push_constants, &push, sizeof(push));
+                    BenchRow row;
+                    row.device = deviceName;
+                    row.backend = backendName;
+                    row.kernel = "gemv_f16_f32";
+                    row.shape = std::to_string(qrows) + "x" + std::to_string(qcols);
+                    row.gbytes = (static_cast<double>(qrows) * rowBytes + qcols * sizeof(float) +
+                                  qrows * sizeof(float)) / 1e9;
+                    row.gflops = 2.0 * qrows * qcols / 1e9;
+                    row.timing = measure(context, options.gpuTime, options.warmup, options.reps,
+                                         [&]() { return hcsDispatch(kernel, &desc, nullptr); });
+                    if (row.timing.ok) {
+                        std::vector<float> expected(qrows, 0.0f);
+                        std::vector<float> rowF32(qcols);
+                        for (uint32_t r = 0; r < qrows; ++r) {
+                            hcs::memory::dequantizeF16ToF32(
+                                bits.data() + static_cast<size_t>(r) * qcols, rowF32.data(), qcols);
+                            double acc = 0.0;
+                            for (uint32_t k = 0; k < qcols; ++k) {
+                                acc += static_cast<double>(rowF32[k]) * static_cast<double>(x[k]);
+                            }
+                            expected[r] = static_cast<float>(acc);
+                        }
+                        row.verified = verifyOutput(bufY2, expected, 5e-3f, "gemv_f16_f32",
+                                                    deviceName.c_str());
+                    }
+                    rows.push_back(row);
+                    hcsKernelDestroy(kernel);
+                }
+            }
+            if (bufW) hcsBufferDestroy(bufW);
+            if (bufX2) hcsBufferDestroy(bufX2);
+            if (bufY2) hcsBufferDestroy(bufY2);
+        }
+
         /* dot: partial products, then a single-workgroup final reduction. */
         {
             const uint32_t n = options.vecElements;
