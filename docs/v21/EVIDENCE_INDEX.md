@@ -24,3 +24,15 @@
 | Program-path compatibility | `dequant_q8_0` + `gemv_q8_0` dispatch via generic `hcsProgramCreateSpirv`/`hcsKernelFromProgram` vs CPU oracle | `tests/unit/test_ir_vulkan.cpp` |
 | chipStar oracle (pinned, deferred) | v1.3.0 MIT verified; LLVM 18-20 prerequisite vs host 21 — honest blocked note | `docs/research/SOTA_CUDA_CLONE_LANDSCAPE.md` |
 | Mobile selftest gguf probe | catalog probe in `SELFTEST_PASS`, `APK_BUILD_PASS` 157,689,052 B | `artifacts/SHWTY-Mobile-v10.1.0.apk` |
+## 2026-12-08: V22 seed scan (GitHub API only — no web claims)
+
+- Method: `gh api search/repositories` (tracked, reproducible queries). No websearch available
+  in this session; anything unverifiable stays out of the plan.
+- Signals: `razoring/diffusion.gguf` (diffusion weights in GGUF container — matches the V21
+  GGUF-reader investment), `aurora`-style pure-compute Vulkan rasterizer ICDs, Pythonic Vulkan
+  kernel packages (`vkcascade`).
+- V22 candidate work items (to be specified in a V22 masterplan before implementation):
+  1. Diffusion-in-GGUF reader extension (map UNet/VAE tensors from the same container).
+  2. Pythonic kernel surface on top of `/api/v1/kernels` registry.
+  3. Vulkan 1.4 pure-compute feature adoption behind capability gates.
+- Status: scan only; nothing implemented or claimed from this pass.
