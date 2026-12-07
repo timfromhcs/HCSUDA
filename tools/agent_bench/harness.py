@@ -447,9 +447,13 @@ def selftest() -> int:
                     "    assert median([3, 1, 2]) == 2\n"
                     "def test_median_even():\n"
                     "    assert median([4, 1, 3, 2]) == 2.5\n"
+                    "\n"
+                    "if __name__ == \"__main__\":\n"
+                    "    test_median_even()\n"
+                    "    print(\"ok\")\n"
                 ),
             }},
-            "oracle": {"commands": [["python", "-m", "pytest", "-q", "test_stats.py"]],
+            "oracle": {"commands": [["python", "test_stats.py"]],
                        "timeout_s": 60},
         }
 
@@ -463,7 +467,7 @@ def selftest() -> int:
                 "new": ("if n % 2 == 1:\n        return s[n // 2]\n"
                         "    return (s[n // 2 - 1] + s[n // 2]) / 2")}),
             ("run tests", "run_command", {
-                "argv": ["python", "-m", "pytest", "-q", "test_stats.py"]}),
+                "argv": ["python", "test_stats.py"]}),
             finish_text="fixed median",
         )
         res_a = run_task(task, lambda t: ScriptedBackend(fix_script), root, repeat=2)
