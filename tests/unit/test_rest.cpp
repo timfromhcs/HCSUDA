@@ -891,3 +891,21 @@ HCS_TEST(rest_v11_inference_contract_is_truthful)
     CHECK_MSG(rsi.find("v11_integrity") != std::string::npos, rsi);
     CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/rsi/status", auth, "{}", config), 404));
 }
+
+HCS_TEST(rest_kernel_registry_is_authenticated_and_truthful)
+{
+    hcs::rest::RestConfig config;
+    config.token = "token";
+    const std::string headers = authHeader("token");
+
+    const std::string unauthorized = hcs::rest::handleRequest(
+        "GET", "/api/v1/kernels", "", "", config);
+    CHECK(statusIs(unauthorized, 401));
+
+    const std::string body = hcs::rest::handleRequest(
+        "GET", "/api/v1/kernels", headers, "", config);
+    CHECK(statusIs(body, 200));
+    CHECK_MSG(body.find("\"count\":30") != std::string::npos, body.c_str());
+    CHECK_MSG(body.find("gemv_q8_0_f32") != std::string::npos, body.c_str());
+    CHECK_MSG(body.find("dequant_f16_f32") != std::string::npos, body.c_str());
+}

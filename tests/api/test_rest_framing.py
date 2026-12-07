@@ -298,6 +298,7 @@ def openapi_all_routes_contract():
             "/api/v1/models",
             "/api/v1/settings",
             "/api/v1/ide/tree",
+            "/api/v1/kernels",
         ]:
             assert code_of(request(port, "GET", p, local)) == 401, p
             assert code_of(request(port, "GET", p, auth)) == 200, p

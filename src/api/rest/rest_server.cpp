@@ -2431,6 +2431,20 @@ std::string handleRequest(const std::string& method, const std::string& target,
                                   std::string(std::filesystem::exists(reportPath) ? "true" : "false") +
                                   ",\"report_path\":\"" + reportPath.generic_string() + "\"}");
     }
+    if (path == "/api/v1/kernels") {
+        /* V21-006: read-only kernel registry introspection (no dispatch). */
+        uint32_t count = 0;
+        const hcs::KernelDef* table = hcs::kernelTable(&count);
+        std::string body = "{\"count\":" + std::to_string(count) + ",\"kernels\":[";
+        for (uint32_t i = 0; i < count; ++i) {
+            if (i) body += ',';
+            body += "{\"name\":\"" + escapeJson(table[i].name) +
+                    "\",\"local_size_x\":" + std::to_string(table[i].local_size_x) +
+                    ",\"semantics\":\"" + escapeJson(table[i].description) + "\"}";
+        }
+        body += "]}";
+        return response(200, body);
+    }
     if (path == "/api/v1/version") {
         return response(200, "{\"product\":\"" + std::string(HCS_PRODUCT_NAME) +
                                  "\",\"version\":\"" + hcsGetVersionString() +
