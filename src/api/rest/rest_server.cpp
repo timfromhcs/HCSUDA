@@ -1238,7 +1238,9 @@ std::string handleRequest(const std::string& method, const std::string& target,
         };
         const std::string repo = jsonStrField("repo");
         const std::string file = jsonStrField("file");
-        const bool confirm = body.find("\"confirm\":true") != std::string::npos;
+        /* json.dumps style output can carry a space after the colon; accept both. */
+        const bool confirm = body.find("\"confirm\":true") != std::string::npos ||
+                             body.find("\"confirm\": true") != std::string::npos;
         uint64_t expectedBytes = 0;
         {
             const std::string needle = "\"bytes\":";
