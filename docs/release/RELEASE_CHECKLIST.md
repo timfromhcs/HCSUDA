@@ -3,7 +3,7 @@
 Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_LOG.md` or
 `docs/AGENT_STATUS.md`. Unchecked items are external/owner actions, never silently passed.
 See `docs/v10/V10_MASTERPLAN.md`, `docs/v9/MASTERPLAN.md` and `docs/release/EXTERNAL_BLOCKERS.md` for external gates (A1–A3).
-Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256 (`05243c5a25cb474241dddb0c6357b96ef22474c3b5108047c764255b9599ac59`).
+Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256 (`9069cfdf4d171a463ea19b8cdf47da3f31e9dd81ff676e851a17bdae66103862`).
 
 ## Runtime and compute
 
