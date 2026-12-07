@@ -506,20 +506,21 @@ def openapi_all_routes_contract():
         assert code_of(request(port, "GET", "/api/v1/models/hf/fit?bytes=abc", auth)) == 400
         covered.add("/api/v1/models/hf/fit")
 
-        assert code_of(request(port, "POST", "/api/v1/models/hf/download", auth)) == 400
+        assert code_of(request(port, "POST", "/api/v1/models/hf/download",
+                               auth + "Content-Length: 0\r\n")) == 400
         dl_no_confirm = request(
             port, "POST", "/api/v1/models/hf/download",
-            auth + "Content-Type: application/json\r\nContent-Length: 38\r\n",
-            b'{"repo":"local/x","file":"m.gguf"}')
+            auth + "Content-Type: application/json\r\nContent-Length: 34\r\n",
+            b'{"repo":"local/x","file":"m.gguf"}', timeout=10)
         assert code_of(dl_no_confirm) == 400 and b"confirm_required" in dl_no_confirm
         dl_traversal = request(
             port, "POST", "/api/v1/models/hf/download",
-            auth + "Content-Type: application/json\r\nContent-Length: 52\r\n",
-            b'{"repo":"local/x","file":"../esc.gguf","confirm":true}')
+            auth + "Content-Type: application/json\r\nContent-Length: 54\r\n",
+            b'{"repo":"local/x","file":"../esc.gguf","confirm":true}', timeout=10)
         assert code_of(dl_traversal) == 400
         covered.add("/api/v1/models/hf/download")
 
-        dl_status = request(port, "GET", "/api/v1/models/hf/download/999999", auth)
+        dl_status = request(port, "GET", "/api/v1/models/hf/download/999999", auth, timeout=10)
         assert code_of(dl_status) == 404
         dl_malformed = request(port, "GET", "/api/v1/models/hf/download/abc", auth)
         assert code_of(dl_malformed) == 400
