@@ -1,5 +1,6 @@
 #include "test_framework.h"
 #include "test_helpers.h"
+#include "memory/hdd_ram_buffer.h"
 
 #include <cmath>
 #include <cstring>
@@ -15,6 +16,8 @@ extern const unsigned char hcs_spv_ir_vecadd[];
 extern const unsigned int hcs_spv_ir_vecadd_len;
 extern const unsigned char hcs_spv_ir_bitops[];
 extern const unsigned int hcs_spv_ir_bitops_len;
+extern const unsigned char hcs_spv_dequant_q8_0[];
+extern const unsigned int hcs_spv_dequant_q8_0_len;
 
 /* V20-009: an HCSIR module using the integer bitwise/shift opcodes (V19-006) must
  * lower to GLSL with (count & 31u) masking, compile, and compute the exact pattern
@@ -182,4 +185,56 @@ HCS_TEST(hcsir_program_rejects_malformed_spirv_layout)
         CHECK_EQ(result, HCS_E_SPIRV_INVALID);
         CHECK(!returnedProgram);
     }
+}
+
+/* V21-006: V21 kernels must also dispatch through the generic hcsProgram
+   path (foreign SPIR-V consumers), not only via the built-in registry. */
+HCS_TEST(v21_dequant_program_path_runs_on_vulkan)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    hcsProgram program = nullptr;
+    HCS_REQUIRE_OK(hcsProgramCreateSpirv(
+        session.context, hcs_spv_dequant_q8_0, hcs_spv_dequant_q8_0_len, &program));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelFromProgram(program, &kernel));
+
+    /* Quantize 256 elements with the CPU oracle, dispatch through the program
+       path, compare against the same oracle dequant. */
+    constexpr uint32_t kN = 256;
+    std::vector<float> src(kN);
+    testutil::fillPattern(src, 0.25f, 211);
+    std::vector<uint8_t> packed(kN / 32 * 34);
+    HCS_REQUIRE_OK(hcs::memory::quantizeF32ToQ8_0(src.data(), packed.data(), kN));
+    std::vector<uint32_t> words((kN / 32 * 34 + 3) / 4, 0u);
+    for (size_t b = 0; b < packed.size(); ++b) {
+        words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+    }
+
+    hcsBuffer q = nullptr, out = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &q));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kN * sizeof(float), nullptr, &out));
+    testutil::PushConsts push{};
+    push.u0 = kN;
+    auto desc = testutil::makeDispatch({q, out}, kN / 64, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    std::vector<float> got(kN, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(out, 0, got.data(), kN * sizeof(float)));
+    std::vector<float> want(kN, 0.0f);
+    HCS_REQUIRE_OK(hcs::memory::dequantizeQ8_0ToF32(packed.data(), want.data(), kN));
+    for (uint32_t i = 0; i < kN; ++i) {
+        if (std::fabs(got[i] - want[i]) > 1e-6f) {
+            char text[160];
+            std::snprintf(text, sizeof(text), "i=%u got=%.9g want=%.9g", i, got[i], want[i]);
+            hcstest::reportFailure(__FILE__, __LINE__, "v21_dequant_program_path_runs_on_vulkan", text);
+            hcsBufferDestroy(q); hcsBufferDestroy(out);
+            hcsProgramDestroy(program);
+            return;
+        }
+    }
+    hcsBufferDestroy(q); hcsBufferDestroy(out);
+    hcsProgramDestroy(program);
 }
