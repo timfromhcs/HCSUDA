@@ -17,6 +17,8 @@ extern const unsigned int hcs_spv_ir_vecadd_len;
 extern const unsigned char hcs_spv_ir_bitops[];
 extern const unsigned int hcs_spv_ir_bitops_len;
 extern const unsigned char hcs_spv_dequant_q8_0[];
+extern const unsigned char hcs_spv_gemv_q8_0[];
+extern const unsigned int hcs_spv_gemv_q8_0_len;
 extern const unsigned int hcs_spv_dequant_q8_0_len;
 
 /* V20-009: an HCSIR module using the integer bitwise/shift opcodes (V19-006) must
@@ -236,5 +238,69 @@ HCS_TEST(v21_dequant_program_path_runs_on_vulkan)
         }
     }
     hcsBufferDestroy(q); hcsBufferDestroy(out);
+    hcsProgramDestroy(program);
+}
+
+/* V21-006: the fused Q8_0 GEMV must also dispatch through the generic
+   hcsProgram path (foreign SPIR-V consumers). */
+HCS_TEST(v21_gemv_program_path_runs_on_vulkan)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    hcsProgram program = nullptr;
+    HCS_REQUIRE_OK(hcsProgramCreateSpirv(
+        session.context, hcs_spv_gemv_q8_0, hcs_spv_gemv_q8_0_len, &program));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelFromProgram(program, &kernel));
+
+    /* 2 rows x 64 cols: 2 blocks/row, word-aligned stride. */
+    constexpr uint32_t kRows = 2, kCols = 64;
+    constexpr size_t kRowBytes = static_cast<size_t>((kCols + 31) / 32) * 34;
+    const uint32_t rowWords = static_cast<uint32_t>((kRowBytes + 3) / 4);
+    std::vector<float> w(kRows * kCols), x(kCols);
+    testutil::fillPattern(w, 0.5f, 223);
+    testutil::fillPattern(x, 1.25f, 227);
+    std::vector<uint8_t> packed(rowWords * 4 * kRows, 0u);
+    for (uint32_t r = 0; r < kRows; ++r) {
+        HCS_REQUIRE_OK(hcs::memory::quantizeF32ToQ8_0(
+            w.data() + static_cast<size_t>(r) * kCols,
+            packed.data() + r * rowWords * 4, kCols));
+    }
+    std::vector<uint32_t> words(rowWords * kRows, 0u);
+    for (size_t b = 0; b < packed.size(); ++b) {
+        words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+    }
+
+    hcsBuffer q = nullptr, xv = nullptr, out = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &q));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kCols * sizeof(float), x.data(), &xv));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kRows * sizeof(float), nullptr, &out));
+    testutil::PushConsts push{};
+    push.u0 = kRows;
+    std::memcpy(&push.f0, &kCols, sizeof(kCols));
+    push.u1 = rowWords;
+    auto desc = testutil::makeDispatch({q, xv, out}, kRows, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    std::vector<float> got(kRows, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(out, 0, got.data(), kRows * sizeof(float)));
+    for (uint32_t r = 0; r < kRows; ++r) {
+        std::vector<float> row(kCols);
+        HCS_REQUIRE_OK(hcs::memory::dequantizeQ8_0ToF32(
+            packed.data() + r * rowWords * 4, row.data(), kCols));
+        float acc = 0.0f;
+        for (uint32_t k = 0; k < kCols; ++k) acc += row[k] * x[k];
+        if (std::fabs(got[r] - acc) > 1e-4f) {
+            char text[160];
+            std::snprintf(text, sizeof(text), "row=%u got=%.9g want=%.9g", r, got[r], acc);
+            hcstest::reportFailure(__FILE__, __LINE__, "v21_gemv_program_path_runs_on_vulkan", text);
+            hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out);
+            hcsProgramDestroy(program);
+            return;
+        }
+    }
+    hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out);
     hcsProgramDestroy(program);
 }
