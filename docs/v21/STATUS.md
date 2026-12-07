@@ -4,20 +4,39 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v21/V21_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-07 (V21-000 läuft)
+## Letzter Checkpoint — 2026-12-07 21:20 UTC (V21-002 abgeschlossen)
 
-- **Branch:** `main` @ `a15f6af` (V20-Version-rc.2-Sync als Checkpoint committet).
-- **Plan:** `docs/v21/V21_MASTERPLAN.md` erstellt; Research-Spiegel
-  `docs/research/V21_UI_DOWNLOADER_BENCH_RESEARCH.md` erstellt (15 Quellen).
-- **Nächstes:** V21-000 Baseline-Verifikation + ADR-V21-001, dann V21-001 Token-Layer.
+- **Branch:** `main` @ `95bea81`. Build-Test-Fix-Loop läuft autonom nach `docs/v21/V21_MASTERPLAN.md`.
+- **V21-000 ✅:** Baseline 256/259 + ADR-V21-001 (Design-Tokens, kein Framework). Commit `ccff6d6`.
+- **V21-001 ✅:** 3-Layer-Token-System (primitives/semantic/legacy aliases) in studio.css;
+  `tabular-nums`-Klassen; `prefers-reduced-motion`-Block; check_a11y.ps1 erweitert um
+  3 Token-Vertragsprüfungen (22 Checks grün; Pfad-Fix: CSS-Location via 4×Split-Path).
+  Commits `51f8f6a`.
+- **V21-002 ✅:** `GET /api/v1/setup/status` (echte Komponenten: Settings-Store, Modell-Dir
+  configured/exists/writable, Runtime-Backend + Device-Name, llama-Tools, Installer-Assets;
+  `ok` = bereit wenn keine Reasons) + `POST /api/v1/setup/run` (safe repair: Dirs anlegen,
+  kaputten Settings-Store resetten; fail-closed bei Invalid-JSON/Dir-Fehlern) + Studio
+  „Local Setup (One Click)"-Sektion mit setupCheck/setupRun + OpenAPI (39 Pfade).
+  Unit-Test `rest_setup_status_and_run` (Positiv/Negativ/Wrong-Method/401).
+  **Vorheriger Arbeitsstand integriert:** uncommitted gguf-Adapter-Tensor-Table-Versuch
+  (kollidierte mit gguf_editor's GgufTensorInfo und kompilierte nicht) → als Thin-Wrapper
+  über den getesteten `inspectGgufTensors`-Parser neu ausgerichtet; Test auf das echte
+  Verhalten (HCS_E_INVALID_ARGUMENT bei fehlender Datei) korrigiert.
+  **Loop-Fix (build):** LNK1104 durch hängende hcs_tests-Prozesse + stale MSBuild —
+  Prozesse beendet, Re-Link erfolgreich.
+  **Evidenz:** 258/261 unit (0 failed), CTest 7/7, a11y 22, routes 9 tabs, keyboard 40
+  focusable, OPENAPI_PASS 39 paths. Commit `95bea81`.
+- **Nächstes:** V21-003 HF-Catalog-Backend (search/tree/header-range-reader).
 
 ## Ergebnis je Arbeitspaket
 
 | ID | Status | Ergebnis |
 |---|---|---|
 | Plan | ✅ | Masterplan + Research-Spiegel erstellt nach Stand-Analyse + 4 Webrunden. |
-| V21-000 | ⏳ | läuft: Baseline + ADR. |
-| V21-001…012 | ⬜ | offen (siehe Masterplan §4). |
+| V21-000 | ✅ | Baseline 256/259 + ADR-V21-001; Commit `ccff6d6`. |
+| V21-001 | ✅ | Token-System + Kontrast-/Token-Gate; Commit `51f8f6a`. |
+| V21-002 | ✅ | Setup-Endpoints + UI-Sektion + gguf-Wrapper; Commit `95bea81`. |
+| V21-003…012 | ⬜ | offen (siehe Masterplan §4). |
 
 ## Fehler dieser Phase
 
