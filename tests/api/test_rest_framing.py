@@ -470,6 +470,34 @@ def openapi_all_routes_contract():
         assert code_of(rsi_status) == 200 and b"v11_integrity" in rsi_status
         covered.add("/api/v1/rsi/status")
 
+        # 11. V21 setup endpoints and the fail-closed HF catalog surface
+        setup = request(port, "GET", "/api/v1/setup/status", auth)
+        assert code_of(setup) == 200 and b'"settings_ok"' in setup
+        assert code_of(request(port, "GET", "/api/v1/setup/status", local)) == 401
+        covered.add("/api/v1/setup/status")
+
+        setup_run = request(port, "POST", "/api/v1/setup/run",
+                            auth + "Content-Type: application/json\r\nContent-Length: 2\r\n", b"{}")
+        assert code_of(setup_run) == 200 and b"directories_created" in setup_run
+        assert code_of(request(port, "POST", "/api/v1/setup/run",
+                               auth + "Content-Type: application/json\r\nContent-Length: 5\r\n",
+                               b"[1,2]")) == 400
+        covered.add("/api/v1/setup/run")
+
+        # The catalog endpoints must fail closed BEFORE any network access when
+        # the request itself is invalid (V21-NET-G1: no network without a valid,
+        # authenticated, explicitly parameterized request).
+        assert code_of(request(port, "GET", "/api/v1/models/hf/search", auth)) == 400
+        assert code_of(request(port, "GET", "/api/v1/models/hf/search?q=qwen3&limit=999", auth)) == 400
+        assert code_of(request(port, "GET", "/api/v1/models/hf/tree", auth)) == 400
+        assert code_of(request(port, "POST", "/api/v1/models/hf/resolve",
+                               auth + "Content-Type: application/json\r\nContent-Length: 2\r\n",
+                               b"[1]")) == 400
+        assert code_of(request(port, "GET", "/api/v1/models/hf/search", local)) == 401
+        covered.add("/api/v1/models/hf/search")
+        covered.add("/api/v1/models/hf/tree")
+        covered.add("/api/v1/models/hf/resolve")
+
     assert covered == expected_paths, f"missing={expected_paths - covered} extra={covered - expected_paths}"
     print(f"OPENAPI_LIVE_ROUTES_PASS covered={len(covered)}/{len(expected_paths)}")
 

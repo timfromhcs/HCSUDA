@@ -706,6 +706,106 @@ static std::filesystem::path resolveOnnxUpscaleHelper(const std::filesystem::pat
     return explicitPath;
 }
 
+/* V21-003: HuggingFace catalog helper bridge. Never runs without the helper
+ * script and a Python host; every failure mode is reported, not swallowed. */
+HfCatalogResult runHfCatalog(const RuntimeBackends& b, const HfCatalogRequest& req)
+{
+    HfCatalogResult res;
+    std::error_code ec;
+    std::filesystem::path helper;
+    for (const char* candidate : {"scripts/hcs_hf_catalog.py", "hcs_hf_catalog.py"}) {
+        if (std::filesystem::is_regular_file(candidate, ec)) {
+            helper = std::filesystem::path(candidate);
+            break;
+        }
+    }
+    if (helper.empty()) {
+        res.error = "HF catalog helper not found: scripts/hcs_hf_catalog.py";
+        return res;
+    }
+    if (b.python_exe.empty()) {
+        res.error = "python host not found (set HCS_PYTHON)";
+        return res;
+    }
+    if (req.timeout_seconds == 0 || req.timeout_seconds > 120) {
+        res.error = "catalog timeout must be between 1 and 120 seconds";
+        return res;
+    }
+    ProcessArguments args{b.python_exe.string(), absPathStr(helper)};
+    switch (req.kind) {
+        case HfCatalogRequest::Kind::kSearch:
+            if (req.query.empty()) {
+                res.error = "search requires a query";
+                return res;
+            }
+            args.push_back("search");
+            args.push_back("--query");
+            args.push_back(req.query);
+            args.push_back("--limit");
+            args.push_back(std::to_string(req.limit));
+            break;
+        case HfCatalogRequest::Kind::kTree:
+            if (req.repo.empty()) {
+                res.error = "tree requires a repo (owner/name)";
+                return res;
+            }
+            args.push_back("tree");
+            args.push_back("--repo");
+            args.push_back(req.repo);
+            args.push_back("--revision");
+            args.push_back(req.revision.empty() ? "main" : req.revision);
+            break;
+        case HfCatalogRequest::Kind::kResolve: {
+            if (req.repo.empty()) {
+                res.error = "resolve requires a repo (owner/name)";
+                return res;
+            }
+            const bool anySelector = !req.quant.empty() || !req.file.empty() || req.all;
+            const bool exactlyOne = (!req.quant.empty() ? 1 : 0) +
+                                    (!req.file.empty() ? 1 : 0) +
+                                    (req.all ? 1 : 0) == 1;
+            if (!anySelector || !exactlyOne) {
+                res.error = "resolve requires exactly one selector: quant, file or all";
+                return res;
+            }
+            args.push_back("resolve");
+            args.push_back("--repo");
+            args.push_back(req.repo);
+            args.push_back("--revision");
+            args.push_back(req.revision.empty() ? "main" : req.revision);
+            if (!req.quant.empty()) {
+                args.push_back("--quant");
+                args.push_back(req.quant);
+            } else if (!req.file.empty()) {
+                args.push_back("--file");
+                args.push_back(req.file);
+            } else {
+                args.push_back("--all");
+            }
+            break;
+        }
+        default:
+            res.error = "unknown catalog request kind";
+            return res;
+    }
+    const ExecResult exec = runProcess(std::move(args), {}, req.timeout_seconds);
+    res.exit_code = exec.exit_code;
+    res.json = exec.stdout_text;
+    /* The helper prints exactly one JSON document; strip trailing whitespace
+       so the REST layer can embed it verbatim. */
+    while (!res.json.empty() && (res.json.back() == '\n' || res.json.back() == '\r' ||
+                                 res.json.back() == ' ')) {
+        res.json.pop_back();
+    }
+    if (!exec.ok) {
+        res.error = exec.error.empty() && exec.exit_code != 0
+                        ? "helper exited non-zero (see json payload for the structured error)"
+                        : exec.error;
+    }
+    res.ok = exec.ok && !res.json.empty();
+    return res;
+}
+
 ExecResult runOnnxUpscale(const RuntimeBackends& b, const std::filesystem::path& model,
                           const std::filesystem::path& input_image,
                           const std::filesystem::path& output_image,

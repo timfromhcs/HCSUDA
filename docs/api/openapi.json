@@ -627,6 +627,87 @@
         }
       }
     },
+    "/api/v1/models/hf/search": {
+      "get": {
+        "summary": "Search the HuggingFace Hub for model repos (opt-in network; token required)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Missing query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "502": {
+            "description": "Catalog helper or network unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/models/hf/tree": {
+      "get": {
+        "summary": "List repo files grouped by quantization family (opt-in network; token required)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Missing repo"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "502": {
+            "description": "Catalog helper or network unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/models/hf/resolve": {
+      "post": {
+        "summary": "Resolve one quant/file/all selector to concrete download files; fails closed with the structured file list",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "repo": {
+                    "type": "string"
+                  },
+                  "quant": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string"
+                  },
+                  "all": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Invalid body, missing repo or no files matched (structured alternatives included)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "502": {
+            "description": "Catalog helper or network unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/setup/status": {
       "get": {
         "summary": "Real setup readiness: settings, model dir, runtime backend, reasons (token required)",

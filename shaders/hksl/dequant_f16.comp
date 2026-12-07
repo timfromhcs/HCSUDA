@@ -1,0 +1,45 @@
+#version 450
+// HCSUDA built-in kernel: IEEE-754 binary16 -> F32 dequantize.
+// y[i] = f16_to_f32(x_bits[i]); subnormals, inf and NaN follow binary16 exactly.
+layout(local_size_x = 64) in;
+
+layout(binding = 0) buffer X { uint x[]; };   /* packed little-endian u32 words */
+layout(binding = 1) buffer Y { float y[]; };
+
+layout(push_constant) uniform PC {
+    uint n;
+    uint pad0;
+    uint pad1;
+    uint pad2;
+} pc;
+
+float u16ToF32(uint h)
+{
+    uint sign = (h >> 15) & 1u;
+    uint exp = (h >> 10) & 31u;
+    uint man = h & 1023u;
+    float v;
+    if (exp == 0u) {
+        if (man == 0u) {
+            v = 0.0f;
+        } else {
+            v = float(man) / 1024.0f * pow(2.0f, -14.0f);
+        }
+    } else if (exp == 31u) {
+        v = (man == 0u) ? (1.0f / 0.0f) : (0.0f / 0.0f);
+    } else {
+        v = float(man | 1024u) / 1024.0f * pow(2.0f, float(int(exp) - 15));
+    }
+    return sign == 1u ? -v : v;
+}
+
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+    if (i < pc.n) {
+        /* Element i lives in the 16-bit half of word i/2 selected by i%2. */
+        uint word = x[i >> 1];
+        uint hbits = (i & 1u) == 0u ? (word & 65535u) : ((word >> 16) & 65535u);
+        y[i] = u16ToF32(hbits);
+    }
+}

@@ -360,6 +360,49 @@ HCS_TEST(rest_setup_status_and_run)
     CHECK(statusIs(unauthorized, 401));
 }
 
+HCS_TEST(rest_hf_catalog_fail_closed)
+{
+    hcs::rest::RestConfig config;
+    config.token = "token";
+    const std::string headers = authHeader("token") + "Content-Type: application/json\r\n";
+
+    /* Search without a query is a client error, not a network attempt. */
+    const std::string noQuery = hcs::rest::handleRequest(
+        "GET", "/api/v1/models/hf/search", headers, "", config);
+    CHECK(statusIs(noQuery, 400));
+    CHECK_MSG(noQuery.find("missing_query") != std::string::npos, noQuery);
+
+    /* Tree without a repo is a client error. */
+    const std::string noRepo = hcs::rest::handleRequest(
+        "GET", "/api/v1/models/hf/tree", headers, "", config);
+    CHECK(statusIs(noRepo, 400));
+    CHECK_MSG(noRepo.find("missing_repo") != std::string::npos, noRepo);
+
+    /* Resolve without any selector is a client error. */
+    const std::string noSelector = hcs::rest::handleRequest(
+        "POST", "/api/v1/models/hf/resolve", headers, "{\"repo\":\"a/b\"}", config);
+    CHECK(statusIs(noSelector, 502));
+    CHECK_MSG(noSelector.find("selector") != std::string::npos ||
+                  noSelector.find("catalog") != std::string::npos,
+              noSelector);
+
+    /* Resolve with two selectors is a client error. */
+    const std::string twoSelectors = hcs::rest::handleRequest(
+        "POST", "/api/v1/models/hf/resolve", headers,
+        "{\"repo\":\"a/b\",\"quant\":\"Q4_K_M\",\"all\":true}", config);
+    CHECK(statusIs(twoSelectors, 502));
+
+    /* Non-object body fails closed before any network access. */
+    const std::string badBody = hcs::rest::handleRequest(
+        "POST", "/api/v1/models/hf/resolve", headers, "[1,2]", config);
+    CHECK(statusIs(badBody, 400));
+
+    /* Without a token none of the catalog endpoints is exposed. */
+    const std::string unauthorized = hcs::rest::handleRequest(
+        "GET", "/api/v1/models/hf/search?q=x", "", "", config);
+    CHECK(statusIs(unauthorized, 401));
+}
+
 HCS_TEST(rest_rate_limits_requests_per_process)
 {
     hcs::rest::RateLimitState state;

@@ -52,7 +52,8 @@ enum class KernelId : int {
     CopyF32 = 25,
     PlasmaRgbaU32 = 26,
     DequantQ8_0F32 = 27,
-    Count = 28
+    DequantF16F32 = 28,
+    Count = 29
 };
 
 struct KernelDef {

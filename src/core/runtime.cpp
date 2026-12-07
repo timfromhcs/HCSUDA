@@ -71,6 +71,8 @@ const hcs::KernelDef kKernels[] = {
     {"copy_f32", hcs::KernelId::CopyF32, 64, "out[i] = x[i]"},
     {"plasma_rgba_u32", hcs::KernelId::PlasmaRgbaU32, 16,
      "rgba[y*w+x] animated compute shader pixel output"},
+    {"dequant_f16_f32", hcs::KernelId::DequantF16F32, 64,
+     "y[i] = f16_to_f32(x_bits[i]), IEEE-754 binary16 elementwise"},
     {"dequant_q8_0_f32", hcs::KernelId::DequantQ8_0F32, 64,
      "y[i] = q8_0_scale(i/32) * int8_quant(i), ggml Q8_0 block layout (34 B / 32 elems)"},
 };

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "dequant_f16_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "IEEE-754 binary16 elementwise dequantize: y[i] = f16_to_f32(x_bits[i]); subnormals, inf and NaN preserved exactly",
+  "inputs": [
+    {
+      "name": "x",
+      "dtype": "u32",
+      "address_space": "storage",
+      "layout": "little-endian words, two 16-bit halves per element pair"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "y",
+      "dtype": "f32",
+      "address_space": "storage"
+    }
+  ],
+  "shape": {
+    "rank": 1,
+    "alignment_bytes": 4
+  },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "exact binary16 widening",
+    "absolute_tolerance": 0.0,
+    "relative_tolerance": 0.0
+  },
+  "dispatch": {
+    "local_size_x": 64
+  },
+  "backends": [
+    {
+      "backend": "cpu",
+      "status": "unsupported",
+      "test_id": "dequant_f16_matches_cpu_oracle",
+      "reason": "shader-only kernel; the CPU oracle is dequantizeF16ToF32 in memory/hdd_ram_buffer"
+    },
+    {
+      "backend": "vulkan",
+      "status": "verified",
+      "test_id": "dequant_f16_matches_cpu_oracle"
+    }
+  ]
+}

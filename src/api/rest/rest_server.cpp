@@ -1346,6 +1346,121 @@ std::string handleRequest(const std::string& method, const std::string& target,
         }
         return response(200, store.toJson());
     }
+    if (method == "GET" && path == "/api/v1/models/hf/search") {
+        /* V21-003: opt-in network search of the HuggingFace Hub. */
+        const auto backends = hcs::inference::probeBackends();
+        hcs::inference::HfCatalogRequest req;
+        req.kind = hcs::inference::HfCatalogRequest::Kind::kSearch;
+        const std::string queryStr = target.find('?') == std::string::npos
+                                         ? std::string()
+                                         : target.substr(target.find('?') + 1);
+        if (!queryStr.empty()) {
+            auto qpos = queryStr.find("q=");
+            if (qpos != std::string::npos) {
+                const auto qend = queryStr.find('&', qpos + 2);
+                req.query = queryStr.substr(qpos + 2, qend == std::string::npos
+                                                        ? std::string::npos
+                                                        : qend - (qpos + 2));
+            }
+            auto lpos = queryStr.find("limit=");
+            if (lpos != std::string::npos) {
+                unsigned v = 0;
+                const auto r = std::from_chars(queryStr.data() + lpos + 6,
+                                               queryStr.data() + queryStr.size(), v);
+                /* Fail closed on an out-of-range limit instead of silently
+                   clamping - the request asked for something we do not serve. */
+                if (r.ec == std::errc{} && v >= 1 && v <= 50) {
+                    req.limit = v;
+                } else if (queryStr.find('&', lpos) != std::string::npos ||
+                           (lpos + 6 < queryStr.size() &&
+                            queryStr.find_first_not_of("0123456789", lpos + 6) == std::string::npos)) {
+                    return response(400, errorBody(400, "invalid_limit", "limit must be 1..50"));
+                }
+            }
+        }
+        if (req.query.empty()) {
+            return response(400, errorBody(400, "missing_query", "provide ?q=<text>"));
+        }
+        const auto result = hcs::inference::runHfCatalog(backends, req);
+        if (!result.ok) {
+            return response(502, errorBody(502, "catalog_unavailable", result.error));
+        }
+        return response(200, result.json);
+    }
+    if (method == "GET" && path == "/api/v1/models/hf/tree") {
+        /* V21-003: repo file listing grouped by quantization family. */
+        const auto backends = hcs::inference::probeBackends();
+        hcs::inference::HfCatalogRequest req;
+        req.kind = hcs::inference::HfCatalogRequest::Kind::kTree;
+        const std::string queryStr = target.find('?') == std::string::npos
+                                         ? std::string()
+                                         : target.substr(target.find('?') + 1);
+        if (!queryStr.empty()) {
+            auto rpos = queryStr.find("repo=");
+            if (rpos != std::string::npos) {
+                const auto rend = queryStr.find('&', rpos + 5);
+                req.repo = queryStr.substr(rpos + 5, rend == std::string::npos
+                                                       ? std::string::npos
+                                                       : rend - (rpos + 5));
+            }
+        }
+        if (req.repo.empty()) {
+            return response(400, errorBody(400, "missing_repo", "provide ?repo=owner/name"));
+        }
+        const auto result = hcs::inference::runHfCatalog(backends, req);
+        if (!result.ok) {
+            return response(502, errorBody(502, "catalog_unavailable", result.error));
+        }
+        return response(200, result.json);
+    }
+    if (method == "POST" && path == "/api/v1/models/hf/resolve") {
+        /* V21-003: fail-closed selector resolution (quant | file | all). */
+        if (!validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "expected a JSON object"));
+        }
+        const auto backends = hcs::inference::probeBackends();
+        hcs::inference::HfCatalogRequest req;
+        req.kind = hcs::inference::HfCatalogRequest::Kind::kResolve;
+        auto jsonStr = [&](const char* key) {
+            const std::string needle = std::string("\"") + key + "\":";
+            const size_t pos = body.find(needle);
+            if (pos == std::string::npos) return std::string();
+            size_t cur = pos + needle.size();
+            while (cur < body.size() && (body[cur] == ' ' || body[cur] == '\t')) ++cur;
+            if (cur >= body.size() || body[cur] != '"') return std::string();
+            ++cur;
+            std::string value;
+            while (cur < body.size() && body[cur] != '"') {
+                if (body[cur] == '\\' && cur + 1 < body.size()) {
+                    value += body[cur + 1];
+                    cur += 2;
+                } else {
+                    value += body[cur];
+                    ++cur;
+                }
+            }
+            return value;
+        };
+        req.repo = jsonStr("repo");
+        req.quant = jsonStr("quant");
+        req.file = jsonStr("file");
+        req.all = body.find("\"all\":true") != std::string::npos;
+        if (req.repo.empty()) {
+            return response(400, errorBody(400, "missing_repo", "provide repo (owner/name)"));
+        }
+        const auto result = hcs::inference::runHfCatalog(backends, req);
+        if (!result.ok) {
+            /* The helper prints one JSON document even on failure (exit 2):
+               {"ok":false,...} with a structured error payload. Surface that
+               document instead of hiding it behind a generic 502. */
+            if (!result.json.empty() && result.json.find("\"ok\"") != std::string::npos &&
+                result.json.find("false") != std::string::npos) {
+                return response(400, result.json);
+            }
+            return response(502, errorBody(502, "catalog_unavailable", result.error));
+        }
+        return response(200, result.json);
+    }
     if (method == "GET" && path == "/api/v1/models/inspect") {
         hcs::service::SettingsStore settings(config.settingsDir.empty()
                                                  ? std::filesystem::path()

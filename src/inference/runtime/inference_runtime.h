@@ -150,6 +150,29 @@ struct QloraTrainResult {
 RuntimeBackends probeBackends(const std::filesystem::path& exe_dir = {});
 std::string backendsToJson(const RuntimeBackends& b);
 
+/* V21-003: HuggingFace catalog queries via the stdlib-only Python helper
+ * (scripts/hcs_hf_catalog.py). Argument-array invocation, bounded output,
+ * every failure is a structured JSON error from the helper itself. */
+struct HfCatalogRequest {
+    enum class Kind { kSearch, kTree, kResolve };
+    Kind kind = Kind::kSearch;
+    std::string query;      /* kSearch */
+    std::string repo;       /* kTree / kResolve */
+    std::string revision = "main";
+    std::string quant;      /* kResolve selector */
+    std::string file;       /* kResolve selector */
+    bool all = false;       /* kResolve selector */
+    uint32_t limit = 10;
+    uint32_t timeout_seconds = 30;
+};
+struct HfCatalogResult {
+    bool ok = false;
+    int exit_code = -1;
+    std::string json;       /* helper output (already JSON) */
+    std::string error;
+};
+HfCatalogResult runHfCatalog(const RuntimeBackends& b, const HfCatalogRequest& req);
+
 std::string quoteProcessArgument(const std::string& arg);
 
 ExecResult runLlm(const RuntimeBackends& b, const LlmRequest& req);

@@ -970,3 +970,66 @@ HCS_TEST(dequant_q8_0_matches_cpu_oracle)
     hcsBufferDestroy(out);
     hcsKernelDestroy(kernel);
 }
+
+HCS_TEST(dequant_f16_matches_cpu_oracle)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    /* Build f16 bits via the CPU quantizer (covers normals, subnormals, zero, inf, NaN). */
+    constexpr size_t kN = 130; /* odd count exercises the trailing-half pad path */
+    std::vector<float> src(kN);
+    for (size_t i = 0; i < kN; ++i) {
+        switch (i % 5) {
+        case 0: src[i] = 0.0f; break;
+        case 1: src[i] = -1.75f; break;
+        case 2: src[i] = 6.02e-8f; break; /* binary16 subnormal range */
+        case 3: src[i] = 2048.0f; break;
+        case 4: src[i] = std::numeric_limits<float>::infinity(); break;
+        }
+    }
+    std::vector<uint16_t> bits(kN);
+    HCS_REQUIRE_OK(hcs::memory::quantizeF32ToF16(src.data(), bits.data(), kN));
+
+    /* Pack two 16-bit halves per u32 word, little-endian halves. */
+    std::vector<uint32_t> words((kN + 1) / 2, 0u);
+    for (size_t i = 0; i < kN; ++i) {
+        if ((i & 1u) == 0u) words[i >> 1] |= bits[i];
+        else words[i >> 1] |= static_cast<uint32_t>(bits[i]) << 16;
+    }
+
+    hcsBuffer x = nullptr, out = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &x));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kN * sizeof(float), nullptr, &out));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "dequant_f16_f32", &kernel));
+    testutil::PushConsts push{};
+    push.u0 = static_cast<uint32_t>(kN);
+    const uint32_t groups = (kN + 63) / 64;
+    auto desc = testutil::makeDispatch({x, out}, groups, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    std::vector<float> got(kN, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(out, 0, got.data(), kN * sizeof(float)));
+
+    std::vector<float> want(kN, 0.0f);
+    HCS_REQUIRE_OK(hcs::memory::dequantizeF16ToF32(bits.data(), want.data(), kN));
+    for (size_t i = 0; i < kN; ++i) {
+        const bool bitEqual = std::memcmp(&got[i], &want[i], sizeof(float)) == 0;
+        if (!bitEqual) {
+            char text[160];
+            std::snprintf(text, sizeof(text), "i=%zu got=%.9g (0x%08x) want=%.9g (0x%08x)",
+                          i, got[i], static_cast<unsigned>(reinterpret_cast<const unsigned&>(got[i])),
+                          want[i], static_cast<unsigned>(reinterpret_cast<const unsigned&>(want[i])));
+            hcstest::reportFailure(__FILE__, __LINE__, "dequant_f16_matches_cpu_oracle", text);
+            hcsBufferDestroy(x);
+            hcsBufferDestroy(out);
+            hcsKernelDestroy(kernel);
+            return;
+        }
+    }
+    hcsBufferDestroy(x);
+    hcsBufferDestroy(out);
+    hcsKernelDestroy(kernel);
+}
