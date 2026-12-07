@@ -59,7 +59,6 @@ HCS_TEST(hardware_profile_fit_classes_are_complete)
 
     /* 16 GiB UMA (reference 680M class): usable = 0.55 * 16 = 8.8 GiB. */
     const HardwareProfile uma = umaProfile(16);
-
     /* FULL_GPU: 6 GiB weights, small KV -> far under the 8.8 GiB budget. */
     {
         const FitResult r = classifyGgufFit(uma, 6 * gib, 512ull * 1024ull * 1024ull);

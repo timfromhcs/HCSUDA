@@ -8,6 +8,7 @@
 #include "model_store/model_vault.h"
 #include "model_store/sha256.h"
 #include "inference/gguf_adapter/gguf_adapter.h"
+#include "inference/runtime/hardware_profile.h"
 #include "inference/image_studio/image_studio.h"
 #include "inference/runtime/inference_runtime.h"
 #include "translation/cuda_source/scanner.h"

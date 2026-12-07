@@ -8,6 +8,7 @@
 
 #include "hcsuda/hcsuda.h"
 #include "core/internal.h"
+#include "memory/hdd_ram_buffer.h"
 
 #include <algorithm>
 #include <chrono>
@@ -659,6 +660,90 @@ int main(int argc, char** argv)
             if (bufA) hcsBufferDestroy(bufA);
             if (bufX) hcsBufferDestroy(bufX);
             if (bufY) hcsBufferDestroy(bufY);
+        }
+
+        /* V21-003: fused Q8_0 GEMV. rows=256, cols=1024 (hidden-size class from
+         * the SOTA note), 32 blocks/row, word-aligned row stride. Byte traffic is
+         * the packed Q8_0 stream + activations, so GB/s reports decoded-weight
+         * bytes actually moved (0.032 kiB per weight element). */
+        {
+            const uint32_t qrows = 256, qcols = 1024;
+            const uint32_t blocksPerRow = (qcols + 31) / 32;
+            const size_t rowBytes = static_cast<size_t>(blocksPerRow) * 34;
+            const size_t rowStride = ((rowBytes + 3) / 4) * 4;
+            std::vector<float> w(static_cast<size_t>(qrows) * qcols), x(qcols);
+            fill(w, 149);
+            fill(x, 151);
+            std::vector<uint8_t> packed(rowStride * rows, 0u);
+            bool quantOk = true;
+            for (uint32_t r = 0; r < rows; ++r) {
+                quantOk = quantOk && hcs::memory::quantizeF32ToQ8_0(
+                                         w.data() + static_cast<size_t>(r) * cols,
+                                         packed.data() + r * rowStride, cols) == HCS_SUCCESS;
+            }
+            if (quantOk) {
+                std::vector<uint32_t> words(rowStride / 4 * rows, 0u);
+                for (size_t b = 0; b < packed.size(); ++b) {
+                    words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+                }
+                hcsBuffer bufQ = nullptr, bufX2 = nullptr, bufY2 = nullptr;
+                if (hcsBufferCreate(context, words.size() * sizeof(uint32_t), &bufQ) == HCS_SUCCESS &&
+                    hcsBufferCreate(context, qcols * sizeof(float), &bufX2) == HCS_SUCCESS &&
+                    hcsBufferCreate(context, qrows * sizeof(float), &bufY2) == HCS_SUCCESS &&
+                    hcsBufferUpload(bufQ, 0, words.data(), words.size() * sizeof(uint32_t)) == HCS_SUCCESS &&
+                    hcsBufferUpload(bufX2, 0, x.data(), qcols * sizeof(float)) == HCS_SUCCESS) {
+                    hcsKernel kernel = nullptr;
+                    if (hcsKernelCreate(context, "gemv_q8_0_f32", &kernel) == HCS_SUCCESS) {
+                        struct {
+                            uint32_t rows, cols, roundUpWords, pad0;
+                        } push{qrows, qcols, static_cast<uint32_t>(rowStride / 4), 0};
+                        hcsDispatchDesc desc{};
+                        desc.struct_size = sizeof(desc);
+                        desc.buffer_count = 3;
+                        desc.buffers[0] = bufQ;
+                        desc.buffers[1] = bufX2;
+                        desc.buffers[2] = bufY2;
+                        desc.group_count_x = qrows;
+                        desc.group_count_y = 1;
+                        desc.group_count_z = 1;
+                        desc.push_constants_size = sizeof(push);
+                        std::memcpy(desc.push_constants, &push, sizeof(push));
+                        BenchRow row;
+                        row.device = deviceName;
+                        row.backend = backendName;
+                        row.kernel = "gemv_q8_0_f32";
+                        row.shape = std::to_string(qrows) + "x" + std::to_string(qcols);
+                        row.gbytes = (static_cast<double>(qrows) * rowBytes + qcols * sizeof(float) +
+                                      rows * sizeof(float)) / 1e9;
+                        row.gflops = 2.0 * qrows * qcols / 1e9;
+                        row.timing = measure(context, options.gpuTime, options.warmup, options.reps,
+                                             [&]() { return hcsDispatch(kernel, &desc, nullptr); });
+                        if (row.timing.ok) {
+                            /* Oracle: dequant each row then dot in f64 (wide tolerance for
+                             * the f32 accumulation-order difference). */
+                            std::vector<float> expected(qrows, 0.0f);
+                            std::vector<float> rowF32(cols);
+                            for (uint32_t r = 0; r < rows; ++r) {
+                                hcs::memory::dequantizeQ8_0ToF32(packed.data() + r * rowStride,
+                                                                 rowF32.data(), cols);
+                                double acc = 0.0;
+                                for (uint32_t k = 0; k < cols; ++k) {
+                                    acc += static_cast<double>(rowF32[k]) *
+                                           static_cast<double>(x[k]);
+                                }
+                                expected[r] = static_cast<float>(acc);
+                            }
+                            row.verified = verifyOutput(bufY2, expected, 5e-3f, "gemv_q8_0_f32",
+                                                        deviceName.c_str());
+                        }
+                        rows.push_back(row);
+                        hcsKernelDestroy(kernel);
+                    }
+                }
+                if (bufQ) hcsBufferDestroy(bufQ);
+                if (bufX2) hcsBufferDestroy(bufX2);
+                if (bufY2) hcsBufferDestroy(bufY2);
+            }
         }
 
         /* dot: partial products, then a single-workgroup final reduction. */
