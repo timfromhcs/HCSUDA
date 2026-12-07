@@ -881,3 +881,11 @@
 - **Tests:** 265 unit tests passed, 0 failed (268 selected); CTest 7/7; SHADER_COVERAGE 29/29; SECRET_SCAN 532 files.
 - **Fixes during slice:** shader byte-alignment (34-byte blocks), word-aligned row strides, `bInheritHandle` → `bInheritHandle` struct field, shared_ptr cancel flag for copyable list entries.
 - **Next:** F16-GEMV + fit/docs checkpoint, V21-005 ZLUDA ADR, dequant/GEMV bench table regeneration.
+
+## Checkpoint `V21-003c/006` — CI restored green, F16 GEMV, agent-bench hardening (2026-12-07 ~23:20 UTC+1)
+
+- **Git:** `main`; `1b5370d` (python resolver), `33f5bd1` (gemv_f16_f32), `7fb38f4` (pytest-free selftest). CI **success** run `47928301329` on `7fb38f4` — first fully green hosted run since the V21 kernel wave started.
+- **New kernels (all verified vs CPU oracles, 30-kernel registry):** `dequant_q8_0_f32` (byte-aligned ggml blocks), `dequant_f16_f32` (bit-exact binary16 widening incl. subnormal/inf/NaN), `gemv_q8_0_f32` (fused, measured **0.218 ms** 256x1024 on 680M), `gemv_f16_f32` (fused, odd-tail tested). SHADER_COVERAGE 30/30; 266 unit tests 0 failed; CTest 7/7 serial.
+- **Root-caused CI failures this wave:** (1) download-jobs worker busy-spin when only terminal entries exist — wait predicate now requires a queued job, lazy spawn with EPERM guard, POSIX fail-transition keeps lock; (2) agent-bench selftest assumed pytest on runners + WSL python shims exit 127 — pytest-free oracle + probing interpreter resolver. Both repro'd locally before fixing (V9 §3.2).
+- **Honest scope:** no CUDA-binary claims; gemv numbers are submit+wait wall-clock on one device, not device-timestamp time; Linux download lane is unsupported-by-design and marked failed honestly.
+- **Next:** V21-008 closed-format protocol doc (no-op gate), V21-009 mobile GGUF catalog slice, then bench-table regeneration + claims ledger refresh.
