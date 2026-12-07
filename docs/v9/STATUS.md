@@ -873,3 +873,11 @@
 - **Tests actually run (exit 0):** unit suite `258 passed, 3 skipped, 0 failed (261 selected)` incl. new `gguf_tensor_table_wrapper_returns_verified_map`; focused `rest_setup_status_and_run` PASS locally (the CI failure class reproduced on HEAD, fixed by the paired commit). `V21 masterplan` committed with 3 documented web-research rounds (ZLUDA/SCALE/chipStar; llama.cpp-Vulkan RDNA3 1.44x + hidden-size collapse caveat; DMCA §1201(f)/EU Art. 6 clean-room frame).
 - **Files:** `src/api/rest/rest_server.cpp` (+setup endpoints, ready-semantics), `studio/{index.html,app.js}`, `docs/api/openapi.json` (45 lines), `src/inference/gguf_adapter/{h,cpp}`, `tests/unit/test_gguf_adapter.cpp`, `docs/v21/V21_MASTERPLAN.md`.
 - **Next single work item:** V21-002 dequant kernels (Q8_0/F16→F32) per masterplan §1, after CI on `95bea81` is green.
+
+## Checkpoint `V21-003/007` — fused Q8_0 GEMV + dequant + download pipeline (2026-12-07 ~22:30 UTC+1)
+
+- **Git:** branch `main`; `a92b4d9` (dequant_q8_0 kernel, CI green), `cb192b7` (dequant_f16, CI green), `ec0bd00` (fused gemv — CI red due to an inconsistent `git add -A` sweep that paired rest_server references with an uncommitted header; resolved by pushing `2bff91e`/`179e88a`), `54a4b34` (hcsbench gemv case + download_jobs fixes), `aae47a8` (dequant bench case).
+- **Measured on Radeon 680M (verified rows):** `gemv_q8_0_f32 256x1024` median **0.218 ms**; `dequant_q8_0_f32 n=1Mi` median **0.276 ms**; both `verified:true` against CPU oracles.
+- **Tests:** 265 unit tests passed, 0 failed (268 selected); CTest 7/7; SHADER_COVERAGE 29/29; SECRET_SCAN 532 files.
+- **Fixes during slice:** shader byte-alignment (34-byte blocks), word-aligned row strides, `bInheritHandle` → `bInheritHandle` struct field, shared_ptr cancel flag for copyable list entries.
+- **Next:** F16-GEMV + fit/docs checkpoint, V21-005 ZLUDA ADR, dequant/GEMV bench table regeneration.
