@@ -109,3 +109,16 @@
 2. Keine Code-Übernahme ohne exakte Lizenzprüfung und Attribution (aktuell: nichts übernommen).
 3. „Supportet“-Claims nur mit eigenem Test in diesem Repo; externe Ergebnisse sind
    Kontext, nie Ersatz für eigene Hardware-Evidenz.
+
+## 2026-12-08 update: chipStar oracle (V21-006) — pinned and time-boxed
+
+- chipStar v1.3.0 (2026-05-20, MIT, Tampere/Parmance et al.) is the pinned independent-oracle
+  candidate: `CHIP-SPV/chipStar` release `v1.3.0` (source tarball with submodules, 25,872,250 B).
+- License verified MIT (`LICENSE`, copyright 2020-2024 Tampere University, Parmance, Pagan Lc,
+  Georgia Tech, ANL, Intel). Redistributable; notices to add before any bundled use.
+- **Prerequisite found:** Clang/LLVM 18, 19, or 20 + matching SPIRV-LLVM-Translator branch
+  (`llvm_release_180/190/200`). Reference host has Ubuntu clang 21.1.8 and no `llvm-spirv`.
+- **Decision:** do not mix an unsupported LLVM major into the reference machine; the oracle
+  fixture build is deferred until a pinned LLVM 20 + `llvm_release_200` translator toolchain is
+  provisioned (owner-approved install or a dedicated container). Pinned, unverified — never
+  claimed as an active oracle. Evidence: tarball + license inspected 2026-12-08.
