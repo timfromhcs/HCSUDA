@@ -410,8 +410,10 @@ if(HCS_BUILD_TESTS)
     add_test(NAME hcs_unit COMMAND hcs_tests)
 
     # V21-006: agent-bench harness self-test (offline, deterministic).
+    # Use the CMake-resolved interpreter, not a bare "python": WSL/CI runners
+    # can expose broken shims for the bare name (Windows interop exits 127).
     add_test(NAME hcs_agent_bench_selftest
-        COMMAND python "${CMAKE_CURRENT_SOURCE_DIR}/tools/agent_bench/harness.py" self-test)
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/agent_bench/harness.py" self-test)
     set_tests_properties(hcs_agent_bench_selftest PROPERTIES TIMEOUT 180)
 
     add_executable(hcs_c_abi_smoke tests/unit/c_abi_smoke.c)
