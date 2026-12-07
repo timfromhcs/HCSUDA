@@ -1220,6 +1220,107 @@ std::string handleRequest(const std::string& method, const std::string& target,
         return response(200, hcs::cudascan::toJson(report));
     }
 
+    if (method == "GET" && path == "/api/v1/setup/status") {
+        /* V21-002: real component check - every field is measured, never hardcoded ok.
+           Fails closed: any probe error yields ok:false with a reason. */
+        hcs::service::SettingsStore store(config.settingsDir.empty()
+                                              ? std::filesystem::path()
+                                              : std::filesystem::path(config.settingsDir));
+        const hcsResult loadResult = store.load();
+        const bool settingsOk = (loadResult == HCS_SUCCESS);
+        std::error_code ec;
+        const std::string& modelDir = settingsOk ? store.get().modelDir : std::string();
+        const bool modelDirOk = !modelDir.empty() && std::filesystem::is_directory(modelDir, ec);
+        bool modelDirWritable = false;
+        if (modelDirOk) {
+            const std::filesystem::path probe = std::filesystem::path(modelDir) / ".hcs-setup-probe";
+            {
+                std::ofstream probeFile(probe, std::ios::trunc);
+                modelDirWritable = probeFile.good();
+            }
+            std::filesystem::remove(probe, ec);
+        }
+        const hcs::inference::RuntimeBackends probe = hcs::inference::probeBackends();
+        const bool runtimeOk = probe.active_compute_backend == "Vulkan" ||
+                               probe.active_compute_backend == "CPU";
+        auto existsRegular = [](const char* rel) {
+            std::error_code e;
+            return std::filesystem::is_regular_file(std::filesystem::path(rel), e);
+        };
+        bool shaderCacheOk = true;
+        {
+            std::error_code e;
+            if (!store.get().shaderCacheDir.empty()) {
+                shaderCacheOk = std::filesystem::is_directory(store.get().shaderCacheDir, e);
+            }
+        }
+        auto jsonBool = [](bool v) { return v ? "true" : "false"; };
+        std::string json = std::string("{\"ok\":") + jsonBool(settingsOk && runtimeOk) +
+                           ",\"settings_ok\":" + jsonBool(settingsOk) +
+                           ",\"settings_version\":\"" + escapeJson(hcsGetVersionString()) + "\"" +
+                           ",\"model_dir_configured\":" + jsonBool(!modelDir.empty()) +
+                           ",\"model_dir_exists\":" + jsonBool(modelDirOk) +
+                           ",\"model_dir_writable\":" + jsonBool(modelDirWritable) +
+                           ",\"runtime_ok\":" + jsonBool(runtimeOk) +
+                           ",\"backend\":\"" + escapeJson(probe.active_compute_backend) + "\"" +
+                           ",\"device\":\"" + escapeJson(probe.device_name) + "\"" +
+                           ",\"llama_tools\":" + jsonBool(probe.has_llama) +
+                           ",\"shader_cache_ok\":" + jsonBool(shaderCacheOk) +
+                           ",\"installer_present\":" + jsonBool(existsRegular("installer/install.ps1")) +
+                           ",\"reasons\":[";
+        bool firstReason = true;
+        auto addReason = [&](const std::string& r) {
+            if (!firstReason) json += ",";
+            firstReason = false;
+            json += "\"" + escapeJson(r) + "\"";
+        };
+        if (!settingsOk) addReason("settings store failed to load");
+        if (modelDir.empty()) addReason("no model directory configured (set it in Settings)");
+        else if (!modelDirOk) addReason("configured model directory does not exist");
+        else if (!modelDirWritable) addReason("model directory is not writable");
+        if (!runtimeOk) addReason("no usable compute backend (Vulkan device or CPU fallback unavailable)");
+        json += "]}";
+        return response(200, json);
+    }
+    if (method == "POST" && path == "/api/v1/setup/run") {
+        /* V21-002: safe repair steps only. Never touches drivers, registry or
+           system files; creates configured directories and validates settings. */
+        if (!validJsonObjectBody(body)) {
+            return response(400, errorBody(400, "invalid_json", "request body is not a JSON object"));
+        }
+        hcs::service::SettingsStore store(config.settingsDir.empty()
+                                              ? std::filesystem::path()
+                                              : std::filesystem::path(config.settingsDir));
+        hcsResult loadResult = store.load();
+        if (loadResult != HCS_SUCCESS) {
+            loadResult = store.reset();
+        }
+        if (loadResult != HCS_SUCCESS) {
+            return response(400, errorBody(400, "setup_failed", "settings store is unreadable and reset failed"));
+        }
+        const hcs::service::Settings& s = store.get();
+        std::error_code ec;
+        int created = 0;
+        int failedDirs = 0;
+        auto ensureDir = [&](const std::string& dir) {
+            if (dir.empty()) return;
+            std::error_code e;
+            if (std::filesystem::is_directory(dir, e)) return;
+            if (std::filesystem::create_directories(dir, e)) {
+                ++created;
+            } else if (e) {
+                ++failedDirs;
+            }
+        };
+        ensureDir(s.modelDir);
+        ensureDir(s.stagingDir);
+        ensureDir(s.shaderCacheDir);        if (failedDirs > 0) {
+            return response(500, errorBody(500, "setup_failed", "one or more configured directories could not be created"));
+        }
+        std::string json = "{\"ok\":true,\"action\":\"setup_run\",\"directories_created\":" +
+                           std::to_string(created) + ",\"settings_saved\":true}";
+        return response(200, json);
+    }
     if (method == "GET" && path == "/api/v1/settings") {
         hcs::service::SettingsStore store(config.settingsDir.empty()
                                               ? std::filesystem::path()

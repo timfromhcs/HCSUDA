@@ -319,6 +319,47 @@ HCS_TEST(rest_settings_roundtrip_and_validation)
     CHECK_MSG(reset.find("\"theme\":\"dark\"") != std::string::npos, reset);
 }
 
+HCS_TEST(rest_setup_status_and_run)
+{
+    hcs::rest::RestConfig config;
+    config.token = "token";
+    config.settingsDir = (std::filesystem::temp_directory_path() / "hcsuda-rest-setup-test").string();
+    std::filesystem::remove_all(config.settingsDir);
+    const std::string headers = authHeader("token") + "Content-Type: application/json\r\n";
+
+    /* Status reports real component state, never a hardcoded ok. */
+    const std::string status = hcs::rest::handleRequest(
+        "GET", "/api/v1/setup/status", headers, "", config);
+    CHECK(statusIs(status, 200));
+    CHECK_MSG(status.find("\"settings_ok\":true") != std::string::npos, status);
+    CHECK_MSG(status.find("\"runtime_ok\":") != std::string::npos, status);
+    CHECK_MSG(status.find("\"reasons\":[") != std::string::npos, status);
+    /* A fresh store has no model dir configured, so the reason list is non-empty. */
+    CHECK_MSG(status.find("\"model_dir_configured\":false") != std::string::npos, status);
+    CHECK_MSG(status.find("\"ok\":false") != std::string::npos, status);
+
+    /* Run performs the safe repair path and reports its actions. */
+    const std::string run = hcs::rest::handleRequest(
+        "POST", "/api/v1/setup/run", headers, "{}", config);
+    CHECK(statusIs(run, 200));
+    CHECK_MSG(run.find("\"ok\":true") != std::string::npos, run);
+    CHECK_MSG(run.find("\"directories_created\":") != std::string::npos, run);
+
+    /* Wrong method and malformed body fail closed. */
+    const std::string wrongMethod = hcs::rest::handleRequest(
+        "GET", "/api/v1/setup/run", headers, "", config);
+    CHECK(statusIs(wrongMethod, 404));
+    const std::string badBody = hcs::rest::handleRequest(
+        "POST", "/api/v1/setup/run", headers, "[1,2]", config);
+    CHECK(statusIs(badBody, 400));
+    CHECK_MSG(badBody.find("invalid_json") != std::string::npos, badBody);
+
+    /* Without a token the status endpoint is not exposed. */
+    const std::string unauthorized = hcs::rest::handleRequest(
+        "GET", "/api/v1/setup/status", "", "", config);
+    CHECK(statusIs(unauthorized, 401));
+}
+
 HCS_TEST(rest_rate_limits_requests_per_process)
 {
     hcs::rest::RateLimitState state;

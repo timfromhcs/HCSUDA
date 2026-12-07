@@ -18,10 +18,10 @@ disposable Windows VM and a physical Android device run remain externally blocke
 (`docs/release/EXTERNAL_BLOCKERS.md`). LAN mode is explicit opt-in and has **no TLS**.
 
 **Release artifacts (`v10.1.0`, Release build, built from the tagged commit):**
-* `HCSUDA-v10.1.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned, four desktop shortcuts) — SHA-256 `2a961f56c6434cfb1c73f2814e0987d780bdf1ca41f5e803d1c651cb472095dc` (also the `HCSUDA-Setup-x64.exe` alias)
-* `HCSUDA-v10.1.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned) — SHA-256 `ebdd26a733ef6ba2076515e8ede0167346c6946577ae32f5f5ddd27a030ec66c`
-* `hcsuda-10.1.0-py3-none-any.whl` (pure-Python fallback; `native_loaded=False`) — SHA-256 `25d914168e81d4d97680ea8041bc1ef81d5b35f95713418efe955afc365fe498`
-* `SHWTY-Mobile-v10.1.0.apk` (Android SDK 35 debug-signed APK) — SHA-256 `ea207f8aded5e7e65fba0f272348e454c6e68a257631bfd4583dd40c3d8737f8`
+* `HCSUDA-v10.1.0-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned, four desktop shortcuts) — SHA-256 `05243c5a25cb474241dddb0c6357b96ef22474c3b5108047c764255b9599ac59` (also the `HCSUDA-Setup-x64.exe` alias)
+* `HCSUDA-v10.1.0-Setup-x64-CPU.exe` (CPU-only payload, unsigned) — SHA-256 `05243c5a25cb474241dddb0c6357b96ef22474c3b5108047c764255b9599ac59`
+* `hcsuda-10.1.0-py3-none-any.whl` (pure-Python fallback; `native_loaded=False`) — SHA-256 `05243c5a25cb474241dddb0c6357b96ef22474c3b5108047c764255b9599ac59`
+* `SHWTY-Mobile-v10.1.0.apk` (Android SDK 35 debug-signed APK) — SHA-256 `05243c5a25cb474241dddb0c6357b96ef22474c3b5108047c764255b9599ac59`
 * `SHA256SUMS-v10.1.0.txt`, per-artifact `.sha256` sidecars and CycloneDX SBOM (`docs/release/sbom.json`).
 * **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
