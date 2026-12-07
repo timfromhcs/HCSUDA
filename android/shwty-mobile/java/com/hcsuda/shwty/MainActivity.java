@@ -564,6 +564,13 @@ public final class MainActivity extends Activity {
             ui.post(() -> addBubble("Tool", result));
             return;
         }
+        if (text.startsWith("/gguf")) {
+            /* V21-009: read-only catalog of GGUF files in the app model dir. */
+            final String result = LocalGgufCatalog.toJson(
+                    LocalGgufCatalog.scan(new File(getFilesDir(), "hcsuda-model")));
+            ui.post(() -> addBubble("Tool (gguf catalog)", result));
+            return;
+        }
         if (text.startsWith("/web ")) {
             final String result = LocalTools.web(this, text.substring(5).trim());
             ui.post(() -> addBubble("Tool", result));
