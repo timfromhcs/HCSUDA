@@ -653,8 +653,13 @@ public final class MainActivity extends Activity {
         String calc = LocalTools.calc("2*(3+4)");
         String image = "{\"ok\":" + (LocalTools.image(this, "selftest").length() > 1000) + "}";
         String train = LocalTools.train(this, "selftest-example");
+        /* V21-009: catalog probe proves the GGUF reader survives a real call
+           (empty dir -> count:0, ok:true) without loading any weights. */
+        String gguf = LocalGgufCatalog.toJson(
+                LocalGgufCatalog.scan(new File(getFilesDir(), "hcsuda-model")));
         String report = "{\"app\":\"SHWTY Mobile\",\"result\":\"SELFTEST_PASS\",\"model\":" + model
                 + ",\"calc\":" + calc + ",\"image\":" + image + ",\"train\":" + train
+                + ",\"gguf\":" + gguf
                 + ",\"web_default\":false}";
         writeProof("selftest.json", report);
         ui.post(() -> {
