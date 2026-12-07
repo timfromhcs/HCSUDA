@@ -4,9 +4,19 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v21/V21_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-08 00:10 UTC (V21-006/007 abgeschlossen)
+## Letzter Checkpoint — 2026-12-08 00:35 UTC (V21-008 abgeschlossen)
 
-- **Branch:** `main` @ `2ce9ea0`.
+- **Branch:** `main` @ `a5c7a1a`.
+- **V21-008 ✅:** Log→Dataset-Exporter `scripts/hcs_export_chat_dataset.py`:
+  Opt-in-Gate (verweigert ohne --confirm-export), Redaktions-Reuse aus hcs_rsi2.py
+  (Tokens/Bearer/User-Pfade/Emails — vor Dedup und vor jedem Schreiben),
+  Session-level-Dedup + Split mit Overlap-Proof, byte-exact Serving-Context-Beispiele
+  (Input = exakte History, Target = Assistent-Turn), split-report.json.
+  **Verifikation:** selftest grün (Redaktion vor Write, kein Raw-Token im Dataset,
+  Sessions disjunkt); Live-Checks: ohne Opt-in → saubere Verweigerung, falscher
+  Pfad → strukturierte Fehler. Commit `a5c7a1a`.
+- **Nächstes:** V21-009 Teacher/Student-Distill-Run (kleines lokales Modell auf
+  exportiertem Dataset; Base-vs-Distilled held-out-Tabelle).
 - **V21-006/007 ✅:** Agent-Bench-Harness + Fixtures:
   `tools/agent_bench/harness.py` — sandboxed ToolBox (Pfad-Containment fail-closed,
   Command-Allow-List python-only, str_replace fail-closed bei Mehrfach-Treffern),
@@ -106,7 +116,8 @@
 | V21-004 | ✅ | Fit-Klassen + Hardware-Profil live auf 680M; Commit `2bff91e`. |
 | V21-005 | ✅ | Downloader + Model-Hub-Tab + Live-E2E; Commit `f513e9c`. |
 | V21-006/007 | ✅ | Agent-Bench-Harness + 10 Fixtures + Selftest im CTest; Commit `2ce9ea0`. |
-| V21-008…012 | ⬜ | offen (siehe Masterplan §4). |
+| V21-008 | ✅ | Opt-in Exporter mit Redaktion + Split-Integrität; Commit `a5c7a1a`. |
+| V21-009…012 | ⬜ | offen (siehe Masterplan §4). |
 
 ## Fehler dieser Phase
 
