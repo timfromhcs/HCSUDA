@@ -409,6 +409,11 @@ if(HCS_BUILD_TESTS)
     endif()
     add_test(NAME hcs_unit COMMAND hcs_tests)
 
+    # V21-006: agent-bench harness self-test (offline, deterministic).
+    add_test(NAME hcs_agent_bench_selftest
+        COMMAND python "${CMAKE_CURRENT_SOURCE_DIR}/tools/agent_bench/harness.py" self-test)
+    set_tests_properties(hcs_agent_bench_selftest PROPERTIES TIMEOUT 180)
+
     add_executable(hcs_c_abi_smoke tests/unit/c_abi_smoke.c)
     target_link_libraries(hcs_c_abi_smoke PRIVATE hcsuda_core)
     target_include_directories(hcs_c_abi_smoke PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")

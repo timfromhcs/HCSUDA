@@ -1,0 +1,251 @@
+[
+  {
+    "id": "bugfix-001-median-off-by-one",
+    "title": "Fix median() returning the wrong element for odd-length lists",
+    "category": "bugfix",
+    "difficulty": "easy",
+    "prompt": "stats.py has a median() function that returns the wrong element for odd-length lists. Fix the function so the tests pass. Do not modify the tests.",
+    "fixture": {
+      "files": {
+        "stats.py": "def median(values):\n    s = sorted(values)\n    n = len(s)\n    return s[n // 2 - 1]  # BUG: wrong for odd lengths\n",
+        "test_stats.py": "from stats import median\n\ndef test_median_odd():\n    assert median([3, 1, 2]) == 2\n\ndef test_median_even():\n    assert median([4, 1, 3, 2]) == 2.5\n"
+      }
+    },
+    "oracle": {
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "test_stats.py"
+        ]
+      ],
+      "timeout_s": 30
+    }
+  },
+  {
+    "id": "bugfix-002-sign-flip",
+    "title": "Fix a sign error in temperature conversion",
+    "category": "bugfix",
+    "difficulty": "easy",
+    "prompt": "convert.py's fahrenheit_to_celsius subtracts the offset in the wrong order. Fix it so the tests pass.",
+    "fixture": {
+      "files": {
+        "convert.py": "def fahrenheit_to_celsius(f):\n    return (f + 32) * 5.0 / 9.0  # BUG: sign of 32\n",
+        "test_convert.py": "from convert import fahrenheit_to_celsius\n\ndef test_freezing():\n    assert abs(fahrenheit_to_celsius(32) - 0.0) < 1e-9\n\ndef test_body():\n    assert abs(fahrenheit_to_celsius(98.6) - 37.0) < 0.01\n"
+      }
+    },
+    "oracle": {
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "test_convert.py"
+        ]
+      ],
+      "timeout_s": 30
+    }
+  },
+  {
+    "id": "feature-001-add-clamp",
+    "title": "Add a clamp() helper with inclusive bounds",
+    "category": "feature",
+    "difficulty": "easy",
+    "prompt": "Add a clamp(value, lo, hi) function to utils.py that returns value bounded to [lo, hi]. Handle lo > hi by returning lo. Do not change existing functions.",
+    "fixture": {
+      "files": {
+        "utils.py": "def add(a, b):\n    return a + b\n",
+        "test_utils.py": "from utils import clamp\n\ndef test_within():\n    assert clamp(5, 0, 10) == 5\n\ndef test_low():\n    assert clamp(-1, 0, 10) == 0\n\ndef test_high():\n    assert clamp(11, 0, 10) == 10\n\ndef test_inverted():\n    assert clamp(3, 10, 0) == 10\n"
+      }
+    },
+    "oracle": {
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "test_utils.py"
+        ]
+      ],
+      "timeout_s": 30
+    }
+  },
+  {
+    "id": "feature-002-rolling-average",
+    "title": "Implement a rolling average class",
+    "category": "feature",
+    "difficulty": "medium",
+    "prompt": "Create a class RollingAverage in rolling.py with add(x) and mean() methods. mean() returns None before any data. add() returns the current mean. Keep the window bounded by max_size (default 3): older values fall off.",
+    "fixture": {
+      "files": {
+        "test_rolling.py": "from rolling import RollingAverage\n\ndef test_empty():\n    assert RollingAverage().mean() is None\n\ndef test_single():\n    r = RollingAverage()\n    assert r.add(4) == 4\n\ndef test_window():\n    r = RollingAverage(max_size=2)\n    r.add(1)\n    r.add(3)\n    assert r.mean() == 2\n    r.add(10)\n    assert r.mean() == 6.5\n"
+      }
+    },
+    "oracle": {
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "test_rolling.py"
+        ]
+      ],
+      "timeout_s": 30
+    }
+  },
+  {
+    "id": "refactor-001-extract-helpers",
+    "title": "Split a god-function into two helpers without changing behavior",
+    "category": "refactor",
+    "difficulty": "medium",
+    "prompt": "report.py's build_report() does parsing and formatting. Split it into parse_lines(lines) -> list of (name, score) tuples and format_rows(rows) -> string. build_report() must call both and behave identically. The tests verify behavior only.",
+    "fixture": {
+      "files": {
+        "report.py": "def build_report(lines):\n    rows = []\n    for line in lines:\n        name, _, score = line.partition(':')\n        rows.append((name.strip(), int(score)))\n    out = []\n    for name, score in rows:\n        out.append(f\"{name}: {score * 10}\")\n    return \"\\n\".join(out)\n",
+        "test_report.py": "from report import build_report\n\ndef test_basic():\n    assert build_report([\"a:1\", \"b:2\"]) == \"a: 10\\nb: 20\"\n"
+      }
+    },
+    "oracle": {
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "test_report.py"
+        ]
+      ],
+      "timeout_s": 30
+    }
+  },
+  {
+    "id": "test-001-write-missing-test",
+    "title": "Write the missing pytest for a documented behavior",
+    "category": "test",
+    "difficulty": "easy",
+    "prompt": "textutil.py's slugify() lowercases and joins words with dashes. Create test_textutil.py with pytest tests covering: basic slug, multiple spaces, and that uppercase input is lowercased. The module must stay unchanged.",
+    "fixture": {
+      "files": {
+        "textutil.py": "def slugify(text):\n    return \"-\".join(text.lower().split())\n"
+      }
+    },
+    "oracle": {
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "test_textutil.py"
+        ]
+      ],
+      "timeout_s": 30
+    }
+  },
+  {
+    "id": "data-001-csv-totals",
+    "title": "Fix the CSV totals script to skip the header row",
+    "category": "data",
+    "difficulty": "medium",
+    "prompt": "totals.py reads sales.csv and prints the sum of the amount column, but it includes the header row and crashes. Fix it so it prints just the number. Use the csv module.",
+    "fixture": {
+      "files": {
+        "sales.csv": "product,amount\napple,3\npear,4\n",
+        "totals.py": "import csv\n\nwith open(\"sales.csv\") as fh:\n    rows = list(csv.reader(fh))\nprint(sum(int(row[1]) for row in rows))  # BUG: includes header\n",
+        "test_totals.py": "import subprocess, sys\n\ndef test_totals():\n    out = subprocess.run([sys.executable, \"totals.py\"], capture_output=True, text=True)\n    assert out.returncode == 0\n    assert out.stdout.strip() == \"7\"\n"
+      }
+    },
+    "oracle": {
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "test_totals.py"
+        ]
+      ],
+      "timeout_s": 30
+    }
+  },
+  {
+    "id": "cli-001-json-flag",
+    "title": "Add --json output to the word-count CLI",
+    "category": "cli",
+    "difficulty": "medium",
+    "prompt": "wc.py prints 'words N'. Extend it: with --json it prints {\"words\": N} instead. Keep the default output unchanged. Use argparse.",
+    "fixture": {
+      "files": {
+        "wc.py": "import sys\n\ntext = sys.stdin.read()\nprint(\"words\", len(text.split()))\n",
+        "test_wc.py": "import subprocess, sys, json\n\ndef test_default():\n    out = subprocess.run([sys.executable, \"wc.py\"], input=\"a b c\", capture_output=True, text=True)\n    assert out.stdout.strip() == \"words 3\"\n\ndef test_json():\n    out = subprocess.run([sys.executable, \"wc.py\", \"--json\"], input=\"a b c\", capture_output=True, text=True)\n    assert json.loads(out.stdout) == {\"words\": 3}\n"
+      }
+    },
+    "oracle": {
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "test_wc.py"
+        ]
+      ],
+      "timeout_s": 30
+    }
+  },
+  {
+    "id": "algo-001-binary-search-bounds",
+    "title": "Fix binary search returning the insertion point",
+    "category": "algorithm",
+    "difficulty": "hard",
+    "prompt": "search.py's find_sorted(items, target) should return the index of target, or -1 when absent. It currently loops forever on some inputs and returns wrong indices. Fix it so all tests pass.",
+    "fixture": {
+      "files": {
+        "search.py": "def find_sorted(items, target):\n    lo, hi = 0, len(items) - 1\n    while lo < hi:  # BUG: excludes single-element ranges\n        mid = (lo + hi) // 2\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            lo = mid  # BUG: can loop forever\n        else:\n            hi = mid\n    return -1\n",
+        "test_search.py": "from search import find_sorted\n\ndef test_found():\n    assert find_sorted([1, 3, 5, 7], 5) == 2\n\ndef test_missing():\n    assert find_sorted([1, 3, 5, 7], 4) == -1\n\ndef test_single_found():\n    assert find_sorted([9], 9) == 0\n\ndef test_single_missing():\n    assert find_sorted([9], 8) == -1\n"
+      }
+    },
+    "oracle": {
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "test_search.py"
+        ]
+      ],
+      "timeout_s": 30
+    }
+  },
+  {
+    "id": "docs-001-usage-string",
+    "title": "Fix the documented usage string to match the CLI",
+    "category": "docs",
+    "difficulty": "easy",
+    "prompt": "greet.py accepts --name (default world). Its USAGE constant says the flag is --who. Fix ONLY the USAGE string so test_greet passes. Do not change the argument handling.",
+    "fixture": {
+      "files": {
+        "greet.py": "import argparse\n\nUSAGE = \"usage: greet.py [--who NAME]\"  # BUG: flag is --name\n\ndef main():\n    p = argparse.ArgumentParser(add_help=False)\n    p.add_argument(\"--name\", default=\"world\")\n    args = p.parse_args()\n    print(f\"hello {args.name}\")\n\nif __name__ == \"__main__\":\n    main()\n",
+        "test_greet.py": "import greet\n\ndef test_usage_matches_cli():\n    assert \"--name\" in greet.USAGE\n    assert \"--who\" not in greet.USAGE\n"
+      }
+    },
+    "oracle": {
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "test_greet.py"
+        ]
+      ],
+      "timeout_s": 30
+    }
+  }
+]

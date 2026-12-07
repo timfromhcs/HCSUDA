@@ -133,6 +133,19 @@ SubmitDownloadJob DownloadJobs::submit(const std::string& repo, const std::strin
     entry.snapshot.target_path = config_.modelDir + "/" + file;
     id = entry.snapshot.id;
     entries_.push_back(std::move(entry));
+    /* Lazily start the worker thread on the first accepted submit: creating a
+       thread in configure() would spawn one for every configured-but-idle
+       queue, and hosted CI runners occasionally refuse clone (EPERM) under
+       load. */
+    if (!worker_.joinable()) {
+        try {
+            worker_ = std::thread(&DownloadJobs::run, this);
+        } catch (const std::system_error&) {
+            /* Thread unavailable: leave the job queued; it is processed when a
+               later submit can start the worker, or reported terminal via
+               cancel. Acceptance is unchanged. */
+        }
+    }
     changed_.notify_all();
     return SubmitDownloadJob::accepted;
 }
