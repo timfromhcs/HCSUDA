@@ -6,7 +6,7 @@
     "component": {
       "type": "application",
       "name": "HCSUDA",
-      "version": "10.2.0-rc.2",
+      "version": "10.2.0-rc.3",
       "description": "HCS Unified Compute Runtime — local-only cross-vendor Vulkan compute runtime with CPU fallback"
     },
     "properties": [

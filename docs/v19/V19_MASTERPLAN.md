@@ -217,7 +217,7 @@ Pipeline weiter nutzen und Rust für das Verifikations-/Tooling-Layer einsetzen.
   `C_ABI_MANIFEST_PASS`, OpenAPI, supply-chain.
 - README/Claims/Compat-Matrix **nur aus Artefakten** neu erzeugt.
 - Feature-Branch `feat/v19-rust-cuda-clone` → `main` Merge → Push → CI grün abwarten.
-- Release `v10.2.0-rc.2` (Versionsbump V19 → `10.2.0-rc.2`) mit Installer(s), Wheel, SBOM,
+- Release `v10.2.0-rc.3` (Versionsbump V19 → `10.2.0-rc.3`) mit Installer(s), Wheel, SBOM,
   SHA256SUMS; **nicht** als Stable deklariert; A1–A3 bleiben offen und werden genannt.
 - **Abnahme:** Release-URL live, CI auf dem Release-SHA grün, alle Digests geprüft.
 

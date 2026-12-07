@@ -22,8 +22,8 @@ def load_last_entries(path: Path, backend: str) -> dict[str, dict]:
 
 
 def main() -> int:
-    vk_path = Path("benchmarks/baselines/radeon680m-2026-12-07-v10rc2.json")
-    cpu_path = Path("benchmarks/baselines/ryzen7735hs-cpu-2026-12-07-v10rc2.json")
+    vk_path = Path("benchmarks/baselines/radeon680m-2026-12-07-v10rc3.json")
+    cpu_path = Path("benchmarks/baselines/ryzen7735hs-cpu-2026-12-07-v10rc3.json")
     vk = load_last_entries(vk_path, "Vulkan")
     cpu = load_last_entries(cpu_path, "CPU")
 

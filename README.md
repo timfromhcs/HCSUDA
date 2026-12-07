@@ -2,7 +2,7 @@
 
 # HCSUDA
 
-### HCS Unified Compute Runtime · `v10.2.0-rc.2` · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v10.2.0-rc.3` · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -38,7 +38,7 @@ wheel, and a headless-built APK.
 
 ## Table of Contents
 
-- [Highlights in v10.2.0-rc.2](#highlights-in-v1010)
+- [Highlights in v10.2.0-rc.3](#highlights-in-v1010)
 - [Core Capabilities](#core-capabilities)
 - [Architecture](#architecture)
 - [Measured Benchmarks](#measured-benchmarks)
@@ -53,7 +53,7 @@ wheel, and a headless-built APK.
 
 ---
 
-## Highlights in `v10.2.0-rc.2`
+## Highlights in `v10.2.0-rc.3`
 
 | Area | What changed (V10 highlights · V13 UI/UX · **V19 Rust port**) |
 |---|---|
@@ -75,7 +75,7 @@ wheel, and a headless-built APK.
 | **Built-in Agent IDE** | Workspace tree, file viewer, bounded tool runner, context pins, collapsible **Sequential Thinking**, and real `text/event-stream` (`POST /api/v1/agent/stream`) with System-One JEV routing. |
 | **Train & RSI tab** | Visual SD-Turbo/VLM/ESRGAN pipeline, a **Self-Healing RSI Loop** with a live **Auto-RSI after task** toggle, TIES-DARE/SLERP merge selection, and a training-loss chart. |
 | **Opt-in LAN mode** | `hcsbridge-rest --lan` binds off loopback only on explicit opt-in, requires a 6-digit pairing code exchanged once for the bearer token, and answers `HCSUDA-DISCOVER` UDP probes on `--discovery-port` (default `8711`). Loopback stays the default. |
-| **Dual installers + wheel + APK** | `HCSUDA-v10.2.0-rc.2-Setup-x64-Vulkan.exe`, `HCSUDA-v10.2.0-rc.2-Setup-x64-CPU.exe`, `hcsuda-10.2.0rc2-py3-none-any.whl`, `SHWTY-Mobile-v10.2.0-rc.2.apk`, each with a `.sha256` digest and CycloneDX SBOM. |
+| **Dual installers + wheel + APK** | `HCSUDA-v10.2.0-rc.3-Setup-x64-Vulkan.exe`, `HCSUDA-v10.2.0-rc.3-Setup-x64-CPU.exe`, `hcsuda-10.2.0rc3-py3-none-any.whl`, `SHWTY-Mobile-v10.2.0-rc.3.apk`, each with a `.sha256` digest and CycloneDX SBOM. |
 | **V11/V12 inference contracts (`rc.3`, additive)** | LoopCD reference math/capability probe, one inference-adapter registry, RSI 2.0 integrity, corpus harvest, bounded distillation and training-free image recycling, all with regression suites. Native REST and Python catalogs now agree field-for-field; version/provider/model remain `unverified`, cancel `declared_only`, and a candidate checkpoint is never promoted to runtime support. Experimental surfaces remain Tier A. |
 | **Fresh raw benchmark evidence (`rc.3`)** | `hcsbench --json` now exports chronological per-repetition `samples_ms` (5 warm-ups + 30 reps); README table is regenerated from new Radeon 680M / Ryzen 7 7735HS JSON captured for this RC. |
 | **Crash & pipeline hardening (`rc.2`)** | Verified abrupt `hcsbridge-rest` kill + corrupt `.tmp` settings recovery (`tests/reliability/check_crash_recovery.py`, 0 orphans) and fail-closed `hcs_vlm_sorter.py` / `hcs_sdturbo_distill.py` binary resolution. |
@@ -123,17 +123,17 @@ Measured on **Windows 11 x64 (build 26200)**, **AMD Ryzen 7 7735HS** (8C/16T, AV
 
 | Kernel | Shape | Radeon 680M (Vulkan submit+wait) | Ryzen 7 7735HS (CPU) | Speedup (CPU / Vulkan) |
 |---|---|---|---|---|
-| `vecadd_f32` | `n=1048576` | **0.2850 ms** (44.15 GB/s) | 1.2033 ms (10.46 GB/s) | **4.22x** |
-| `scale_f32` | `n=1048576` | **0.2233 ms** (37.57 GB/s) | 1.1628 ms (7.21 GB/s) | **5.21x** |
-| `reduce_sum_f32` | `n=1048576, g=256` | **0.1754 ms** (23.91 GB/s) | 1.1719 ms (3.58 GB/s) | **6.68x** |
-| `dot_f32` | `n=1048576, g=256` | **0.2764 ms** (30.35 GB/s) | 1.1078 ms (7.57 GB/s) | **4.01x** |
-| `matmul_f32` | `256x256x256` | **0.1820 ms** (4.32 GB/s) | 1.6857 ms (0.47 GB/s) | **9.26x** |
-| `gemm_f32` | `256x256x256` | **0.3521 ms** (2.23 GB/s) | 2.7212 ms (0.29 GB/s) | **7.73x** |
-| `scan_f32` | `n=1048576, g=256` | **0.2895 ms** (28.98 GB/s) | 1.1563 ms (7.25 GB/s) | **3.99x** |
-| `transpose_f32` | `256x256` | **0.1064 ms** (4.93 GB/s) | 1.1260 ms (0.47 GB/s) | **10.58x** |
+| `vecadd_f32` | `n=1048576` | **0.2748 ms** (45.79 GB/s) | 1.1702 ms (10.75 GB/s) | **4.26x** |
+| `scale_f32` | `n=1048576` | **0.2318 ms** (36.19 GB/s) | 1.1050 ms (7.59 GB/s) | **4.77x** |
+| `reduce_sum_f32` | `n=1048576, g=256` | **0.1633 ms** (25.68 GB/s) | 1.1070 ms (3.79 GB/s) | **6.78x** |
+| `dot_f32` | `n=1048576, g=256` | **0.2690 ms** (31.18 GB/s) | 1.1665 ms (7.19 GB/s) | **4.34x** |
+| `matmul_f32` | `256x256x256` | **0.1775 ms** (4.43 GB/s) | 1.8213 ms (0.43 GB/s) | **10.26x** |
+| `gemm_f32` | `256x256x256` | **0.3407 ms** (2.31 GB/s) | 2.9577 ms (0.27 GB/s) | **8.68x** |
+| `scan_f32` | `n=1048576, g=256` | **0.3029 ms** (27.69 GB/s) | 1.0423 ms (8.05 GB/s) | **3.44x** |
+| `transpose_f32` | `256x256` | **0.0907 ms** (5.78 GB/s) | 1.0140 ms (0.52 GB/s) | **11.18x** |
 
-Raw JSON (fresh run on 2026-12-07 for this RC, 5 warm-ups + 30 measured repetitions, all rows `verified:true` and 30 chronological `samples_ms` values): [`radeon680m-2026-12-07-v10rc2.json`](benchmarks/baselines/radeon680m-2026-12-07-v10rc2.json) and
-[`ryzen7735hs-cpu-2026-12-07-v10rc2.json`](benchmarks/baselines/ryzen7735hs-cpu-2026-12-07-v10rc2.json).
+Raw JSON (fresh run on 2026-12-07 for this RC, 5 warm-ups + 30 measured repetitions, all rows `verified:true` and 30 chronological `samples_ms` values): [`radeon680m-2026-12-07-v10rc3.json`](benchmarks/baselines/radeon680m-2026-12-07-v10rc3.json) and
+[`ryzen7735hs-cpu-2026-12-07-v10rc3.json`](benchmarks/baselines/ryzen7735hs-cpu-2026-12-07-v10rc3.json).
 Values are regenerated by `scripts/generate_v9_bench_table.py` and gated by `scripts/check_bench_table.py`;
 Vulkan timing is `wall_clock_submit_and_wait`, **not** GPU timestamp time, and the speedup column is
 CPU median / Vulkan median.
@@ -167,7 +167,7 @@ They are demos, not general-purpose models:
 ## SHWTY Mobile (Android)
 
 - **Opt-in LAN host:** start the host with `hcsbridge-rest --lan` (or the **HCSUDA Phone Connect** desktop shortcut); it prints a 6-digit pairing code and answers `HCSUDA-DISCOVER` UDP probes on `--discovery-port` (default `8711`). Studio → Settings → Phone Connect shows the same live code, port and bind address.
-- **Discover, pair, chat, vision & voice:** `SHWTY-Mobile-v10.2.0-rc.2.apk` discovers the host on the LAN, pairs with the code, calls `/api/v1/mobile/status`, streams SSE chat from `/api/v1/agent/stream`, uploads a 64 KiB-bounded app-window PNG/JPEG frame to `/api/v1/mobile/vision`, and captures bounded 16 kHz mono PCM16 Push-to-Talk voice to `/api/v1/mobile/voice` (host `whisper-cli` STT).
+- **Discover, pair, chat, vision & voice:** `SHWTY-Mobile-v10.2.0-rc.3.apk` discovers the host on the LAN, pairs with the code, calls `/api/v1/mobile/status`, streams SSE chat from `/api/v1/agent/stream`, uploads a 64 KiB-bounded app-window PNG/JPEG frame to `/api/v1/mobile/vision`, and captures bounded 16 kHz mono PCM16 Push-to-Talk voice to `/api/v1/mobile/voice` (host `whisper-cli` STT).
 - **Local-first:** loopback stays the default; LAN mode has **no TLS** and exposes no arbitrary shell. Vision frames stay in process memory (no disk write, no remote upload) and have no VLM/prompt injection yet; no physical Android device has been tested yet — see [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
 ---
@@ -198,7 +198,7 @@ install.bat
 
 The batch builds the Release installer from source if no artifact is present, installs HCSUDA
 per-user, creates the four Desktop/Start Menu shortcuts, copies the current
-`SHWTY-Mobile-v10.2.0-rc.2.apk` to your Desktop and opens HCSUDA Studio in the default browser. Use
+`SHWTY-Mobile-v10.2.0-rc.3.apk` to your Desktop and opens HCSUDA Studio in the default browser. Use
 `HCSUDA_NO_OPEN=1` to suppress opening the browser and `HCSUDA_TEST_LOCAL` /
 `HCSUDA_TEST_ROAMING` / `HCSUDA_TEST_DESKTOP` to redirect the install into a sandbox. Verified by
 `powershell -File tests\installer\test_local_install_bat.ps1` → `LOCAL_INSTALL_BAT_PASS
@@ -206,9 +206,9 @@ desktop_shortcuts=4 apk_digest_match=true`.
 
 ### 1. Windows single-file installers
 
-1. Download `HCSUDA-v10.2.0-rc.2-Setup-x64-Vulkan.exe` (Vulkan) or `HCSUDA-v10.2.0-rc.2-Setup-x64-CPU.exe`
+1. Download `HCSUDA-v10.2.0-rc.3-Setup-x64-Vulkan.exe` (Vulkan) or `HCSUDA-v10.2.0-rc.3-Setup-x64-CPU.exe`
    together with the matching `.sha256` from [Releases](https://github.com/timfromhcs/HCSUDA/releases).
-2. Verify it: `Get-FileHash HCSUDA-v10.2.0-rc.2-Setup-x64-Vulkan.exe -Algorithm SHA256`.
+2. Verify it: `Get-FileHash HCSUDA-v10.2.0-rc.3-Setup-x64-Vulkan.exe -Algorithm SHA256`.
 3. Run it. It installs per-user binaries to `%LOCALAPPDATA%\Programs\HCSUDA`, runs hardware
    auto-detection, and touches no system driver, loader or ICD file.
 4. Double-click the new **HCSUDA Studio** desktop shortcut: it starts the loopback service and
@@ -231,7 +231,7 @@ ctest --preset windows-tests --output-on-failure
 ### 3. Python wheel
 
 ```powershell
-pip install hcsuda-10.2.0rc2-py3-none-any.whl
+pip install hcsuda-10.2.0rc3-py3-none-any.whl
 python -c "import hcsuda; print(hcsuda.__version__)"
 ```
 
@@ -263,16 +263,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_android_apk.ps
 
 ## Verification & Release Artifacts
 
-- **Full 6-preset sweep for `10.2.0-rc.2` (2026-12-07, reference machine, V19/V20):** `windows-tests` `7/7` CTest, **256/256 tests, 0 failed** (incl. 4 new V19-006 bitwise tests); `windows-validation` `7/7`; `windows-release` `7/7`; `windows-cpu-only` `7/7`; `linux-cpu` `2/2` (224 passed, 0 failed, GCC/WSL). **Rust workspace: 48 tests green**, `cargo clippy -D warnings` clean, `cargo fmt --check` clean. Real end-to-end: Rust FFI smoke dispatches built-in `vecadd_f32` through `hcsuda_shim.dll` on the Radeon 680M Vulkan device — 64/64 values correct. Skips are explicit symlink/backend cases, not failures. (Historical 10.0.0-rc.4 sweep 2026-12-04: `windows-tests` 248/251 `7/7`, `windows-validation` 248/251 `7/7`, `windows-release` 248/251 `7/7`, `windows-analyze` 248/251 `7/7`, `windows-cpu-only` 217/246 `7/7`, `linux-cpu` 220/246 `2/2`.)
+- **Full 6-preset sweep for `10.2.0-rc.3` (2026-12-07, reference machine, V19/V20):** `windows-tests` `7/7` CTest, **256/256 tests, 0 failed** (incl. 4 new V19-006 bitwise tests); `windows-validation` `7/7`; `windows-release` `7/7`; `windows-cpu-only` `7/7`; `linux-cpu` `2/2` (224 passed, 0 failed, GCC/WSL). **Rust workspace: 48 tests green**, `cargo clippy -D warnings` clean, `cargo fmt --check` clean. Real end-to-end: Rust FFI smoke dispatches built-in `vecadd_f32` through `hcsuda_shim.dll` on the Radeon 680M Vulkan device — 64/64 values correct. Skips are explicit symlink/backend cases, not failures. (Historical 10.0.0-rc.4 sweep 2026-12-04: `windows-tests` 248/251 `7/7`, `windows-validation` 248/251 `7/7`, `windows-release` 248/251 `7/7`, `windows-analyze` 248/251 `7/7`, `windows-cpu-only` 217/246 `7/7`, `linux-cpu` 220/246 `2/2`.)
 - **Interface contracts (same commit):** `OPENAPI_LIVE_ROUTES_PASS covered=37/37`; `REST_HTTP_FRAMING_PASS`, `MCP_HTTP_LOOPBACK_PASS`, `MCP_HTTP_LOCAL_CLIENT_PASS`, `REST_TRANSLATION_JOBS_PASS`; `LOOPCD_CANDIDATE_GATE_PASS` (a candidate file is never runtime LoopCD support); `PYTHON_NATIVE_ADAPTER_CONTRACT_AGREE_PASS scenarios=2 adapters=7`; seven V11/V12 Python suites green. Adapter version/provider/model are reported `unverified` and cancellation `declared_only` — no engine-version or quality proof is implied.
 - **Desktop / phone / one-click test (rc.4):** `SETUP_EXE_PASS ... desktop_shortcuts=4` for both installers (targets `--open-browser` and `--lan --open-browser` verified, shortcuts removed on uninstall); `OPEN_BROWSER_PHONE_STATUS_PASS scenarios=2` (loopback and LAN, 6-digit code only in LAN mode); `hcs_ui_e2e` 12/12 workflows including the browser **Quick Self-Test** (`SELFTEST_PASS`, 8 real endpoints) and the Phone Connect panel. No physical phone has been tested; LAN has no TLS.
 - **Android local chat / emulator proof:** `docs/v12/ANDROID_EMULATOR_EVIDENCE.md` (chat answer, `SELFTEST_PASS`, 2-cycle RSI checkpoint, API-35 x86_64 emulator screenshot), `docs/v12/ANDROID_MODEL_PROVENANCE.md` (Apache-2.0 model + MIT runtime hashes), `scripts/download_android_assets.py`. No physical phone, no release-signed APK, image/training are demos.
 - **Fresh benchmarks (2026-12-07):** 5 warm-ups + 30 measured repetitions per kernel on both backends, `verified:true`, raw chronological `samples_ms` in the linked JSON; table regenerated by `scripts/generate_v9_bench_table.py` and checked by `scripts/check_bench_table.py`. Vulkan timing is `wall_clock_submit_and_wait`, **not** GPU timestamp time; speedup is CPU median / Vulkan median.
-- **Release artifacts (all accompanied by `.sha256` sidecars and `SHA256SUMS-v10.2.0-rc.2.txt` in [Releases](https://github.com/timfromhcs/HCSUDA/releases) and [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md)):**
-  - `HCSUDA-v10.2.0-rc.2-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned)
-  - `HCSUDA-v10.2.0-rc.2-Setup-x64-CPU.exe` (CPU-only payload, unsigned)
-  - `hcsuda-10.2.0rc2-py3-none-any.whl` (pure-Python fallback)
-  - `SHWTY-Mobile-v10.2.0-rc.2.apk` (Android SDK 35, debug-signed)
+- **Release artifacts (all accompanied by `.sha256` sidecars and `SHA256SUMS-v10.2.0-rc.3.txt` in [Releases](https://github.com/timfromhcs/HCSUDA/releases) and [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md)):**
+  - `HCSUDA-v10.2.0-rc.3-Setup-x64-Vulkan.exe` (Vulkan payload, unsigned)
+  - `HCSUDA-v10.2.0-rc.3-Setup-x64-CPU.exe` (CPU-only payload, unsigned)
+  - `hcsuda-10.2.0rc3-py3-none-any.whl` (pure-Python fallback)
+  - `SHWTY-Mobile-v10.2.0-rc.3.apk` (Android SDK 35, debug-signed)
 - **Install test:** per-user install → `hcsdoctor --json` → reinstall (user data preserved) → uninstall,
    with the system `vulkan-1.dll` hash unchanged and all four desktop shortcuts checked (`tests/installer/test_setup_exe.ps1`).
 - **One-command local setup:** `install.bat` builds if needed, installs, places the APK on the
