@@ -461,10 +461,13 @@ HCS_TEST(rest_download_jobs_fail_closed)
     CHECK(statusIs(status, 200));
     CHECK_MSG(status.find("\"repo\":\"local/synthetic\"") != std::string::npos, status.c_str());
 
-    /* Cancel is accepted for a queued/running job; second cancel is terminal. */
+    /* Cancel is accepted for a queued/running job; second cancel is terminal.
+       On non-Windows the worker fails unsupported jobs immediately, so the
+       first cancel may legitimately race to terminal (409) — accept either,
+       but the second cancel is always terminal. */
     const std::string cancelled = hcs::rest::handleRequest(
         "DELETE", "/api/v1/models/hf/download/" + std::to_string(jobId), headers, "", config);
-    CHECK(statusIs(cancelled, 202));
+    CHECK(statusIs(cancelled, 202) || statusIs(cancelled, 409));
     const std::string cancelledAgain = hcs::rest::handleRequest(
         "DELETE", "/api/v1/models/hf/download/" + std::to_string(jobId), headers, "", config);
     CHECK(statusIs(cancelledAgain, 409));

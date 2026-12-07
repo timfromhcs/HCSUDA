@@ -187,7 +187,15 @@ void DownloadJobs::run()
 {
     std::unique_lock<std::mutex> lock(mutex_);
     for (;;) {
-        changed_.wait(lock, [this] { return stopping_ || !entries_.empty(); });
+        /* Wake only when stopping or when a QUEUED job exists; otherwise a
+           list full of terminal entries would spin the loop forever. */
+        changed_.wait(lock, [this] {
+            if (stopping_) return true;
+            for (const auto& e : entries_) {
+                if (e.snapshot.state == DownloadJobState::queued) return true;
+            }
+            return false;
+        });
         if (stopping_) return;
         Entry* next = nullptr;
         for (auto& e : entries_) {
@@ -350,13 +358,14 @@ void DownloadJobs::run()
         snap.updatedAtMs = nowMs();
         changed_.notify_all();
 #else
-        /* POSIX path: fork/exec with a line-buffered read loop. */
-        lock.unlock();
-        std::string error = "download jobs are Windows-only in this build";
-        lock.lock();
+        /* POSIX path: no helper spawn in this build. Keep the mutex held — the
+           work is a pure state transition, so unlocking would only open a
+           window where the entry can be popped while `snap` still aliases it.
+           A local copy is updated after re-lock is unnecessary because we
+           never released the lock. */
         snap.state = DownloadJobState::failed;
         snap.result = HCS_E_UNSUPPORTED_FEATURE;
-        snap.error = error;
+        snap.error = "download jobs are Windows-only in this build";
         snap.updatedAtMs = nowMs();
         changed_.notify_all();
 #endif
