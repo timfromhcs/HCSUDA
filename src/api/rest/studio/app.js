@@ -340,6 +340,7 @@ async function refresh() {
     await loadModels();
     await loadMobileStatus();
     await loadV11Contract();
+    await loadKernelRegistry();
     if (statusEl) statusEl.setAttribute('aria-busy', 'false');
     const updated = document.getElementById('lastUpdated');
     if (updated) updated.textContent = 'updated ' + new Date().toLocaleTimeString();
@@ -921,6 +922,28 @@ async function loadV11Contract() {
 const refreshV11Btn = document.getElementById('refreshV11Adapters');
 if (refreshV11Btn) refreshV11Btn.addEventListener('click', loadV11Contract);
 loadV11Contract();
+
+/* V21-006: kernel registry table — read-only introspection of the 30 built-in
+   kernels (name, workgroup size, semantics). No dispatch is exposed. */
+async function loadKernelRegistry() {
+  const el = document.getElementById('kernelTable');
+  if (!el) return;
+  try {
+    const reg = await get('/api/v1/kernels');
+    el.innerHTML = table((reg.kernels || []).map(k => ({
+      name: k.name,
+      local_size_x: k.local_size_x,
+      semantics: k.semantics
+    })), [
+      { key: 'name', label: 'Kernel' },
+      { key: 'local_size_x', label: 'Workgroup' },
+      { key: 'semantics', label: 'Semantics' }
+    ]);
+  } catch (e) {
+    el.textContent = 'Kernel registry load failed: ' + e.message;
+  }
+}
+loadKernelRegistry();
 
 async function loadPhoneStatus() {
   const el = document.getElementById('phoneStatus');
