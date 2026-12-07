@@ -1096,3 +1096,60 @@ HCS_TEST(gemv_q8_0_matches_cpu_oracle)
     hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out);
     hcsKernelDestroy(kernel);
 }
+
+HCS_TEST(gemv_f16_matches_cpu_oracle)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    /* 3 rows x 130 cols: odd cols exercise the half-word row tail. */
+    constexpr uint32_t kRows = 3, kCols = 130;
+    constexpr size_t kRowBytes = static_cast<size_t>(kCols) * 2;
+    const uint32_t rowWords = static_cast<uint32_t>((kRowBytes + 3) / 4);
+    std::vector<float> w(kRows * kCols), x(kCols);
+    testutil::fillPattern(w, 0.5f, 173);
+    testutil::fillPattern(x, 1.25f, 179);
+    std::vector<uint16_t> bits(kRows * kCols);
+    HCS_REQUIRE_OK(hcs::memory::quantizeF32ToF16(w.data(), bits.data(), w.size()));
+    std::vector<uint32_t> words(rowWords * kRows, 0u);
+    for (uint32_t r = 0; r < kRows; ++r) {
+        for (uint32_t k = 0; k < kCols; ++k) {
+            const size_t byteIdx = static_cast<size_t>(r) * rowWords * 4 + k * 2;
+            const uint32_t half = bits[static_cast<size_t>(r) * kCols + k];
+            words[byteIdx >> 2] |= (k & 1u) == 0u ? half : (half << 16);
+        }
+    }
+    hcsBuffer wb = nullptr, xv = nullptr, out = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &wb));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kCols * sizeof(float), x.data(), &xv));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kRows * sizeof(float), nullptr, &out));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemv_f16_f32", &kernel));
+    testutil::PushConsts push{};
+    push.u0 = kRows;
+    std::memcpy(&push.f0, &kCols, sizeof(kCols));
+    push.u1 = rowWords;
+    auto desc = testutil::makeDispatch({wb, xv, out}, kRows, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    std::vector<float> got(kRows, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(out, 0, got.data(), kRows * sizeof(float)));
+    for (uint32_t r = 0; r < kRows; ++r) {
+        std::vector<float> row(kCols);
+        HCS_REQUIRE_OK(hcs::memory::dequantizeF16ToF32(
+            bits.data() + static_cast<size_t>(r) * kCols, row.data(), kCols));
+        float acc = 0.0f;
+        for (uint32_t k = 0; k < kCols; ++k) acc += row[k] * x[k];
+        if (std::fabs(got[r] - acc) > 1e-4f) {
+            char text[160];
+            std::snprintf(text, sizeof(text), "row=%u got=%.9g want=%.9g", r, got[r], acc);
+            hcstest::reportFailure(__FILE__, __LINE__, "gemv_f16_matches_cpu_oracle", text);
+            hcsBufferDestroy(wb); hcsBufferDestroy(xv); hcsBufferDestroy(out);
+            hcsKernelDestroy(kernel);
+            return;
+        }
+    }
+    hcsBufferDestroy(wb); hcsBufferDestroy(xv); hcsBufferDestroy(out);
+    hcsKernelDestroy(kernel);
+}

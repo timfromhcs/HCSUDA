@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "gemv_f16_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "Fused binary16 GEMV: y[r] = sum_k f16_to_f32(W[r,:][k]) * x[k]; row-major packed rows, 2 bytes per element, single pass without F32 weight materialization",
+  "inputs": [
+    { "name": "w", "dtype": "u32", "address_space": "storage", "layout": "row-major binary16 words, row stride = roundUpWords" },
+    { "name": "x", "dtype": "f32", "address_space": "storage", "layout": "activation vector, cols" }
+  ],
+  "outputs": [
+    { "name": "y", "dtype": "f32", "address_space": "storage", "layout": "rows" }
+  ],
+  "shape": { "rank": 1, "alignment_bytes": 4 },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32 sequential over k, identical ordering to the CPU oracle",
+    "absolute_tolerance": 1e-05,
+    "relative_tolerance": 1e-06
+  },
+  "dispatch": { "local_size_x": 64 },
+  "backends": [
+    { "backend": "cpu", "status": "unsupported", "test_id": "gemv_f16_matches_cpu_oracle", "reason": "shader-only kernel; CPU oracle dequantizes with dequantizeF16ToF32 and accumulates in f32" },
+    { "backend": "vulkan", "status": "verified", "test_id": "gemv_f16_matches_cpu_oracle" }
+  ]
+}

@@ -697,6 +697,7 @@ SpvBlob blobFor(KernelId id)
     case KernelId::DequantQ8_0F32: return {hcs_spv_dequant_q8_0, hcs_spv_dequant_q8_0_len};
     case KernelId::DequantF16F32: return {hcs_spv_dequant_f16, hcs_spv_dequant_f16_len};
     case KernelId::GemvQ8_0F32: return {hcs_spv_gemv_q8_0, hcs_spv_gemv_q8_0_len};
+    case KernelId::GemvF16F32: return {hcs_spv_gemv_f16, hcs_spv_gemv_f16_len};
     default: return {nullptr, 0};
     }
 }
