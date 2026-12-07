@@ -865,3 +865,11 @@
 - **Failures fixed:** none new in-repo; the two UI ctest flake cases were reproduced once and pass serially (parallel-browser contention, no product defect).
 - **Honest scope:** A1 (unsigned installers), A2 (clean VM), A3 (Intel/NVIDIA), physical Android device remain open. No stable tag.
 - **Next single work item:** publish the `v10.2.0-rc.2` prerelease, then start the V21 roadmap work items.
+
+## Checkpoint `V21-002` — setup endpoints + GGUF tensor-table wrapper (2026-12-07 21:15 UTC+1 / Europe/Berlin)
+
+- **Git:** branch `main`, parent `8330f77` (V21 masterplan), HEAD `95bea81`. CI on the release commit `10134a5` initially FAILED in 3 jobs: committed test expected the new `setup/status` ok-semantics while the handler change was left uncommitted — resolved by committing the paired slice `95bea81`.
+- **Work items:** V21-002 (`GET /api/v1/setup/status` real component probes + `POST /api/v1/setup/run` safe repair + Studio Local Setup section + OpenAPI) and V21-001 first slice (adapter-side GGUF tensor-table reader as a thin, fail-closed wrapper over the verified `gguf_editor` parser — no duplicate parser, per ADR-worthy reuse decision).
+- **Tests actually run (exit 0):** unit suite `258 passed, 3 skipped, 0 failed (261 selected)` incl. new `gguf_tensor_table_wrapper_returns_verified_map`; focused `rest_setup_status_and_run` PASS locally (the CI failure class reproduced on HEAD, fixed by the paired commit). `V21 masterplan` committed with 3 documented web-research rounds (ZLUDA/SCALE/chipStar; llama.cpp-Vulkan RDNA3 1.44x + hidden-size collapse caveat; DMCA §1201(f)/EU Art. 6 clean-room frame).
+- **Files:** `src/api/rest/rest_server.cpp` (+setup endpoints, ready-semantics), `studio/{index.html,app.js}`, `docs/api/openapi.json` (45 lines), `src/inference/gguf_adapter/{h,cpp}`, `tests/unit/test_gguf_adapter.cpp`, `docs/v21/V21_MASTERPLAN.md`.
+- **Next single work item:** V21-002 dequant kernels (Q8_0/F16→F32) per masterplan §1, after CI on `95bea81` is green.
