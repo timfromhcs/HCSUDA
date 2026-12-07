@@ -4,7 +4,25 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v21/V21_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-07 21:20 UTC (V21-002 abgeschlossen)
+## Letzter Checkpoint — 2026-12-07 22:05 UTC (V21-003 abgeschlossen)
+
+- **Branch:** `main` @ `50ac497`. Loop läuft nach `docs/v21/V21_MASTERPLAN.md` §4.
+- **V21-003 ✅:** HF-Catalog: `scripts/hcs_hf_catalog.py` (stdlib-only: search/tree/resolve
+  + GGUF-Header-Reader über HTTP-Range-Requests mit selftest; Quant-Gruppierung mit
+  MMPROJ/OTHER-Buckets; Ambiguität fail-closed mit strukturiertem File-List-Payload);
+  REST `/api/v1/models/hf/search|tree|resolve` (invalid limit/repo/selector = 400 vor
+  jedem Netzversuch; helper-Fehler-JSON wird mit Alternativen durchgereicht);
+  `runHfCatalog`-Bridge (Argument-Array, bounded output, timeout 1..120s).
+  **Loop-Fixes:** (1) dequant_q8_0.comp — Byte-granulares Layout (34-Byte-Block ist nicht
+  wort-ausgerichtet; readByte-Helper über Wortgrenzen), int8-Sign-Extension via Bit 7;
+  (2) fehlende Manifest-Fixture `dequant_q8_0_f32.manifest.json` ergänzt (Registry-Vertrag);
+  (3) JSON-String-Parser tolerant bei Leerzeichen nach Doppelpunkt; (4) invalid limit=400
+  statt Silent-Clamp.
+  **Evidenz:** 261/264 unit (0 failed), CTest 7/7, live routes 42/42, a11y 22, OPENAPI
+  42 paths, HF-Catalog live getestet: search `q=qwen3` → 3 Repos, tree → 9 Quants +
+  3 mmproj + 4 other, resolve Q4_K_M → 3 Dateien (15.83/17.23 GB), resolve Q9_NOPE →
+  400 mit available_quants-Liste. Commits `50ac497`.
+- **Nächstes:** V21-004 Hardware-Profil-Engine (hcsdoctor RAM/VRAM + Fit-Klassen).
 
 - **Branch:** `main` @ `95bea81`. Build-Test-Fix-Loop läuft autonom nach `docs/v21/V21_MASTERPLAN.md`.
 - **V21-000 ✅:** Baseline 256/259 + ADR-V21-001 (Design-Tokens, kein Framework). Commit `ccff6d6`.
@@ -36,7 +54,8 @@
 | V21-000 | ✅ | Baseline 256/259 + ADR-V21-001; Commit `ccff6d6`. |
 | V21-001 | ✅ | Token-System + Kontrast-/Token-Gate; Commit `51f8f6a`. |
 | V21-002 | ✅ | Setup-Endpoints + UI-Sektion + gguf-Wrapper; Commit `95bea81`. |
-| V21-003…012 | ⬜ | offen (siehe Masterplan §4). |
+| V21-003 | ✅ | HF-Catalog-Backend live verifiziert; Commit `50ac497`. |
+| V21-004…012 | ⬜ | offen (siehe Masterplan §4). |
 
 ## Fehler dieser Phase
 
