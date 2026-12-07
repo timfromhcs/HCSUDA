@@ -1461,6 +1461,44 @@ std::string handleRequest(const std::string& method, const std::string& target,
         }
         return response(200, result.json);
     }
+    if (method == "GET" && path == "/api/v1/models/hf/fit") {
+        /* V21-004: classify a candidate file size against the measured hardware
+           profile. Query: ?bytes=<file bytes>&kv=<kv estimate, optional>. */
+        const hcs::inference::HardwareProfile profile = hcs::inference::probeHardwareProfile();
+        uint64_t fileBytes = 0;
+        uint64_t kvBytes = 0;
+        const std::string queryStr = target.find('?') == std::string::npos
+                                         ? std::string()
+                                         : target.substr(target.find('?') + 1);
+        auto parseU64Param = [&](const char* key, uint64_t* out) {
+            const std::string needle = std::string(key) + "=";
+            const size_t pos = queryStr.find(needle);
+            if (pos == std::string::npos) return;
+            const size_t start = pos + needle.size();
+            const size_t end = queryStr.find('&', start);
+            const std::string value = queryStr.substr(
+                start, end == std::string::npos ? std::string::npos : end - start);
+            *out = 0;
+            for (const char c : value) {
+                if (c < '0' || c > '9') return;
+                const uint64_t digit = static_cast<uint64_t>(c - '0');
+                if (*out > (1ULL << 45) / 10) return; /* overflow guard */
+                *out = *out * 10 + digit;
+            }
+        };
+        parseU64Param("bytes", &fileBytes);
+        parseU64Param("kv", &kvBytes);
+        if (fileBytes == 0) {
+            return response(400, errorBody(400, "missing_bytes",
+                                           "provide ?bytes=<file size in bytes>"));
+        }
+        const hcs::inference::FitResult fit =
+            hcs::inference::classifyGgufFit(profile, fileBytes, kvBytes);
+        std::string json = hcs::inference::fitResultToJson(fit, profile);
+        json.pop_back();
+        json += ",\"profile\":" + hcs::inference::hardwareProfileToJson(profile) + "}";
+        return response(200, json);
+    }
     if (method == "GET" && path == "/api/v1/models/inspect") {
         hcs::service::SettingsStore settings(config.settingsDir.empty()
                                                  ? std::filesystem::path()

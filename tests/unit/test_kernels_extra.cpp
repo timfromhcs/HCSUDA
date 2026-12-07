@@ -1033,3 +1033,66 @@ HCS_TEST(dequant_f16_matches_cpu_oracle)
     hcsBufferDestroy(out);
     hcsKernelDestroy(kernel);
 }
+
+HCS_TEST(gemv_q8_0_matches_cpu_oracle)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    /* 3 rows x 96 cols: multi-block rows (3 blocks/row), odd block tail. */
+    constexpr uint32_t kRows = 3, kCols = 96;
+    constexpr uint32_t kBlocksPerRow = (kCols + 31) / 32;
+    constexpr size_t kRowBytes = kBlocksPerRow * 34;
+    std::vector<float> w(kRows * kCols), x(kCols);
+    testutil::fillPattern(w, 0.5f, 131);
+    testutil::fillPattern(x, 1.25f, 137);
+    /* Each row occupies a word-aligned stride: rowBytes padded to whole words,
+       exactly what the shader's roundUpWords*4 stride expects. */
+    const uint32_t rowWords = static_cast<uint32_t>((kRowBytes + 3) / 4);
+    std::vector<uint8_t> packed(rowWords * 4u * kRows, 0u);
+    for (uint32_t r = 0; r < kRows; ++r) {
+        HCS_REQUIRE_OK(hcs::memory::quantizeF32ToQ8_0(w.data() + r * kCols,
+                                                      packed.data() + r * rowWords * 4u, kCols));
+    }
+    /* Pack to little-endian u32 words. */
+    std::vector<uint32_t> words(rowWords * kRows, 0u);
+    for (size_t b = 0; b < packed.size(); ++b) {
+        words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+    }
+
+    hcsBuffer q = nullptr, xv = nullptr, out = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &q));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kCols * sizeof(float), x.data(), &xv));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kRows * sizeof(float), nullptr, &out));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemv_q8_0_f32", &kernel));
+    testutil::PushConsts push{};
+    push.u0 = kRows;
+    std::memcpy(&push.f0, &kCols, sizeof(kCols));
+    push.u1 = rowWords;
+    auto desc = testutil::makeDispatch({q, xv, out}, kRows, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    std::vector<float> got(kRows, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(out, 0, got.data(), kRows * sizeof(float)));
+
+    /* CPU oracle: dequantize each row then dot with x, same accumulation order. */
+    for (uint32_t r = 0; r < kRows; ++r) {
+        std::vector<float> row(kCols);
+        HCS_REQUIRE_OK(hcs::memory::dequantizeQ8_0ToF32(packed.data() + r * rowWords * 4u,
+                                                        row.data(), kCols));
+        float acc = 0.0f;
+        for (uint32_t k = 0; k < kCols; ++k) acc += row[k] * x[k];
+        if (std::fabs(got[r] - acc) > 1e-4f) {
+            char text[160];
+            std::snprintf(text, sizeof(text), "row=%u got=%.9g want=%.9g", r, got[r], acc);
+            hcstest::reportFailure(__FILE__, __LINE__, "gemv_q8_0_matches_cpu_oracle", text);
+            hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out);
+            hcsKernelDestroy(kernel);
+            return;
+        }
+    }
+    hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out);
+    hcsKernelDestroy(kernel);
+}
