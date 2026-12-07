@@ -53,7 +53,8 @@ enum class KernelId : int {
     PlasmaRgbaU32 = 26,
     DequantQ8_0F32 = 27,
     DequantF16F32 = 28,
-    Count = 29
+    GemvQ8_0F32 = 29,
+    Count = 30
 };
 
 struct KernelDef {

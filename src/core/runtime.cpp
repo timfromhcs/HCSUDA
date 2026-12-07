@@ -73,6 +73,8 @@ const hcs::KernelDef kKernels[] = {
      "rgba[y*w+x] animated compute shader pixel output"},
     {"dequant_f16_f32", hcs::KernelId::DequantF16F32, 64,
      "y[i] = f16_to_f32(x_bits[i]), IEEE-754 binary16 elementwise"},
+    {"gemv_q8_0_f32", hcs::KernelId::GemvQ8_0F32, 64,
+     "y[r] = sum_k q8_0(W[r,:])[k] * x[k], fused dequant GEMV, row-major Q8_0"},
     {"dequant_q8_0_f32", hcs::KernelId::DequantQ8_0F32, 64,
      "y[i] = q8_0_scale(i/32) * int8_quant(i), ggml Q8_0 block layout (34 B / 32 elems)"},
 };
