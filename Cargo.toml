@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/hcsuda-ir", "crates/hcsuda-trans", "crates/hcsuda-ptx", "crates/hcsuda-rt"]
 
 [workspace.package]
-version = "10.2.0-rc.1"
+version = "10.2.0-rc.2"
 edition = "2021"
 license = "MIT"
 authors = ["HCSMedia & timfromhcs"]

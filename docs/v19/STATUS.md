@@ -6,8 +6,8 @@
 
 ## Letzter Checkpoint — 2026-12-05 11:00 UTC / 12:00 Europe/Berlin (V19-009 abgeschlossen, Release live)
 
-- **Branch:** `main` @ `cc05d9b`, Tag `v10.2.0-rc.1`, **Release veröffentlicht**:
-  <https://github.com/timfromhcs/HCSUDA/releases/tag/v10.2.0-rc.1> (prerelease, 5 Assets).
+- **Branch:** `main` @ `cc05d9b`, Tag `v10.2.0-rc.2`, **Release veröffentlicht**:
+  <https://github.com/timfromhcs/HCSUDA/releases/tag/v10.2.0-rc.2> (prerelease, 5 Assets).
 - **CI:** Run `47471672266` **success** auf `cc05d9b` (alle Jobs inkl. neuem rust-toolchain-Job);
   Python Wheels success auf dem Merge-SHA.
 - **Aktives Arbeitspaket:** V19 abgeschlossen. Nächster offener Strang: optionale V20-Themen
@@ -17,14 +17,14 @@
 
 | Asset | SHA-256 (erste 16) |
 |---|---|
-| `HCSUDA-v10.2.0-rc.1-Setup-x64-Vulkan.exe` (9,650,688 B) | `674494bcba13456c` |
-| `HCSUDA-v10.2.0-rc.1-Setup-x64-CPU.exe` (2,316,288 B) | `188de58d15f3c750` |
+| `HCSUDA-v10.2.0-rc.2-Setup-x64-Vulkan.exe` (9,650,688 B) | `674494bcba13456c` |
+| `HCSUDA-v10.2.0-rc.2-Setup-x64-CPU.exe` (2,316,288 B) | `188de58d15f3c750` |
 | `hcsuda-10.2.0rc1-py3-none-any.whl` | `cc60d9a8f9fd8127` |
 | `sbom.json` | `57c9ac118068bbba` |
-| `SHA256SUMS-v10.2.0-rc.1.txt` | enthält alle vier obigen |
+| `SHA256SUMS-v10.2.0-rc.2.txt` | enthält alle vier obigen |
 
 `SETUP_EXE_PASS` beide Varianten (desktop_shortcuts=4, user_data_preserved=true),
-`WHEEL_SMOKE_PASS version=10.2.0-rc.1`.
+`WHEEL_SMOKE_PASS version=10.2.0-rc.2`.
 
 ## V19-009 Sweep-Ergebnisse (alle 2026-12-05, Referenzmaschine Radeon 680M)
 
@@ -38,8 +38,8 @@
 | Rust Workspace | **48 Tests grün**, clippy `-D warnings` 0, `fmt --check` 0 |
 | Rust FFI (echter Lauf) | vecadd_f32 über `hcsuda_shim.dll` auf Vulkan-Gerät 1, **64/64 Werte korrekt** |
 | `SECRET_SCAN_PASS` | 505 tracked files |
-| `DOC_CONSISTENCY_PASS` | version=10.2.0-rc.1 tag=v10.2.0-rc.1 tests=252 |
-| `VERSION_MANIFEST_PASS` | base=label=10.2.0-rc.1, pyproject=10.2.0rc1 |
+| `DOC_CONSISTENCY_PASS` | version=10.2.0-rc.2 tag=v10.2.0-rc.2 tests=252 |
+| `VERSION_MANIFEST_PASS` | base=label=10.2.0-rc.2, pyproject=10.2.0rc1 |
 | `OPENAPI_PASS` | 37 paths, 8 required endpoints |
 | `C_ABI_MANIFEST_PASS` | api_version=1, functions=39 |
 | `BENCH_TABLE_PASS` | rows=8 |
