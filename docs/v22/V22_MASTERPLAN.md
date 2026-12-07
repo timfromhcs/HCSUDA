@@ -26,3 +26,15 @@
 - No CUDA-binary execution claims (unchanged).
 - No model downloads bundled; downloads stay explicit user actions with URL/size/hash visible.
 - chipStar oracle stays pinned-and-deferred until an approved LLVM 18–20 toolchain exists.
+## 2026-12-08 license + format check (V22-001, part 1)
+
+- `razoring/diffusion.gguf`: **MIT** license confirmed (`/license` → spdx_id MIT), 1 star.
+- README verdict: "**Unmodified GGUF Weights**: Loads standard GGUF models directly" — it is a
+  CUDA-13-only inference engine consuming llama.cpp-style GGUF; **no new container format exists
+  to reverse**. Marlin repacking happens in-VRAM at load time on NVIDIA only.
+- Consequence: V22-001 as "new format spike" is **disproven by evidence**. The V21 reader
+  (`inspectGgufTensors`) already covers any such model's tensor table.
+- V22-001 redefined: end-to-end proof that a real public GGUF (any license-clean small model)
+  passes our reader + fit classification — using the existing HF catalog surface with the owner
+  visible URL/size/hash rule. V22-002 (diffusion_reader) is dropped unless a genuinely new
+  container appears.
