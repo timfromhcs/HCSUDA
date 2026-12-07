@@ -819,6 +819,39 @@ async function runSelfTest() {
 const selfTestBtn = document.getElementById('runSelfTest');
 if (selfTestBtn) selfTestBtn.addEventListener('click', runSelfTest);
 
+async function runSetupCheck() {
+  const out = document.getElementById('setupOut');
+  if (!out) return;
+  out.textContent = 'Checking setup…';
+  try {
+    const s = await get('/api/v1/setup/status');
+    const lines = [
+      (s.ok ? 'SETUP_READY' : 'SETUP_INCOMPLETE'),
+      'settings: ' + (s.settings_ok ? 'ok' : 'unreadable'),
+      'model dir: ' + (s.model_dir_configured ? (s.model_dir_exists ? (s.model_dir_writable ? 'ok' : 'not writable') : 'missing') : 'not configured'),
+      'backend: ' + s.backend + ' (' + s.device + ')',
+      'llama tools: ' + (s.llama_tools ? 'found' : 'not found'),
+      'installer assets: ' + (s.installer_present ? 'present' : 'missing')
+    ];
+    if (s.reasons && s.reasons.length) lines.push('reasons: ' + s.reasons.join('; '));
+    out.textContent = lines.join('\\n');
+  } catch (e) { out.textContent = 'SETUP_CHECK_FAIL ' + e.message; }
+}
+async function runSetupRepair() {
+  const out = document.getElementById('setupOut');
+  if (!out) return;
+  out.textContent = 'Running setup repair…';
+  try {
+    const r = await postJson('/api/v1/setup/run', {});
+    out.textContent = 'SETUP_RUN_OK directories_created=' + r.directories_created;
+    await runSetupCheck();
+  } catch (e) { out.textContent = 'SETUP_RUN_FAIL ' + e.message; }
+}
+const setupCheckBtn = document.getElementById('setupCheck');
+if (setupCheckBtn) setupCheckBtn.addEventListener('click', runSetupCheck);
+const setupRunBtn = document.getElementById('setupRun');
+if (setupRunBtn) setupRunBtn.addEventListener('click', runSetupRepair);
+
 // ---------------------------------------------------------------------------
 // V13: light/dark theme toggle. Persisted locally; the default is the pinned
 // dark palette, so an unset value renders the same as before.

@@ -348,6 +348,17 @@ hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onn
    pairing code; no code is persisted. On the phone, open SHWTY Mobile, discover this PC and enter
    the displayed code. LAN mode is explicit opt-in and has no TLS.</p>
   </section>
+  <section><h2>Local Setup (One Click)</h2>
+    <div class="row">
+     <button class="primary" id="setupCheck">Check setup</button>
+     <button class="secondary" id="setupRun">Run setup repair</button>
+    </div>
+    <pre id="setupOut" aria-live="polite">Setup status not checked yet.</pre>
+    <p class="note">Setup status reports real component state: settings store, model directory
+    (configured/existing/writable), the active compute backend and whether installer assets are
+    present. The repair step only creates configured directories and resets an unreadable
+    settings store - it never touches drivers, registry or system files.</p>
+  </section>
   <div class="grid">
    <section><h2>About</h2>
     <p>HCSUDA — HCS Unified Compute Runtime. Made with love by HCSMedia &amp; timfromhcs.</p>

@@ -187,4 +187,11 @@ hcsResult scanDirectory(const std::filesystem::path& dir, std::string* outJson)
     return HCS_SUCCESS;
 }
 
+/* V21-001: adapter-side tensor table over the verified editor parser. */
+hcsResult readTensorTable(const std::filesystem::path& path, GgufTensorMap* outMap)
+{
+    if (!outMap) return fail(HCS_E_INVALID_ARGUMENT, "gguf.tensors", "output map is required");
+    return inspectGgufTensors(path, outMap);
+}
+
 } // namespace hcs::inference

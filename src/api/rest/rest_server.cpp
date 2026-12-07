@@ -1255,7 +1255,10 @@ std::string handleRequest(const std::string& method, const std::string& target,
             }
         }
         auto jsonBool = [](bool v) { return v ? "true" : "false"; };
-        std::string json = std::string("{\"ok\":") + jsonBool(settingsOk && runtimeOk) +
+        /* ok means "ready for use": no blocking reasons. Runtime health alone
+           is not enough - a missing model dir is a setup blocker by definition. */
+        const bool ready = settingsOk && runtimeOk && !modelDir.empty() && modelDirOk && modelDirWritable;
+        std::string json = std::string("{\"ok\":") + jsonBool(ready) +
                            ",\"settings_ok\":" + jsonBool(settingsOk) +
                            ",\"settings_version\":\"" + escapeJson(hcsGetVersionString()) + "\"" +
                            ",\"model_dir_configured\":" + jsonBool(!modelDir.empty()) +

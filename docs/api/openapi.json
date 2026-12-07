@@ -627,6 +627,48 @@
         }
       }
     },
+    "/api/v1/setup/status": {
+      "get": {
+        "summary": "Real setup readiness: settings, model dir, runtime backend, reasons (token required)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/setup/run": {
+      "post": {
+        "summary": "Safe repair steps: create configured directories, reset unreadable settings (token required)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Invalid JSON or unreadable settings"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Directory creation failed"
+          }
+        }
+      }
+    },
     "/api/v1/settings": {
       "get": {
         "summary": "Validated settings with defaults (token never persisted)",
@@ -638,8 +680,7 @@
             "description": "Unauthorized"
           }
         }
-      },
-      "post": {
+      },      "post": {
         "summary": "Validate, persist and return settings (max 16 KiB body)",
         "requestBody": {
           "required": true,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hcsuda/hcsuda.h"
+#include "inference/gguf_editor/gguf_editor.h" /* GgufTensorMap / GgufTensorInfo */
 
 #include <cstdint>
 #include <filesystem>
@@ -31,5 +32,13 @@ hcsResult load(const std::filesystem::path& path);
  * never loads weights or runs inference.
  */
 hcsResult scanDirectory(const std::filesystem::path& dir, std::string* outJson);
+
+/*
+ * V21-001: tensor-table reader for the adapter. Thin wrapper over the verified
+ * gguf_editor parser (inspectGgufTensors) so REST/catalog consumers get the full
+ * descriptor table (names, ggml dtype codes, dims, alignment, data_offset) from
+ * one call. Fails closed identically to the editor parser.
+ */
+hcsResult readTensorTable(const std::filesystem::path& path, GgufTensorMap* outMap);
 
 } // namespace hcs::inference

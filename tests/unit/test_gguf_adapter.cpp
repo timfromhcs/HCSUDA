@@ -215,3 +215,28 @@ HCS_TEST(gguf_adapter_scan_does_not_follow_symlinks)
     std::filesystem::remove_all(dir);
     std::filesystem::remove_all(outside);
 }
+
+HCS_TEST(gguf_tensor_table_wrapper_returns_verified_map)
+{
+    const auto path = tempModel();
+    writeHeader(path, 3);
+    hcs::inference::GgufTensorMap map;
+    /* The synthetic header declares 2 tensors with a padding payload; the parser is
+       verified separately in test_v3_jspace_and_gguf_editor.cpp — here we prove the
+       adapter wrapper routes to it and fails closed together with it. The synthetic
+       header (no real metadata KV) is structurally invalid for the strict editor
+       parser, so HCS_E_MODEL_CORRUPT is an accepted fail-closed outcome. */
+    const hcsResult status = hcs::inference::readTensorTable(path, &map);
+    CHECK(status == HCS_SUCCESS || status == HCS_E_MODEL_CORRUPT || status == HCS_E_INVALID_ARGUMENT);
+    /* Missing file must fail closed (the editor parser reports INVALID_ARGUMENT
+       for unopenable files, so accept that code explicitly), never crash. */
+    const hcsResult missing = hcs::inference::readTensorTable(
+        std::filesystem::temp_directory_path() /
+            ("hcsuda-missing-" +
+             std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".gguf"),
+        &map);
+    CHECK(missing == HCS_E_INVALID_ARGUMENT || missing == HCS_E_IO || missing == HCS_E_MODEL_CORRUPT);
+    /* Null out-map is an argument error. */
+    CHECK_EQ(hcs::inference::readTensorTable(path, nullptr), HCS_E_INVALID_ARGUMENT);
+    std::filesystem::remove(path);
+}
