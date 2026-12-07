@@ -4,9 +4,27 @@
 > Agenten-Invokation ohne Chatverlauf fortgesetzt werden. EIN aktives Arbeitspaket gleichzeitig.
 > Plan: `docs/v21/V21_MASTERPLAN.md`.
 
-## Letzter Checkpoint — 2026-12-07 22:50 UTC (V21-004 abgeschlossen)
+## Letzter Checkpoint — 2026-12-07 23:35 UTC (V21-005 abgeschlossen)
 
-- **Branch:** `main` @ `2bff91e`.
+- **Branch:** `main` @ `f513e9c`.
+- **V21-005 ✅:** Model-Downloader komplett:
+  `src/service/download_jobs.{h,cpp}` (Bounded-Queue mit einem Worker, shared-cancel-Flag,
+  Pfad-Containment doppelt — C++ canonical check + Helper-Präfixcheck), 
+  `scripts/hcs_hf_download.py` (.part-Resume per HTTP-Range, SHA-256 gegen HF-Metadaten,
+  atomarer Rename, Disk-Precheck, 200-GiB-Sicherheitsgrenze, selftest),
+  REST `POST/GET/DELETE /api/v1/models/hf/download[/{id}]` (confirm:true Pflicht,
+  Traversal/Größe fail-closed, strukturierter Fortschritt), Studio-Model-Hub-Tab
+  (Suche→Repo-Baum→Quant-Gruppen→Fit-Badges→Bestätigungsdialog→Live-Polling).
+  **Loop-Fixes:** shared_ptr<atomic> statt atomic-Member (std::list-Kopierbarkeit),
+  json.dumps-Leerzeichen nach Doppelpunkt toleriert (confirm-Check),
+  Content-Length exakt gezählt (34/54) im Framing-Test.
+  **Live-Verifikation:** echter Download von `onnx-community/SmolLM2-135M-Instruct-ONNX`
+  `config.json` (976 bytes) in das konfigurierte Modell-Verzeichnis — resolve→confirm→
+  .part→rename→vault komplett durchlaufen. Ohne Modell-Dir: ehrliches invalid_request.
+  **Evidenz:** 265/268 unit (0 failed), CTest 7/7, live routes 45/45, a11y 22, keyboard 40,
+  OPENAPI 45 paths. Commit `f513e9c`.
+- **Nächstes:** V21-006 Agent-Bench-Harness (tools/agent_bench/, Fixture-YAML + Oracle +
+  Wilson-CI + Failure-Taxonomie).
 - **V21-004 ✅:** Hardware-Profil-Engine: `src/inference/runtime/hardware_profile.{h,cpp}` —
   `probeHardwareProfile()` misst RAM (GlobalMemoryStatusEx/sysinfo) + Vulkan-Memory-Budget
   (hcsGetMemoryBudget mit HCS_MEMORY_FLAG_INTEGRATED → echte UMA-Erkennung, keine Heuristik);
@@ -69,7 +87,8 @@
 | V21-002 | ✅ | Setup-Endpoints + UI-Sektion + gguf-Wrapper; Commit `95bea81`. |
 | V21-003 | ✅ | HF-Catalog-Backend live verifiziert; Commit `50ac497`. |
 | V21-004 | ✅ | Fit-Klassen + Hardware-Profil live auf 680M; Commit `2bff91e`. |
-| V21-005…012 | ⬜ | offen (siehe Masterplan §4). |
+| V21-005 | ✅ | Downloader + Model-Hub-Tab + Live-E2E; Commit `f513e9c`. |
+| V21-006…012 | ⬜ | offen (siehe Masterplan §4). |
 
 ## Fehler dieser Phase
 
