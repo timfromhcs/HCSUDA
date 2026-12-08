@@ -16,6 +16,9 @@ extern const unsigned char hcs_spv_gemv_q8_0[];
 extern const unsigned char hcs_spv_gemv_f16[];
 
 extern const unsigned char hcs_spv_gemv_q8_0_split[];
+
+extern const unsigned char hcs_spv_gemv_f16_split[];
+extern const unsigned int hcs_spv_gemv_f16_split_len;
 extern const unsigned int hcs_spv_gemv_q8_0_split_len;
 extern const unsigned int hcs_spv_gemv_f16_len;
 extern const unsigned int hcs_spv_gemv_q8_0_len;
