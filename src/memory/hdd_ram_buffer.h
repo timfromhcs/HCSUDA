@@ -43,6 +43,13 @@ hcsResult dequantizeQ8_0ToF32(const uint8_t* src, float* dst, size_t element_cou
 hcsResult quantizeF32ToQ4_0(const float* src, uint8_t* dst, size_t element_count);
 hcsResult dequantizeQ4_0ToF32(const uint8_t* src, float* dst, size_t element_count);
 
+/* Q6_K dequantize (ggml layout, 210-byte blocks of 256 elements):
+ * ql[128] lower 4 bits, qh[32] upper 2 bits, int8 scales[16], fp16 d.
+ * y[j] = d * scales[j/16-adjusted] * ((6-bit quant) - 32); reference:
+ * ggml.c dequantize_row_q6_K (ggml-org/llama.cpp, MIT). element_count must be
+ * a multiple of 256; other sizes fail closed. */
+hcsResult dequantizeQ6_KToF32(const uint8_t* src, float* dst, size_t element_count);
+
 struct HddRamConfig {
     uint64_t ram_budget_bytes = 0;  /* 0 = auto conservative fraction of hostAvailableMemory */
     uint64_t chunk_bytes = 4ull << 20;

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.28)
+﻿cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
     VERSION 10.2.0
@@ -51,7 +51,7 @@ set(HCS_SHADER_GENERATED)
 if(HCS_ENABLE_VULKAN)
     set(HCS_SPV_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
     file(MAKE_DIRECTORY "${HCS_SPV_DIR}")
-    set(HCS_SHADERS vecadd vecsub vecmul vecdiv fill copy scale dequant_q8_0 dequant_f16 dequant_q4_0 gemv_q4_0_split gemv_q8_0 gemv_q8_0_split gemv_f16 gemv_f16_split reduce_sum reduce_final matmul matadd matsub matscale matvec gemm dot reduce_max reduce_max_final reduce_min reduce_min_final clamp scan transpose scan_add_offsets histogram plasma_rgba)
+    set(HCS_SHADERS vecadd vecsub vecmul vecdiv fill copy scale dequant_q8_0 dequant_f16 dequant_q4_0 dequant_q6_k gemv_q4_0_split gemv_q8_0 gemv_q8_0_split gemv_f16 gemv_f16_split reduce_sum reduce_final matmul matadd matsub matscale matvec gemm dot reduce_max reduce_max_final reduce_min reduce_min_final clamp scan transpose scan_add_offsets histogram plasma_rgba)
     foreach(shader IN LISTS HCS_SHADERS)
         set(src "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hksl/${shader}.comp")
         set(spv "${HCS_SPV_DIR}/${shader}.spv")
@@ -186,7 +186,7 @@ target_include_directories(hcsuda_core
 #
 # Linux gate note (V19-009): the runtime's thread_local last-error storage is
 # compiled local-exec TLS, which a shared object cannot relocate. The shim is
-# therefore Windows-only until a PIC/initial-exec TLS pass is measured — the
+# therefore Windows-only until a PIC/initial-exec TLS pass is measured â€” the
 # Rust FFI smoke SKIPs honestly on Linux (hcsuda-rt build.rs finds no shim).
 # ---------------------------------------------------------------------------
 if(WIN32)

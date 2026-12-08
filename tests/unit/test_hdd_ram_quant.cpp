@@ -1,4 +1,4 @@
-#include "test_framework.h"
+﻿#include "test_framework.h"
 
 #include "memory/hdd_ram_buffer.h"
 
@@ -135,4 +135,42 @@ HCS_TEST(hdd_ram_quant_overflow_rejected)
     const size_t huge = (std::numeric_limits<size_t>::max)() / 2;
     CHECK_EQ(hcs::memory::quantizedByteSize(hcs::memory::QuantFormat::F32, huge, &out_bytes),
              HCS_E_INVALID_ARGUMENT);
+}
+
+HCS_TEST(q6_k_cpu_dequant_formula)
+{
+    /* Hand-built block: d = 1.0 (fp16 0x3C00 at 208), scales = 1 at 192,
+       all 6-bit quants = 33 (dequant = 33 - 32 = 1). Packing follows the
+       dequant reference: q1 ql[l]&F | qh[l]bits01; q2 ql[l+32]&F | qh bits23;
+       q3 ql[l]>>4 | qh bits45; q4 ql[l+32]>>4 | qh bits67. */
+    constexpr size_t kBlockBytes = 210;
+    constexpr size_t kElems = 256;
+    std::vector<uint8_t> block(kBlockBytes, 0);
+    block[208] = 0x00;
+    block[209] = 0x3C;
+    for (int i = 0; i < 16; ++i) block[192 + i] = 1;
+    for (size_t n = 0; n < kElems; n += 128) {
+        uint8_t* ql = block.data() + n / 2;
+        uint8_t* qh = block.data() + 128 + n / 4;
+        for (int l = 0; l < 32; ++l) {
+            ql[l]      = static_cast<uint8_t>((ql[l] & 0xF0) | 0x1);
+            ql[l + 32] = static_cast<uint8_t>((ql[l + 32] & 0xF0) | 0x1);
+            ql[l]      = static_cast<uint8_t>((ql[l] & 0x0F) | 0x10);
+            ql[l + 32] = static_cast<uint8_t>((ql[l + 32] & 0x0F) | 0x10);
+            qh[l]      = static_cast<uint8_t>((qh[l] & 0xFC) | 0x2);
+            qh[l]      = static_cast<uint8_t>((qh[l] & 0xF3) | (0x2 << 2));
+            qh[l]      = static_cast<uint8_t>((qh[l] & 0xCF) | (0x2 << 4));
+            qh[l]      = static_cast<uint8_t>((qh[l] & 0x3F) | (0x2 << 6));
+        }
+    }
+    std::vector<float> out(kElems, -99.0f);
+    HCS_REQUIRE_OK(hcs::memory::dequantizeQ6_KToF32(block.data(), out.data(), kElems));
+    for (size_t i = 0; i < kElems; ++i) {
+        if (std::fabs(out[i] - 1.0f) > 1e-6f) {
+            char text[160];
+            std::snprintf(text, sizeof(text), "i=%zu got=%.9g want=1.0", i, out[i]);
+            hcstest::reportFailure(__FILE__, __LINE__, "q6_k_cpu_dequant_formula", text);
+            return;
+        }
+    }
 }

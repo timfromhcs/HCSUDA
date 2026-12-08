@@ -1,4 +1,4 @@
-#include "test_framework.h"
+﻿#include "test_framework.h"
 #include "test_helpers.h"
 #include "memory/hdd_ram_buffer.h"
 
@@ -1262,7 +1262,7 @@ HCS_TEST(v21_1_gemv_ab_timing_probe)
     HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemv_q8_0_f32", &simple));
     HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemv_q8_0_split_f32", &split));
 
-    /* Split writes partials — needs kSplits*rows floats (dedicated buffer). */
+    /* Split writes partials â€” needs kSplits*rows floats (dedicated buffer). */
     hcsBuffer part = nullptr;
     HCS_REQUIRE_OK(testutil::makeBuffer(
         session.context, kSplits * kRows * sizeof(float), nullptr, &part));
@@ -1669,5 +1669,70 @@ HCS_TEST(gemv_q4_0_split_matches_cpu_oracle)
         }
     }
     hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out);
+    hcsKernelDestroy(kernel);
+}
+
+HCS_TEST(dequant_q6_k_matches_cpu_oracle)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    constexpr uint32_t kN = 512;  /* 2 blocks of 256 */
+    /* Build 2 synthetic blocks via the verified packing (quant 33, d=1.0,
+       scales=1 for block 0; quant 40, d=2.0 fp16, scales=2 for block 1). */
+    constexpr size_t kBlockBytes = 210;
+    std::vector<uint8_t> packed(kBlockBytes * 2, 0);
+    auto fillBlock = [&](uint8_t* block, uint16_t dBits, int8_t scale, int low4, int high2) {
+        block[208] = static_cast<uint8_t>(dBits & 0xFF);
+        block[209] = static_cast<uint8_t>((dBits >> 8) & 0xFF);
+        for (int i = 0; i < 16; ++i) block[192 + i] = static_cast<uint8_t>(scale);
+        for (size_t n = 0; n < 256; n += 128) {
+            uint8_t* ql = block + n / 2;
+            uint8_t* qh = block + 128 + n / 4;
+            for (int l = 0; l < 32; ++l) {
+                ql[l]      = static_cast<uint8_t>((ql[l] & 0xF0) | low4);
+                ql[l + 32] = static_cast<uint8_t>((ql[l + 32] & 0xF0) | low4);
+                ql[l]      = static_cast<uint8_t>((ql[l] & 0x0F) | (low4 << 4));
+                ql[l + 32] = static_cast<uint8_t>((ql[l + 32] & 0x0F) | (low4 << 4));
+                qh[l]      = static_cast<uint8_t>((qh[l] & 0xFC) | high2);
+                qh[l]      = static_cast<uint8_t>((qh[l] & 0xF3) | (high2 << 2));
+                qh[l]      = static_cast<uint8_t>((qh[l] & 0xCF) | (high2 << 4));
+                qh[l]      = static_cast<uint8_t>((qh[l] & 0x3F) | (high2 << 6));
+            }
+        }
+    };
+    fillBlock(packed.data(), 0x3C00, 1, 1, 2);        /* quant 33, d=1, sc=1 -> 1.0 */
+    fillBlock(packed.data() + kBlockBytes, 0x4000, 2, 3, 1); /* quant 51 (3|16), d=2, sc=2 -> 2*2*(51-32)=76 */
+    std::vector<uint32_t> words((packed.size() + 3) / 4, 0u);
+    for (size_t b = 0; b < packed.size(); ++b) {
+        words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+    }
+
+    hcsBuffer q = nullptr, out = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &q));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kN * sizeof(float), nullptr, &out));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "dequant_q6_k_f32", &kernel));
+    testutil::PushConsts push{};
+    push.u0 = kN;
+    auto desc = testutil::makeDispatch({q, out}, (kN + 63) / 64, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    std::vector<float> got(kN, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(out, 0, got.data(), kN * sizeof(float)));
+    std::vector<float> want(kN, 0.0f);
+    HCS_REQUIRE_OK(hcs::memory::dequantizeQ6_KToF32(packed.data(), want.data(), kN));
+    for (uint32_t i = 0; i < kN; ++i) {
+        if (std::fabs(got[i] - want[i]) > 1e-6f) {
+            char text[160];
+            std::snprintf(text, sizeof(text), "i=%u got=%.9g want=%.9g", i, got[i], want[i]);
+            hcstest::reportFailure(__FILE__, __LINE__, "dequant_q6_k_matches_cpu_oracle", text);
+            hcsBufferDestroy(q); hcsBufferDestroy(out);
+            hcsKernelDestroy(kernel);
+            return;
+        }
+    }
+    hcsBufferDestroy(q); hcsBufferDestroy(out);
     hcsKernelDestroy(kernel);
 }

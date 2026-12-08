@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Vulkan compute backend.
  *
  * Design notes (see docs/architecture/ADR-0002-vulkan-backend.md):
@@ -702,6 +702,7 @@ SpvBlob blobFor(KernelId id)
     case KernelId::GemvF16SplitF32: return {hcs_spv_gemv_f16_split, hcs_spv_gemv_f16_split_len};
     case KernelId::DequantQ4_0F32: return {hcs_spv_dequant_q4_0, hcs_spv_dequant_q4_0_len};
     case KernelId::GemvQ4_0SplitF32: return {hcs_spv_gemv_q4_0_split, hcs_spv_gemv_q4_0_split_len};
+    case KernelId::DequantQ6_KF32: return {hcs_spv_dequant_q6_k, hcs_spv_dequant_q6_k_len};
     default: return {nullptr, 0};
     }
 }
@@ -1541,7 +1542,7 @@ public:
         }
 
         /* V20-006: timeline-capable flows signal the monotone flow timeline instead of
-         * creating a per-submit fence. The memory barrier above stays mandatory — the
+         * creating a per-submit fence. The memory barrier above stays mandatory â€” the
          * timeline only orders execution, it does not make shader writes visible. */
         VulkanFlow* targetFlow = flow && flow->impl
                                      ? dynamic_cast<VulkanFlow*>(flow->impl.get())

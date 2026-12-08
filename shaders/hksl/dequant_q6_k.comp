@@ -1,0 +1,81 @@
+#version 450
+// HCSUDA built-in kernel: ggml Q6_K -> F32 dequantize.
+// Layout (ggml.c dequantize_row_q6_K reference, 210-byte blocks of 256):
+//   ql[128] lower 4 bits, qh[64] upper 2 bits, int8 scales[16], fp16 d at 208.
+// Element order (per 128-group n, per l in 0..31, is = l/16):
+//   y[n+l+0]  = d * sc[n/16 + is + 0] * ((ql[n/2+l]&F) | ((qh[n/4+l]>>0&3)<<4)) - 32)
+//   y[n+l+32] = d * sc[... + 2] * ((ql[n/2+l+32]&F) | ((qh[..]>>2&3)<<4)) - 32)
+//   y[n+l+64] = d * sc[... + 4] * ((ql[n/2+l]>>4) | ((qh[..]>>4&3)<<4)) - 32)
+//   y[n+l+96] = d * sc[... + 6] * ((ql[n/2+l+32]>>4) | ((qh[..]>>6&3)<<4)) - 32)
+layout(local_size_x = 64) in;
+
+layout(binding = 0) buffer Q { uint q[]; };
+layout(binding = 1) buffer Y { float y[]; };
+
+layout(push_constant) uniform PC {
+    uint n;    /* element count, multiple of 256 */
+    uint pad0;
+    uint pad1;
+    uint pad2;
+} pc;
+
+float u16ToF32(uint h)
+{
+    uint sign = (h >> 15) & 1u;
+    uint exp = (h >> 10) & 31u;
+    uint man = h & 1023u;
+    float v;
+    if (exp == 0u) {
+        if (man == 0u) { v = 0.0f; }
+        else { v = float(man) / 1024.0f * pow(2.0f, -14.0f); }
+    } else if (exp == 31u) {
+        v = (man == 0u) ? (1.0f / 0.0f) : (0.0f / 0.0f);
+    } else {
+        v = float(man | 1024u) / 1024.0f * pow(2.0f, float(int(exp) - 15));
+    }
+    return sign == 1u ? -v : v;
+}
+
+uint readByte(uint byteIdx)
+{
+    return (q[byteIdx >> 2] >> ((byteIdx & 3u) * 8u)) & 255u;
+}
+
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+    if (i < pc.n) {
+        const uint block = i / 256u;
+        const uint j = i % 256u;
+        const uint blockBase = block * 210u;
+        const uint dLo = readByte(blockBase + 208u);
+        const uint dHi = readByte(blockBase + 209u);
+        const float d = u16ToF32(dLo | (dHi << 8));
+        const uint n = (j / 128u) * 128u;
+        const uint l = j % 128u;
+        const uint is = (l / 16u);
+        const uint qlBase = blockBase + n / 2u;
+        const uint qhBase = blockBase + 128u + n / 4u;
+        const uint scBase = blockBase + 192u;
+        int q;
+        uint scOff;
+        if (l < 32u) {
+            q = int((readByte(qlBase + l) & 15u) | ((readByte(qhBase + l) & 3u) << 4)) - 32;
+            scOff = is + 0u;
+        } else if (l < 64u) {
+            uint m = l - 32u;
+            q = int((readByte(qlBase + 32u + m) & 15u) | ((readByte(qhBase + m) >> 2 & 3u) << 4)) - 32;
+            scOff = is + 2u;
+        } else if (l < 96u) {
+            uint m = l - 64u;
+            q = int((readByte(qlBase + m) >> 4) | ((readByte(qhBase + m) >> 4 & 3u) << 4)) - 32;
+            scOff = is + 4u;
+        } else {
+            uint m = l - 96u;
+            q = int((readByte(qlBase + 32u + m) >> 4) | ((readByte(qhBase + m) >> 6 & 3u) << 4)) - 32;
+            scOff = is + 6u;
+        }
+        const int sc = int(readByte(scBase + scOff));
+        y[i] = d * float(sc) * float(q);
+    }
+}

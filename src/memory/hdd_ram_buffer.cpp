@@ -1,4 +1,4 @@
-#include "memory/hdd_ram_buffer.h"
+﻿#include "memory/hdd_ram_buffer.h"
 
 #include "core/internal.h"
 
@@ -240,6 +240,58 @@ hcsResult dequantizeQ8_0ToF32(const uint8_t* src, float* dst, size_t element_cou
     return HCS_SUCCESS;
 }
 
+hcsResult dequantizeQ6_KToF32(const uint8_t* src, float* dst, size_t element_count)
+{
+    /* ggml layout: 210-byte blocks of 256 elements.
+     *   ql[128]  lower 4 bits
+     *   qh[32]   upper 2 bits
+     *   scales   int8[16]
+     *   d        fp16 super-block scale
+     * Reference: ggml.c dequantize_row_q6_K (ggml-org/llama.cpp, MIT),
+     * fetched 2026-12-08; the element order and scale indexing follow it
+     * exactly. */
+    constexpr size_t kQ6_KBlockBytes = 210;
+    constexpr size_t kQ6_KBlockElems = 256;
+    if (element_count == 0) return HCS_SUCCESS;
+    if (!src || !dst) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, "dequantizeQ6_KToF32", "null pointer");
+    }
+    if (element_count % kQ6_KBlockElems != 0) {
+        return hcs::fail(HCS_E_INVALID_ARGUMENT, "dequantizeQ6_KToF32",
+                         "element_count must be a multiple of 256");
+    }
+    const size_t blocks = element_count / kQ6_KBlockElems;
+    for (size_t blk = 0; blk < blocks; ++blk) {
+        const uint8_t* block = src + blk * kQ6_KBlockBytes;
+        const uint8_t* ql = block;          /* 128 bytes */
+        const uint8_t* qh = ql + 128;       /* 64 bytes */
+        const int8_t* sc = reinterpret_cast<const int8_t*>(qh + 64); /* 16 bytes */
+        constexpr size_t kDOffset = 208; /* ql[128] + qh[64] + scales[16] */
+        const uint16_t d_f16 = static_cast<uint16_t>(block[kDOffset]) |
+                               static_cast<uint16_t>(block[kDOffset + 1]) << 8;
+        float* y = dst + blk * kQ6_KBlockElems;
+        /* dequantize_row_q6_K: n steps of 128, l of 32, is = l/16 within each
+         * 128-group offset by the scales pointer advancing 8 per group. */
+        for (size_t n = 0; n < kQ6_KBlockElems; n += 128) {
+            const uint8_t* qln = ql + (n / 2);   /* ql advances 64 per 128-group */
+            const uint8_t* qhn = qh + (n / 4);   /* qh advances 32 per 128-group */
+            const int8_t* scn = sc + (n / 16);   /* scales advance 8 per group */
+            for (size_t l = 0; l < 32; ++l) {
+                const int8_t q1 = static_cast<int8_t>((qln[l + 0] & 0xF) | (((qhn[l] >> 0) & 3) << 4)) - 32;
+                const int8_t q2 = static_cast<int8_t>((qln[l + 32] & 0xF) | (((qhn[l] >> 2) & 3) << 4)) - 32;
+                const int8_t q3 = static_cast<int8_t>((qln[l + 0] >> 4) | (((qhn[l] >> 4) & 3) << 4)) - 32;
+                const int8_t q4 = static_cast<int8_t>((qln[l + 32] >> 4) | (((qhn[l] >> 6) & 3) << 4)) - 32;
+                const size_t is = l / 16;
+                const float d = f16ToF32(d_f16);
+                y[n + l + 0]  = d * scn[is + 0] * static_cast<float>(q1);
+                y[n + l + 32] = d * scn[is + 2] * static_cast<float>(q2);
+                y[n + l + 64] = d * scn[is + 4] * static_cast<float>(q3);
+                y[n + l + 96] = d * scn[is + 6] * static_cast<float>(q4);
+            }
+        }
+    }
+    return HCS_SUCCESS;
+}
 hcsResult quantizeF32ToQ4_0(const float* src, uint8_t* dst, size_t element_count)
 {
     if (element_count == 0) return HCS_SUCCESS;

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "hcsuda/hcsuda.h"
 
@@ -59,7 +59,8 @@ enum class KernelId : int {
     GemvF16SplitF32 = 32,
     DequantQ4_0F32 = 33,
     GemvQ4_0SplitF32 = 34,
-    Count = 35
+    DequantQ6_KF32 = 35,
+    Count = 36
 };
 
 struct KernelDef {

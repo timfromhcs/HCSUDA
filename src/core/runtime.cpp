@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Runtime entry points of the stable C ABI: lifetime, enumeration, handle
  * validation, and dispatch routing to the selected backend.
  */
@@ -71,6 +71,8 @@ const hcs::KernelDef kKernels[] = {
     {"copy_f32", hcs::KernelId::CopyF32, 64, "out[i] = x[i]"},
     {"plasma_rgba_u32", hcs::KernelId::PlasmaRgbaU32, 16,
      "rgba[y*w+x] animated compute shader pixel output"},
+    {"dequant_q6_k_f32", hcs::KernelId::DequantQ6_KF32, 64,
+     "y[j] = d * scales[16] * (6bit-32), ggml Q6_K layout (210 B / 256 elems)"},
     {"gemv_q4_0_split_f32", hcs::KernelId::GemvQ4_0SplitF32, 64,
      "partials[split*rows+row] = sum over k-slice of q4_0(W[r,:])[k]*x[k], split GEMV, HCS Q4_0 layout"},
     {"dequant_q4_0_f32", hcs::KernelId::DequantQ4_0F32, 64,

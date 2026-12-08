@@ -1,0 +1,25 @@
+﻿{
+  "schema_version": 1,
+  "id": "dequant_q6_k_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "ggml Q6_K dequantize: 210-byte blocks of 256 elements (ql[128] lower4, qh[64] upper2, int8 scales[16], fp16 d at 208); y[j] = d * scales[...] * (6bit - 32) exactly per ggml.c dequantize_row_q6_K",
+  "inputs": [
+    { "name": "q", "dtype": "u32", "address_space": "storage", "layout": "little-endian words of the packed Q6_K byte stream" }
+  ],
+  "outputs": [
+    { "name": "y", "dtype": "f32", "address_space": "storage" }
+  ],
+  "shape": { "rank": 1, "alignment_bytes": 4 },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "exact per-element d*scale*quant",
+    "absolute_tolerance": 1e-06,
+    "relative_tolerance": 0.0
+  },
+  "dispatch": { "local_size_x": 64 },
+  "backends": [
+    { "backend": "cpu", "status": "unsupported", "test_id": "dequant_q6_k_matches_cpu_oracle", "reason": "shader-only kernel; the CPU oracle is dequantizeQ6_KToF32 in memory/hdd_ram_buffer (ggml.c reference, MIT)" },
+    { "backend": "vulkan", "status": "verified", "test_id": "dequant_q6_k_matches_cpu_oracle" }
+  ]
+}
