@@ -79,6 +79,7 @@ int main(int argc, char** argv)
         return 1;
     }
     std::vector<hcsDeviceInfo> infos(count);
+    std::vector<uint32_t> queueCounts(count, 0);
     result = hcsEnumerateDevices(infos.data(), &count);
     if (result != HCS_SUCCESS) {
         std::fprintf(stderr, "device enumeration failed: %s\n", hcsResultString(result));
@@ -97,6 +98,7 @@ int main(int argc, char** argv)
             hcsDeviceCaps caps{};
             caps.struct_size = sizeof(caps);
             hcsGetDeviceCaps(device, &caps);
+            queueCounts[i] = caps.compute_queue_count;
             hcsMemoryBudget budget{};
             budget.struct_size = sizeof(budget);
             hcsGetMemoryBudget(device, &budget);
@@ -125,12 +127,28 @@ int main(int argc, char** argv)
                         static_cast<unsigned long long>(budget.budget_bytes),
                         static_cast<unsigned long long>(budget.usage_bytes));
         }
+        /* V22-004: pure-compute readiness per device, derived ONLY from data
+           queried in the loop above (Vulkan 1.3+ API, compute queues). Driver-
+           reported capability diagnostic — not a benchmark, no vendor claim. */
+        std::printf("],\"pure_compute\":[");
+        for (uint32_t i = 0; i < count; ++i) {
+            const bool isVulkan = infos[i].backend != HCS_BACKEND_CPU;
+            const uint32_t major = isVulkan ? vkMajor(infos[i].api_version) : 0;
+            const uint32_t minor = isVulkan ? vkMinor(infos[i].api_version) : 0;
+            const bool ready = isVulkan && (major > 1 || (major == 1 && minor >= 3)) &&
+                               queueCounts[i] > 0;
+            std::printf("%s{\"index\":%u,\"backend\":\"%s\",\"api_major\":%u,\"api_minor\":%u,"
+                        "\"compute_queues\":%u,\"ready\":%s}",
+                        i == 0 ? "" : ",", i, hcsBackendName(infos[i].backend), major, minor,
+                        queueCounts[i], ready ? "true" : "false");
+        }
+        std::printf("]");
         uint32_t kernelCount = 0;
         hcsEnumerateKernels(nullptr, &kernelCount);
         std::vector<hcsKernelInfo> kernels(kernelCount);
         for (auto& item : kernels) item.struct_size = sizeof(item);
         hcsEnumerateKernels(kernels.data(), &kernelCount);
-        std::printf("],\"kernel_count\":%u,\"kernels\":[", kernelCount);
+        std::printf(",\"kernel_count\":%u,\"kernels\":[", kernelCount);
         for (uint32_t i = 0; i < kernelCount; ++i) {
             std::printf("%s\"%s\"", i == 0 ? "" : ",", hcs::cli::escapeJsonAscii(kernels[i].name).c_str());
         }
