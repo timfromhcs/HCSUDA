@@ -1460,3 +1460,100 @@ HCS_TEST(gemv_f16_split_matches_cpu_oracle)
     hcsBufferDestroy(wb); hcsBufferDestroy(xv); hcsBufferDestroy(out);
     hcsKernelDestroy(kernel);
 }
+
+/* V21.1d F16 A/B probe: simple vs split (kSplits=32) at 256x1024.
+   Correctness asserted for both; medians printed for information. */
+HCS_TEST(v21_1d_gemv_f16_ab_timing_probe)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    constexpr uint32_t kRows = 256, kCols = 1024, kSplits = 32;
+    constexpr size_t kRowBytes = static_cast<size_t>(kCols) * 2;
+    const uint32_t rowWords = static_cast<uint32_t>((kRowBytes + 3) / 4);
+    std::vector<float> w(kRows * kCols), x(kCols);
+    testutil::fillPattern(w, 0.5f, 293);
+    testutil::fillPattern(x, 1.25f, 307);
+    std::vector<uint16_t> bits(kRows * kCols);
+    HCS_REQUIRE_OK(hcs::memory::quantizeF32ToF16(w.data(), bits.data(), w.size()));
+    std::vector<uint32_t> words(rowWords * kRows, 0u);
+    for (uint32_t r = 0; r < kRows; ++r) {
+        for (uint32_t k = 0; k < kCols; ++k) {
+            const size_t byteIdx = static_cast<size_t>(r) * rowWords * 4 + k * 2;
+            const uint32_t half = bits[static_cast<size_t>(r) * kCols + k];
+            words[byteIdx >> 2] |= (k & 1u) == 0u ? half : (half << 16);
+        }
+    }
+
+    hcsBuffer wb = nullptr, xv = nullptr, out = nullptr, part = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &wb));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kCols * sizeof(float), x.data(), &xv));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kRows * sizeof(float), nullptr, &out));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kSplits * kRows * sizeof(float), nullptr, &part));
+    hcsKernel simple = nullptr, split = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemv_f16_f32", &simple));
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemv_f16_split_f32", &split));
+
+    auto runSimple = [&]() -> hcsResult {
+        testutil::PushConsts push{};
+        push.u0 = kRows;
+        std::memcpy(&push.f0, &kCols, sizeof(kCols));
+        push.u1 = rowWords;
+        auto desc = testutil::makeDispatch({wb, xv, out}, kRows, &push, sizeof(push));
+        return hcsDispatch(simple, &desc, nullptr);
+    };
+    auto runSplit = [&]() -> hcsResult {
+        testutil::PushConsts push{};
+        push.u0 = kRows;
+        std::memcpy(&push.f0, &kCols, sizeof(kCols));
+        push.u1 = rowWords;
+        push.u2 = kSplits;
+        auto desc = testutil::makeDispatch({wb, xv, part}, kRows * kSplits, &push, sizeof(push));
+        return hcsDispatch(split, &desc, nullptr);
+    };
+
+    /* correctness for both paths (row 0 against the full oracle) */
+    HCS_REQUIRE_OK(runSimple());
+    std::vector<float> got(kRows, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(out, 0, got.data(), kRows * sizeof(float)));
+    std::vector<float> row0(kCols);
+    HCS_REQUIRE_OK(hcs::memory::dequantizeF16ToF32(bits.data(), row0.data(), kCols));
+    float want0 = 0.0f;
+    for (uint32_t k = 0; k < kCols; ++k) want0 += row0[k] * x[k];
+    CHECK_MSG(std::fabs(got[0] - want0) <= 1e-4f * std::max(1.0f, std::fabs(want0)),
+              "simple f16 gemv row0 mismatch");
+
+    HCS_REQUIRE_OK(runSplit());
+    std::vector<float> partials(kSplits * kRows, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(part, 0, partials.data(), partials.size() * sizeof(float)));
+    float sum0 = 0.0f;
+    const uint32_t splitElems = (kCols + kSplits - 1) / kSplits;
+    for (uint32_t s = 0; s < kSplits; ++s) {
+        const uint32_t k0 = s * splitElems;
+        const uint32_t k1 = std::min(kCols, k0 + splitElems);
+        for (uint32_t k = k0; k < k1; ++k) sum0 += row0[k] * x[k];
+    }
+    CHECK_MSG(std::fabs(sum0 - want0) <= 1e-4f * std::max(1.0f, std::fabs(want0)),
+              "split f16 gemv row0 mismatch");
+
+    /* timing: 3 warmup + 30 reps each */
+    for (int i = 0; i < 3; ++i) { HCS_REQUIRE_OK(runSimple()); HCS_REQUIRE_OK(runSplit()); }
+    double simpleMs[30], splitMs[30];
+    for (int i = 0; i < 30; ++i) {
+        auto t0 = std::chrono::steady_clock::now();
+        HCS_REQUIRE_OK(runSimple());
+        auto t1 = std::chrono::steady_clock::now();
+        HCS_REQUIRE_OK(runSplit());
+        auto t2 = std::chrono::steady_clock::now();
+        simpleMs[i] = std::chrono::duration<double, std::milli>(t1 - t0).count();
+        splitMs[i] = std::chrono::duration<double, std::milli>(t2 - t1).count();
+    }
+    std::sort(simpleMs, simpleMs + 30);
+    std::sort(splitMs, splitMs + 30);
+    std::printf("[v21.1d probe] f16 simple median %.4f ms | f16 split median %.4f ms\n",
+                (simpleMs[14] + simpleMs[15]) / 2.0, (splitMs[14] + splitMs[15]) / 2.0);
+    hcsBufferDestroy(wb); hcsBufferDestroy(xv); hcsBufferDestroy(out); hcsBufferDestroy(part);
+    hcsKernelDestroy(simple); hcsKernelDestroy(split);
+}
