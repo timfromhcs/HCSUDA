@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "dequant_q4_0_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "Q4_0 dequantize matching the HCS CPU oracle layout: 18-byte blocks of 32 elements, fp16 scale + 16 packed nibble bytes (byte j: element j low, element j+16 high), signed via -8 offset",
+  "inputs": [
+    { "name": "q", "dtype": "u32", "address_space": "storage", "layout": "little-endian words of the packed Q4_0 byte stream" }
+  ],
+  "outputs": [
+    { "name": "y", "dtype": "f32", "address_space": "storage" }
+  ],
+  "shape": { "rank": 1, "alignment_bytes": 4 },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "exact per-element f16 scale multiply",
+    "absolute_tolerance": 1e-06,
+    "relative_tolerance": 0.0
+  },
+  "dispatch": { "local_size_x": 64 },
+  "backends": [
+    { "backend": "cpu", "status": "unsupported", "test_id": "dequant_q4_0_matches_cpu_oracle", "reason": "shader-only kernel; the CPU oracle is dequantizeQ4_0ToF32 in memory/hdd_ram_buffer" },
+    { "backend": "vulkan", "status": "verified", "test_id": "dequant_q4_0_matches_cpu_oracle" }
+  ]
+}

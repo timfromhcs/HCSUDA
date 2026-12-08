@@ -57,7 +57,8 @@ enum class KernelId : int {
     GemvF16F32 = 30,
     GemvQ8_0SplitF32 = 31,
     GemvF16SplitF32 = 32,
-    Count = 33
+    DequantQ4_0F32 = 33,
+    Count = 34
 };
 
 struct KernelDef {

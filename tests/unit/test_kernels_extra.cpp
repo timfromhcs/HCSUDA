@@ -1557,3 +1557,47 @@ HCS_TEST(v21_1d_gemv_f16_ab_timing_probe)
     hcsBufferDestroy(wb); hcsBufferDestroy(xv); hcsBufferDestroy(out); hcsBufferDestroy(part);
     hcsKernelDestroy(simple); hcsKernelDestroy(split);
 }
+
+HCS_TEST(dequant_q4_0_matches_cpu_oracle)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    constexpr uint32_t kN = 320;  /* 10 blocks of 32 */
+    std::vector<float> src(kN);
+    testutil::fillPattern(src, 0.25f, 311);
+    std::vector<uint8_t> packed(kN / 32 * 18);
+    HCS_REQUIRE_OK(hcs::memory::quantizeF32ToQ4_0(src.data(), packed.data(), kN));
+    std::vector<uint32_t> words((packed.size() + 3) / 4, 0u);
+    for (size_t b = 0; b < packed.size(); ++b) {
+        words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+    }
+
+    hcsBuffer q = nullptr, out = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &q));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kN * sizeof(float), nullptr, &out));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "dequant_q4_0_f32", &kernel));
+    testutil::PushConsts push{};
+    push.u0 = kN;
+    auto desc = testutil::makeDispatch({q, out}, (kN + 63) / 64, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    std::vector<float> got(kN, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(out, 0, got.data(), kN * sizeof(float)));
+    std::vector<float> want(kN, 0.0f);
+    HCS_REQUIRE_OK(hcs::memory::dequantizeQ4_0ToF32(packed.data(), want.data(), kN));
+    for (uint32_t i = 0; i < kN; ++i) {
+        if (std::fabs(got[i] - want[i]) > 1e-6f) {
+            char text[160];
+            std::snprintf(text, sizeof(text), "i=%u got=%.9g want=%.9g", i, got[i], want[i]);
+            hcstest::reportFailure(__FILE__, __LINE__, "dequant_q4_0_matches_cpu_oracle", text);
+            hcsBufferDestroy(q); hcsBufferDestroy(out);
+            hcsKernelDestroy(kernel);
+            return;
+        }
+    }
+    hcsBufferDestroy(q); hcsBufferDestroy(out);
+    hcsKernelDestroy(kernel);
+}

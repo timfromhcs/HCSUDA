@@ -700,6 +700,7 @@ SpvBlob blobFor(KernelId id)
     case KernelId::GemvF16F32: return {hcs_spv_gemv_f16, hcs_spv_gemv_f16_len};
     case KernelId::GemvQ8_0SplitF32: return {hcs_spv_gemv_q8_0_split, hcs_spv_gemv_q8_0_split_len};
     case KernelId::GemvF16SplitF32: return {hcs_spv_gemv_f16_split, hcs_spv_gemv_f16_split_len};
+    case KernelId::DequantQ4_0F32: return {hcs_spv_dequant_q4_0, hcs_spv_dequant_q4_0_len};
     default: return {nullptr, 0};
     }
 }
