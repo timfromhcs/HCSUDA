@@ -889,3 +889,11 @@
 - **Root-caused CI failures this wave:** (1) download-jobs worker busy-spin when only terminal entries exist — wait predicate now requires a queued job, lazy spawn with EPERM guard, POSIX fail-transition keeps lock; (2) agent-bench selftest assumed pytest on runners + WSL python shims exit 127 — pytest-free oracle + probing interpreter resolver. Both repro'd locally before fixing (V9 §3.2).
 - **Honest scope:** no CUDA-binary claims; gemv numbers are submit+wait wall-clock on one device, not device-timestamp time; Linux download lane is unsupported-by-design and marked failed honestly.
 - **Next:** V21-008 closed-format protocol doc (no-op gate), V21-009 mobile GGUF catalog slice, then bench-table regeneration + claims ledger refresh.
+
+## Checkpoint `V21.1` — split GEMV family + Q4_0 dequant (2026-12-08)
+
+- **Git:** `main`; commits `d8c9343` (split kernel), `fda3bbc` (A/B probe), `afd58f1` (tuning matrix), `3e1e0c4`/`468f764` (bench cases), `18e204d`/`b43bbe0` (program-path tests + F16 split kernel), `b9d9e73` (Q4_0 dequant). CI **success** on every push — 32-commit green streak since `7fb38f4`.
+- **Measured (Radeon 680M, verified vs CPU oracles):** gemv_q8_0_split **0.1205 ms** (1.66x vs simple), gemv_f16_split **0.1697 ms** (2.33x), bench-verified 0.146/0.179 ms; dequant_q8_0 0.180 ms, dequant_f16 0.218 ms; tuning matrix kSplits 4/8/16/32 all oracle-checked.
+- **Registry:** 33 kernels, all manifests, SHADER_COVERAGE 33/33; `/api/v1/kernels` + Studio table expose them (future-proof count test).
+- **Key lesson recorded:** the CPU-oracle Q4_0 layout (low/high nibble pairs, −8 offset) differs from naive ggml reading — caught by the 1e-6 exact test, fixed before landing.
+- **Next:** continue loop; stable-tag position unchanged (A1–A3 owner-blocked).
