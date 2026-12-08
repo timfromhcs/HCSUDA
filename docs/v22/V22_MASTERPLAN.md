@@ -64,3 +64,14 @@ A1 signing, A2 clean VM, A3 Intel/NVIDIA, physical Android.
 
 ## Loop continues
 Next candidate slices: Q6_K/Q4_K layouts (need CPU oracle kernels first), RSI-loop GEMV integration, chipsStar provisioning (owner), rc.4/stable decision (owner).
+
+## 2026-12-08 addition: Q6_K/Q4_K prerequisites scoping
+
+- Q6_K/Q4_K CPU oracles do not exist in `src/memory/hdd_ram_buffer.cpp` yet (only Q8_0/Q4_0/F16).
+- Q6_K layout is complex (210-byte superblocks: ql[128] interleaved low-2-bits, qh[32] high bits,
+  6-bit sc[16] scales+mins). Implementation MUST follow `ggml.c` `dequantize_row_q6_K_ref`
+  exactly — the reference will be fetched from `ggml-org/llama.cpp` at implementation time and
+  the ggml MIT license noted in THIRD_PARTY_NOTICES.
+- Slice order: (1) fetch ggml.c reference + add CPU `quantizeF32ToQ6_K`/`dequantizeQ6_KToF32`,
+  (2) differential tests vs reference values, (3) Vulkan shader, (4) split GEMV variant.
+- No Q6_K claims until step 2 passes.
