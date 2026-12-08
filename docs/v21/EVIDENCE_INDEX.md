@@ -36,3 +36,4 @@
   2. Pythonic kernel surface on top of `/api/v1/kernels` registry.
   3. Vulkan 1.4 pure-compute feature adoption behind capability gates.
 - Status: scan only; nothing implemented or claimed from this pass.
+| V21.1a/b split GEMV | `gemv_q8_0_split_f32` 256x1024 ks=32 **0.146 ms verified** in hcsbench (25.7% faster than simple 0.197 ms); A/B probe 0.114 vs 0.200 ms (1.75x); tuning matrix kSplits 4/8/16/32 → plateau 0.135, best 0.1205 | `tests/fixtures/kernels/gemv_q8_0_split_f32.manifest.json`, `tests/unit/test_kernels_extra.cpp`, `hcsbench --json` |
