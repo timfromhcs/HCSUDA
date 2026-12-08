@@ -1153,3 +1153,75 @@ HCS_TEST(gemv_f16_matches_cpu_oracle)
     hcsBufferDestroy(wb); hcsBufferDestroy(xv); hcsBufferDestroy(out);
     hcsKernelDestroy(kernel);
 }
+
+HCS_TEST(gemv_q8_0_split_matches_cpu_oracle)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    /* 8 rows x 1024 cols, kSplits=8: partials[split*rows+row]. */
+    constexpr uint32_t kRows = 8, kCols = 1024, kSplits = 8;
+    constexpr uint32_t kBlocksPerRow = (kCols + 31) / 32;
+    constexpr size_t kRowBytes = static_cast<size_t>(kBlocksPerRow) * 34;
+    const uint32_t rowWords = static_cast<uint32_t>((kRowBytes + 3) / 4);
+    std::vector<float> w(kRows * kCols), x(kCols);
+    testutil::fillPattern(w, 0.5f, 233);
+    testutil::fillPattern(x, 1.25f, 239);
+    std::vector<uint8_t> packed(rowWords * 4 * kRows, 0u);
+    for (uint32_t r = 0; r < kRows; ++r) {
+        HCS_REQUIRE_OK(hcs::memory::quantizeF32ToQ8_0(
+            w.data() + static_cast<size_t>(r) * kCols,
+            packed.data() + r * rowWords * 4, kCols));
+    }
+    std::vector<uint32_t> words(rowWords * kRows, 0u);
+    for (size_t b = 0; b < packed.size(); ++b) {
+        words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+    }
+
+    hcsBuffer q = nullptr, xv = nullptr, out = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &q));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kCols * sizeof(float), x.data(), &xv));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kSplits * kRows * sizeof(float), nullptr, &out));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemv_q8_0_split_f32", &kernel));
+    testutil::PushConsts push{};
+    push.u0 = kRows;
+    std::memcpy(&push.f0, &kCols, sizeof(kCols));
+    push.u1 = rowWords;
+    /* kSplits rides in the 4th push slot (u2). */
+    push.u2 = kSplits;
+    auto desc = testutil::makeDispatch({q, xv, out}, kRows * kSplits, &push, sizeof(push));
+    HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+    std::vector<float> partials(kSplits * kRows, 0.0f);
+    HCS_REQUIRE_OK(hcsBufferDownload(out, 0, partials.data(), partials.size() * sizeof(float)));
+
+    /* CPU oracle: same split boundaries, same accumulation order per split. */
+    for (uint32_t split = 0; split < kSplits; ++split) {
+        const uint32_t blocksPerRow = (kCols + 31) / 32;
+        const uint32_t splitBlocks = (blocksPerRow + kSplits - 1) / kSplits;
+        const uint32_t b0 = split * splitBlocks;
+        const uint32_t b1 = std::min(blocksPerRow, b0 + splitBlocks);
+        for (uint32_t r = 0; r < kRows; ++r) {
+            std::vector<float> row(kCols);
+            HCS_REQUIRE_OK(hcs::memory::dequantizeQ8_0ToF32(
+                packed.data() + r * rowWords * 4, row.data(), kCols));
+            float acc = 0.0f;
+            const uint32_t k0 = b0 * 32;
+            const uint32_t k1 = std::min(kCols, b1 * 32);
+            for (uint32_t k = k0; k < k1; ++k) acc += row[k] * x[k];
+            if (std::fabs(partials[split * kRows + r] - acc) > 1e-4f) {
+                char text[180];
+                std::snprintf(text, sizeof(text), "split=%u row=%u got=%.9g want=%.9g",
+                              split, r, partials[split * kRows + r], acc);
+                hcstest::reportFailure(__FILE__, __LINE__, "gemv_q8_0_split_matches_cpu_oracle", text);
+                hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out);
+                hcsKernelDestroy(kernel);
+                return;
+            }
+        }
+    }
+    hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out);
+    hcsKernelDestroy(kernel);
+}

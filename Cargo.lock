@@ -4,22 +4,22 @@ version = 4
 
 [[package]]
 name = "hcsuda-ir"
-version = "10.2.0-rc.2"
+version = "10.2.0-rc.3"
 
 [[package]]
 name = "hcsuda-ptx"
-version = "10.2.0-rc.2"
+version = "10.2.0-rc.3"
 dependencies = [
  "hcsuda-ir",
 ]
 
 [[package]]
 name = "hcsuda-rt"
-version = "10.2.0-rc.2"
+version = "10.2.0-rc.3"
 
 [[package]]
 name = "hcsuda-trans"
-version = "10.2.0-rc.2"
+version = "10.2.0-rc.3"
 dependencies = [
  "hcsuda-ir",
 ]

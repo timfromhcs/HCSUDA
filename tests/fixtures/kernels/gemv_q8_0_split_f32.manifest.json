@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "gemv_q8_0_split_f32",
+  "version": "1.0.0",
+  "status": "stable",
+  "semantics": "Split Q8_0 GEMV: invocation (row, k-slice) writes partials[split*rows+row] = sum over its k-slice of q8_0(W[r,:])[k]*x[k]; caller reduces partials per row (reduce_final_f32 or f32 sum). Two-pass, atomic-free.",
+  "inputs": [
+    { "name": "q", "dtype": "u32", "address_space": "storage", "layout": "row-major Q8_0 words, row stride = roundUpWords" },
+    { "name": "x", "dtype": "f32", "address_space": "storage", "layout": "activation vector, cols" }
+  ],
+  "outputs": [
+    { "name": "partials", "dtype": "f32", "address_space": "storage", "layout": "kSplits * rows" }
+  ],
+  "shape": { "rank": 1, "alignment_bytes": 4 },
+  "precision": {
+    "dtype": "f32",
+    "accumulation": "f32 per split, same block order as the oracle; cross-split sum in the reduction pass (order disclosed)",
+    "absolute_tolerance": 1e-04,
+    "relative_tolerance": 1e-05
+  },
+  "dispatch": {
+    "local_size_x": 64,
+    "group_count": "rows * kSplits",
+    "push": { "rows": "u32", "cols": "u32", "roundUpWords": "u32", "kSplits": "u32" }
+  },
+  "backends": [
+    { "backend": "cpu", "status": "unsupported", "test_id": "gemv_q8_0_split_matches_cpu_oracle", "reason": "shader-only kernel; CPU oracle quantizes rows then dots each k-slice separately" },
+    { "backend": "vulkan", "status": "verified", "test_id": "gemv_q8_0_split_matches_cpu_oracle" }
+  ]
+}
