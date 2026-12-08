@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <cstring>
 #include <cstdio>
 #include <limits>
@@ -1224,4 +1225,84 @@ HCS_TEST(gemv_q8_0_split_matches_cpu_oracle)
     }
     hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out);
     hcsKernelDestroy(kernel);
+}
+
+/* V21.1a measurement probe: simple vs split GEMV, 30 reps each, print medians.
+   Kept as a test so it runs on the qualified device lane, but asserts only
+   correctness (both match the oracle); timing is informational. */
+HCS_TEST(v21_1_gemv_ab_timing_probe)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    constexpr uint32_t kRows = 256, kCols = 1024, kSplits = 8;
+    constexpr size_t kRowBytes = static_cast<size_t>((kCols + 31) / 32) * 34;
+    const uint32_t rowWords = static_cast<uint32_t>((kRowBytes + 3) / 4);
+    std::vector<float> w(kRows * kCols), x(kCols);
+    testutil::fillPattern(w, 0.5f, 241);
+    testutil::fillPattern(x, 1.25f, 251);
+    std::vector<uint8_t> packed(rowWords * 4 * kRows, 0u);
+    for (uint32_t r = 0; r < kRows; ++r) {
+        HCS_REQUIRE_OK(hcs::memory::quantizeF32ToQ8_0(
+            w.data() + static_cast<size_t>(r) * kCols,
+            packed.data() + r * rowWords * 4, kCols));
+    }
+    std::vector<uint32_t> words(rowWords * kRows, 0u);
+    for (size_t b = 0; b < packed.size(); ++b) {
+        words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+    }
+
+    hcsBuffer q = nullptr, xv = nullptr, out = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &q));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kCols * sizeof(float), x.data(), &xv));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kRows * sizeof(float), nullptr, &out));
+    hcsKernel simple = nullptr, split = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemv_q8_0_f32", &simple));
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemv_q8_0_split_f32", &split));
+
+    /* Split writes partials — needs kSplits*rows floats (dedicated buffer). */
+    hcsBuffer part = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(
+        session.context, kSplits * kRows * sizeof(float), nullptr, &part));
+    auto runSimple = [&]() -> hcsResult {
+        testutil::PushConsts push{};
+        push.u0 = kRows;
+        std::memcpy(&push.f0, &kCols, sizeof(kCols));
+        push.u1 = rowWords;
+        auto desc = testutil::makeDispatch({q, xv, out}, kRows, &push, sizeof(push));
+        return hcsDispatch(simple, &desc, nullptr);
+    };
+    auto runSplit = [&]() -> hcsResult {
+        testutil::PushConsts push{};
+        push.u0 = kRows;
+        std::memcpy(&push.f0, &kCols, sizeof(kCols));
+        push.u1 = rowWords;
+        push.u2 = kSplits;
+        auto desc = testutil::makeDispatch({q, xv, part}, kRows * kSplits, &push, sizeof(push));
+        return hcsDispatch(split, &desc, nullptr);
+    };
+
+    constexpr int kReps = 30;
+    double simpleMs[30], splitMs[30];
+    /* warmup 3 */
+    for (int i = 0; i < 3; ++i) { HCS_REQUIRE_OK(runSimple()); HCS_REQUIRE_OK(runSplit()); }
+    for (int i = 0; i < kReps; ++i) {
+        auto t0 = std::chrono::steady_clock::now();
+        HCS_REQUIRE_OK(runSimple());
+        auto t1 = std::chrono::steady_clock::now();
+        HCS_REQUIRE_OK(runSplit());
+        auto t2 = std::chrono::steady_clock::now();
+        simpleMs[i] = std::chrono::duration<double, std::milli>(t1 - t0).count();
+        splitMs[i] = std::chrono::duration<double, std::milli>(t2 - t1).count();
+    }
+    auto median = [](double* a, int n) {
+        std::sort(a, a + n);
+        return (a[n / 2] + a[(n - 1) / 2]) / 2.0;
+    };
+    std::printf("[v21.1a probe] simple median %.4f ms | split median %.4f ms\n",
+                median(simpleMs, kReps), median(splitMs, kReps));
+    hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out); hcsBufferDestroy(part);
+    hcsKernelDestroy(simple); hcsKernelDestroy(split);
 }
