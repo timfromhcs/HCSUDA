@@ -15,7 +15,7 @@ const char* kAdvertisedKernels[] = {
     "reduce_max_final_f32", "reduce_min_f32", "reduce_min_final_f32", "clamp_f32",
     "scan_f32", "scan_add_offsets_f32", "transpose_f32", "matmul_f32", "matadd_f32",
     "matsub_f32", "matscale_f32", "matvec_f32", "gemm_f32", "dot_f32", "histogram_u32",
-    "plasma_rgba_u32", "dequant_q8_0_f32", "dequant_f16_f32", "gemv_q8_0_f32", "gemv_f16_f32", "gemv_q8_0_split_f32", "gemv_f16_split_f32", "dequant_q4_0_f32"
+    "plasma_rgba_u32", "dequant_q8_0_f32", "dequant_f16_f32", "gemv_q8_0_f32", "gemv_f16_f32", "gemv_q8_0_split_f32", "gemv_f16_split_f32", "dequant_q4_0_f32", "gemv_q4_0_split_f32"
 };
 
 } // namespace
@@ -35,7 +35,7 @@ HCS_TEST(kernel_registry_matches_documented_names)
             hcsKernelDestroy(kernel);
         }
     }
-    static_assert(std::size(kAdvertisedKernels) == 33u, "expected 33 advertised kernels");
+    static_assert(std::size(kAdvertisedKernels) == 34u, "expected 34 advertised kernels");
 }
 
 struct ExpectedManifest {
@@ -80,6 +80,7 @@ const ExpectedManifest kExpectedManifests[] = {
 {"gemv_q8_0_split_f32", 64u, "f32", "gemv_q8_0_split_matches_cpu_oracle", "gemv_q8_0_split_matches_cpu_oracle"},
 {"gemv_f16_split_f32", 64u, "f32", "gemv_f16_split_matches_cpu_oracle", "gemv_f16_split_matches_cpu_oracle"},
 {"dequant_q4_0_f32", 64u, "f32", "dequant_q4_0_matches_cpu_oracle", "dequant_q4_0_matches_cpu_oracle"},
+{"gemv_q4_0_split_f32", 64u, "f32", "gemv_q4_0_split_matches_cpu_oracle", "gemv_q4_0_split_matches_cpu_oracle"},
 };
 
 HCS_TEST(kernel_manifests_match_registry)
@@ -126,5 +127,5 @@ HCS_TEST(kernel_manifests_match_registry)
         }
         CHECK_MSG(found, std::string("registry missing: ") + expected.id);
     }
-    static_assert(std::size(kExpectedManifests) == 33u, "expected 33 manifested kernels");
+    static_assert(std::size(kExpectedManifests) == 34u, "expected 34 manifested kernels");
 }
