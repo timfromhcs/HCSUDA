@@ -954,6 +954,95 @@ int main(int argc, char** argv)
             if (bufY) hcsBufferDestroy(bufY);
         }
 
+        /* V21.1a: split Q8_0 GEMV (kSplits=32, two-pass). Partial pass only —
+           the reduce pass is shared with the dot/reduce family. */
+        {
+            const uint32_t qrows = 256, qcols = 1024, ksplits = 32;
+            const uint32_t blocksPerRow = (qcols + 31) / 32;
+            const size_t rowBytes = static_cast<size_t>(blocksPerRow) * 34;
+            const size_t rowStride = ((rowBytes + 3) / 4) * 4;
+            std::vector<float> w(static_cast<size_t>(qrows) * qcols), x(qcols);
+            fill(w, 269);
+            fill(x, 271);
+            std::vector<uint8_t> packed(rowStride * qrows, 0u);
+            bool quantOk = true;
+            for (uint32_t r = 0; r < qrows; ++r) {
+                quantOk = quantOk && hcs::memory::quantizeF32ToQ8_0(
+                                         w.data() + static_cast<size_t>(r) * qcols,
+                                         packed.data() + r * rowStride, qcols) == HCS_SUCCESS;
+            }
+            if (quantOk) {
+                std::vector<uint32_t> words(rowStride / 4 * qrows, 0u);
+                for (size_t b = 0; b < packed.size(); ++b) {
+                    words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+                }
+                hcsBufferDesc qDesc{}, xDesc{}, pDesc{};
+                qDesc.struct_size = sizeof(qDesc);
+                qDesc.size = static_cast<uint64_t>(words.size()) * sizeof(uint32_t);
+                xDesc.struct_size = sizeof(xDesc);
+                xDesc.size = static_cast<uint64_t>(qcols) * sizeof(float);
+                pDesc.struct_size = sizeof(pDesc);
+                pDesc.size = static_cast<uint64_t>(ksplits * qrows) * sizeof(float);
+                hcsBuffer bufQ = nullptr, bufX2 = nullptr, bufP = nullptr;
+                if (hcsBufferCreate(context, &qDesc, &bufQ) == HCS_SUCCESS &&
+                    hcsBufferCreate(context, &xDesc, &bufX2) == HCS_SUCCESS &&
+                    hcsBufferCreate(context, &pDesc, &bufP) == HCS_SUCCESS &&
+                    hcsBufferUpload(bufQ, 0, words.data(), words.size() * sizeof(uint32_t)) == HCS_SUCCESS &&
+                    hcsBufferUpload(bufX2, 0, x.data(), qcols * sizeof(float)) == HCS_SUCCESS) {
+                    hcsKernel kernel = nullptr;
+                    if (hcsKernelCreate(context, "gemv_q8_0_split_f32", &kernel) == HCS_SUCCESS) {
+                        struct {
+                            uint32_t nrows, ncols, roundUpWords, kSplits;
+                        } push{qrows, qcols, static_cast<uint32_t>(rowStride / 4), ksplits};
+                        hcsDispatchDesc desc{};
+                        desc.struct_size = sizeof(desc);
+                        desc.buffer_count = 3;
+                        desc.buffers[0] = bufQ;
+                        desc.buffers[1] = bufX2;
+                        desc.buffers[2] = bufP;
+                        desc.group_count_x = qrows * ksplits;
+                        desc.group_count_y = 1;
+                        desc.group_count_z = 1;
+                        desc.push_constants_size = sizeof(push);
+                        std::memcpy(desc.push_constants, &push, sizeof(push));
+                        BenchRow row;
+                        row.device = deviceName;
+                        row.backend = backendName;
+                        row.kernel = "gemv_q8_0_split_f32";
+                        row.shape = std::to_string(qrows) + "x" + std::to_string(qcols) +
+                                    " ks=" + std::to_string(ksplits);
+                        row.gbytes = (static_cast<double>(qrows) * rowBytes + qcols * sizeof(float) +
+                                      ksplits * qrows * sizeof(float)) / 1e9;
+                        row.gflops = 2.0 * qrows * qcols / 1e9;
+                        row.timing = measure(context, options.gpuTime, options.warmup, options.reps,
+                                             [&]() { return hcsDispatch(kernel, &desc, nullptr); });
+                        if (row.timing.ok) {
+                            /* Spot verification: split 0, row 0 against the per-slice oracle. */
+                            std::vector<float> partials(static_cast<size_t>(ksplits) * qrows, 0.0f);
+                            if (hcsBufferDownload(bufP, 0, partials.data(),
+                                                  partials.size() * sizeof(float)) == HCS_SUCCESS) {
+                                std::vector<float> rowF32(qcols);
+                                hcs::memory::dequantizeQ8_0ToF32(packed.data(), rowF32.data(), qcols);
+                                double acc = 0.0;
+                                const uint32_t splitBlocks = (blocksPerRow + ksplits - 1) / ksplits;
+                                for (uint32_t k = 0; k < splitBlocks * 32 && k < qcols; ++k) {
+                                    acc += static_cast<double>(rowF32[k]) *
+                                           static_cast<double>(x[k]);
+                                }
+                                row.verified = std::fabs(partials[0] - acc) <= 1e-4 *
+                                               std::max(1.0, std::fabs(acc));
+                            }
+                        }
+                        rows.push_back(row);
+                        hcsKernelDestroy(kernel);
+                    }
+                }
+                if (bufQ) hcsBufferDestroy(bufQ);
+                if (bufX2) hcsBufferDestroy(bufX2);
+                if (bufP) hcsBufferDestroy(bufP);
+            }
+        }
+
         /* dot: partial products, then a single-workgroup final reduction. */
         {
             const uint32_t n = options.vecElements;
