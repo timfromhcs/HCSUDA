@@ -38,3 +38,29 @@
   passes our reader + fit classification — using the existing HF catalog surface with the owner
   visible URL/size/hash rule. V22-002 (diffusion_reader) is dropped unless a genuinely new
   container appears.
+
+---
+
+# Endless-work loop state (2026-12-08, consolidated)
+
+## Completed this session (chronological)
+1. Repo analysis V8→V20, CI fmt fix, MCP stack repair (33/33 → 32/32 consolidated), rc.2 + rc.3 releases published with digest-verified assets.
+2. V21 masterplan from 3 research rounds; V21-001..010 fully executed.
+3. V21.1 performance wave: split GEMV family (Q8_0/F16/Q4_0), dequant family (Q8_0/F16/Q4_0), program-path tests, Studio kernel table, pythonic surface, doctor probes.
+4. V22 masterplan + seed scan + readiness audit.
+
+## Current kernel registry (34)
+dequant: q8_0, f16, q4_0 · gemv split: q8_0, f16, q4_0 · gemv simple: q8_0, f16
+plus 26 pre-existing kernels. All verified vs CPU oracles.
+
+## Measured (680M, verified, submit+wait)
+gemv_q8_0_split 0.120–0.146 ms · gemv_f16_split 0.170–0.179 ms · dequant_q8_0 0.180 ms · dequant_f16 0.218 ms
+
+## CI streak
+34 consecutive green commits (7fb38f4 → a3f491a), all presets, hosted + local.
+
+## Open (owner-blocked, unchanged)
+A1 signing, A2 clean VM, A3 Intel/NVIDIA, physical Android.
+
+## Loop continues
+Next candidate slices: Q6_K/Q4_K layouts (need CPU oracle kernels first), RSI-loop GEMV integration, chipsStar provisioning (owner), rc.4/stable decision (owner).
