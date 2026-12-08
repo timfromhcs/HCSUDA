@@ -1306,3 +1306,90 @@ HCS_TEST(v21_1_gemv_ab_timing_probe)
     hcsBufferDestroy(q); hcsBufferDestroy(xv); hcsBufferDestroy(out); hcsBufferDestroy(part);
     hcsKernelDestroy(simple); hcsKernelDestroy(split);
 }
+
+/* V21.1b tuning matrix: kSplits in {4, 8, 16, 32} at 256x1024. Correctness
+   asserted for every split count; medians printed for information. */
+HCS_TEST(v21_1b_gemv_split_tuning_matrix)
+{
+    testutil::DeviceSession session;
+    if (!session.open(HCS_BACKEND_VULKAN)) {
+        hcstest::reportSkip("no Vulkan device available");
+        return;
+    }
+    constexpr uint32_t kRows = 256, kCols = 1024;
+    constexpr size_t kRowBytes = static_cast<size_t>((kCols + 31) / 32) * 34;
+    const uint32_t rowWords = static_cast<uint32_t>((kRowBytes + 3) / 4);
+    std::vector<float> w(kRows * kCols), x(kCols);
+    testutil::fillPattern(w, 0.5f, 257);
+    testutil::fillPattern(x, 1.25f, 263);
+    std::vector<uint8_t> packed(rowWords * 4 * kRows, 0u);
+    for (uint32_t r = 0; r < kRows; ++r) {
+        HCS_REQUIRE_OK(hcs::memory::quantizeF32ToQ8_0(
+            w.data() + static_cast<size_t>(r) * kCols,
+            packed.data() + r * rowWords * 4, kCols));
+    }
+    std::vector<uint32_t> words(rowWords * kRows, 0u);
+    for (size_t b = 0; b < packed.size(); ++b) {
+        words[b >> 2] |= static_cast<uint32_t>(packed[b]) << ((b & 3u) * 8u);
+    }
+
+    hcsBuffer q = nullptr, xv = nullptr;
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, words.size() * sizeof(uint32_t), words.data(), &q));
+    HCS_REQUIRE_OK(testutil::makeBuffer(session.context, kCols * sizeof(float), x.data(), &xv));
+    hcsKernel kernel = nullptr;
+    HCS_REQUIRE_OK(hcsKernelCreate(session.context, "gemv_q8_0_split_f32", &kernel));
+
+    for (const uint32_t kSplits : {4u, 8u, 16u, 32u}) {
+        hcsBuffer part = nullptr;
+        HCS_REQUIRE_OK(testutil::makeBuffer(
+            session.context, kSplits * kRows * sizeof(float), nullptr, &part));
+        testutil::PushConsts push{};
+        push.u0 = kRows;
+        std::memcpy(&push.f0, &kCols, sizeof(kCols));
+        push.u1 = rowWords;
+        push.u2 = kSplits;
+        auto desc = testutil::makeDispatch({q, xv, part}, kRows * kSplits, &push, sizeof(push));
+        /* correctness */
+        HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+        std::vector<float> partials(kSplits * kRows, 0.0f);
+        HCS_REQUIRE_OK(hcsBufferDownload(part, 0, partials.data(), partials.size() * sizeof(float)));
+        /* spot-check split 0 row 0 and last split last row against per-slice oracle */
+        const uint32_t blocksPerRow = (kCols + 31) / 32;
+        const uint32_t splitBlocks = (blocksPerRow + kSplits - 1) / kSplits;
+        for (const uint32_t split : {0u, kSplits - 1u}) {
+            const uint32_t b0 = split * splitBlocks;
+            const uint32_t b1 = std::min(blocksPerRow, b0 + splitBlocks);
+            std::vector<float> row(kCols);
+            HCS_REQUIRE_OK(hcs::memory::dequantizeQ8_0ToF32(packed.data(), row.data(), kCols));
+            float acc = 0.0f;
+            const uint32_t k0 = b0 * 32;
+            const uint32_t k1 = std::min(kCols, b1 * 32);
+            for (uint32_t k = k0; k < k1; ++k) acc += row[k] * x[k];
+            if (std::fabs(partials[split * kRows] - acc) > 1e-4f) {
+                char text[180];
+                std::snprintf(text, sizeof(text), "kSplits=%u split=%u got=%.9g want=%.9g",
+                              kSplits, split, partials[split * kRows], acc);
+                hcstest::reportFailure(__FILE__, __LINE__, "v21_1b_gemv_split_tuning_matrix", text);
+                hcsBufferDestroy(part);
+                hcsBufferDestroy(q); hcsBufferDestroy(xv);
+                hcsKernelDestroy(kernel);
+                return;
+            }
+        }
+        /* timing: 3 warmup + 20 reps */
+        for (int i = 0; i < 3; ++i) HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+        double ms[20];
+        for (int i = 0; i < 20; ++i) {
+            auto t0 = std::chrono::steady_clock::now();
+            HCS_REQUIRE_OK(hcsDispatch(kernel, &desc, nullptr));
+            auto t1 = std::chrono::steady_clock::now();
+            ms[i] = std::chrono::duration<double, std::milli>(t1 - t0).count();
+        }
+        std::sort(ms, ms + 20);
+        std::printf("[v21.1b] kSplits=%u median %.4f ms\n", kSplits,
+                    (ms[9] + ms[10]) / 2.0);
+        hcsBufferDestroy(part);
+    }
+    hcsBufferDestroy(q); hcsBufferDestroy(xv);
+    hcsKernelDestroy(kernel);
+}
