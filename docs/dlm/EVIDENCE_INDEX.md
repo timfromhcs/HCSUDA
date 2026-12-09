@@ -84,6 +84,10 @@ powershell -File tests\installer\test_local_install_bat.ps1  # LOCAL_INSTALL_BAT
 powershell -File scripts\check-doc-consistency.ps1           # DOC_CONSISTENCY_PASS version=10.2.0-rc.3 tests=256
 powershell -File scripts\check-shader-coverage.ps1           # SHADER_COVERAGE_PASS shaders=39
 ctest --preset windows-tests --output-on-failure             # serial rerun 15/15 passed, 32.94 s (B-011 contention on parallel run)
+cmake --preset windows-cpu-only; cmake --build --preset windows-cpu-only --parallel 4  # BUILD=0, no hcsdlm.exe
+ctest --test-dir build\windows-cpu-only -C Release           # 14/14 passed
+wsl -e bash -lc 'cd /mnt/d/HCSUDA && cmake --preset linux-cpu && cmake --build --preset linux-cpu --parallel 4'  # 143/143, exit 0
+wsl -e bash -lc 'cd /mnt/d/HCSUDA && ctest --preset linux-cpu --output-on-failure && ./build/linux-cpu/hcsuda dlm fixtures'  # 9/9, CLI_DLM_OK
 Test-Path D:\Android\Sdk                                  # False (superseded: real SDK is %LOCALAPPDATA%\Android\Sdk)
 powershell -File scripts\build_android_apk.ps1             # APK_BUILD_PASS bytes=157689052 sha256=69d8e7dd...
 Get-Content artifacts\SHWTY-Mobile-v10.2.0-rc.3.apk.sha256 # 69d8e7dd...  SHWTY-Mobile-v10.2.0-rc.3.apk

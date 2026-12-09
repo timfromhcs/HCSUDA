@@ -22,6 +22,10 @@ REQUIRED = [
 ]
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_PATH = os.path.join(ROOT, "models", "dlm_runs", "trajectory_cache_selftest.jsonl")
+
+
 def record_id(record):
     core = {key: record[key] for key in REQUIRED if key in record}
     return hashlib.sha256(json.dumps(core, sort_keys=True).encode("utf-8")).hexdigest()
@@ -39,7 +43,9 @@ class TrajectoryCache:
     def __init__(self, path):
         self.path = path
         self.ids = set()
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        directory = os.path.dirname(path)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
         if os.path.isfile(path):
             with open(path, "r", encoding="utf-8") as handle:
                 for line in handle:
@@ -126,7 +132,7 @@ def selftest(path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["selftest"])
-    parser.add_argument("--path", default=r"D:\HCSUDA\models\dlm_runs\trajectory_cache_selftest.jsonl")
+    parser.add_argument("--path", default=DEFAULT_PATH)
     args = parser.parse_args()
     if args.command == "selftest":
         return selftest(args.path)

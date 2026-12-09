@@ -240,9 +240,12 @@ if(HCS_BUILD_TOOLS)
 
     # DLM Vulkan reference kernels (ADR-DLM-006): CPU oracle + Vulkan parity,
     # tiny denoising sampler and LoRA SGD step. Not a second transformer runtime.
-    add_executable(hcsdlm tools/hcsdlm/main.cpp)
-    target_link_libraries(hcsdlm PRIVATE hcsuda_core)
-    target_include_directories(hcsdlm PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    # The embedded SPIR-V symbols only exist when the Vulkan shader lane is on.
+    if(HCS_ENABLE_VULKAN)
+        add_executable(hcsdlm tools/hcsdlm/main.cpp)
+        target_link_libraries(hcsdlm PRIVATE hcsuda_core)
+        target_include_directories(hcsdlm PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    endif()
 
     # The standalone socket host is Windows-only (winsock2). The REST handler
     # itself is portable and is covered by the unit suite on every platform.

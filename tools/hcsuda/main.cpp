@@ -96,14 +96,15 @@ int spawnPython(const std::filesystem::path& repo, const std::string& script,
     CloseHandle(pi.hProcess);
     return static_cast<int>(code);
 #else
-    std::vector<std::string> parts = { "python", path.string() };
+    const char* python = "python3";
+    std::vector<std::string> parts = { python, path.string() };
     parts.insert(parts.end(), args.begin(), args.end());
     std::vector<char*> cargs;
     for (auto& part : parts) cargs.push_back(part.data());
     cargs.push_back(nullptr);
     pid_t pid = fork();
     if (pid == 0) {
-        execvp("python", cargs.data());
+        execvp(python, cargs.data());
         _exit(127);
     }
     int status = 1;

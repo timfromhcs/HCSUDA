@@ -8,6 +8,8 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hcs_dlm_trajectory_cache import TrajectoryCache
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_OUT = os.path.join(ROOT, "models", "dlm_runs", "teacher_logits.jsonl")
 REVISION = "dac35c6385d79a6a9fe113d7a3b730348791d37f"
 PROMPTS = [
     "The capital of France is",
@@ -97,7 +99,7 @@ def main():
     parser.add_argument("command", choices=["capture"])
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=18081)
-    parser.add_argument("--out", default=r"D:\HCSUDA\models\dlm_runs\teacher_logits.jsonl")
+    parser.add_argument("--out", default=DEFAULT_OUT)
     parser.add_argument("--count", type=int, default=4)
     args = parser.parse_args()
     if args.command == "capture":
