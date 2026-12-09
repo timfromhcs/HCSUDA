@@ -16,6 +16,7 @@ CMakeUserPresets.json
 
 # Models and large data are never committed
 /models/
+/external/
 *.gguf
 *.onnx
 *.safetensors

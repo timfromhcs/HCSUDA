@@ -1,0 +1,26 @@
+{
+  "schema": "hcsuda.local-profile.redacted.v1",
+  "captured_utc": "2026-12-09T14:08Z",
+  "note": "Redacted copy safe for Git: no user paths or volume labels. Raw diagnostics stay in artifacts/local/.",
+  "os": { "caption": "Microsoft Windows 11 Pro", "build": "26300", "arch": "x64" },
+  "cpu": { "name": "AMD Ryzen 7 7735HS with Radeon Graphics", "cores": 8, "logical_processors": 16, "isa": "AVX2/FMA (per plan; CPUID detail not re-probed)" },
+  "memory": { "physical_total_bytes": 21245952000, "physical_total_gib": 19.79, "os_free_bytes_observed": 7838314496, "os_free_gib_observed": 7.30, "note": "Host RAM and iGPU memory share one UMA pool; do not sum with Vulkan budget." },
+  "vulkan": {
+    "source": "artifacts/package/hcsdoctor.exe --json",
+    "devices": [
+      { "index": 0, "name": "AMD Radeon(TM) Graphics", "backend": "Vulkan", "kind": "Integrated GPU", "vendor": "AMD", "vendor_id": 4098, "device_id": 5761, "api_version": "1.4.315", "driver_version": 8388961, "capabilities": 11, "max_workgroup_invocations": 1024, "subgroup_size": 64, "heap_bytes": 10034741248, "budget_bytes": 9533003568, "usage_bytes": 0 }
+    ]
+  },
+  "cpu_backend_from_hcsdoctor": { "heap_bytes": 21245952000, "budget_bytes": 7851323392, "usage_bytes": 13407264768 },
+  "storage": {
+    "model_drive_letter": "D",
+    "filesystem": "NTFS",
+    "total_bytes": 500105736192,
+    "free_bytes": 79844532224,
+    "physical_disk_media_type": "Unspecified",
+    "bus_type": "USB",
+    "interpretation": "USB-attached 500 GB drive; treat as slow random I/O until measured. Not assumed to be internal HDD."
+  },
+  "other_volumes_redacted": [ { "drive": "C", "type": "Fixed", "free_bytes": 78948241408 }, { "drive": "E", "type": "Fixed", "free_bytes": 94770614272 } ],
+  "conflicts_resolved": "Plan cited 32 GB RAM / 8 GB UMA in historical docs; live probe shows 19.79 GB physical RAM and ~8.88 GiB Vulkan budget. Use live values."
+}

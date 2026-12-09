@@ -60,7 +60,8 @@ public:
 
     void configure(const StartConfig& config);
     SubmitDownloadJob submit(const std::string& repo, const std::string& file,
-                             uint64_t expectedBytes, bool confirm, uint64_t& id);
+                             uint64_t expectedBytes, bool confirm,
+                             const std::string& hfToken, uint64_t& id);
     std::optional<DownloadJobSnapshot> get(uint64_t id) const;
     CancelDownloadJob cancel(uint64_t id);
 
@@ -71,6 +72,7 @@ private:
            during internal reorders); the worker reads through the pointer. */
         std::shared_ptr<std::atomic<bool>> cancelFlag{
             std::make_shared<std::atomic<bool>>(false)};
+        std::string hfToken;
     };
 
     void run();

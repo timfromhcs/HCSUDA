@@ -46,7 +46,7 @@ if errorlevel 1 (
 )
 
 echo [3/5] Lege die aktuelle SHWTY-Mobile APK auf den Desktop.
-set "APK=%ROOT%artifacts\SHWTY-Mobile-v10.0.0.apk"
+set "APK=%ROOT%artifacts\SHWTY-Mobile-v10.2.0-rc.3.apk"
 if not exist "%APK%" (
   powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%scripts\build_android_apk.ps1"
   if errorlevel 1 exit /b 1
@@ -55,7 +55,7 @@ if not exist "%APK%" (
   echo [FEHLER] Die APK wurde nicht erstellt.
   exit /b 1
 )
-copy /Y "%APK%" "%TARGET_DESKTOP%\SHWTY-Mobile-v10.0.0.apk" >nul
+copy /Y "%APK%" "%TARGET_DESKTOP%\SHWTY-Mobile-v10.2.0-rc.3.apk" >nul
 if errorlevel 1 (
   echo [FEHLER] Die APK konnte nicht auf den Desktop kopiert werden.
   exit /b 1
@@ -74,6 +74,6 @@ for %%S in ("HCSUDA Phone Connect.lnk" "HCSUDA Doctor.lnk" "HCSUDA Coder.lnk") d
 echo [5/5] Oeffne HCSUDA Studio.
 if not defined HCSUDA_NO_OPEN start "" "%STUDIO_LNK%"
 
-echo HCSUDA_LOCAL_INSTALL_PASS desktop=%TARGET_DESKTOP% install=%TARGET_LOCAL%\Programs\HCSUDA apk=%TARGET_DESKTOP%\SHWTY-Mobile-v10.0.0.apk
+echo HCSUDA_LOCAL_INSTALL_PASS desktop=%TARGET_DESKTOP% install=%TARGET_LOCAL%\Programs\HCSUDA apk=%TARGET_DESKTOP%\SHWTY-Mobile-v10.2.0-rc.3.apk
 endlocal
 exit /b 0

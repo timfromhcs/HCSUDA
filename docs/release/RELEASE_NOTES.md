@@ -25,6 +25,9 @@ disposable Windows VM and a physical Android device run remain externally blocke
 * `SHA256SUMS-v10.1.0.txt`, per-artifact `.sha256` sidecars and CycloneDX SBOM (`docs/release/sbom.json`).
 * **Cloud artifact:** <https://hcsuda-webgpu-demo.vercel.app> (standalone WebGPU/WASM demo — **not** the native runtime).
 
+**Current working-tree rebuild (`v10.2.0-rc.3`, 2026-12-09, not a stable release):**
+`artifacts/HCSUDA-Setup-x64.exe` SHA-256 `d8d2ed68e641e24912cc9e3b06fae3f502f771767808314969434f52b41b4de2`, built from `build/windows-release/Release` with `windows-release` CTest 15/15; `artifacts/SHWTY-Mobile-v10.2.0-rc.3.apk` SHA-256 `69d8e7dd52f73ef244d7555cd6fb0171269767cd918c646d6d8b86370d05ea00` (debug-signed). Both are unsigned/debug artifacts pending owner release decision.
+
 ## What is new in `v10.1.0` (V14–V16)
 
 * **Studio:** live KPI tiles; skeleton/loading + error/retry states; accessible charts (`role="img"` +

@@ -64,7 +64,7 @@ $unsigned = Join-Path $work 'shwty-unsigned.apk'
 $aligned = Join-Path $work 'shwty-aligned.apk'
 $outDir = Join-Path $repo 'artifacts'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$outApk = Join-Path $outDir 'SHWTY-Mobile-v10.1.0.apk'
+$outApk = Join-Path $outDir 'SHWTY-Mobile-v10.2.0-rc.3.apk'
 
 Write-Host '1/7 aapt2 link (manifest + assets)'
 & $aapt2 link -o $unsigned --manifest (Join-Path $appDir 'AndroidManifest.xml') `
@@ -114,7 +114,7 @@ if (-not (Test-Path -LiteralPath $keystore)) {
 if ($LASTEXITCODE -ne 0) { throw "apksigner failed ($LASTEXITCODE)" }
 
 $hash = (Get-FileHash -Algorithm SHA256 $outApk).Hash.ToLowerInvariant()
-"$hash  SHWTY-Mobile-v10.0.0.apk" | Set-Content -Encoding ascii "$outApk.sha256"
+"$hash  $(Split-Path -Leaf $outApk)" | Set-Content -Encoding ascii "$outApk.sha256"
 $size = (Get-Item $outApk).Length
 Write-Host "APK_BUILD_PASS bytes=$size sha256=$($hash.Substring(0, 16))..."
 Write-Host "artifact: $outApk (debug-signed, not release-signed)"

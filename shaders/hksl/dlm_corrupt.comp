@@ -1,0 +1,32 @@
+#version 450
+layout(local_size_x = 64) in;
+
+layout(std430, binding = 0) buffer X0 { int x0[]; };
+layout(std430, binding = 1) buffer State { int state[]; };
+
+layout(push_constant) uniform Params {
+    uint n;
+    uint mask_token;
+    uint seed;
+    uint frac_bits;
+};
+
+uint hash32(uint x) {
+    x ^= x >> 16;
+    x *= 0x7feb352du;
+    x ^= x >> 15;
+    x *= 0x846ca68bu;
+    x ^= x >> 16;
+    return x;
+}
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= n) return;
+    float t = uintBitsToFloat(frac_bits);
+    uint h = hash32(i ^ seed);
+    float u = float(h & 0x00ffffffu) / 16777216.0;
+    int m = (u < t) ? 1 : 0;
+    state[i] = (m != 0) ? int(mask_token) : x0[i];
+    state[n + i] = m;
+}

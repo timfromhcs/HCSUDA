@@ -301,19 +301,26 @@ hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onn
    <p class="note">HDD is persistent storage, not execution memory. Active inference and live
    Q4_0/Q8_0/F16 streaming run via <code>hcsuda stream-quant</code> and <code>HddRamStreamBuffer</code>.</p>
   </section>
-  <section><h2>Model Hub (HuggingFace, opt-in network)</h2>
-   <div class="row">
-    <label for="hfQuery">Search <input id="hfQuery" type="search" placeholder="e.g. qwen3 gguf" style="min-width:220px"></label>
-    <button class="secondary" id="hfSearchBtn">Search Hub</button>
-   </div>
-   <div id="hfResults" aria-live="polite">Search is opt-in: results appear here after you click "Search Hub".</div>
+   <section><h2>Model Hub (HuggingFace, opt-in network)</h2>
+    <div class="row">
+     <label for="hfQuery">Search <input id="hfQuery" type="search" placeholder="e.g. qwen3 gguf" style="min-width:220px"></label>
+     <button class="secondary" id="hfSearchBtn">Search Hub</button>
+    </div>
+    <div class="row">
+     <label for="hfTokenInput">Optional HF token (gated repos, never stored)
+       <input id="hfTokenInput" type="password" autocomplete="off" placeholder="leave empty for keyless access" style="min-width:220px"></label>
+     <button class="primary" id="hfInstallBtn">Install recommended model</button>
+    </div>
+    <pre id="hfInstallOut" class="mono" aria-live="polite">Install status not checked yet.</pre>
+    <div id="hfResults" aria-live="polite">Search is opt-in: results appear here after you click "Search Hub".</div>
    <div id="hfDetail" aria-live="polite" hidden></div>
    <p class="note">Fit badges come from the measured hardware profile (never from the file
-   name): <strong>FULL_GPU</strong> fits with &gt;1 GiB headroom, <strong>MARGINAL</strong>
-   fits within ~1 GiB (load can fail), <strong>PARTIAL</strong> needs CPU offload,
-   <strong>RAM</strong> runs from system memory, <strong>OOM</strong> exceeds the memory
-   cap. Downloads are explicit: every request requires a confirmation click, writes only
-   into the configured model directory and verifies SHA-256 against HuggingFace metadata.</p>
+    name): <strong>FULL_GPU</strong> fits with &gt;1 GiB headroom, <strong>MARGINAL</strong>
+    fits within ~1 GiB (load can fail), <strong>PARTIAL</strong> needs CPU offload,
+    <strong>RAM</strong> runs from system memory, <strong>OOM</strong> exceeds the memory
+    cap. Downloads are explicit: every request requires a confirmation click, writes only
+    into the configured model directory and verifies SHA-256 against HuggingFace metadata.
+    The optional token is sent only with the confirmed job and is never stored or displayed.</p>
   </section>
  </div>
 

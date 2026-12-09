@@ -91,7 +91,8 @@ void DownloadJobs::configure(const StartConfig& config)
 }
 
 SubmitDownloadJob DownloadJobs::submit(const std::string& repo, const std::string& file,
-                                       uint64_t expectedBytes, bool confirm, uint64_t& id)
+                                       uint64_t expectedBytes, bool confirm,
+                                       const std::string& hfToken, uint64_t& id)
 {
     if (!confirm || repo.empty() || file.empty()) {
         return SubmitDownloadJob::invalidRequest;
@@ -131,6 +132,7 @@ SubmitDownloadJob DownloadJobs::submit(const std::string& repo, const std::strin
     /* Final path containment is enforced by the helper (dest prefix check)
        and again here at start time against the configured model dir. */
     entry.snapshot.target_path = config_.modelDir + "/" + file;
+    entry.hfToken = hfToken.size() <= 512 ? hfToken : std::string();
     id = entry.snapshot.id;
     entries_.push_back(std::move(entry));
     /* Lazily start the worker thread on the first accepted submit: creating a
@@ -259,8 +261,9 @@ void DownloadJobs::run()
             std::string cmd = "\"" + config_.pythonExe + "\" \"" + config_.helperScript +
                               "\" --url \"" + url + "\" --output \"" + output +
                               "\" --dest \"" + dest + "\"";
-            if (!config_.hfToken.empty()) {
-                cmd += " --token \"" + config_.hfToken + "\"";
+            const std::string token = !next->hfToken.empty() ? next->hfToken : config_.hfToken;
+            if (!token.empty()) {
+                cmd += " --token \"" + token + "\"";
             }
             if (snap.expected_bytes > 0) {
                 cmd += " --max-bytes " + std::to_string(snap.expected_bytes + (64ull << 20));

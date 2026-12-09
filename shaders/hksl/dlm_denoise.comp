@@ -1,0 +1,30 @@
+#version 450
+layout(local_size_x = 64) in;
+
+layout(std430, binding = 0) buffer Logits { float logits[]; };
+layout(std430, binding = 1) buffer State { int state[]; };
+
+layout(push_constant) uniform Params {
+    uint n;
+    uint vocab;
+    uint threshold_bits;
+    uint reserved;
+};
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= n) return;
+    if (state[n + i] == 0) return;
+    uint base = i * vocab;
+    float best = -3.4028235e38;
+    int best_id = 0;
+    for (uint j = 0; j < vocab; ++j) {
+        float v = logits[base + j];
+        if (v > best) { best = v; best_id = int(j); }
+    }
+    state[(2u * n) + i] = floatBitsToInt(best);
+    if (best >= uintBitsToFloat(threshold_bits)) {
+        state[i] = best_id;
+        state[n + i] = 0;
+    }
+}

@@ -1,0 +1,14 @@
+# Research Round 2 — AR→DLM conversion and image/multimodal diffusion
+
+Retrieved 2026-12-09.
+
+| Source | Retrieved | Relevant finding | HCSUDA decision |
+|---|---|---|---|
+| DiffuLLaMA/DiffuGPT, ICLR 2025: `https://proceedings.iclr.cc/paper_files/paper/2025/hash/0fa81c3f0d57f95b8776de3a248ef0ed-Abstract-Conference.html` | 2026-12-09T14:13Z (re-fetched) | AR→DLM by continued pretraining; converts GPT-2/LLaMA 127M–7B with <200B tokens; supports fill-in-the-middle without prompt reordering. | Reference method for the small pilot (V24-009), not a Qwen3.5-9B claim. |
+| Efficient-DLM, PMLR 306 (ICML 2026): `https://proceedings.mlr.press/v306/fu26q.html` | 2026-12-09T14:13Z (re-fetched) | Block-wise attention preserves AR weight distribution and enables KV caching; position-dependent masking (higher probability for later tokens) closes train/test mask gap; reported 4.7x/2.8x throughput vs Dream-7B/Qwen3-4B are literature results. | First recipe to reproduce: block-wise attention + masked denoising, then position-dependent masking as a separate ablation. No HCSUDA speed claim. |
+| OPDLM arXiv:2606.06712; JustOPD arXiv:2610.17397; REPR-ALIGN `https://tonggroup.org/publications/peng2026dontretrainalign/` (from plan) | 2026-12-09 (plan) | On-policy student trajectories + frozen AR teacher logits reduce distribution shift; representation alignment is an optional term. | V24-010 ablations: offline sequence distillation vs token/logit vs on-policy; repr-align only with layer mapping. Label sequence-only data honestly. |
+| Qwen-Image technical report `https://qianwen-res.oss-cn-beijing.aliyuncs.com/Qwen-Image/Qwen_Image.pdf`, architecture card `https://build.nvidia.com/qwen/qwen-image/modelcard` (from plan) | 2026-12-09 (plan) | Qwen-Image = Qwen2.5-VL + VAE + multimodal diffusion transformer (~20B), not a text checkpoint edit. | Qwen3.5-9B remains planner/critic; image denoiser/VAE/text encoder are separate weights (ADR-V24-003). |
+| Diffusers GGUF docs `https://huggingface.co/docs/diffusers/main/quantization/gguf` (from plan) | 2026-12-09 (plan) | GGUF loads via `from_single_file` on model classes; pipeline-level GGUF loading unsupported; optimized kernels are CUDA-oriented with remote-kernel trust opt-in. | No `trust_remote_code` by default; do not design a 680M path around CUDA-only kernels; GGUF = deployment artifact. |
+| Distillation: sDMD arXiv:2610.39889, Consistent DM arXiv:2610.09221, 1.x-Distill arXiv:2604.04018, DiffusionOPSD arXiv:2608.24646 (from plan) | 2026-12-09 (plan) | Few-step/consistency/distribution-matching/on-policy self-distillation families. | Small pilot first; matched 1/2/4/8-step A/B with fidelity + diversity gates (V24-015, G22). |
+
+**Hard boundary:** editing Qwen3.5-9B text weights does not create an image denoiser. DLM is a training procedure with its own sampler; MTP is not denoising. No claim until a published small-model reproduction and layer-parity verdict exist (G19/G20).

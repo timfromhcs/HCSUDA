@@ -546,17 +546,25 @@ async function resolveHfQuant(repo, quant) {
     detail.innerHTML = '<p class="note">Resolve failed: ' + esc(e.message) + '</p>';
   }
 }
-async function startHfDownload(repo, file, bytes) {
+function hfTokenValue() {
+  const input = document.getElementById('hfTokenInput');
+  return input ? input.value.trim() : '';
+}
+async function startHfDownload(repo, file, bytes, statusEl) {
   const detail = document.getElementById('hfDetail');
-  if (!detail) return;
+  const out = statusEl || detail;
+  if (!out) return;
   if (!window.confirm('Download ' + file + ' (' + fmtBytes(bytes) + ') into the configured model directory?')) return;
   try {
-    const r = await postJson('/api/v1/models/hf/download', { repo, file, bytes, confirm: true });
+    const payload = { repo, file, bytes, confirm: true };
+    const token = hfTokenValue();
+    if (token) payload.token = token;
+    const r = await postJson('/api/v1/models/hf/download', payload);
     const jobId = r.id;
     const poll = document.createElement('pre');
     poll.className = 'mono';
     poll.setAttribute('aria-live', 'polite');
-    detail.appendChild(poll);
+    out.appendChild(poll);
     const tick = async () => {
       try {
         const s = await get('/api/v1/models/hf/download/' + jobId);
@@ -570,13 +578,30 @@ async function startHfDownload(repo, file, bytes) {
     };
     tick();
   } catch (e) {
-    detail.insertAdjacentHTML('beforeend', '<p class="note">DOWNLOAD_FAIL ' + esc(e.message) + '</p>');
+    out.insertAdjacentHTML('beforeend', '<p class="note">DOWNLOAD_FAIL ' + esc(e.message) + '</p>');
   }
+}
+async function installRecommendedModel() {
+  const out = document.getElementById('hfInstallOut');
+  if (!out) return;
+  const repo = 'lukey03/Qwen3.5-9B-abliterated-GGUF';
+  const file = 'Qwen3.5-9B-abliterated-Q4_K_M.gguf';
+  const bytes = 5627044704;
+  const message = 'Install ' + file + ' from ' + repo + '?\n' +
+    'Size: ' + fmtBytes(bytes) + '\n' +
+    'License: Apache-2.0\n' +
+    'SHA-256: dba64d0e5cce0739e27535ee0a6b75249eb8006ce8b2d6c060e20750035c4695\n' +
+    'Keyless by default; an optional token is used only for this confirmed job.';
+  if (!window.confirm(message)) return;
+  out.textContent = 'Queued: ' + file + ' (confirmation given).';
+  await startHfDownload(repo, file, bytes, out);
 }
 const __hfSearchBtn = document.getElementById('hfSearchBtn');
 if (__hfSearchBtn) __hfSearchBtn.addEventListener('click', runHfSearch);
 const __hfQuery = document.getElementById('hfQuery');
 if (__hfQuery) __hfQuery.addEventListener('keydown', (e) => { if (e.key === 'Enter') runHfSearch(); });
+const __hfInstallBtn = document.getElementById('hfInstallBtn');
+if (__hfInstallBtn) __hfInstallBtn.addEventListener('click', installRecommendedModel);
 
 async function loadSettings() {
   try {

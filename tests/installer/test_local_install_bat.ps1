@@ -29,8 +29,8 @@ try {
     foreach ($name in @('HCSUDA Studio.lnk', 'HCSUDA Phone Connect.lnk', 'HCSUDA Doctor.lnk', 'HCSUDA Coder.lnk')) {
         if (-not (Test-Path -LiteralPath (Join-Path $desktop $name))) { throw "missing desktop shortcut: $name" }
     }
-    $apkSource = Join-Path $RepoRoot 'artifacts\SHWTY-Mobile-v10.0.0.apk'
-    $apkDesktop = Join-Path $desktop 'SHWTY-Mobile-v10.0.0.apk'
+    $apkSource = Join-Path $RepoRoot 'artifacts\SHWTY-Mobile-v10.2.0-rc.3.apk'
+    $apkDesktop = Join-Path $desktop 'SHWTY-Mobile-v10.2.0-rc.3.apk'
     if (-not (Test-Path -LiteralPath $apkDesktop)) { throw 'APK was not placed on the desktop' }
     $expected = (Get-FileHash -LiteralPath $apkSource -Algorithm SHA256).Hash
     $actual = (Get-FileHash -LiteralPath $apkDesktop -Algorithm SHA256).Hash

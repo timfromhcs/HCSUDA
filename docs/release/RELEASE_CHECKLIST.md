@@ -5,6 +5,8 @@ Every checked item links to real evidence in `docs/TEST_MATRIX.md`, `docs/BUILD_
 See `docs/v10/V10_MASTERPLAN.md`, `docs/v9/MASTERPLAN.md` and `docs/release/EXTERNAL_BLOCKERS.md` for external gates (A1–A3).
 Installer checksum reference: `artifacts/HCSUDA-Setup-x64.exe.sha256 (`9069cfdf4d171a463ea19b8cdf47da3f31e9dd81ff676e851a17bdae66103862`).
 
+Current rebuild (`v10.2.0-rc.3`, 2026-12-09): `HCSUDA-Setup-x64.exe` SHA-256 `d8d2ed68e641e24912cc9e3b06fae3f502f771767808314969434f52b41b4de2`, rebuilt from `windows-release/Release`, 15/15 CTest; unsigned debug identity, not a stable release.
+
 ## Runtime and compute
 
 - [x] Launches on Windows 11 x64 without developer tools — INS-01/02, native single EXE.

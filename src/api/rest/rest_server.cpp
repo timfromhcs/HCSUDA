@@ -1238,6 +1238,7 @@ std::string handleRequest(const std::string& method, const std::string& target,
         };
         const std::string repo = jsonStrField("repo");
         const std::string file = jsonStrField("file");
+        const std::string token = jsonStrField("token");
         /* json.dumps style output can carry a space after the colon; accept both. */
         const bool confirm = body.find("\"confirm\":true") != std::string::npos ||
                              body.find("\"confirm\": true") != std::string::npos;
@@ -1268,7 +1269,7 @@ std::string handleRequest(const std::string& method, const std::string& target,
                                            "downloads are explicit actions; send confirm:true"));
         }
         uint64_t id = 0;
-        switch (config.downloadJobs->submit(repo, file, expectedBytes, confirm, id)) {
+        switch (config.downloadJobs->submit(repo, file, expectedBytes, confirm, token, id)) {
         case hcs::service::SubmitDownloadJob::accepted:
             return response(202, "{\"id\":" + std::to_string(id) + "}",
                             "Location: /api/v1/models/hf/download/" + std::to_string(id) + "\r\n");

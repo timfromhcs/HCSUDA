@@ -30,7 +30,8 @@ void printHelp()
         "  port          CUDA source migration & binary inspect (hcsport)\n"
         "  gguf          GGUF tensor inspection & J-Space editor (hcsgguf)\n"
         "  studio        launch local Control Center REST server & UI (hcsbridge-rest)\n"
-        "  mcp           launch MCP stdio/HTTP bridge (hcsbridge-mcp)\n\n"
+        "  mcp           launch MCP stdio/HTTP bridge (hcsbridge-mcp)\n"
+        "  dlm           local DLM fixtures, cache, adapter, inventory, teacher, distill\n\n"
         "AI & Multimodal (delegated to hcsinfer):\n"
         "  probe | llm | image | video | stt | tts | train | train-scratch\n"
         "  autoresearch | finetune | quantize | lora-merge | stream-quant\n"
@@ -52,6 +53,96 @@ std::filesystem::path selfDir(const char* argv0)
         if (!ec) return p.parent_path();
     }
     return std::filesystem::current_path();
+}
+
+std::filesystem::path findRepoRoot(const std::filesystem::path& start)
+{
+    auto dir = start;
+    for (int i = 0; i < 8; ++i) {
+        if (std::filesystem::is_regular_file(dir / "scripts" / "hcs_dlm_reference.py")) {
+            return dir;
+        }
+        if (!dir.has_parent_path()) break;
+        dir = dir.parent_path();
+    }
+    return {};
+}
+
+int spawnPython(const std::filesystem::path& repo, const std::string& script,
+                const std::vector<std::string>& args)
+{
+    const auto path = repo / "scripts" / script;
+    if (!std::filesystem::is_regular_file(path)) {
+        std::fprintf(stderr, "hcsuda: DLM script not found: %s\n", path.string().c_str());
+        return 127;
+    }
+    std::string cmd = "python \"" + path.string() + "\"";
+    for (const auto& a : args) cmd += " \"" + a + "\"";
+#ifdef _WIN32
+    STARTUPINFOA si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    std::vector<char> mutableCmd(cmd.begin(), cmd.end());
+    mutableCmd.push_back('\0');
+    if (!CreateProcessA(nullptr, mutableCmd.data(), nullptr, nullptr, TRUE, 0,
+                        nullptr, nullptr, &si, &pi)) {
+        std::fprintf(stderr, "hcsuda: failed to launch python\n");
+        return 1;
+    }
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD code = 1;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return static_cast<int>(code);
+#else
+    std::vector<std::string> parts = { "python", path.string() };
+    parts.insert(parts.end(), args.begin(), args.end());
+    std::vector<char*> cargs;
+    for (auto& part : parts) cargs.push_back(part.data());
+    cargs.push_back(nullptr);
+    pid_t pid = fork();
+    if (pid == 0) {
+        execvp("python", cargs.data());
+        _exit(127);
+    }
+    int status = 1;
+    if (waitpid(pid, &status, 0) < 0) return 1;
+    return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+#endif
+}
+
+int runDlm(const std::filesystem::path& repo, const std::vector<std::string>& rest)
+{
+    if (rest.empty() || rest[0] == "--help" || rest[0] == "-h") {
+        std::printf(
+            "hcsuda dlm <package> [args...]\n"
+            "  fixtures    hand-checked DLM math fixtures\n"
+            "  cache       trajectory cache selftest\n"
+            "  adapter     bounded CPU sampler selftest\n"
+            "  tools       tool-call schema fixtures\n"
+            "  inventory   GGUF/Safetensors tensor inventory\n"
+            "  teacher     capture CPU teacher top-k logits\n"
+            "  distill     bounded top-k distillation baseline\n"
+            "  posttrain   bounded CPU diffusion post-training\n");
+        return 0;
+    }
+    const auto& package = rest[0];
+    std::vector<std::string> args(rest.begin() + 1, rest.end());
+    if (package == "fixtures") return spawnPython(repo, "hcs_dlm_reference.py", { "selftest" });
+    if (package == "cache") return spawnPython(repo, "hcs_dlm_trajectory_cache.py", { "selftest" });
+    if (package == "adapter") return spawnPython(repo, "hcs_dlm_adapter.py", { "selftest" });
+    if (package == "tools") return spawnPython(repo, "hcs_dlm_tool_fixtures.py", { "selftest" });
+    if (package == "inventory") return spawnPython(repo, "hcs_dlm_inventory.py", args);
+    if (package == "teacher") {
+        std::vector<std::string> call = { "capture" };
+        call.insert(call.end(), args.begin(), args.end());
+        return spawnPython(repo, "hcs_dlm_teacher_logits.py", call);
+    }
+    if (package == "distill") return spawnPython(repo, "hcs_dlm_distill.py", { "baseline" });
+    if (package == "posttrain") return spawnPython(repo, "hcs_dlm_posttrain.py", { "posttrain" });
+    std::fprintf(stderr, "hcsuda: unknown dlm package: %s\n", package.c_str());
+    return 2;
 }
 
 int spawnSibling(const std::filesystem::path& dir, const std::string& exeStem,
@@ -136,6 +227,7 @@ int main(int argc, char** argv)
     if (cmd == "studio" || cmd == "rest") return spawnSibling(dir, "hcsbridge-rest", rest);
     if (cmd == "mcp") return spawnSibling(dir, "hcsbridge-mcp", rest);
     if (cmd == "infer") return spawnSibling(dir, "hcsinfer", rest);
+    if (cmd == "dlm") return runDlm(findRepoRoot(dir), rest);
 
     // Direct AI/Studio subcommands forward to hcsinfer
     std::vector<std::string> inferArgs;

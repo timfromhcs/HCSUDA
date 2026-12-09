@@ -1,6 +1,7 @@
 package com.hcsuda.shwty;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -21,7 +22,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -159,6 +165,7 @@ public final class MainActivity extends Activity {
         addChip(row, "Train", "/train example");
         addChip(row, "Web", "/web https://example.com");
         addChip(row, "Self-test", "/selftest");
+        addActionChip(row, "Install", this::showInstallDialog);
         addActionChip(row, "Clear", this::confirmClear);
         return hsv;
     }
@@ -193,6 +200,99 @@ public final class MainActivity extends Activity {
         TextView chip = chip(label);
         chip.setOnClickListener(v -> onClick.run());
         row.addView(chip);
+    }
+
+    private void showInstallDialog() {
+        final String repo = "lukey03/Qwen3.5-9B-abliterated-GGUF";
+        final String file = "Qwen3.5-9B-abliterated-Q4_K_M.gguf";
+        final long bytes = 5627044704L;
+        final String sha = "dba64d0e5cce0739e27535ee0a6b75249eb8006ce8b2d6c060e20750035c4695";
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad, pad, pad);
+        TextView info = new TextView(this);
+        info.setText("Install " + file + "\nrepo: " + repo + "\nsize: 5.38 GiB\nlicense: Apache-2.0\nSHA-256: " + sha
+                + "\nKeyless by default. The token is used only for this download and is never stored."
+                + "\nThe file lands in the app model directory; the local chat engine still uses its bundled model.");
+        info.setTextColor(UiKit.TEXT);
+        info.setTextSize(12f);
+        box.addView(info);
+        EditText token = new EditText(this);
+        token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        token.setHint("optional HF token");
+        box.addView(token);
+        new AlertDialog.Builder(this)
+                .setTitle("Install recommended model")
+                .setView(box)
+                .setPositiveButton("Install", (dialog, which) -> startModelInstall(file, bytes, sha, token.getText().toString().trim()))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void startModelInstall(final String file, final long bytes, final String sha, final String token) {
+        final File dir = new File(getFilesDir(), "hcsuda-model");
+        final File target = new File(dir, file);
+        final File part = new File(dir, file + ".part");
+        ui.post(() -> addBubble("Install", "Queued " + file + " · keyless=" + token.isEmpty()
+                + " · SHA-256 verified after download."));
+        io.execute(() -> {
+            HttpURLConnection conn = null;
+            InputStream in = null;
+            FileOutputStream out = null;
+            try {
+                if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("cannot create model directory");
+                URL url = new URL("https://huggingface.co/lukey03/Qwen3.5-9B-abliterated-GGUF/resolve/main/" + file);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(15000);
+                if (!token.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + token);
+                if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                    throw new IllegalStateException("HF_HTTP_" + conn.getResponseCode());
+                }
+                in = conn.getInputStream();
+                out = new FileOutputStream(part, false);
+                byte[] buffer = new byte[65536];
+                long received = 0;
+                int read;
+                while ((read = in.read(buffer)) >= 0) {
+                    out.write(buffer, 0, read);
+                    received += read;
+                    if (received > bytes) throw new IllegalStateException("SIZE_EXCEEDED");
+                }
+                out.flush();
+                out.close();
+                out = null;
+                in.close();
+                in = null;
+                if (received != bytes) throw new IllegalStateException("SIZE_MISMATCH " + received);
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                in = new FileInputStream(part);
+                while ((read = in.read(buffer)) >= 0) digest.update(buffer, 0, read);
+                in.close();
+                in = null;
+                StringBuilder hex = new StringBuilder();
+                for (byte b : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+                if (!sha.equals(hex.toString())) throw new IllegalStateException("SHA256_MISMATCH");
+                if (target.exists() && !target.delete()) throw new IllegalStateException("cannot replace target");
+                if (!part.renameTo(target)) throw new IllegalStateException("cannot finalize download");
+                ui.post(() -> {
+                    addBubble("Install", "INSTALL_OK " + file + " · SHA-256 verified · " + fmtMobileBytes(bytes));
+                    status.setText("Model installed · " + file);
+                });
+            } catch (final Exception e) {
+                ui.post(() -> addBubble("Install", "INSTALL_FAIL " + e.getMessage()));
+            } finally {
+                try { if (out != null) out.close(); } catch (Exception ignored) { }
+                try { if (in != null) in.close(); } catch (Exception ignored) { }
+                if (conn != null) conn.disconnect();
+            }
+        });
+    }
+
+    private String fmtMobileBytes(long value) {
+        if (value >= 1073741824L) return String.format(Locale.ROOT, "%.2f GiB", value / 1073741824.0);
+        if (value >= 1048576L) return String.format(Locale.ROOT, "%.1f MiB", value / 1048576.0);
+        return value + " B";
     }
 
     private View buildChatArea() {

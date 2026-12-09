@@ -1,0 +1,43 @@
+#version 450
+layout(local_size_x = 64) in;
+
+layout(std430, binding = 0) buffer Logits { float logits[]; };
+layout(std430, binding = 1) buffer Target { int target[]; };
+layout(std430, binding = 2) buffer Grad { float grad[]; };
+layout(std430, binding = 3) buffer Loss { float loss[]; };
+
+layout(push_constant) uniform Params {
+    uint n;
+    uint vocab;
+    uint masked_count;
+    uint reserved;
+};
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= n) return;
+    uint base = i * vocab;
+    int tgt = target[i];
+    if (tgt < 0) {
+        loss[i] = 0.0;
+        for (uint j = 0; j < vocab; ++j) grad[base + j] = 0.0;
+        return;
+    }
+    float mx = -3.4028235e38;
+    for (uint j = 0; j < vocab; ++j) mx = max(mx, logits[base + j]);
+    float sum = 0.0;
+    for (uint j = 0; j < vocab; ++j) sum += exp(logits[base + j] - mx);
+    float inv = 1.0 / sum;
+    float ce = 0.0;
+    float denom = float(masked_count);
+    for (uint j = 0; j < vocab; ++j) {
+        float p = exp(logits[base + j] - mx) * inv;
+        float g = p / denom;
+        if (int(j) == tgt) {
+            ce = -log(max(p, 1e-30));
+            g -= 1.0 / denom;
+        }
+        grad[base + j] = g;
+    }
+    loss[i] = ce / denom;
+}

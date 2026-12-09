@@ -51,7 +51,7 @@ set(HCS_SHADER_GENERATED)
 if(HCS_ENABLE_VULKAN)
     set(HCS_SPV_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
     file(MAKE_DIRECTORY "${HCS_SPV_DIR}")
-    set(HCS_SHADERS vecadd vecsub vecmul vecdiv fill copy scale dequant_q8_0 dequant_f16 dequant_q4_0 dequant_q6_k gemv_q4_0_split gemv_q8_0 gemv_q8_0_split gemv_f16 gemv_f16_split reduce_sum reduce_final matmul matadd matsub matscale matvec gemm dot reduce_max reduce_max_final reduce_min reduce_min_final clamp scan transpose scan_add_offsets histogram plasma_rgba)
+    set(HCS_SHADERS vecadd vecsub vecmul vecdiv fill copy scale dequant_q8_0 dequant_f16 dequant_q4_0 dequant_q6_k gemv_q4_0_split gemv_q8_0 gemv_q8_0_split gemv_f16 gemv_f16_split reduce_sum reduce_final matmul matadd matsub matscale matvec gemm dot reduce_max reduce_max_final reduce_min reduce_min_final clamp scan transpose scan_add_offsets histogram plasma_rgba dlm_corrupt dlm_masked_ce dlm_denoise dlm_sgd)
     foreach(shader IN LISTS HCS_SHADERS)
         set(src "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hksl/${shader}.comp")
         set(spv "${HCS_SPV_DIR}/${shader}.spv")
@@ -238,6 +238,12 @@ if(HCS_BUILD_TOOLS)
     target_link_libraries(hcsbench PRIVATE hcsuda_core)
     target_include_directories(hcsbench PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+    # DLM Vulkan reference kernels (ADR-DLM-006): CPU oracle + Vulkan parity,
+    # tiny denoising sampler and LoRA SGD step. Not a second transformer runtime.
+    add_executable(hcsdlm tools/hcsdlm/main.cpp)
+    target_link_libraries(hcsdlm PRIVATE hcsuda_core)
+    target_include_directories(hcsdlm PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
     # The standalone socket host is Windows-only (winsock2). The REST handler
     # itself is portable and is covered by the unit suite on every platform.
     if(WIN32)
@@ -408,6 +414,30 @@ if(HCS_BUILD_TESTS)
         endif()
     endif()
     add_test(NAME hcs_unit COMMAND hcs_tests)
+
+    # DLM Vulkan lanes (ADR-DLM-006): CPU-oracle differential parity, tiny
+    # denoising inference step and LoRA SGD step. Only present with Vulkan.
+    if(HCS_BUILD_TOOLS AND HCS_ENABLE_VULKAN)
+        add_test(NAME hcs_dlm_vulkan COMMAND hcsdlm verify)
+        set_tests_properties(hcs_dlm_vulkan PROPERTIES TIMEOUT 120)
+    endif()
+    add_test(NAME hcs_dlm_reference
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/hcs_dlm_reference.py" selftest)
+    set_tests_properties(hcs_dlm_reference PROPERTIES TIMEOUT 60)
+    add_test(NAME hcs_dlm_cache
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/hcs_dlm_trajectory_cache.py" selftest)
+    set_tests_properties(hcs_dlm_cache PROPERTIES TIMEOUT 60)
+    add_test(NAME hcs_dlm_adapter
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/hcs_dlm_adapter.py" selftest)
+    set_tests_properties(hcs_dlm_adapter PROPERTIES TIMEOUT 60)
+    add_test(NAME hcs_dlm_tools
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/hcs_dlm_tool_fixtures.py" selftest)
+    set_tests_properties(hcs_dlm_tools PROPERTIES TIMEOUT 60)
+    add_test(NAME hcs_dlm_cli COMMAND hcsuda dlm fixtures)
+    set_tests_properties(hcs_dlm_cli PROPERTIES TIMEOUT 60)
+    add_test(NAME hcs_ui_keyless
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/hcs_ui_keyless_check.py" check)
+    set_tests_properties(hcs_ui_keyless PROPERTIES TIMEOUT 60)
 
     # V21-006: agent-bench harness self-test (offline, deterministic).
     # Use the CMake-resolved interpreter, not a bare "python": WSL/CI runners
