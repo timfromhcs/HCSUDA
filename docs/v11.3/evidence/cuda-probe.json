@@ -1,0 +1,64 @@
+{
+  "utc": "2026-12-10T13:20:47.613324+00:00",
+  "python": "3.11.9",
+  "thermal": {
+    "temperatures_c": [
+      35,
+      43
+    ],
+    "peak_c": 43,
+    "allowed": true,
+    "limit_c": 80
+  },
+  "torch_version": "2.7.1+cu126",
+  "cuda_available": true,
+  "device": "Tesla P4",
+  "compute_cap": [
+    6,
+    1
+  ],
+  "fp32_matmul": {
+    "shape": [
+      256,
+      256
+    ],
+    "max_abs_diff": 4.57763671875e-05
+  },
+  "parity": {
+    "cpu_vs_cuda": 4.57763671875e-05
+  },
+  "checks": [
+    {
+      "name": "torch cuda available",
+      "ok": true
+    },
+    {
+      "name": "compute capability 6.1",
+      "ok": true
+    },
+    {
+      "name": "FP32 path used (no bf16 op call)",
+      "ok": true
+    },
+    {
+      "name": "FP32 matmul parity <= 1e-3",
+      "ok": true
+    },
+    {
+      "name": "post-run thermal guard",
+      "ok": true
+    }
+  ],
+  "failure": null,
+  "torch_bf16_supported_flag": true,
+  "post_thermal": {
+    "temperatures_c": [
+      35,
+      43
+    ],
+    "peak_c": 43,
+    "allowed": true,
+    "limit_c": 80
+  },
+  "passed": true
+}
