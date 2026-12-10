@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
-    VERSION 15.0.0
+    VERSION 16.0.0
     DESCRIPTION "HCS Unified Compute Runtime"
     LANGUAGES C CXX)
 
@@ -427,6 +427,12 @@ if(HCS_BUILD_TESTS)
     add_test(NAME hcs_dlm_reference
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/hcs_dlm_reference.py" selftest)
     set_tests_properties(hcs_dlm_reference PROPERTIES TIMEOUT 60)
+    add_test(NAME hcs_dlm_runtime_train
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/hcs_dlm_runtime_train.py" selftest)
+    set_tests_properties(hcs_dlm_runtime_train PROPERTIES TIMEOUT 300)
+    add_test(NAME hcs_dlm_runtime_train_test
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/hcs_dlm_runtime_train_test.py")
+    set_tests_properties(hcs_dlm_runtime_train_test PROPERTIES TIMEOUT 60 DEPENDS hcs_dlm_runtime_train)
     add_test(NAME hcs_dlm_cache
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/hcs_dlm_trajectory_cache.py" selftest)
     set_tests_properties(hcs_dlm_cache PROPERTIES TIMEOUT 60)
@@ -448,6 +454,12 @@ if(HCS_BUILD_TESTS)
     add_test(NAME hcs_agent_bench_selftest
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/agent_bench/harness.py" self-test)
     set_tests_properties(hcs_agent_bench_selftest PROPERTIES TIMEOUT 180)
+    add_test(NAME hcs_swe_local_selftest
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/agent_bench/swe_local.py" selftest)
+    set_tests_properties(hcs_swe_local_selftest PROPERTIES TIMEOUT 180)
+    add_test(NAME hcs_agent_bench_v2_selftest
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/agent_bench/agent_bench_v2.py" selftest)
+    set_tests_properties(hcs_agent_bench_v2_selftest PROPERTIES TIMEOUT 180)
 
     add_executable(hcs_c_abi_smoke tests/unit/c_abi_smoke.c)
     target_link_libraries(hcs_c_abi_smoke PRIVATE hcsuda_core)

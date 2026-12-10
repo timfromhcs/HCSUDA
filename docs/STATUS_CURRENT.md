@@ -6,7 +6,8 @@ This is the single source of truth for the **current** state. Older per-version 
 
 | Item | Value |
 |---|---|
-| Stable release target | **v15.0.0** (tag/assets created in the V27 final gate) · last previously published stable v14.0.0 |
+| Stable release target | **v16.0.0 hardened** (tag/assets after V28 gates) · last published stable v15.0.0 |
+| Assets (final V28 build) | `HCSUDA-v16.0.0-Setup-x64-MinGW-VulkanCPU.exe` SHA-256 `7b971527036ca309b9284c25debf2027fe85acc100ae2eb17066302226535ba9`; `hcsuda-16.0.0-py3-none-any.whl` SHA-256 `cd765dbb621b16a79dc967357ffe056f6c5897875ce953a717154b0b3e9a0c38`; `SHA256SUMS-v16.0.0.txt`. Repeat build with `SOURCE_DATE_EPOCH=1796934000` produced the same installer hash twice. |
 | Assets | `HCSUDA-v15.0.0-Setup-x64-MinGW-VulkanCPU.exe` SHA-256 `916d00d53caacf5c4f1354347cbeeee3d6514cf515e4e8ed122b9276d8d78109`; `hcsuda-15.0.0-py3-none-any.whl` SHA-256 `040461f3991846cea13b376418918f63058fd2af99338bba9816be89aa224830`; `SHA256SUMS-v15.0.0.txt`. Single MinGW installer contains CPU + Vulkan backends; separate MSVC variants were not rebuilt in this session. |
 | main | `a1f1882ba2175c5277a6f5a6a207e58280cd803c` |
 | Cloud | Vercel `dpl_D8b8Ru1iZetZ9zQs4x6PkKwDE6aN` **READY**, production, alias `hcsuda-webgpu-demo.vercel.app`, source = final `main` commit. This is a standalone WebGPU/WASM demo, **not** the native runtime. |

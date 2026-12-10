@@ -2,7 +2,8 @@
 
 | Release | Type | Notes |
 |---|---|---|
-| **v15.0.0** | **target — tag/assets in V27 final gate** | Big version, Rust/CUDA port extension, perfect visual proofs, fresh benchmarks, SEO and hard gates; single MinGW CPU+Vulkan installer + wheel, SHA-256 sums. |
+| **v16.0.0** | **target — hardened stable in V28 final gate** | Diffusion training runtime test, SWE-local/Agent-Bench v2, repeat-build proof, SHA256SUMS and cloud verification. |
+| **v15.0.0** | stable (previous) | Big version, Rust/CUDA port extension, perfect visual proofs, fresh benchmarks, SEO and hard gates; single MinGW CPU+Vulkan installer + wheel, SHA-256 sums. |
 | **v14.0.0** | stable (previous) | Hardened agentic foundation, installers + wheel + SHA256SUMS. |
 | v13.0.0 | stable (historical) | Agentic foundation: HF client, converter manifest, train skeleton, agent core; MSVC 14/14 + 15/15; real benchmarks; Cloud READY. |
 | v12.0.0 | stable | Local proof, real CPU/P400 benchmarks with `gpu_timestamp`, full self-healing plan and loop docs. |

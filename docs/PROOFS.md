@@ -2,7 +2,7 @@
 
 | Claim | Evidence path | Result |
 |---|---|---|
-| Release identity | V27 target `v15.0.0` (pending); last published `v14.0.0` with 7 assets + SHA-256 | GitHub release `v14.0.0`, `SHA256SUMS-v14.0.0.txt` | stable, assets + SHA-256 per `docs/STATUS_CURRENT.md` |
+| Release identity | V28 hardened target `v16.0.0` (pending); last published `v15.0.0` with 5 assets + SHA-256 | GitHub release `v15.0.0`, `SHA256SUMS-v15.0.0.txt` | stable, assets + SHA-256 per `docs/STATUS_CURRENT.md` |
 | main commit | `git rev-parse HEAD origin/main` | V27 base `567b06b6554e67b6af1aacd84f2292d5e805b79f`; `51ba2d9…` historisch; lokaler `main`-Ref `120d10e` veraltet |
 | Cloud deployment | Vercel `dpl_8PuJc9vC3QtDwUr3gJ4k1bcjvZk5` (live `get_alias`) | READY, alias `hcsuda-webgpu-demo.vercel.app`; HTTP 200 im V27-Gate neu messen |
 | Native CPU build/tests | MSVC `windows-cpu-only` + MinGW 2026-12-10 | 14/14 MSVC; MinGW 15/15 nach FIX-001/FIX-003 |

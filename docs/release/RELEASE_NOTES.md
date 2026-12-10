@@ -1,6 +1,22 @@
-# HCSUDA 15.0.0 - release notes
+# HCSUDA 16.0.0 - release notes
 
-**Target release `v15.0.0` — tag and assets are created in the V27 final gate.** Base: `origin/main` at the V27 commit; verify with `git rev-parse v15.0.0`. The v14.0.0 release below remains the last previously published stable. `prerelease: false` is verified by `gh release view`, not assumed. Current truth: [`docs/STATUS_CURRENT.md`](../STATUS_CURRENT.md) · proofs: [`docs/PROOFS.md`](../PROOFS.md) · history: [`RELEASE_HISTORY.md`](RELEASE_HISTORY.md).
+**Target release `v16.0.0` hardened stable — tag/assets are created in the V28 final gate.** Last published stable: `v15.0.0` (`cda945f`). Verify the final commit with `git rev-parse v16.0.0`. `prerelease: false` must be verified by `gh release view`, not assumed. Current truth: [`docs/STATUS_CURRENT.md`](../STATUS_CURRENT.md) · proofs: [`docs/PROOFS.md`](../PROOFS.md) · history: [`RELEASE_HISTORY.md`](RELEASE_HISTORY.md).
+
+## V28 additions (built and measured on the final tree)
+
+- Synthetic CPU diffusion training runtime test with a real optimizer step and checkpoint identity, no model download and no Vulkan full-model run.
+- Local SWE-bench-shaped and Agent-Bench v2 harnesses with `run_id`, F2P/P2P grading, partial credit, gold oracle, protected replay and persisted trajectories; explicitly not comparable to hosted benchmarks.
+- Hardened release gates including a repeat-build hash comparison, SHA256SUMS, main/tag equality and cloud alias verification.
+
+Historical v15.0.0 asset hashes are kept in `docs/v27/*` and below; new v16 assets are recorded here from the final build:
+
+| Asset | SHA-256 |
+|---|---|
+| `HCSUDA-v16.0.0-Setup-x64-MinGW-VulkanCPU.exe` | `7b971527036ca309b9284c25debf2027fe85acc100ae2eb17066302226535ba9` |
+| `hcsuda-16.0.0-py3-none-any.whl` | `cd765dbb621b16a79dc967357ffe056f6c5897875ce953a717154b0b3e9a0c38` |
+| `SHA256SUMS-v16.0.0.txt` | generated from the two final binaries above |
+
+## Historical: v15.0.0
 
 Published assets (build from `build/mingw-cpu`, single installer containing CPU + Vulkan backends; no separate MSVC variants because `cl` is unavailable in this session):
 
