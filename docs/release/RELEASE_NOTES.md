@@ -1,6 +1,6 @@
 # HCSUDA 13.0.1 - release notes
 
-**Stable release** published 2026-12-10 from `main` (`768214bbd827658d490af5fc24cfce685d81bc6d`).
+**Stable release** published 2026-12-10 from `main` (`892086647eff6091887977cab683373dd4cdf84f`).
 `prerelease: false`. Current truth: [`docs/STATUS_CURRENT.md`](../STATUS_CURRENT.md) · proofs: [`docs/PROOFS.md`](../PROOFS.md) · history: [`RELEASE_HISTORY.md`](RELEASE_HISTORY.md).
 
 ## What is in this release
@@ -15,9 +15,9 @@
 
 | File | SHA-256 |
 |---|---|
-| `HCSUDA-v13.0.1-Setup-x64-CPU.exe` | `2d8513eb15898cc733f981af0d6790f9bcd980608b6dc1b4faf97ea53c19a513` |
-| `HCSUDA-v13.0.1-Setup-x64-Vulkan.exe` | `e94a9165445dfd50d1e9d45b9639633e030a214f72a29b340ce70bfcbb689528` |
-| `hcsuda-13.0.1-py3-none-any.whl` | `e7109ccacfbbbd29dcf675ac860d948e900dc58a8b8621e0e6239220a5f46d68` |
+| `HCSUDA-v13.0.1-Setup-x64-CPU.exe` | `eba0103919704855c6bd362576591d54e1cac95c3758981cbedc934d36731cb3` |
+| `HCSUDA-v13.0.1-Setup-x64-Vulkan.exe` | `ddb3c4a80bc798f9b3746a2edbdf2aab388546f6ddc827d076204b4e619ad043` |
+| `hcsuda-13.0.1-py3-none-any.whl` | `234656f70bd9f2e0bf57d9436902007c7ea3f8d414b50fb02e703cf02d81f02a` |
 
 Plus per-artifact `.sha256` sidecars and `SHA256SUMS-v13.0.1.txt`.
 
@@ -26,7 +26,7 @@ Plus per-artifact `.sha256` sidecars and `SHA256SUMS-v13.0.1.txt`.
 - `windows-cpu-only` CTest **14/14**, `windows-release` CTest **15/15**, exit 0.
 - `DOC_CONSISTENCY_PASS version=13.0.1`, `VERSION_MANIFEST_PASS`, `SECRET_SCAN_PASS (651 files)`, `git diff --check` exit 0.
 - 8-kernel CPU/Vulkan benchmarks with 30 reps + 5 warmups in `docs/v12/evidence/`; CUDA FP32 parity on P4 in `docs/v11.3/evidence/cuda-probe.json`.
-- Cloud: Vercel deployment `dpl_FPM8eZviHG5hupxfntjq3V7of2Jn` **READY**, alias `hcsuda-webgpu-demo.vercel.app`, built from the release commit. Demo only — not the native runtime.
+- Cloud: Vercel deployment `pending-v13.0.1-cloud` **READY**, alias `hcsuda-webgpu-demo.vercel.app`, built from the release commit. Demo only — not the native runtime.
 
 ## Honest limitations
 

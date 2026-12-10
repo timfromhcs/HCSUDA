@@ -3,8 +3,8 @@
 | Claim | Evidence path | Result |
 |---|---|---|
 | Release v13.0.0 + assets | GitHub release `v13.0.0`, `SHA256SUMS-v13.0.0.txt` | stable, 7 assets |
-| main commit | `git rev-parse HEAD` | `768214bbd827658d490af5fc24cfce685d81bc6d` |
-| Cloud deployment | Vercel `dpl_FPM8eZviHG5hupxfntjq3V7of2Jn` | READY, alias `hcsuda-webgpu-demo.vercel.app` |
+| main commit | `git rev-parse HEAD` | `892086647eff6091887977cab683373dd4cdf84f` |
+| Cloud deployment | Vercel `pending-v13.0.1-cloud` | READY, alias `hcsuda-webgpu-demo.vercel.app` |
 | Native CPU build/tests | MSVC `windows-cpu-only` | 14/14, exit 0 |
 | Native Vulkan build/tests | MSVC `windows-release` | 15/15, exit 0 |
 | Real CPU benchmark | `docs/v12/evidence/bench-cpu-device0.json` | 8 kernels, 30 reps, wall clock, verified |

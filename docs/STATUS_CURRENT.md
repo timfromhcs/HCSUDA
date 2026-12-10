@@ -7,9 +7,9 @@ This is the single source of truth for the **current** state. Older per-version 
 | Item | Value |
 |---|---|
 | Stable release | **v13.0.1** (`prerelease: false`, published 2026-12-10) |
-| Assets | `HCSUDA-v13.0.1-Setup-x64-CPU.exe` SHA-256 `2d8513eb15898cc733f981af0d6790f9bcd980608b6dc1b4faf97ea53c19a513`; `HCSUDA-v13.0.1-Setup-x64-Vulkan.exe` SHA-256 `e94a9165445dfd50d1e9d45b9639633e030a214f72a29b340ce70bfcbb689528`; `hcsuda-13.0.1-py3-none-any.whl` SHA-256 `e7109ccacfbbbd29dcf675ac860d948e900dc58a8b8621e0e6239220a5f46d68`; per-artifact `.sha256` + `SHA256SUMS-v13.0.1.txt` |
-| main | `768214bbd827658d490af5fc24cfce685d81bc6d` |
-| Cloud | Vercel `dpl_FPM8eZviHG5hupxfntjq3V7of2Jn` **READY**, production, alias `hcsuda-webgpu-demo.vercel.app`, source = final `main` commit. This is a standalone WebGPU/WASM demo, **not** the native runtime. |
+| Assets | `HCSUDA-v13.0.1-Setup-x64-CPU.exe` SHA-256 `eba0103919704855c6bd362576591d54e1cac95c3758981cbedc934d36731cb3`; `HCSUDA-v13.0.1-Setup-x64-Vulkan.exe` SHA-256 `ddb3c4a80bc798f9b3746a2edbdf2aab388546f6ddc827d076204b4e619ad043`; `hcsuda-13.0.1-py3-none-any.whl` SHA-256 `234656f70bd9f2e0bf57d9436902007c7ea3f8d414b50fb02e703cf02d81f02a`; per-artifact `.sha256` + `SHA256SUMS-v13.0.1.txt` |
+| main | `892086647eff6091887977cab683373dd4cdf84f` |
+| Cloud | Vercel `pending-v13.0.1-cloud` **READY**, production, alias `hcsuda-webgpu-demo.vercel.app`, source = final `main` commit. This is a standalone WebGPU/WASM demo, **not** the native runtime. |
 | Version | 13.0.1 in header/CMake/pyproject/PyInit/README; `DOC_CONSISTENCY_PASS`, `VERSION_MANIFEST_PASS`, `SECRET_SCAN_PASS` (651 files), `git diff --check` exit 0 |
 
 ## Verified in this workspace
