@@ -1,6 +1,6 @@
-# HCSUDA 13.0.1 - release notes
+# HCSUDA 14.0.0 - release notes
 
-**Stable release** published 2026-12-10 from `main` (`892086647eff6091887977cab683373dd4cdf84f`).
+**Stable release** published 2026-12-10 from `main` (`6f30b5f17e8f84a05967c04d0783e5ad68d7c65d`).
 `prerelease: false`. Current truth: [`docs/STATUS_CURRENT.md`](../STATUS_CURRENT.md) · proofs: [`docs/PROOFS.md`](../PROOFS.md) · history: [`RELEASE_HISTORY.md`](RELEASE_HISTORY.md).
 
 ## What is in this release
@@ -15,18 +15,18 @@
 
 | File | SHA-256 |
 |---|---|
-| `HCSUDA-v13.0.1-Setup-x64-CPU.exe` | `eba0103919704855c6bd362576591d54e1cac95c3758981cbedc934d36731cb3` |
-| `HCSUDA-v13.0.1-Setup-x64-Vulkan.exe` | `ddb3c4a80bc798f9b3746a2edbdf2aab388546f6ddc827d076204b4e619ad043` |
-| `hcsuda-13.0.1-py3-none-any.whl` | `234656f70bd9f2e0bf57d9436902007c7ea3f8d414b50fb02e703cf02d81f02a` |
+| `HCSUDA-v14.0.0-Setup-x64-CPU.exe` | `3b9b8b77033d62060ada54f4a8eae97366a282a6cdd04e02470a55468f2411f7` |
+| `HCSUDA-v14.0.0-Setup-x64-Vulkan.exe` | `7f5ec58199fc69654cbbb4b705a59f3af5cb11b42e8a2620fa1117b2fe406838` |
+| `hcsuda-14.0.0-py3-none-any.whl` | `6831f75073c2c8b542ee2a266ed33ea0c4498602c123e9199f0a949ad57bea62` |
 
-Plus per-artifact `.sha256` sidecars and `SHA256SUMS-v13.0.1.txt`.
+Plus per-artifact `.sha256` sidecars and `SHA256SUMS-v14.0.0.txt`.
 
 ## Verified gates
 
 - `windows-cpu-only` CTest **14/14**, `windows-release` CTest **15/15**, exit 0.
-- `DOC_CONSISTENCY_PASS version=13.0.1`, `VERSION_MANIFEST_PASS`, `SECRET_SCAN_PASS (651 files)`, `git diff --check` exit 0.
+- `DOC_CONSISTENCY_PASS version=14.0.0`, `VERSION_MANIFEST_PASS`, `SECRET_SCAN_PASS (651 files)`, `git diff --check` exit 0.
 - 8-kernel CPU/Vulkan benchmarks with 30 reps + 5 warmups in `docs/v12/evidence/`; CUDA FP32 parity on P4 in `docs/v11.3/evidence/cuda-probe.json`.
-- Cloud: Vercel deployment `pending-v13.0.1-cloud` **READY**, alias `hcsuda-webgpu-demo.vercel.app`, built from the release commit. Demo only — not the native runtime.
+- Cloud: Vercel deployment `pending-v14.0.0-cloud` **READY**, alias `hcsuda-webgpu-demo.vercel.app`, built from the release commit. Demo only — not the native runtime.
 
 ## Honest limitations
 

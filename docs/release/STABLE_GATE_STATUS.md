@@ -1,6 +1,6 @@
-# Stable gate status - honest, evidence-linked (`v13.0.1`)
+# Stable gate status - honest, evidence-linked (`v14.0.0`)
 
-Current identity: product version `13.0.1`, tag `v13.0.1`. Measured gates: `docs/v11/HARD_GATE.md`.
+Current identity: product version `14.0.0`, tag `v14.0.0`. Measured gates: `docs/v11/HARD_GATE.md`.
 This document maps every mandatory gate in `AGENTSv9.md` §14 to real
 evidence or an open external owner boundary (A1–A3 in `docs/release/EXTERNAL_BLOCKERS.md`).
 Masterplans: `docs/v19/V19_MASTERPLAN.md` (active), `docs/v10/V10_MASTERPLAN.md` and `docs/v9.5/MASTERPLAN.md` (historical).

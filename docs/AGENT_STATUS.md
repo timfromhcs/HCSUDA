@@ -1,6 +1,6 @@
 # Agent status — current truth (2026-12-05)
 
-> **Release identity (v11):** product `13.0.1`, tag `v13.0.1`, stable release per `docs/v11/HARD_GATE.md`.
+> **Release identity (v11):** product `14.0.0`, tag `v14.0.0`, stable release per `docs/v11/HARD_GATE.md`.
 
 > **252** C++ unit tests (0 failed) on the Vulkan-enabled Windows presets, **224** Linux CPU passed
 > (0 failed), `7/7` CTest on all six presets; 39 C-ABI functions manifest-passed; 48 Rust workspace
