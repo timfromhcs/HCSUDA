@@ -2,7 +2,7 @@
 
 # HCSUDA
 
-### HCS Unified Compute Runtime · `v12.0.0` · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v13.0.0` · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -196,6 +196,7 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 - v11.3 CUDA lane: real `torch 2.7.1+cu126` on Tesla P4 (cc 6.1) in the isolated venv, FP32 matmul CPU↔GPU max diff `4.196e-05`, thermal peak 43 °C — `docs/v11.3/evidence/cuda-probe.json`.
 - v11.4: `hcsbridge-rest` now uses the same `read`/`inference`/`admin` scoped-bearer vocabulary as `hcsdllm` (new C++ test, both presets 100 % green); Studio-canvas embedding remains a documented auth-boundary blocker in `docs/v11.4/EVIDENCE.md`.
 - v12.0.0: real `hcsbench --json --reps 30 --warmup 5` on CPU (wall clock) and Quadro P400 Vulkan with `gpu_timestamp` (`--gpu-time`), 8 verified kernels each, raw data in `docs/v12/evidence/`; full plan + 3-file self-healing-loop state in `docs/v12/`.
+- v13.0.0: agentic platform foundation — HF client with stdin/keystore token policy (10/10), GGUF/ONNX conversion manifest (10/10), dQwen/diffusion train skeleton (5/5, real training owner-gated), shared Desktop/Mobile agent core with goal/resume, Allow/Ask/Deny and Two-Plane gate (10/10), plus the Studio/Mobile design system in `docs/v13/DESIGN.md`. Real training, mobile connectors and production signing remain documented blockers in `docs/v13/FAILURES.md`.
 - External blockers A1 (unsigned), A2 (no clean VM), A3 (no physical NVIDIA/Intel QA) remain open.
 
 ---
