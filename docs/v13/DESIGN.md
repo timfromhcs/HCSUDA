@@ -18,6 +18,7 @@ Dense, calm, native-feeling developer instrument — not a marketing page. One a
 | `--success` | `#22c55e` | `#16a34a` | enabled/pass |
 | `--warning` | `#f59e0b` | `#d97706` | stale/broken |
 | `--destructive` | `#ef4444` | `#dc2626` | delete, error |
+| `--radius` | `8px` | `8px` | base corner radius (sm 4 / lg 8 / pill 999) |
 
 Radius `4/8/999px`, spacing `4/8/12/16/24px`, text base `13px`, code `ui-monospace`, numbers `tabular-nums`.
 

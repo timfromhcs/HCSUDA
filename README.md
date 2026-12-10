@@ -2,7 +2,7 @@
 
 # HCSUDA
 
-### HCS Unified Compute Runtime · `v13.0.0` · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v13.0.1` · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -14,7 +14,7 @@
 [![CTest](https://img.shields.io/badge/CTest-256%20C%2B%2B%20Tests%20%2B%2048%20Rust-brightgreen)](docs/TEST_MATRIX.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/timfromhcs/HCSUDA/ci.yml?branch=main&label=CI)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
 
-[Quick Start](#quick-start) · [Architecture](#architecture) · [Benchmarks](#measured-benchmarks) · [V9.5 AI](#v95-local-ai) · [Proof Gallery](#visual-proof-gallery) · [Documentation](#documentation)
+[Quick Start](#quick-start) · [Architecture](#architecture) · [Benchmarks](#measured-benchmarks) · [Current status](#current-status) · [Documentation](#documentation)
 
 </div>
 
@@ -39,14 +39,11 @@ wheel, and a headless-built APK.
 ## Table of Contents
 
 - [Current status](#current-status)
-- [Highlights in v13.0.0](#highlights-in-v1300)
+- [Highlights in v13.0.1](#highlights-in-v1301)
 - [V25.3 Self-Healing Loop](#v253-self-healing-loop)
 - [Core Capabilities](#core-capabilities)
 - [Architecture](#architecture)
 - [Measured Benchmarks](#measured-benchmarks)
-- [V9.5 Local AI](#v95-local-ai)
-- [SHWTY Mobile (Android)](#shwty-mobile-android)
-- [Visual Proof Gallery](#visual-proof-gallery)
 - [Quick Start](#quick-start)
 - [CLI Tools & Developer Interfaces](#cli-tools--developer-interfaces)
 - [Verification & Release Artifacts](#verification--release-artifacts)
@@ -57,16 +54,16 @@ wheel, and a headless-built APK.
 
 ## Current status
 
-**Stable release: `v13.0.0`**, built from `main` at `768214bbd827658d490af5fc24cfce685d81bc6d`.
+**Stable release: `v13.0.1`**, built from `main` at `768214bbd827658d490af5fc24cfce685d81bc6d`.
 Cloud: [`hcsuda-webgpu-demo.vercel.app`](https://hcsuda-webgpu-demo.vercel.app) (READY demo, not the native runtime).
 Native MSVC builds: `windows-cpu-only` 14/14 and `windows-release` 15/15 CTest.
 Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
 
 Still open and **not** claimed as done: unsigned installers (A1), no clean-VM run (A2), no physical Intel/phone QA (A3), B-007/B-006, real diffusion training (needs ≥18 GiB), mobile connector rebuild and production signing — see [`docs/v13/FAILURES.md`](docs/v13/FAILURES.md) and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
-## Highlights in `v13.0.0`
+## Highlights in `v13.0.1`
 
-| Area | What is actually in v13.0.0 |
+| Area | What is actually in v13.0.1 |
 |---|---|
 | **Agentic foundation** | HF client (10/10 selftests) with token from `HF_TOKEN`/stdin only; GGUF/ONNX conversion manifest (10/10); dQwen/diffusion LoRA train skeleton (5/5 fixture); shared Desktop/Mobile agent core (10/10) with goal/resume, budget, Allow/Ask/Deny and Two-Plane gate. |
 | **Runtime proof** | MSVC `windows-cpu-only` 14/14 and `windows-release` 15/15; real 8-kernel benchmarks on CPU and Quadro P400 Vulkan with `gpu_timestamp`; Tesla P4 FP32 parity with torch cu126. |
@@ -209,14 +206,14 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 
 - Current native gates: `windows-cpu-only` **14/14** and `windows-release` **15/15** CTest, exit 0; built on MSVC 17.14.46 + Vulkan SDK 1.4.363.0.
 - Legacy full-sweep counter (historical, v10.2.0-rc.3): 256/256 HCS-Tests passed, 0 failed; current gates are the two preset CTest runs above.
-- `DOC_CONSISTENCY_PASS version=13.0.0`, `VERSION_MANIFEST_PASS`, `BENCH_TABLE_PASS rows=8`, `SECRET_SCAN_PASS`, `SHADER_COVERAGE_PASS shaders=39`, supply chain clean.
+- `DOC_CONSISTENCY_PASS version=13.0.1`, `VERSION_MANIFEST_PASS`, `BENCH_TABLE_PASS rows=8`, `SECRET_SCAN_PASS`, `SHADER_COVERAGE_PASS shaders=39`, supply chain clean.
 - V25.3 gates: memory ledger 12/12, hcsdllm 20/20, regression 9/9, RSI selftest green, Python package test green.
-- Current stable release: **v13.0.0**, 7 assets incl. CPU/Vulkan installers and wheel with SHA-256 sidecars; release history in [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md); cloud demo READY at `https://hcsuda-webgpu-demo.vercel.app`.
+- Current stable release: **v13.0.1**, 7 assets incl. CPU/Vulkan installers and wheel with SHA-256 sidecars; release history in [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md); cloud demo READY at `https://hcsuda-webgpu-demo.vercel.app`.
 - v11.1 backlog: `hcsdllm` now has scoped tokens (`read`/`inference`/`admin`), a shared `plan/dryRun` admission surface and a 20/20 selftest; remaining native/parity/UI waves are documented with precise blockers in [`docs/v11/W5_W6_W7_BACKLOG.md`](docs/v11/W5_W6_W7_BACKLOG.md).
 - v11.3 CUDA lane: real `torch 2.7.1+cu126` on Tesla P4 (cc 6.1) in the isolated venv, FP32 matmul CPU↔GPU max diff `4.196e-05`, thermal peak 43 °C — `docs/v11.3/evidence/cuda-probe.json`.
 - v11.4: `hcsbridge-rest` now uses the same `read`/`inference`/`admin` scoped-bearer vocabulary as `hcsdllm` (new C++ test, both presets 100 % green); Studio-canvas embedding remains a documented auth-boundary blocker in `docs/v11.4/EVIDENCE.md`.
 - v12.0.0: real `hcsbench --json --reps 30 --warmup 5` on CPU (wall clock) and Quadro P400 Vulkan with `gpu_timestamp` (`--gpu-time`), 8 verified kernels each, raw data in `docs/v12/evidence/`; full plan + 3-file self-healing-loop state in `docs/v12/`.
-- v13.0.0: agentic platform foundation — HF client with stdin/keystore token policy (10/10), GGUF/ONNX conversion manifest (10/10), dQwen/diffusion train skeleton (5/5, real training owner-gated), shared Desktop/Mobile agent core with goal/resume, Allow/Ask/Deny and Two-Plane gate (10/10), plus the Studio/Mobile design system in `docs/v13/DESIGN.md`. Real training, mobile connectors and production signing remain documented blockers in `docs/v13/FAILURES.md`.
+- v13.0.1: agentic platform foundation — HF client with stdin/keystore token policy (10/10), GGUF/ONNX conversion manifest (10/10), dQwen/diffusion train skeleton (5/5, real training owner-gated), shared Desktop/Mobile agent core with goal/resume, Allow/Ask/Deny and Two-Plane gate (10/10), plus the Studio/Mobile design system in `docs/v13/DESIGN.md`. Real training, mobile connectors and production signing remain documented blockers in `docs/v13/FAILURES.md`.
 - External blockers A1 (unsigned), A2 (no clean VM), A3 (no physical NVIDIA/Intel QA) remain open.
 
 ---

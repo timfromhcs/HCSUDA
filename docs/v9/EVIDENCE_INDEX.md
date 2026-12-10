@@ -3,11 +3,11 @@
 Commit-linked evidence uses `artifacts/v9/<commit>/...` per `AGENTS.md` §3.5.
 Statuses distinguish `verified`, `smoke-tested`, `demo/synthetic`, and `externally blocked`.
 
-The [V9.5 benchmark checkpoint](STATUS.md#checkpoint-v95009--benchmark-runner-verification) indexes the local device inventory, CPU/Vulkan compute report, CPU model smoke results, and Windows test log under `artifacts/v9.5/39f4627/`.
+The [V9.5 benchmark checkpoint](STATUS.md) indexes the local device inventory, CPU/Vulkan compute report, CPU model smoke results, and Windows test log under `artifacts/v9.5/39f4627/`. (The original anchor was renamed in a later STATUS rewrite; the checkpoint text remains in the file.)
 
-The [V9.5-009b split-fix checkpoint](STATUS.md#checkpoint-v95009b--prompt-family-disjoint-splits-v95-f-002-resolved) indexes the prompt-family-disjoint split manifest and determinism evidence under `artifacts/v9.5/dataset/`.
+The [V9.5-009b split-fix checkpoint](STATUS.md) indexes the prompt-family-disjoint split manifest and determinism evidence under `artifacts/v9.5/dataset/`. (Anchor removed after a later STATUS rewrite.)
 
-The [V9.5-009c checkpoint](STATUS.md#checkpoint-v95009c--fingerprinted-retrain-slerp-merge-and-held-out-use-case-metrics) indexes the fingerprinted retrain/merge provenance and the held-out use-case benchmark under `artifacts/v9.5/train/` and `artifacts/v9.5/benchmarks/holdout-usecase-v3.json`.
+The [V9.5-009c checkpoint](STATUS.md) indexes the fingerprinted retrain/merge provenance and the held-out use-case benchmark under `artifacts/v9.5/train/` and `artifacts/v9.5/benchmarks/holdout-usecase-v3.json`. (Anchor removed after a later STATUS rewrite.)
 
 | Artifact | Path | Commit / Date | Status |
 |---|---|---|---|

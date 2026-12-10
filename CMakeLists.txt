@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
-    VERSION 13.0.0
+    VERSION 13.0.1
     DESCRIPTION "HCS Unified Compute Runtime"
     LANGUAGES C CXX)
 
