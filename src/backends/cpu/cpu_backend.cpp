@@ -42,7 +42,7 @@ namespace {
  * Windows release binary is unchanged; other toolchains use C++17 aligned_alloc. */
 void* alignedHostAlloc(size_t bytes)
 {
-#if defined(_MSC_VER)
+#if defined(_MSC_VER) || defined(__MINGW32__)
     return _aligned_malloc(bytes, 64);
 #else
     return std::aligned_alloc(64, ((bytes + 63) / 64) * 64);
@@ -51,7 +51,7 @@ void* alignedHostAlloc(size_t bytes)
 
 void alignedHostFree(void* memory)
 {
-#if defined(_MSC_VER)
+#if defined(_MSC_VER) || defined(__MINGW32__)
     _aligned_free(memory);
 #else
     std::free(memory);

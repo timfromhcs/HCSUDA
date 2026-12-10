@@ -288,11 +288,8 @@ int main(int argc, char** argv)
     std::fprintf(stderr, "bearer token: %s\n", config.token.c_str());
 
     if (openBrowser) {
-        char* noBrowser = nullptr;
-        size_t noBrowserLength = 0;
-        _dupenv_s(&noBrowser, &noBrowserLength, "HCSUDA_NO_BROWSER");
-        const bool suppressed = noBrowser != nullptr;
-        std::free(noBrowser);
+        const char* noBrowser = std::getenv("HCSUDA_NO_BROWSER");
+        const bool suppressed = noBrowser != nullptr && noBrowser[0] != '\0';
         if (!suppressed) {
             const std::string url = "http://127.0.0.1:" + std::to_string(config.port) + "/ui/";
             const HINSTANCE launched = ::ShellExecuteA(nullptr, "open", url.c_str(), nullptr,
