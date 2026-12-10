@@ -87,6 +87,26 @@ HCS_TEST(rest_scoped_bearer_roles)
                    403));
 }
 
+HCS_TEST(rest_dllm_canvas_is_same_origin_and_synthetic)
+{
+    const auto config = configWithToken("secret");
+    const auto frames = hcs::rest::handleRequest("GET", "/api/v1/dllm/frames",
+                                                  authHeader("read:secret"), "", config);
+    CHECK(statusIs(frames, 200));
+    CHECK(frames.find("\"synthetic\":true") != std::string::npos);
+    CHECK(frames.find("\"step\":8") != std::string::npos);
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/dllm/frames", "", "", config),
+                   401));
+
+    const auto page = hcs::rest::handleRequest("GET", "/ui/canvas", "", "", config);
+    CHECK(statusIs(page, 200));
+    CHECK(page.find("/api/v1/dllm/frames") != std::string::npos);
+    CHECK(page.find("secret") != std::string::npos);
+    CHECK(page.find("synthetic") != std::string::npos);
+    CHECK(page.find("http://") == std::string::npos);
+    CHECK(page.find("https://") == std::string::npos);
+}
+
 HCS_TEST(rest_rejects_cross_origin_oversized_and_traversal)
 {
     const auto config = configWithToken("token");

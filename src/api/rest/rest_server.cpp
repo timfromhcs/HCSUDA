@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <initializer_list>
 #include <random>
@@ -906,6 +907,48 @@ int tokenRoleRank(const std::string& authorization, const std::string& expected)
     return -1;
 }
 
+std::string dllmFramesJson()
+{
+    constexpr size_t kBlock = 64;
+    constexpr int kSteps = 8;
+    const std::string text = "HCSUDA local dLLM fixture response";
+    std::string target = text.substr(0, kBlock);
+    target.resize(kBlock, ' ');
+    std::vector<size_t> order(kBlock);
+    for (size_t i = 0; i < kBlock; ++i) {
+        order[i] = i;
+    }
+    std::sort(order.begin(), order.end(), [](size_t a, size_t b) {
+        return std::hash<size_t>{}(a * 2654435761u + 9501) <
+               std::hash<size_t>{}(b * 2654435761u + 9501);
+    });
+    std::string out = "{\"synthetic\":true,\"frames\":[";
+    for (int step = 0; step <= kSteps; ++step) {
+        std::vector<bool> revealed(kBlock, false);
+        const size_t count = std::min(kBlock, static_cast<size_t>(step * (kBlock / kSteps)));
+        for (size_t i = 0; i < count; ++i) {
+            revealed[order[i]] = true;
+        }
+        std::string snapshot;
+        snapshot.reserve(kBlock);
+        for (size_t i = 0; i < kBlock; ++i) {
+            snapshot.push_back(revealed[i] ? target[i] : '_');
+        }
+        if (step == kSteps) {
+            snapshot = target;
+        }
+        if (step > 0) {
+            out += ',';
+        }
+        out += "{\"step\":" + std::to_string(step) + ",\"snapshot\":\"" +
+               escapeJson(snapshot) + "\",\"mask_ratio\":" +
+               std::to_string(1.0 - static_cast<double>(count) / kBlock) +
+               ",\"synthetic\":true}";
+    }
+    out += "]}";
+    return out;
+}
+
 std::string handleRequest(const std::string& method, const std::string& target,
                           const std::string& headers, const std::string& body,
                           const RestConfig& config, RateLimitState* limiter)
@@ -932,6 +975,9 @@ std::string handleRequest(const std::string& method, const std::string& target,
     }
     if (method == "GET" && (path == "/" || path == "/ui/" || path == "/ui")) {
         return htmlResponse(uiPage(config.token));
+    }
+    if (method == "GET" && path == "/ui/canvas") {
+        return htmlResponse(canvasPage(config.token));
     }
     if (method == "GET" && path == "/api/v1/health") {
         return response(200, "{\"status\":\"ok\",\"local_only\":true}");
@@ -970,6 +1016,10 @@ std::string handleRequest(const std::string& method, const std::string& target,
             return response(403, errorBody(403, "role_forbidden",
                                             "bearer token role is insufficient for this method"));
         }
+    }
+
+    if (method == "GET" && path == "/api/v1/dllm/frames") {
+        return response(200, dllmFramesJson());
     }
 
     if (method == "GET" && path == "/api/v1/mobile/status") {
