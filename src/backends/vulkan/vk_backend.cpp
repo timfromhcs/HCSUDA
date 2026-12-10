@@ -238,7 +238,7 @@ bool loadPipelineCache(const std::string& dir, const std::string& key,
 void savePipelineCache(const std::string& dir, const std::string& key,
                        const std::vector<unsigned char>& data)
 {
-    if (data.empty() || data.size() > kMaxCacheBytes || (data.size() % 4u) != 0u) {
+    if (data.empty() || data.size() > kMaxCacheBytes) {
         return;
     }
     std::error_code ec;
