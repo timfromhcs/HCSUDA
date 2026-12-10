@@ -1,0 +1,17 @@
+{
+  "locale": "de-DE",
+  "timezoneId": "Europe/Berlin",
+  "deviceScaleFactor": 1,
+  "animations": "disabled",
+  "caret": "hide",
+  "scale": "css",
+  "shots": [
+    { "name": "studio-desktop-dark-1280x800", "width": 1280, "height": 800, "theme": "dark", "colorScheme": "dark", "reducedMotion": "no-preference", "aria": true },
+    { "name": "studio-desktop-light-1280x800", "width": 1280, "height": 800, "theme": "light", "colorScheme": "light", "reducedMotion": "no-preference", "aria": true },
+    { "name": "studio-tablet-820x1180", "width": 820, "height": 1180, "theme": "dark", "colorScheme": "dark", "reducedMotion": "no-preference", "aria": false },
+    { "name": "studio-mobile-390x844", "width": 390, "height": 844, "theme": "dark", "colorScheme": "dark", "reducedMotion": "no-preference", "aria": true },
+    { "name": "studio-reduced-motion-1280x800", "width": 1280, "height": 800, "theme": "dark", "colorScheme": "dark", "reducedMotion": "reduce", "aria": false },
+    { "name": "studio-dashboard-1440x900", "width": 1440, "height": 900, "theme": "dark", "colorScheme": "dark", "reducedMotion": "no-preference", "aria": false }
+  ],
+  "maskSelectors": ["[data-volatile='clock']", "[data-volatile='token']", "[data-volatile='port']"]
+}

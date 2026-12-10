@@ -130,3 +130,24 @@ HCS_SHIM_API const char* hcsShimResultString(hcsResult result)
 {
     return hcsResultString(result);
 }
+
+HCS_SHIM_API const char* hcsShimGetVersionString(void)
+{
+    return hcsGetVersionString();
+}
+
+HCS_SHIM_API uint32_t hcsShimGetApiVersion(void)
+{
+    return hcsGetApiVersion();
+}
+
+HCS_SHIM_API hcsResult hcsShimProgramCreateSpirv(hcsContext context, const void* spirv,
+                                                 size_t byte_size, hcsProgram* out_program)
+{
+    return hcsProgramCreateSpirv(context, spirv, byte_size, out_program);
+}
+
+HCS_SHIM_API hcsResult hcsShimKernelFromProgram(hcsProgram program, hcsKernel* out_kernel)
+{
+    return hcsKernelFromProgram(program, out_kernel);
+}

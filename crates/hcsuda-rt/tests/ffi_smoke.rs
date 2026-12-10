@@ -57,6 +57,8 @@ fn ffi_init_enumerate_dispatch_parity() {
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
         .unwrap_or_else(|| "unknown".into());
     eprintln!("ffi_smoke on commit {sha}");
+    assert_eq!(hcsuda_rt::api_version_string(), "15.0.0");
+    assert_eq!(hcsuda_rt::api_version_number(), 1);
 
     let runtime =
         hcsuda_rt::Runtime::init("hcsuda-rt-ffi-smoke", 1).expect("hcsInit via shim must succeed");

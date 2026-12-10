@@ -2,9 +2,9 @@
 
 | Claim | Evidence path | Result |
 |---|---|---|
-| Release v14.0.0 + assets | GitHub release `v14.0.0`, `SHA256SUMS-v14.0.0.txt` | stable, assets + SHA-256 per `docs/STATUS_CURRENT.md` |
-| main commit | `git rev-parse HEAD origin/main` | `51ba2d9bbd61a6098a43a6171631cb2e654689ba` (lokaler `main`-Ref `120d10e` veraltet) |
-| Cloud deployment | Vercel `dpl_D8b8Ru1iZetZ9zQs4x6PkKwDE6aN` | READY, alias `hcsuda-webgpu-demo.vercel.app` |
+| Release identity | V27 target `v15.0.0` (pending); last published `v14.0.0` with 7 assets + SHA-256 | GitHub release `v14.0.0`, `SHA256SUMS-v14.0.0.txt` | stable, assets + SHA-256 per `docs/STATUS_CURRENT.md` |
+| main commit | `git rev-parse HEAD origin/main` | V27 base `567b06b6554e67b6af1aacd84f2292d5e805b79f`; `51ba2d9…` historisch; lokaler `main`-Ref `120d10e` veraltet |
+| Cloud deployment | Vercel `dpl_8PuJc9vC3QtDwUr3gJ4k1bcjvZk5` (live `get_alias`) | READY, alias `hcsuda-webgpu-demo.vercel.app`; HTTP 200 im V27-Gate neu messen |
 | Native CPU build/tests | MSVC `windows-cpu-only` + MinGW 2026-12-10 | 14/14 MSVC; MinGW 15/15 nach FIX-001/FIX-003 |
 | Native Vulkan build/tests | MSVC `windows-release` | 15/15, exit 0 |
 | MinGW full build 2026-12-10 | `cmake --build build/mingw-cpu --parallel 4` | EXIT=0, inkl. `HCSUDA-Setup-x64.exe` |

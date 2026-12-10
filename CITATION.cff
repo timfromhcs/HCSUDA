@@ -6,8 +6,8 @@ type: software
 authors:
   - name: HCSMedia
   - name: timfromhcs
-version: 1.0.0-rc.1
-date-released: "2026-11-28"
+version: 15.0.0
+date-released: "2026-12-10"
 license: MIT
 repository-code: "https://github.com/timfromhcs/HCSUDA"
 url: "https://github.com/timfromhcs/HCSUDA"

@@ -727,15 +727,20 @@ document.getElementById('mcpTools').innerHTML = table([
   { name: 'hcsuda_vlm_capabilities', scope: 'Report Vision-Language Model multimodal capabilities' },
   { name: 'hcsuda_qlora_status', scope: 'Report 4-bit/8-bit QLoRA and LoRA adapter support' }
 ], [{ key: 'name', label: 'MCP Tool' }, { key: 'scope', label: 'Scope' }]);
-document.getElementById('saveSettings').addEventListener('click', () => {
+document.getElementById('saveSettings').addEventListener('click', async () => {
+  const themeValue = document.getElementById('theme').value;
   const body = JSON.stringify({
     backend_policy: Number(document.getElementById('pol').value),
     memory_cap_mib: Number(document.getElementById('cap').value),
     cpu_threads: Number(document.getElementById('threads').value),
-    theme: document.getElementById('theme').value,
+    theme: themeValue,
     prefetch_policy: document.getElementById('pref').value
   });
-  postSettings('/api/v1/settings', body);
+  await postSettings('/api/v1/settings', body);
+  document.documentElement.dataset.theme = themeValue;
+  try { localStorage.setItem('hcs_studio_theme', themeValue); } catch (e) { /* local only */ }
+  const toggle = document.getElementById('themeToggle');
+  if (toggle) toggle.setAttribute('aria-label', themeValue === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
 });
 document.getElementById('resetSettings').addEventListener('click', () =>
   postSettings('/api/v1/settings/reset', ''));

@@ -1,7 +1,13 @@
-# HCSUDA 14.0.0 - release notes
+# HCSUDA 15.0.0 - release notes
 
-**Stable release** published 2026-12-10 from `main` (`6f30b5f17e8f84a05967c04d0783e5ad68d7c65d`).
-`prerelease: false`. Current truth: [`docs/STATUS_CURRENT.md`](../STATUS_CURRENT.md) · proofs: [`docs/PROOFS.md`](../PROOFS.md) · history: [`RELEASE_HISTORY.md`](RELEASE_HISTORY.md).
+**Target release `v15.0.0` — not yet published at this commit.** Base: `origin/main` `567b06b6554e67b6af1aacd84f2292d5e805b79f`. The v14.0.0 release below remains the last published stable; when v15 assets are published, replace this paragraph with the real commit, asset list and UTC time. `prerelease: false` is a gate, not a claim. Current truth: [`docs/STATUS_CURRENT.md`](../STATUS_CURRENT.md) · proofs: [`docs/PROOFS.md`](../PROOFS.md) · history: [`RELEASE_HISTORY.md`](RELEASE_HISTORY.md).
+
+## V27 additions (built and measured on the final tree)
+
+- V27 masterplan, reconciliation of stale SHAs/version drift, Rust/CUDA port extension, perfect-visual capture and ARIA proofs, fresh benchmarks, SEO fields and README proof are recorded in `docs/v27/*`.
+- No claim in this section is valid before `G-LOCAL`, `G-RELEASE`, `G-MAIN` and `G-CLOUD` pass with commands and exit codes.
+
+## Historical: v14.0.0
 
 ## What is in this release
 

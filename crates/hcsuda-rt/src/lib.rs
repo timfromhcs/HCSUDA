@@ -252,6 +252,8 @@ unsafe extern "C" {
     ) -> HcsResult;
     fn hcsShimGetLastError(out_info: *mut HcsErrorInfo) -> HcsResult;
     fn hcsShimResultString(result: HcsResult) -> *const c_char;
+    fn hcsShimGetVersionString() -> *const c_char;
+    fn hcsShimGetApiVersion() -> u32;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -619,8 +621,18 @@ unsafe impl Send for Kernel {}
 /// Returns the stable ABI version string via the documented getter (kept here
 /// for smoke tests; symbol loaded lazily).
 pub fn api_version_string() -> &'static str {
-    // hcsGetVersionString is not bound in this slice; version identity is tested
-    // through the C ABI manifest gate. Documented placeholder to avoid claiming
-    // a binding that is not exercised yet.
-    "unbound-in-v19-004"
+    static VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    VERSION
+        .get_or_init(|| unsafe {
+            let ptr = hcsShimGetVersionString();
+            if ptr.is_null() {
+                return "<unavailable>".to_string();
+            }
+            std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned()
+        })
+        .as_str()
+}
+
+pub fn api_version_number() -> u32 {
+    unsafe { hcsShimGetApiVersion() }
 }

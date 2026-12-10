@@ -99,6 +99,36 @@ HCS_TEST(ptx_import_mov_is_a_bit_copy)
     (void)out;
 }
 
+HCS_TEST(ptx_import_accepts_sm61_rejects_sm60)
+{
+    const char* ok = ".version 7.0\n.target sm_61\n{\n  add.f32 %r2, %r0, %r1;\n}\n";
+    std::string hcsir;
+    std::string report;
+    CHECK_EQ(hcs::ptx::importText(ok, std::strlen(ok), &hcsir, &report), HCS_SUCCESS);
+    CHECK_MSG(hcsir.find("v0 = add p0, p1") != std::string::npos, hcsir);
+    CHECK_MSG(report.find("\"target\":\"sm_61\"") != std::string::npos, report);
+
+    const char* bad = ".version 7.0\n.target sm_60\n{\n  add.f32 %r2, %r0, %r1;\n}\n";
+    CHECK_EQ(hcs::ptx::importText(bad, std::strlen(bad), &hcsir, nullptr),
+             HCS_E_TRANSLATION_UNSUPPORTED);
+    CHECK_MSG(lastMessage().find("unsupported PTX target: sm_60") != std::string::npos,
+              lastMessage());
+}
+
+HCS_TEST(ptx_import_integer_opcodes_are_unsupported)
+{
+    const char* ops[] = {"add.s32", "mul.lo.s32", "mad.lo.s32"};
+    for (const char* op : ops) {
+        const std::string source = std::string(".version 7.0\n.target sm_80\n") + op +
+                                   " %r2, %r0, %r1;\n";
+        std::string hcsir;
+        CHECK_EQ(hcs::ptx::importText(source.data(), source.size(), &hcsir, nullptr),
+                 HCS_E_TRANSLATION_UNSUPPORTED);
+        CHECK_MSG(lastMessage().find("unsupported PTX opcode") != std::string::npos,
+                  lastMessage());
+    }
+}
+
 HCS_TEST(ptx_import_rejects_unsupported_target)
 {
     const char* source = ".version 7.0\n.target sm_100a\nadd.f32 %r0, %r1, %r2;\n";

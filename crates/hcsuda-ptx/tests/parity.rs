@@ -143,60 +143,33 @@ fn min_max_fma_and_trailing_version_like_cxx() {
     assert!(import_text(bad_fma).is_err());
 }
 
-/* ------- V19-003 extension: integer opcodes (new capability, new tests) ------- */
+/* Integer opcodes are explicitly UNSUPPORTED: emitting them as f32 IR would
+ * claim i32 parity that neither the HCSIR parser nor the C++ importer provides. */
 
 #[test]
-fn integer_add_s32_lowers_to_i32_ir() {
-    let source = ".version 7.0\n.target sm_80\n{\n  add.s32 %r2, %r0, %r1;\n}\n";
-    let (hcsir, report) = import_text(source).expect("import");
+fn integer_opcodes_are_rejected_not_emitted_as_f32() {
+    for op in ["add.s32", "mul.lo.s32", "mad.lo.s32"] {
+        let source = format!(".version 7.0\n.target sm_80\n{{\n  {op} %r2, %r0, %r1;\n}}\n");
+        let err = import_text(&source).expect_err("integer opcodes must fail closed");
+        assert!(
+            matches!(&err, ImportError::Unsupported(d) if d.contains(&format!("unsupported PTX opcode: {op}"))),
+            "{source}: {err:?}"
+        );
+    }
+}
+
+#[test]
+fn sm61_target_is_allowed_but_sm60_is_not() {
+    let ok = ".version 7.0\n.target sm_61\n{\n  add.f32 %r2, %r0, %r1;\n}\n";
+    let (hcsir, report) = import_text(ok).expect("sm_61 must be an accepted Pascal target");
     assert!(hcsir.contains("v0 = add p0, p1"), "{hcsir}");
-    assert!(report.contains("\"operations\":1"), "{report}");
+    assert!(report.contains("\"target\":\"sm_61\""), "{report}");
     hcsuda_ir::parser::compile(&hcsir).expect("compile");
-}
 
-#[test]
-fn integer_mul_lo_s32_lowers_to_mul_ir() {
-    let source = ".version 7.0\n{\n  mul.lo.s32 %r2, %r0, %r1;\n}\n";
-    let (hcsir, report) = import_text(source).expect("import");
-    assert!(hcsir.contains("v0 = mul p0, p1"), "{hcsir}");
-    assert!(report.contains("\"operations\":1"), "{report}");
-    hcsuda_ir::parser::compile(&hcsir).expect("compile");
-}
-
-#[test]
-fn integer_mad_lo_s32_lowers_to_fma_ir() {
-    let source = ".version 7.0\n{\n  mad.lo.s32 %r3, %r0, %r1, %r2;\n}\n";
-    let (hcsir, report) = import_text(source).expect("import");
-    assert!(hcsir.contains("v0 = fma p0, p1, p2"), "{hcsir}");
-    assert!(report.contains("\"operations\":1"), "{report}");
-    hcsuda_ir::parser::compile(&hcsir).expect("compile");
-}
-
-#[test]
-fn integer_chain_matches_cxx_naming_scheme() {
-    let source =
-        ".version 8.0\n{\n  mul.lo.s32 %r4, %r0, %r1;\n  mad.lo.s32 %r5, %r4, %r2, %r3;\n}\n";
-    let (hcsir, report) = import_text(source).expect("import");
-    assert!(hcsir.contains("v0 = mul p0, p1"), "{hcsir}");
-    assert!(hcsir.contains("v1 = fma v0, p2, p3"), "{hcsir}");
-    assert!(report.contains("\"operations\":2"), "{report}");
-    hcsuda_ir::parser::compile(&hcsir).expect("compile");
-}
-
-#[test]
-fn integer_opcodes_fail_closed_on_bad_operands() {
-    // mad.lo.s32 with 3 operands must reject (needs 4).
-    let bad = ".version 7.0\nmad.lo.s32 %r0, %r1, %r2;\n";
-    let err = import_text(bad).expect_err("must reject");
+    let bad = ".version 7.0\n.target sm_60\n{\n  add.f32 %r2, %r0, %r1;\n}\n";
+    let err = import_text(bad).expect_err("sm_60 must remain outside the pinned allowlist");
     assert!(
-        matches!(&err, ImportError::Unsupported(d) if d.contains("wrong operand count for mad.lo.s32")),
-        "{err:?}"
-    );
-    // add.s32 with a literal operand must reject.
-    let lit = ".version 7.0\nadd.s32 %r0, %r1, 5;\n";
-    let err = import_text(lit).expect_err("must reject");
-    assert!(
-        matches!(&err, ImportError::Unsupported(d) if d.contains("only %-registers are supported")),
+        matches!(&err, ImportError::Unsupported(d) if d.contains("unsupported PTX target: sm_60")),
         "{err:?}"
     );
 }

@@ -2,7 +2,9 @@
 
 # HCSUDA
 
-### HCS Unified Compute Runtime · `v14.0.0` · `SHWTY Mobile`
+HCSUDA is a local-first Vulkan and CPU compute runtime with an HCSIR compiler, a Studio cockpit and an Android companion for on-device AI tools.
+
+### HCS Unified Compute Runtime · `v15.0.0` (V27 target) · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -25,6 +27,20 @@ tested **CUDA-source migration** path, a local **AI & Agent IDE cockpit** (Studi
 companion app (**SHWTY Mobile**). It ships as dual Windows single-file installers, a pure-Python
 wheel, and a headless-built APK.
 
+### Visual proof (current, 2026-12-10)
+
+![HCSUDA Studio desktop dark, 1280x800](docs/screenshots/v27/studio-desktop-dark-1280x800.png)
+*Studio desktop, dark theme — browser viewport, captured from the local loopback server.*
+
+![HCSUDA Studio light theme, 1280x800](docs/screenshots/v27/studio-desktop-light-1280x800.png)
+*Studio desktop, light theme — the same controls, token-driven palette.*
+
+![HCSUDA Studio mobile viewport, 390x844](docs/screenshots/v27/studio-mobile-390x844.png)
+*Studio mobile viewport — a browser viewport, not an Android or phone screenshot.*
+
+All six current shots, three accessibility snapshots and their SHA-256 prefixes are listed in
+[`docs/v27/VISUAL_QA.md`](docs/v27/VISUAL_QA.md). Historical Android-VM captures are labelled as such there.
+
 > [!IMPORTANT]
 > **Truthful Compatibility & Non-Affiliation Notice**
 > HCSUDA is an independent **user-mode** compute runtime built on top of standard Vulkan ICDs and a
@@ -38,6 +54,7 @@ wheel, and a headless-built APK.
 
 ## Table of Contents
 
+- [V27 Self-Healing Loop](#v27-self-healing-loop)
 - [Current status](#current-status)
 - [Highlights in v14.0.0](#highlights-in-v1400)
 - [V25.3 Self-Healing Loop](#v253-self-healing-loop)
@@ -52,12 +69,88 @@ wheel, and a headless-built APK.
 
 ---
 
+## V27 Self-Healing Loop
+
+V27 is the active engineering contract: [`docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md`](docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md).
+It follows the web search → project search → written plan → autonomous execution order. One bounded
+package runs at a time; three evidence-backed repairs per failure, then a precise blocker. `SKIP`
+is never `PASS`; no release, main-merge or cloud claim outruns its build and verification.
+
+### What V27 changes in the code
+
+| Area | Real change | Proof |
+|---|---|---|
+| Version identity | 15.0.0 in CMake, C++ header, Python package, Rust workspace/lock, SBOM and CITATION; stale SHAs labelled historical | `VERSION_MANIFEST_PASS base=15.0.0`, `DOC_CONSISTENCY_PASS version=15.0.0 tag=v15.0.0` |
+| Rust/CUDA port | `sm_61` added to the Rust and C++ PTX target allowlists; integer PTX opcodes now fail closed instead of being emitted as `f32` IR; real version getter and program/kernel forwarders in the C ABI shim | `cargo test --workspace`, `cargo fmt -- --check`, `cargo clippy --workspace --all-targets`, MinGW CTest |
+| Visual truth | Six current screenshots, three accessibility snapshots, committed deterministic capture contract and shot list; light theme, tablet viewport and reduced motion now have proof | [`docs/v27/VISUAL_QA.md`](docs/v27/VISUAL_QA.md) |
+| CTest truth | UI tests print `SKIP:` and CTest now reports them as Skipped rather than Passed | `SKIP_REGULAR_EXPRESSION "SKIP:"` on all five UI tests |
+| Benchmarks | Fresh 30-repetition/5-warm-up raw JSON for Quadro P400 Vulkan and Xeon CPU | [`docs/v27/BENCHMARK_PROOF.md`](docs/v27/BENCHMARK_PROOF.md) |
+| SEO | GitHub description (111 chars), homepage alias and 20 topics set and verified live; favicon + OG meta in Studio and the WebGPU demo; 1280×640 social preview image | [`docs/v27/SEO.md`](docs/v27/SEO.md) |
+
+### Rust/CUDA port details
+
+The Rust workspace has five crates and no external dependencies. V27 keeps that property: no
+`cudarc`, `cuda-oxide` or `cutile-rs` dependency was imported, because supply-chain rules require
+an exact pin, licence review and SBOM entry, and the web research only establishes these as
+reference architectures. The port extension is therefore additive and offline:
+
+- `crates/hcsuda-ptx/src/lib.rs` and `src/translation/ptx_experimental/ptx_import.cpp` accept
+  `.target sm_61` while still rejecting `sm_60` and unknown targets.
+- Three integer opcodes (`add.s32`, `mul.lo.s32`, `mad.lo.s32`) were previously lowered to `f32`
+  IR with `f32` parameters. That was a parity misrepresentation; they now return
+  `unsupported PTX opcode` in both languages, with positive and negative tests.
+- `src/core/shim/exports.c` forwards `hcsShimGetVersionString` and `hcsShimGetApiVersion`;
+  `hcsuda-rt::api_version_string()` returns the real C ABI version instead of a placeholder.
+  Program/kernel creation forwarders were added to the shim as well.
+- `cudaLaunchKernel` and the always-success CUDA runtime stubs remain explicitly **BLOCKED**
+  in [`docs/v27/FAILURES.md`](docs/v27/FAILURES.md) R-03: a dispatch mapping plus negative tests
+  are required, and B-007 forbids machine-risking GPU runs.
+
+### Reproduce the core gates
+
+```powershell
+git rev-parse HEAD origin/main
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-version-manifest.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-doc-consistency.ps1
+$env:PATH = "C:\Users\t666m\.cargo\bin;C:\msys64\mingw64\bin;D:\HCSUDA\build\mingw-cpu;" + $env:PATH
+$env:RUSTUP_TOOLCHAIN = "stable-x86_64-pc-windows-gnu"
+$env:HCSUDA_SHIM_PATH = "D:\HCSUDA\build\mingw-cpu\libhcsuda_shim.dll"
+$env:RUSTFLAGS = "-L native=D:\HCSUDA\build\mingw-cpu"
+cargo test --workspace
+cargo fmt -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cmake --build D:\HCSUDA\build\mingw-cpu --parallel 4
+ctest --test-dir D:\HCSUDA\build\mingw-cpu --output-on-failure
+```
+
+The GNU Rust target is used locally because the MSVC-hosted test binary needs a Visual C++
+runtime that is not installed on this machine; this is an environment fact, not a CUDA claim.
+The C++ runtime tests are unchanged in scope and the Windows CI definitions remain in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+### Hard-gate order
+
+`G-REC` → `G-RUST` → `G-VISUAL` → `G-BENCH` → `G-LOCAL` → `G-README` → `G-VERSION` →
+`G-RELEASE` → `G-MAIN` → `G-CLOUD` → `G-HONESTY`. A tag is created only after the local build
+and README gates; a cloud claim needs the alias deployment to match the release commit and an
+HTTP 200 fetch. The live ledger is [`docs/v27/GATES.md`](docs/v27/GATES.md).
+
+### Honest boundaries of V27
+
+No trained or promoted DLM, no 9B conversion, no Vision DLM, no Vulkan full-model run (B-007),
+no CUDA kernel binary/CUBIN/SASS, no model download, no training run, no Authenticode signature,
+no clean-VM run, no physical-phone QA, and no claim that a browser viewport screenshot is an
+Android screenshot. The Android VM screenshots in `docs/screenshots/v26/` show AOSP system UI
+only because no SHWTY APK was rebuilt in these work items.
+
+---
+
 ## Current status
 
-**Stable release: `v14.0.0`**, built from `origin/main` at `51ba2d9bbd61a6098a43a6171631cb2e654689ba` (the local `main` ref is stale).
-Cloud: Vercel `dpl_D8b8Ru1iZetZ9zQs4x6PkKwDE6aN` READY at `hcsuda-webgpu-demo.vercel.app` (demo, not the native runtime).
+**Stable release target: `v15.0.0`** (tag/release `v15.0.0` pending the V27 hard gates). Last published stable: `v14.0.0` from `a1f1882`. V27 base: `origin/main` at `567b06b6554e67b6af1aacd84f2292d5e805b79f` (the local `main` ref is stale).
+Cloud: Vercel alias `hcsuda-webgpu-demo.vercel.app` → live deployment `dpl_8PuJc9vC3QtDwUr3gJ4k1bcjvZk5` (the older `dpl_D8b8…` is historical). This is a standalone WebGPU/WASM demo, not the native runtime.
 Native builds: historical MSVC `windows-cpu-only` 14/14 and `windows-release` 15/15; current MinGW CPU+Vulkan build 15/15 CTest (2026-12-10).
-Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md`](docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
+Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md`](docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
 
 Still open and **not** claimed as done: unsigned installers (A1), no clean-VM run (A2), no physical Intel/phone QA (A3), B-007/B-006, real diffusion training (needs ≥18 GiB), mobile connector rebuild and production signing — see [`docs/v13/FAILURES.md`](docs/v13/FAILURES.md) and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
@@ -229,6 +322,24 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 - v12.0.0: real `hcsbench --json --reps 30 --warmup 5` on CPU (wall clock) and Quadro P400 Vulkan with `gpu_timestamp` (`--gpu-time`), 8 verified kernels each, raw data in `docs/v12/evidence/`; full plan + 3-file self-healing-loop state in `docs/v12/`.
 - v14.0.0: agentic platform foundation — HF client with stdin/keystore token policy (10/10), GGUF/ONNX conversion manifest (10/10), dQwen/diffusion train skeleton (5/5, real training owner-gated), shared Desktop/Mobile agent core with goal/resume, Allow/Ask/Deny and Two-Plane gate (10/10), plus the Studio/Mobile design system in `docs/v13/DESIGN.md`. Real training, mobile connectors and production signing remain documented blockers in `docs/v13/FAILURES.md`.
 - External blockers A1 (unsigned), A2 (no clean VM), A3 (no physical NVIDIA/Intel QA) remain open.
+
+---
+
+## V27 proof index
+
+| Claim | Ledger |
+|---|---|
+| Plan written after web and project search | [`docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md`](docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md) |
+| Version and SHA reconciliation | [`docs/v27/STATUS.md`](docs/v27/STATUS.md) · [`docs/v27/DECISIONS.md`](docs/v27/DECISIONS.md) |
+| Rust/CUDA port extension and blockers | [`docs/v27/EVIDENCE_INDEX.md`](docs/v27/EVIDENCE_INDEX.md) · [`docs/v27/FAILURES.md`](docs/v27/FAILURES.md) |
+| Visual proof and capture contract | [`docs/v27/VISUAL_QA.md`](docs/v27/VISUAL_QA.md) · [`docs/v27/VISUAL_SHOTLIST.json`](docs/v27/VISUAL_SHOTLIST.json) · [`docs/scripts/capture-screenshots.mjs`](docs/scripts/capture-screenshots.mjs) |
+| Benchmarks | [`docs/v27/BENCHMARK_PROOF.md`](docs/v27/BENCHMARK_PROOF.md) |
+| SEO metadata | [`docs/v27/SEO.md`](docs/v27/SEO.md) · [`docs/assets/social-preview.png`](docs/assets/social-preview.png) |
+| Hard gates | [`docs/v27/GATES.md`](docs/v27/GATES.md) |
+
+Every command in those ledgers has an exit code and a UTC timestamp. A missing asset, a skipped
+test or an owner-only action stays labelled as such. The V26 and V25 ledgers remain readable as
+historical evidence; nothing in them was silently relabelled to pass a V27 gate.
 
 ---
 

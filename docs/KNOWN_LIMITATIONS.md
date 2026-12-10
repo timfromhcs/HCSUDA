@@ -1,11 +1,13 @@
-# Known limitations (`v14.0.0`)
+# Known limitations (`v15.0.0` target)
+
+> Target identity: product `15.0.0`, tag `v15.0.0`, pending V27 hard gates. Last published stable: `v14.0.0`.
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with
 `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/v9.5/MASTERPLAN.md`, `docs/v10/V10_MASTERPLAN.md`,
 and `docs/v19/V19_MASTERPLAN.md`.
 
-Current release identity: **product `14.0.0` (v11 stable line), tag `v14.0.0`**. See `docs/v11/HARD_GATE.md` for measured gates and `docs/v11/PIN_AUDIT.md` for CVE-2026-133710 (project pin b13099 is above the fixed b12556). External gates A1 (code signing),
+Current release identity: **target `15.0.0` (v15.0.0 tag pending V27 gates); last published stable `14.0.0` (v14.0.0)**. See `docs/v27/GATES.md` for the V27 measurement ledger and `docs/v11/PIN_AUDIT.md` for CVE-2026-133710 (project pin b13099 is above the fixed b12556). External gates A1 (code signing),
 A2 (disposable clean VM) and A3 (physical Intel/NVIDIA hardware) remain owner-only and are
 explicitly disclosed rather than claimed.
 

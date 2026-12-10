@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
-    VERSION 14.0.0
+    VERSION 15.0.0
     DESCRIPTION "HCS Unified Compute Runtime"
     LANGUAGES C CXX)
 
@@ -466,27 +466,27 @@ if(HCS_BUILD_TESTS)
             COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
                     -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/capture_ui.ps1"
                     -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
-        set_tests_properties(hcs_ui_capture PROPERTIES TIMEOUT 90)
+        set_tests_properties(hcs_ui_capture PROPERTIES TIMEOUT 90 SKIP_REGULAR_EXPRESSION "SKIP:")
         add_test(NAME hcs_ui_a11y
             COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
                     -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_a11y.ps1"
                     -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
-        set_tests_properties(hcs_ui_a11y PROPERTIES TIMEOUT 90)
+        set_tests_properties(hcs_ui_a11y PROPERTIES TIMEOUT 90 SKIP_REGULAR_EXPRESSION "SKIP:")
         add_test(NAME hcs_ui_keyboard
             COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
                     -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_keyboard.ps1"
                     -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
-        set_tests_properties(hcs_ui_keyboard PROPERTIES TIMEOUT 120)
+        set_tests_properties(hcs_ui_keyboard PROPERTIES TIMEOUT 120 SKIP_REGULAR_EXPRESSION "SKIP:")
         add_test(NAME hcs_ui_routes
             COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
                     -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_routes.ps1"
                     -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
-        set_tests_properties(hcs_ui_routes PROPERTIES TIMEOUT 120)
+        set_tests_properties(hcs_ui_routes PROPERTIES TIMEOUT 120 SKIP_REGULAR_EXPRESSION "SKIP:")
         add_test(NAME hcs_ui_e2e
             COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
                     -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/ui/check_e2e_workflows.ps1"
                     -ServerExe "$<TARGET_FILE:hcsbridge-rest>")
-        set_tests_properties(hcs_ui_e2e PROPERTIES TIMEOUT 120)
+        set_tests_properties(hcs_ui_e2e PROPERTIES TIMEOUT 120 SKIP_REGULAR_EXPRESSION "SKIP:")
     endif()
 endif()
 

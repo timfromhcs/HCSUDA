@@ -151,8 +151,8 @@ hcsResult importText(const char* text, size_t size, std::string* outHcsir,
     if (minor < 0 || minor > maxMinor) {
         return unsupported("unsupported PTX version: " + version);
     }
-    if (!target.empty() && target != "sm_70" && target != "sm_75" && target != "sm_80" &&
-        target != "sm_86" && target != "sm_90") {
+    if (!target.empty() && target != "sm_61" && target != "sm_70" && target != "sm_75" &&
+        target != "sm_80" && target != "sm_86" && target != "sm_90") {
         return unsupported("unsupported PTX target: " + target);
     }
 

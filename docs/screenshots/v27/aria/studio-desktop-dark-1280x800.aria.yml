@@ -1,0 +1,901 @@
+- generic [active] [ref=f1e1]:
+  - link "Skip to content" [ref=f1e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=f1e3]:
+    - generic [ref=f1e4]:
+      - generic [aria-hidden] [ref=f1e5]: HCS
+      - generic [ref=f1e6]:
+        - heading "HCSUDA Studio v15.0.0 · SHWTY AI & Compute Cockpit" [level=1] [ref=f1e7]
+        - generic [ref=f1e8]: Local-first user-mode runtime · Zero-knowledge presets · Made with love by HCSMedia & timfromhcs
+    - generic [ref=f1e9]:
+      - group "Language switch" [ref=f1e10]:
+        - button "EN" [ref=f1e11] [cursor=pointer]
+        - button "DE" [ref=f1e12] [cursor=pointer]
+        - button "FR" [ref=f1e13] [cursor=pointer]
+      - button "Switch to light theme" [ref=f1e14] [cursor=pointer]
+      - button "Switch to compact density" [ref=f1e17] [cursor=pointer]
+  - generic [ref=f1e20]:
+    - navigation "Studio sections" [ref=f1e21]:
+      - button "Overview" [pressed] [ref=f1e22] [cursor=pointer]
+      - button "Agent IDE" [ref=f1e30] [cursor=pointer]
+      - button "Live Shaders & CPU" [ref=f1e35] [cursor=pointer]
+      - button "AI & Voice Studio" [ref=f1e40] [cursor=pointer]
+      - button "Train & RSI Loop" [ref=f1e46] [cursor=pointer]
+      - button "Model Vault" [ref=f1e51] [cursor=pointer]
+      - button "CUDA Migration" [ref=f1e57] [cursor=pointer]
+      - button "MCP & API" [ref=f1e62] [cursor=pointer]
+      - button "Settings & Safety" [ref=f1e67] [cursor=pointer]
+      - paragraph [ref=f1e73]: Press 1–9 for sections · / to focus an input
+    - main [ref=f1e74]:
+      - generic [ref=f1e75]:
+        - generic [ref=f1e76]:
+          - generic [ref=f1e77]:
+            - generic [ref=f1e78]: Runtime
+            - generic [ref=f1e79]: ok
+            - generic [ref=f1e80]: checked 20:38:32
+          - generic [ref=f1e81]:
+            - generic [ref=f1e82]: Devices
+            - generic [ref=f1e83]: "2"
+            - generic [ref=f1e84]: Quadro P400 · Vulkan
+          - generic [ref=f1e85]:
+            - generic [ref=f1e86]: Memory budget
+            - generic [ref=f1e87]: 8.0 GiB
+            - generic [ref=f1e88]: driver-reported budget, not VRAM
+          - generic [ref=f1e89]:
+            - generic [ref=f1e90]: Product
+            - generic [ref=f1e91]: 15.0.0
+            - generic [ref=f1e92]: C ABI 1 · local-first
+        - generic [ref=f1e93]:
+          - button "1-Click Voice (EN/DE/FR) Ready Speak locally with Kokoro-82M & Piper High neural voices" [ref=f1e94] [cursor=pointer]:
+            - generic [ref=f1e95]:
+              - generic [ref=f1e96]: 1-Click Voice (EN/DE/FR)
+              - generic [ref=f1e97]: Ready
+            - generic [ref=f1e98]: Speak locally with Kokoro-82M & Piper High neural voices
+          - button "Live Vulkan vs CPU Shader 60fps Compare animated plasma_rgba_u32 compute on Radeon Vulkan vs AVX2" [ref=f1e99] [cursor=pointer]:
+            - generic [ref=f1e100]:
+              - generic [ref=f1e101]: Live Vulkan vs CPU Shader
+              - generic [ref=f1e102]: 60fps
+            - generic [ref=f1e103]: Compare animated plasma_rgba_u32 compute on Radeon Vulkan vs AVX2
+          - button "SD-Turbo Fast Pipeline 1–4 Steps 16px autofit, transforms & CFG 1.0 Turbo workflow" [ref=f1e104] [cursor=pointer]:
+            - generic [ref=f1e105]:
+              - generic [ref=f1e106]: SD-Turbo Fast Pipeline
+              - generic [ref=f1e107]: 1–4 Steps
+            - generic [ref=f1e108]: 16px autofit, transforms & CFG 1.0 Turbo workflow
+          - button "CUDA -> Vulkan HCSIR hcsport Inspect & lower supported CUDA kernels directly in browser" [ref=f1e109] [cursor=pointer]:
+            - generic [ref=f1e110]:
+              - generic [ref=f1e111]: CUDA -> Vulkan HCSIR
+              - generic [ref=f1e112]: hcsport
+            - generic [ref=f1e113]: Inspect & lower supported CUDA kernels directly in browser
+        - generic [ref=f1e114]:
+          - heading "Live System Cockpit Loopback Authenticated" [level=2] [ref=f1e115]:
+            - generic [ref=f1e116]: Live System Cockpit
+            - generic [ref=f1e117]: Loopback Authenticated
+          - generic [ref=f1e118]:
+            - text: "Runtime:"
+            - code [ref=f1e119]: ok
+            - text: "· Product: HCSUDA · Version: 15.0.0 · C ABI: 1 · Devices: 2"
+          - generic [ref=f1e120]:
+            - button "Refresh Telemetry" [ref=f1e121] [cursor=pointer]
+            - button "Copy telemetry" [ref=f1e122] [cursor=pointer]
+            - generic [ref=f1e123]: updated 20:38:32
+            - generic [ref=f1e124]: Every value is queried live from Vulkan/CPU. Unavailable sensors report “Not exposed by this driver/API”.
+          - status
+        - generic [ref=f1e125]:
+          - generic [ref=f1e126]:
+            - heading "Compute Devices Copy JSON" [level=2] [ref=f1e127]:
+              - generic [ref=f1e128]: Compute Devices
+              - button "Copy JSON" [ref=f1e129] [cursor=pointer]
+            - table [ref=f1e131]:
+              - rowgroup [ref=f1e132]:
+                - row [ref=f1e133]:
+                  - columnheader "Index" [ref=f1e134]
+                  - columnheader "Device" [ref=f1e135]
+                  - columnheader "Backend" [ref=f1e136]
+                  - columnheader "Kind" [ref=f1e137]
+              - rowgroup [ref=f1e138]:
+                - row [ref=f1e139]:
+                  - cell "0" [ref=f1e140]
+                  - cell "Quadro P400" [ref=f1e141]
+                  - cell "Vulkan" [ref=f1e142]
+                  - cell "Discrete GPU" [ref=f1e143]
+                - row [ref=f1e144]:
+                  - cell "1" [ref=f1e145]
+                  - cell "Intel(R) Xeon(R) CPU E5-1620 0 @ 3.60GHz" [ref=f1e146]
+                  - cell "CPU" [ref=f1e147]
+                  - cell "CPU" [ref=f1e148]
+          - generic [ref=f1e149]:
+            - heading "UMA & Memory Budget Copy JSON" [level=2] [ref=f1e150]:
+              - generic [ref=f1e151]: UMA & Memory Budget
+              - button "Copy JSON" [ref=f1e152] [cursor=pointer]
+            - generic [ref=f1e153]:
+              - table [ref=f1e154]:
+                - rowgroup [ref=f1e155]:
+                  - row [ref=f1e156]:
+                    - columnheader "Device" [ref=f1e157]
+                    - columnheader "Heap bytes (reported)" [ref=f1e158]
+                    - columnheader "Budget bytes (reported)" [ref=f1e159]
+                    - columnheader "Usage bytes (reported)" [ref=f1e160]
+                - rowgroup [ref=f1e161]:
+                  - row [ref=f1e162]:
+                    - cell "0" [ref=f1e163]
+                    - cell "2286481408" [ref=f1e164]
+                    - cell "1977102951" [ref=f1e165]
+                    - cell "1114112" [ref=f1e166]
+                  - row [ref=f1e167]:
+                    - cell "1" [ref=f1e168]
+                    - cell "17104470016" [ref=f1e169]
+                    - cell "6570848256" [ref=f1e170]
+                    - cell "10698084352" [ref=f1e171]
+              - paragraph [ref=f1e172]: Heap/budget/usage come from Vulkan and are not a VRAM size.
+      - generic [ref=f1e173]:
+        - generic [ref=f1e174]:
+          - generic [ref=f1e175]:
+            - heading "Agent IDE · Workspace & Context Pins 240 / 8192 tok" [level=2] [ref=f1e176]:
+              - generic [ref=f1e177]: Agent IDE · Workspace & Context Pins
+              - generic [ref=f1e178]: 240 / 8192 tok
+            - generic [ref=f1e179]:
+              - generic [ref=f1e180]:
+                - checkbox "Devices" [checked] [ref=f1e181] [cursor=pointer]
+                - text: Devices
+              - generic [ref=f1e182]:
+                - checkbox "UMA Budget" [checked] [ref=f1e183] [cursor=pointer]
+                - text: UMA Budget
+              - generic [ref=f1e184]:
+                - checkbox "SHWTY Mobile LAN" [ref=f1e185] [cursor=pointer]
+                - text: SHWTY Mobile LAN
+              - generic [ref=f1e186]: "Mobile Frame: none"
+              - button "Refresh Tree" [ref=f1e187] [cursor=pointer]
+            - table [ref=f1e189]:
+              - rowgroup [ref=f1e190]:
+                - row [ref=f1e191]:
+                  - columnheader "Path" [ref=f1e192]
+                  - columnheader "Kind" [ref=f1e193]
+                  - columnheader "Bytes" [ref=f1e194]
+              - rowgroup [ref=f1e195]:
+                - row [ref=f1e196]:
+                  - cell "src/api" [ref=f1e197]
+                  - cell "dir" [ref=f1e198]
+                  - cell "0" [ref=f1e199]
+                - row [ref=f1e200]:
+                  - cell "src/backends" [ref=f1e201]
+                  - cell "dir" [ref=f1e202]
+                  - cell "0" [ref=f1e203]
+                - row [ref=f1e204]:
+                  - cell "src/cli" [ref=f1e205]
+                  - cell "dir" [ref=f1e206]
+                  - cell "0" [ref=f1e207]
+                - row [ref=f1e208]:
+                  - cell "src/core" [ref=f1e209]
+                  - cell "dir" [ref=f1e210]
+                  - cell "0" [ref=f1e211]
+                - row [ref=f1e212]:
+                  - cell "src/inference" [ref=f1e213]
+                  - cell "dir" [ref=f1e214]
+                  - cell "0" [ref=f1e215]
+                - row [ref=f1e216]:
+                  - cell "src/ir" [ref=f1e217]
+                  - cell "dir" [ref=f1e218]
+                  - cell "0" [ref=f1e219]
+                - row [ref=f1e220]:
+                  - cell "src/memory" [ref=f1e221]
+                  - cell "dir" [ref=f1e222]
+                  - cell "0" [ref=f1e223]
+                - row [ref=f1e224]:
+                  - cell "src/model_store" [ref=f1e225]
+                  - cell "dir" [ref=f1e226]
+                  - cell "0" [ref=f1e227]
+                - row [ref=f1e228]:
+                  - cell "src/service" [ref=f1e229]
+                  - cell "dir" [ref=f1e230]
+                  - cell "0" [ref=f1e231]
+                - row [ref=f1e232]:
+                  - cell "src/translation" [ref=f1e233]
+                  - cell "dir" [ref=f1e234]
+                  - cell "0" [ref=f1e235]
+                - row [ref=f1e236]:
+                  - cell "include/hcsuda" [ref=f1e237]
+                  - cell "dir" [ref=f1e238]
+                  - cell "0" [ref=f1e239]
+                - row [ref=f1e240]:
+                  - cell "shaders/hksl/clamp.comp" [ref=f1e241]
+                  - cell "file" [ref=f1e242]
+                  - cell "435" [ref=f1e243]
+                - row [ref=f1e244]:
+                  - cell "shaders/hksl/copy.comp" [ref=f1e245]
+                  - cell "file" [ref=f1e246]
+                  - cell "389" [ref=f1e247]
+                - row [ref=f1e248]:
+                  - cell "shaders/hksl/dequant_f16.comp" [ref=f1e249]
+                  - cell "file" [ref=f1e250]
+                  - cell "1216" [ref=f1e251]
+                - row [ref=f1e252]:
+                  - cell "shaders/hksl/dequant_q4_0.comp" [ref=f1e253]
+                  - cell "file" [ref=f1e254]
+                  - cell "1878" [ref=f1e255]
+                - row [ref=f1e256]:
+                  - cell "shaders/hksl/dequant_q6_k.comp" [ref=f1e257]
+                  - cell "file" [ref=f1e258]
+                  - cell "2889" [ref=f1e259]
+                - row [ref=f1e260]:
+                  - cell "shaders/hksl/dequant_q8_0.comp" [ref=f1e261]
+                  - cell "file" [ref=f1e262]
+                  - cell "1917" [ref=f1e263]
+                - row [ref=f1e264]:
+                  - cell "shaders/hksl/dlm_corrupt.comp" [ref=f1e265]
+                  - cell "file" [ref=f1e266]
+                  - cell "709" [ref=f1e267]
+                - row [ref=f1e268]:
+                  - cell "shaders/hksl/dlm_denoise.comp" [ref=f1e269]
+                  - cell "file" [ref=f1e270]
+                  - cell "769" [ref=f1e271]
+                - row [ref=f1e272]:
+                  - cell "shaders/hksl/dlm_masked_ce.comp" [ref=f1e273]
+                  - cell "file" [ref=f1e274]
+                  - cell "1222" [ref=f1e275]
+                - row [ref=f1e276]:
+                  - cell "shaders/hksl/dlm_sgd.comp" [ref=f1e277]
+                  - cell "file" [ref=f1e278]
+                  - cell "418" [ref=f1e279]
+                - row [ref=f1e280]:
+                  - cell "shaders/hksl/dot.comp" [ref=f1e281]
+                  - cell "file" [ref=f1e282]
+                  - cell "1079" [ref=f1e283]
+                - row [ref=f1e284]:
+                  - cell "shaders/hksl/fill.comp" [ref=f1e285]
+                  - cell "file" [ref=f1e286]
+                  - cell "342" [ref=f1e287]
+                - row [ref=f1e288]:
+                  - cell "shaders/hksl/gemm.comp" [ref=f1e289]
+                  - cell "file" [ref=f1e290]
+                  - cell "893" [ref=f1e291]
+                - row [ref=f1e292]:
+                  - cell "shaders/hksl/gemv_f16.comp" [ref=f1e293]
+                  - cell "file" [ref=f1e294]
+                  - cell "1513" [ref=f1e295]
+                - row [ref=f1e296]:
+                  - cell "shaders/hksl/gemv_f16_split.comp" [ref=f1e297]
+                  - cell "file" [ref=f1e298]
+                  - cell "1640" [ref=f1e299]
+                - row [ref=f1e300]:
+                  - cell "shaders/hksl/gemv_q4_0_split.comp" [ref=f1e301]
+                  - cell "file" [ref=f1e302]
+                  - cell "2321" [ref=f1e303]
+                - row [ref=f1e304]:
+                  - cell "shaders/hksl/gemv_q8_0.comp" [ref=f1e305]
+                  - cell "file" [ref=f1e306]
+                  - cell "2190" [ref=f1e307]
+                - row [ref=f1e308]:
+                  - cell "shaders/hksl/gemv_q8_0_split.comp" [ref=f1e309]
+                  - cell "file" [ref=f1e310]
+                  - cell "2357" [ref=f1e311]
+                - row [ref=f1e312]:
+                  - cell "shaders/hksl/histogram.comp" [ref=f1e313]
+                  - cell "file" [ref=f1e314]
+                  - cell "665" [ref=f1e315]
+                - row [ref=f1e316]:
+                  - cell "shaders/hksl/matadd.comp" [ref=f1e317]
+                  - cell "file" [ref=f1e318]
+                  - cell "643" [ref=f1e319]
+                - row [ref=f1e320]:
+                  - cell "shaders/hksl/matmul.comp" [ref=f1e321]
+                  - cell "file" [ref=f1e322]
+                  - cell "1137" [ref=f1e323]
+                - row [ref=f1e324]:
+                  - cell "shaders/hksl/matscale.comp" [ref=f1e325]
+                  - cell "file" [ref=f1e326]
+                  - cell "564" [ref=f1e327]
+                - row [ref=f1e328]:
+                  - cell "shaders/hksl/matsub.comp" [ref=f1e329]
+                  - cell "file" [ref=f1e330]
+                  - cell "646" [ref=f1e331]
+                - row [ref=f1e332]:
+                  - cell "shaders/hksl/matvec.comp" [ref=f1e333]
+                  - cell "file" [ref=f1e334]
+                  - cell "663" [ref=f1e335]
+                - row [ref=f1e336]:
+                  - cell "shaders/hksl/plasma_rgba.comp" [ref=f1e337]
+                  - cell "file" [ref=f1e338]
+                  - cell "2340" [ref=f1e339]
+          - generic [ref=f1e340]:
+            - heading "SHWTY / hcscoder SSE Stream System-One JEV" [level=2] [ref=f1e341]:
+              - generic [ref=f1e342]: SHWTY / hcscoder SSE Stream
+              - generic [ref=f1e343]: System-One JEV
+            - generic [ref=f1e345]:
+              - text: Mode
+              - combobox "Mode" [ref=f1e346]:
+                - option "SHWTY Mobile Companion" [selected]
+                - option "SD-Turbo Best-Practices Prompter"
+                - option "CUDA -> Vulkan Migration"
+                - option "Code & Security Audit"
+            - textbox "Agent IDE Prompt" [ref=f1e347]: Check my Vulkan devices and optimize a crisp dark cyberpunk lab prompt for SD-Turbo
+            - generic [ref=f1e348]:
+              - button "Stream Agent (SSE)" [ref=f1e349] [cursor=pointer]
+              - button "System-One JEV Triage" [ref=f1e350] [cursor=pointer]
+            - generic [ref=f1e351]: JEV System-1 standing by (<2ms local routing & rubric score).
+        - generic [ref=f1e352]:
+          - generic [ref=f1e353]:
+            - heading "Sequential Thinking & Tool Execution" [level=2] [ref=f1e354]
+            - generic [ref=f1e356]: Sequential steps will stream here cleanly.
+            - generic [ref=f1e357]: Tool calls & results appear here.
+          - generic [ref=f1e358]:
+            - heading "Live Token Output" [level=2] [ref=f1e359]
+            - generic [ref=f1e361]: Ready for SSE stream from /api/v1/agent/stream.
+      - generic [ref=f1e363]:
+        - heading "Live Animated Compute Shaders (Vulkan SPIR-V & CPU AVX2) vulkan · Quadro P400" [level=2] [ref=f1e364]:
+          - generic [ref=f1e365]: Live Animated Compute Shaders (Vulkan SPIR-V & CPU AVX2)
+          - generic [ref=f1e366]: vulkan · Quadro P400
+        - generic [ref=f1e367]:
+          - generic [ref=f1e368]:
+            - generic [ref=f1e369]: Shader Mode
+            - combobox "Shader Mode" [ref=f1e370]:
+              - option "0 · Neural Tensor Field" [selected]
+              - option "1 · Dynamic Julia Orbit"
+              - option "2 · Rayfield Compute Lattice"
+          - generic [ref=f1e371]:
+            - generic [ref=f1e372]: Compute Backend
+            - combobox "Compute Backend" [ref=f1e373]:
+              - option "Auto (Prefer Vulkan)" [selected]
+              - option "Vulkan GPU Shader"
+              - option "CPU AVX2 Reference"
+          - button "Render Compute Frame" [ref=f1e374] [cursor=pointer]
+          - button "Start Live Animation" [ref=f1e375] [cursor=pointer]
+          - button "Compare Vulkan vs CPU" [ref=f1e376] [cursor=pointer]
+        - paragraph [ref=f1e377]:
+          - link "Open denoise canvas (synthetic fixture, same-origin)" [ref=f1e378] [cursor=pointer]:
+            - /url: /ui/canvas
+        - generic [ref=f1e379]:
+          - img "Live compute shader frame rendered by the active backend (Vulkan or CPU)" [ref=f1e381]
+          - img "Dispatch latency history chart" [ref=f1e383]
+        - generic [ref=f1e384]:
+          - generic [ref=f1e385]:
+            - generic [ref=f1e386]: Active Device
+            - generic [ref=f1e387]: VULKAN
+          - generic [ref=f1e388]:
+            - generic [ref=f1e389]: Dispatch Time
+            - generic [ref=f1e390]: 2.901 ms
+          - generic [ref=f1e391]:
+            - generic [ref=f1e392]: Pixel Throughput
+            - generic [ref=f1e393]: 7.15 MP/s
+          - generic [ref=f1e394]:
+            - generic [ref=f1e395]: Live FPS
+            - generic [ref=f1e396]: 5.6 fps
+      - generic [ref=f1e397]:
+        - generic [ref=f1e398]:
+          - generic [ref=f1e399]:
+            - heading "AI & Multimodal Backends hcsinfer / hcsuda" [level=2] [ref=f1e400]:
+              - generic [ref=f1e401]: AI & Multimodal Backends
+              - generic [ref=f1e402]: hcsinfer / hcsuda
+            - table [ref=f1e404]:
+              - rowgroup [ref=f1e405]:
+                - row [ref=f1e406]:
+                  - columnheader "Component" [ref=f1e407]
+                  - columnheader "Status" [ref=f1e408]
+              - rowgroup [ref=f1e409]:
+                - row [ref=f1e410]:
+                  - cell "Device" [ref=f1e411]
+                  - cell "Quadro P400" [ref=f1e412]
+                - row [ref=f1e413]:
+                  - cell "Backend" [ref=f1e414]
+                  - cell "Vulkan" [ref=f1e415]
+                - row [ref=f1e416]:
+                  - cell "llama-cli" [ref=f1e417]
+                  - cell "Not found" [ref=f1e418]
+                - row [ref=f1e419]:
+                  - cell "llama-quantize" [ref=f1e420]
+                  - cell "Not found" [ref=f1e421]
+                - row [ref=f1e422]:
+                  - cell "sd-cli (Flux/SD-Turbo)" [ref=f1e423]
+                  - cell "Not found" [ref=f1e424]
+                - row [ref=f1e425]:
+                  - cell "llama-mtmd-cli (VLM)" [ref=f1e426]
+                  - cell "Not found" [ref=f1e427]
+                - row [ref=f1e428]:
+                  - cell "whisper-cli (STT)" [ref=f1e429]
+                  - cell "Not found" [ref=f1e430]
+                - row [ref=f1e431]:
+                  - cell "tts-onnx (Kokoro/Piper)" [ref=f1e432]
+                  - cell "Not found" [ref=f1e433]
+            - paragraph [ref=f1e434]:
+              - text: Supports LLM (
+              - code [ref=f1e435]: llama-cli
+              - text: ), Finetune (
+              - code [ref=f1e436]: llama-finetune
+              - text: ), Quantize (
+              - code [ref=f1e437]: llama-quantize
+              - text: ), LoRA Merge (
+              - code [ref=f1e438]: lora-merge
+              - text: ), Flux/SD-Turbo Image (
+              - code [ref=f1e439]: sd-cli
+              - text: ), Wan 2.2 Video, and Local Tool-Calling Agents.
+          - generic [ref=f1e440]:
+            - heading "ImageStudio 1:1 & Transform Lab" [level=2] [ref=f1e441]
+            - generic [ref=f1e443]:
+              - generic [ref=f1e444]:
+                - text: Width (W)
+                - spinbutton "Width (W)" [ref=f1e445]: "1920"
+              - generic [ref=f1e446]:
+                - text: Height (H)
+                - spinbutton "Height (H)" [ref=f1e447]: "1080"
+              - button "Compute 16px Grid" [ref=f1e448] [cursor=pointer]
+              - combobox "Image transform operation" [ref=f1e449]:
+                - option "2x Upscale + Grade" [selected]
+                - option "Rotate 90°"
+                - option "Flip H"
+                - option "Grayscale"
+                - option "Sharpen"
+                - option "Crop 32×32"
+              - button "Run Image Transform" [ref=f1e450] [cursor=pointer]
+            - generic [ref=f1e451]: "{\"src\":[1920,1080],\"fit\":[1024,576],\"align\":16}"
+        - generic [ref=f1e452]:
+          - generic [ref=f1e453]:
+            - heading "QLoRA 4-bit & LoRA Trainer (Vulkan / CPU)" [level=2] [ref=f1e454]
+            - generic [ref=f1e456]:
+              - button "Run 4-bit QLoRA Step (Vulkan)" [ref=f1e457] [cursor=pointer]
+              - generic [ref=f1e458]:
+                - text: Quantizes base to Q4_0 via
+                - code [ref=f1e459]: HddRamStreamBuffer
+                - text: "& trains LoRA adapter."
+            - generic [ref=f1e460]: Click "Run 4-bit QLoRA Step" to train locally on Vulkan/CPU.
+          - generic [ref=f1e461]:
+            - heading "Live Neural Voice (EN/DE/FR) & Mic" [level=2] [ref=f1e462]
+            - generic [ref=f1e464]:
+              - generic [ref=f1e465]:
+                - text: Voice
+                - combobox "Voice" [ref=f1e466]:
+                  - option "Kokoro af_bella (EN US F)" [selected]
+                  - option "Kokoro af_heart (EN US F)"
+                  - option "Kokoro af_nicole (EN US F)"
+                  - option "Kokoro af_sarah (EN US F)"
+                  - option "Kokoro am_adam (EN US M)"
+                  - option "Kokoro am_michael (EN US M)"
+                  - option "Kokoro bf_emma (EN UK F)"
+                  - option "Kokoro bm_george (EN UK M)"
+                  - option "Piper Thorsten High (DE)"
+                  - option "Piper Siwis Medium (FR)"
+                  - option "Piper Lessac High (EN)"
+              - generic [ref=f1e467]:
+                - text: Prompt
+                - textbox "Prompt" [ref=f1e468]: Hello from HCSUDA Studio. Realistic neural voices are active.
+            - generic [ref=f1e469]:
+              - button "Start 16kHz Mic" [ref=f1e470] [cursor=pointer]
+              - button "Stop Mic" [disabled] [ref=f1e471]
+              - button "Speak Neural Voice (Kokoro/Piper)" [ref=f1e472] [cursor=pointer]
+            - generic [ref=f1e473]: Mic idle. Local STT (whisper.cpp Vulkan) & neural TTS (Kokoro-82M / Piper EN-DE-FR) ready.
+        - generic [ref=f1e474]:
+          - heading [level=2] [ref=f1e475]:
+            - generic [ref=f1e476]:
+              - text: Unified
+              - code [ref=f1e477]: hcsuda
+              - text: "&"
+              - code [ref=f1e478]: hcscoder
+              - text: CLI Workflows (Copy & Run)
+          - generic [ref=f1e479]: hcscoder -p "Check my Vulkan memory budget and inspect local models" hcsuda vlm --model D:\HCSModels\vision\SmolVLM2-500M-Video-Instruct-Q8_0.gguf --mmproj D:\HCSModels\vision\mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf --image docs\screenshots\flux-generated.png hcsuda qlora-train --steps 25 --rank 4 --bits 4 --checkpoint logs\qlora-v9.bin hcsuda image --model D:\HCSModels\diffusion\turbo\sd_turbo-f16-q8_0.gguf --steps 4 --cfg-scale 1.0 --prompt "Crisp dark-glass cyberpunk server rack, soft teal studio rim light" hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onnx --text "Bonjour depuis HCSUDA Studio"
+      - generic [ref=f1e480]:
+        - generic [ref=f1e481]:
+          - heading "Visual SD-Turbo & VLM Sorter Pipeline CFG 1.0 · 4 Steps" [level=2] [ref=f1e482]:
+            - generic [ref=f1e483]: Visual SD-Turbo & VLM Sorter Pipeline
+            - generic [ref=f1e484]: CFG 1.0 · 4 Steps
+          - generic [ref=f1e485]:
+            - generic [ref=f1e486]: 1. Raw Prompt
+            - generic [ref=f1e487]: "->"
+            - generic [ref=f1e488]: 2. SD-Turbo Prompter LoRA
+            - generic [ref=f1e489]: "->"
+            - generic [ref=f1e490]: 3. SD-Turbo Vulkan (4-step)
+            - generic [ref=f1e491]: "->"
+            - generic [ref=f1e492]: 4. VLM Quality Sorter Gate
+            - generic [ref=f1e493]: "->"
+            - generic [ref=f1e494]: 5. Real-ESRGAN 4x
+          - generic [ref=f1e495]:
+            - generic [ref=f1e496]:
+              - text: Prompt
+              - textbox "Prompt" [ref=f1e497]: glass neural server rack in midnight neon studio
+            - button "Optimize SD-Turbo Prompt" [ref=f1e498] [cursor=pointer]
+            - button "Run VLM Sorter Gate" [ref=f1e499] [cursor=pointer]
+          - generic [ref=f1e500]: SD-Turbo pipeline ready (CFG=1.0, Trailing scheduler, 16px aligned).
+        - generic [ref=f1e501]:
+          - generic [ref=f1e502]:
+            - 'heading "Self-Healing RSI Loop & Best Model Merge Auto-RSI: OFF" [level=2] [ref=f1e503]':
+              - generic [ref=f1e504]: Self-Healing RSI Loop & Best Model Merge
+              - generic [ref=f1e505]: "Auto-RSI: OFF"
+            - generic [ref=f1e506]:
+              - generic [ref=f1e507]:
+                - checkbox "Enable Auto-RSI Loop after every Task" [ref=f1e508] [cursor=pointer]
+                - generic [ref=f1e509]: Enable Auto-RSI Loop after every Task
+              - generic [ref=f1e510]:
+                - text: Merge
+                - combobox "Merge" [ref=f1e511]:
+                  - option "TIES-DARE (Recommended)" [selected]
+                  - option "SLERP Spherical"
+                  - option "Linear Weighted"
+              - button "Run RSI Step & Merge" [ref=f1e512] [cursor=pointer]
+            - generic [ref=f1e513]: Toggle Auto-RSI or run an immediate QLoRA + TIES/SLERP merge step.
+          - generic [ref=f1e514]:
+            - heading "Training Loss & Validation Gate" [level=2] [ref=f1e515]
+            - img "Training loss trend chart" [ref=f1e518]
+            - paragraph [ref=f1e519]: Latest RSI loss 1.120 over 5 samples (text alternative to the chart).
+        - generic [ref=f1e520]:
+          - 'heading "V11 Inference Adapters, LoopCD & RSI 2.0 Gate LoopCD: Tier A only" [level=2] [ref=f1e521]':
+            - generic [ref=f1e522]: V11 Inference Adapters, LoopCD & RSI 2.0 Gate
+            - generic [ref=f1e523]: "LoopCD: Tier A only"
+          - generic [ref=f1e524]:
+            - button "Refresh Adapters & RSI Gate" [ref=f1e525] [cursor=pointer]
+            - button "Run LoopCD-Hidden" [disabled] [ref=f1e526]
+            - generic [ref=f1e527]: no local backend exposes recurrent loop states or logits
+          - table [ref=f1e529]:
+            - rowgroup [ref=f1e530]:
+              - row [ref=f1e531]:
+                - columnheader "Adapter" [ref=f1e532]
+                - columnheader "Modality" [ref=f1e533]
+                - columnheader "Binary" [ref=f1e534]
+                - columnheader "Loop States" [ref=f1e535]
+                - columnheader "LoopCD" [ref=f1e536]
+            - rowgroup [ref=f1e537]:
+              - row [ref=f1e538]:
+                - cell "llama" [ref=f1e539]
+                - cell "text" [ref=f1e540]
+                - cell "Ready" [ref=f1e541]
+                - cell "No" [ref=f1e542]
+                - cell "Disabled" [ref=f1e543]
+              - row [ref=f1e544]:
+                - cell "llama-mtmd" [ref=f1e545]
+                - cell "vision" [ref=f1e546]
+                - cell "Ready" [ref=f1e547]
+                - cell "No" [ref=f1e548]
+                - cell "Disabled" [ref=f1e549]
+              - row [ref=f1e550]:
+                - cell "sd" [ref=f1e551]
+                - cell "image" [ref=f1e552]
+                - cell "Not configured" [ref=f1e553]
+                - cell "No" [ref=f1e554]
+                - cell "Disabled" [ref=f1e555]
+              - row [ref=f1e556]:
+                - cell "whisper" [ref=f1e557]
+                - cell "audio" [ref=f1e558]
+                - cell "Not configured" [ref=f1e559]
+                - cell "No" [ref=f1e560]
+                - cell "Disabled" [ref=f1e561]
+              - row [ref=f1e562]:
+                - cell "onnx-upscale" [ref=f1e563]
+                - cell "image" [ref=f1e564]
+                - cell "Ready" [ref=f1e565]
+                - cell "No" [ref=f1e566]
+                - cell "Disabled" [ref=f1e567]
+              - row [ref=f1e568]:
+                - cell "tts" [ref=f1e569]
+                - cell "audio" [ref=f1e570]
+                - cell "Ready" [ref=f1e571]
+                - cell "No" [ref=f1e572]
+                - cell "Disabled" [ref=f1e573]
+              - row [ref=f1e574]:
+                - cell "loopcd-looped" [ref=f1e575]
+                - cell "text" [ref=f1e576]
+                - cell "Not configured" [ref=f1e577]
+                - cell "Yes" [ref=f1e578]
+                - cell "Disabled" [ref=f1e579]
+          - generic [ref=f1e580]: "{ \"ok\": true, \"gate\": \"v11_integrity\", \"promotion_policy\": \"heldout_gain+entropy_floor+distinct_4gram+JEV\", \"promotion_enabled\": false, \"report_present\": false, \"report_path\": \"artifacts/v11/train/rsi-loop-report.json\" }"
+          - heading "Compute Kernel Registry (read-only, V21)" [level=3] [ref=f1e581]
+          - table [ref=f1e583]:
+            - rowgroup [ref=f1e584]:
+              - row [ref=f1e585]:
+                - columnheader "Kernel" [ref=f1e586]
+                - columnheader "Workgroup" [ref=f1e587]
+                - columnheader "Semantics" [ref=f1e588]
+            - rowgroup [ref=f1e589]:
+              - row [ref=f1e590]:
+                - cell "vecadd_f32" [ref=f1e591]
+                - cell "64" [ref=f1e592]
+                - cell "c[i] = a[i] + alpha * b[i]" [ref=f1e593]
+              - row [ref=f1e594]:
+                - cell "scale_f32" [ref=f1e595]
+                - cell "64" [ref=f1e596]
+                - cell "y[i] = alpha * x[i]" [ref=f1e597]
+              - row [ref=f1e598]:
+                - cell "reduce_sum_f32" [ref=f1e599]
+                - cell "256" [ref=f1e600]
+                - cell "out[group] = sum of a contiguous chunk of x" [ref=f1e601]
+              - row [ref=f1e602]:
+                - cell "matmul_f32" [ref=f1e603]
+                - cell "16" [ref=f1e604]
+                - cell "c[m,n] = a[m,k] * b[k,n], row major, 16x16 tiles" [ref=f1e605]
+              - row [ref=f1e606]:
+                - cell "scan_f32" [ref=f1e607]
+                - cell "256" [ref=f1e608]
+                - cell "exclusive prefix sum within contiguous chunks; caller adds chunk totals" [ref=f1e609]
+              - row [ref=f1e610]:
+                - cell "transpose_f32" [ref=f1e611]
+                - cell "16" [ref=f1e612]
+                - cell "b[col,row] = a[row,col], row major, 16x16 tiles" [ref=f1e613]
+              - row [ref=f1e614]:
+                - cell "reduce_final_f32" [ref=f1e615]
+                - cell "256" [ref=f1e616]
+                - cell "out[0] = sum of a per-group partial-sum buffer" [ref=f1e617]
+              - row [ref=f1e618]:
+                - cell "scan_add_offsets_f32" [ref=f1e619]
+                - cell "256" [ref=f1e620]
+                - cell "result[i] = local_scan[i] + offsets[group], completing a global prefix sum" [ref=f1e621]
+              - row [ref=f1e622]:
+                - cell "histogram_u32" [ref=f1e623]
+                - cell "256" [ref=f1e624]
+                - cell "out[value & 255]++ for each u32 input element" [ref=f1e625]
+              - row [ref=f1e626]:
+                - cell "matadd_f32" [ref=f1e627]
+                - cell "16" [ref=f1e628]
+                - cell "c[row*n+col] = a[row*n+col] + b[row*n+col], row major" [ref=f1e629]
+              - row [ref=f1e630]:
+                - cell "matsub_f32" [ref=f1e631]
+                - cell "16" [ref=f1e632]
+                - cell "c[row*n+col] = a[row*n+col] - b[row*n+col], row major" [ref=f1e633]
+              - row [ref=f1e634]:
+                - cell "matscale_f32" [ref=f1e635]
+                - cell "16" [ref=f1e636]
+                - cell "c[row*n+col] = alpha * a[row*n+col], row major" [ref=f1e637]
+              - row [ref=f1e638]:
+                - cell "matvec_f32" [ref=f1e639]
+                - cell "64" [ref=f1e640]
+                - cell "y[row] = sum_k a[row*cols+k] * x[k], row major" [ref=f1e641]
+              - row [ref=f1e642]:
+                - cell "gemm_f32" [ref=f1e643]
+                - cell "16" [ref=f1e644]
+                - cell "c = alpha * a*b + beta * c, row major, m*n*k" [ref=f1e645]
+              - row [ref=f1e646]:
+                - cell "dot_f32" [ref=f1e647]
+                - cell "256" [ref=f1e648]
+                - cell "out[g] = sum(a[i]*b[i]) over chunk g; final reduction uses reduce_final_f32" [ref=f1e649]
+              - row [ref=f1e650]:
+                - cell "reduce_max_f32" [ref=f1e651]
+                - cell "256" [ref=f1e652]
+                - cell "out[g] = max(x[chunk g]); final reduction uses reduce_max_final_f32" [ref=f1e653]
+              - row [ref=f1e654]:
+                - cell "reduce_max_final_f32" [ref=f1e655]
+                - cell "256" [ref=f1e656]
+                - cell "out[0] = max(partials[0..n-1])" [ref=f1e657]
+              - row [ref=f1e658]:
+                - cell "reduce_min_f32" [ref=f1e659]
+                - cell "256" [ref=f1e660]
+                - cell "out[g] = min(x[chunk g]); final reduction uses reduce_min_final_f32" [ref=f1e661]
+              - row [ref=f1e662]:
+                - cell "reduce_min_final_f32" [ref=f1e663]
+                - cell "256" [ref=f1e664]
+                - cell "out[0] = min(partials[0..n-1])" [ref=f1e665]
+              - row [ref=f1e666]:
+                - cell "clamp_f32" [ref=f1e667]
+                - cell "64" [ref=f1e668]
+                - cell "out[i] = max(lo, min(hi, x[i])) with f32 bounds" [ref=f1e669]
+              - row [ref=f1e670]:
+                - cell "vecsub_f32" [ref=f1e671]
+                - cell "64" [ref=f1e672]
+                - cell "c[i] = a[i] - b[i]" [ref=f1e673]
+              - row [ref=f1e674]:
+                - cell "vecmul_f32" [ref=f1e675]
+                - cell "64" [ref=f1e676]
+                - cell "c[i] = a[i] * b[i]" [ref=f1e677]
+              - row [ref=f1e678]:
+                - cell "vecdiv_f32" [ref=f1e679]
+                - cell "64" [ref=f1e680]
+                - cell "c[i] = a[i] / b[i] (caller keeps b non-zero)" [ref=f1e681]
+              - row [ref=f1e682]:
+                - cell "fill_f32" [ref=f1e683]
+                - cell "64" [ref=f1e684]
+                - cell "out[i] = value; use value=0 for clear" [ref=f1e685]
+              - row [ref=f1e686]:
+                - cell "copy_f32" [ref=f1e687]
+                - cell "64" [ref=f1e688]
+                - cell "out[i] = x[i]" [ref=f1e689]
+              - row [ref=f1e690]:
+                - cell "plasma_rgba_u32" [ref=f1e691]
+                - cell "16" [ref=f1e692]
+                - cell "rgba[y*w+x] animated compute shader pixel output" [ref=f1e693]
+              - row [ref=f1e694]:
+                - cell "dequant_q6_k_f32" [ref=f1e695]
+                - cell "64" [ref=f1e696]
+                - cell "y[j] = d * scales[16] * (6bit-32), ggml Q6_K layout (210 B / 256 elems)" [ref=f1e697]
+              - row [ref=f1e698]:
+                - cell "gemv_q4_0_split_f32" [ref=f1e699]
+                - cell "64" [ref=f1e700]
+                - cell "partials[split*rows+row] = sum over k-slice of q4_0(W[r,:])[k]*x[k], split GEMV, HCS Q4_0 layout" [ref=f1e701]
+              - row [ref=f1e702]:
+                - cell "dequant_q4_0_f32" [ref=f1e703]
+                - cell "64" [ref=f1e704]
+                - cell "y[i] = q4_0_scale(i/32) * (nibble(i)-8), HCS CPU-oracle Q4_0 layout (18 B / 32 elems)" [ref=f1e705]
+              - row [ref=f1e706]:
+                - cell "dequant_f16_f32" [ref=f1e707]
+                - cell "64" [ref=f1e708]
+                - cell "y[i] = f16_to_f32(x_bits[i]), IEEE-754 binary16 elementwise" [ref=f1e709]
+              - row [ref=f1e710]:
+                - cell "gemv_f16_split_f32" [ref=f1e711]
+                - cell "64" [ref=f1e712]
+                - cell "partials[split*rows+row] = sum over k-slice of f16_to_f32(W[r,:][k])*x[k]; reduce per row after" [ref=f1e713]
+              - row [ref=f1e714]:
+                - cell "gemv_q8_0_split_f32" [ref=f1e715]
+                - cell "64" [ref=f1e716]
+                - cell "partials[split*rows+row] = sum over k-slice of q8_0(W[r,:])[k]*x[k]; reduce per row after" [ref=f1e717]
+              - row [ref=f1e718]:
+                - cell "gemv_f16_f32" [ref=f1e719]
+                - cell "64" [ref=f1e720]
+                - cell "y[r] = sum_k f16_to_f32(W[r,:][k]) * x[k], fused binary16 GEMV, row-major" [ref=f1e721]
+              - row [ref=f1e722]:
+                - cell "gemv_q8_0_f32" [ref=f1e723]
+                - cell "64" [ref=f1e724]
+                - cell "y[r] = sum_k q8_0(W[r,:])[k] * x[k], fused dequant GEMV, row-major Q8_0" [ref=f1e725]
+              - row [ref=f1e726]:
+                - cell "dequant_q8_0_f32" [ref=f1e727]
+                - cell "64" [ref=f1e728]
+                - cell "y[i] = q8_0_scale(i/32) * int8_quant(i), ggml Q8_0 block layout (34 B / 32 elems)" [ref=f1e729]
+      - generic [ref=f1e730]:
+        - generic [ref=f1e731]:
+          - heading "Models (local catalog) · HDD Vault" [level=2] [ref=f1e732]
+          - generic [ref=f1e734]:
+            - generic [ref=f1e735]:
+              - text: Filter
+              - searchbox "Filter" [ref=f1e736]
+            - button "Clear filter" [ref=f1e737] [cursor=pointer]
+            - generic [ref=f1e738]: 0 of 0 shown
+          - generic [ref=f1e739]:
+            - paragraph [ref=f1e740]: No data.
+            - paragraph [ref=f1e741]: "Catalog configured: false. No file contents or paths are shown."
+          - paragraph [ref=f1e742]:
+            - text: HDD is persistent storage, not execution memory. Active inference and live Q4_0/Q8_0/F16 streaming run via
+            - code [ref=f1e743]: hcsuda stream-quant
+            - text: and
+            - code [ref=f1e744]: HddRamStreamBuffer
+            - text: .
+        - generic [ref=f1e745]:
+          - heading "Model Hub (HuggingFace, opt-in network)" [level=2] [ref=f1e746]
+          - generic [ref=f1e747]:
+            - generic [ref=f1e748]:
+              - text: Search
+              - searchbox "Search" [ref=f1e749]
+            - button "Search Hub" [ref=f1e750] [cursor=pointer]
+          - generic [ref=f1e751]:
+            - generic [ref=f1e752]:
+              - text: Optional HF token (gated repos, never stored)
+              - textbox "Optional HF token (gated repos, never stored)" [ref=f1e753]:
+                - /placeholder: leave empty for keyless access
+            - button "Install recommended model" [ref=f1e754] [cursor=pointer]
+          - generic [ref=f1e755]: Install status not checked yet.
+          - generic [ref=f1e756]: "Search is opt-in: results appear here after you click \"Search Hub\"."
+          - paragraph [ref=f1e757]:
+            - text: "Fit badges come from the measured hardware profile (never from the file name):"
+            - strong [ref=f1e758]: FULL_GPU
+            - text: fits with >1 GiB headroom,
+            - strong [ref=f1e759]: MARGINAL
+            - text: fits within ~1 GiB (load can fail),
+            - strong [ref=f1e760]: PARTIAL
+            - text: needs CPU offload,
+            - strong [ref=f1e761]: RAM
+            - text: runs from system memory,
+            - strong [ref=f1e762]: OOM
+            - text: "exceeds the memory cap. Downloads are explicit: every request requires a confirmation click, writes only into the configured model directory and verifies SHA-256 against HuggingFace metadata. The optional token is sent only with the confirmed job and is never stored or displayed."
+      - generic [ref=f1e764]:
+        - heading [level=2] [ref=f1e765]:
+          - generic [ref=f1e766]:
+            - text: CUDA Source Migration & HCSIR Scanner (
+            - code [ref=f1e767]: hcsport
+            - text: )
+        - textbox "CUDA source to migrate" [ref=f1e768]: "__global__ void vecadd(const float* a, const float* b, float* c, int n) { int i = blockIdx.x * blockDim.x + threadIdx.x; if (i < n) c[i] = a[i] + b[i]; }"
+        - generic [ref=f1e769]:
+          - button "Scan & Translate to HCSIR" [ref=f1e770] [cursor=pointer]
+          - button "Queue Async Job (requires --experimental-jobs)" [ref=f1e771] [cursor=pointer]
+          - generic [ref=f1e772]: 13 supported CUDA source forms; CUBIN/SASS binaries remain unsupported.
+        - generic [ref=f1e773]: Click "Scan & Translate to HCSIR" to run live analysis.
+      - generic [ref=f1e775]:
+        - heading "MCP Bridge & REST API Explorer 2025-11-25 + Loopback HTTP" [level=2] [ref=f1e776]:
+          - generic [ref=f1e777]: MCP Bridge & REST API Explorer
+          - generic [ref=f1e778]: 2025-11-25 + Loopback HTTP
+        - table [ref=f1e780]:
+          - rowgroup [ref=f1e781]:
+            - row [ref=f1e782]:
+              - columnheader "MCP Tool" [ref=f1e783]
+              - columnheader "Scope" [ref=f1e784]
+          - rowgroup [ref=f1e785]:
+            - row [ref=f1e786]:
+              - cell "hcsuda_status" [ref=f1e787]
+              - cell "Runtime version, device count, active backend" [ref=f1e788]
+            - row [ref=f1e789]:
+              - cell "hcsuda_list_devices" [ref=f1e790]
+              - cell "Vulkan and CPU device inventory + capability tiers" [ref=f1e791]
+            - row [ref=f1e792]:
+              - cell "hcsuda_get_memory_budget" [ref=f1e793]
+              - cell "Driver-reported heap, budget and usage bytes" [ref=f1e794]
+            - row [ref=f1e795]:
+              - cell "hcsuda_get_diagnostics" [ref=f1e796]
+              - cell "Sanitized version and capability report" [ref=f1e797]
+            - row [ref=f1e798]:
+              - cell "hcsuda_list_models" [ref=f1e799]
+              - cell "Safe local model catalog metadata" [ref=f1e800]
+            - row [ref=f1e801]:
+              - cell "hcsuda_get_compatibility_report" [ref=f1e802]
+              - cell "CUDA migration subset & unsupported boundaries" [ref=f1e803]
+            - row [ref=f1e804]:
+              - cell "hcsuda_inspect_model" [ref=f1e805]
+              - cell "Catalog metadata for a model_id" [ref=f1e806]
+            - row [ref=f1e807]:
+              - cell "hcsuda_probe_backends" [ref=f1e808]
+              - cell "Probe Vulkan/CPU and AI inference binaries" [ref=f1e809]
+            - row [ref=f1e810]:
+              - cell "hcsuda_image_autofit" [ref=f1e811]
+              - cell "16px-aligned ImageStudio diffusion dimensions" [ref=f1e812]
+            - row [ref=f1e813]:
+              - cell "hcsuda_translate_cuda" [ref=f1e814]
+              - cell "Translate CUDA kernel snippet to HCSIR/GLSL" [ref=f1e815]
+            - row [ref=f1e816]:
+              - cell "hcsuda_vlm_capabilities" [ref=f1e817]
+              - cell "Report Vision-Language Model multimodal capabilities" [ref=f1e818]
+            - row [ref=f1e819]:
+              - cell "hcsuda_qlora_status" [ref=f1e820]
+              - cell "Report 4-bit/8-bit QLoRA and LoRA adapter support" [ref=f1e821]
+        - paragraph [ref=f1e822]:
+          - text: MCP exposes 12 read-only/compute tools via
+          - code [ref=f1e823]: hcsbridge-mcp
+          - text: (stdio or opt-in loopback HTTP). No arbitrary shell or filesystem write tools.
+      - generic [ref=f1e824]:
+        - generic [ref=f1e825]:
+          - heading "Runtime & Memory Policy (Persisted Locally)" [level=2] [ref=f1e826]
+          - generic [ref=f1e828]:
+            - generic [ref=f1e829]:
+              - text: Backend policy
+              - combobox "Backend policy" [ref=f1e830]:
+                - option "Auto" [selected]
+                - option "Vulkan"
+                - option "CPU"
+            - generic [ref=f1e831]:
+              - text: Memory cap (MiB)
+              - spinbutton "Memory cap (MiB)" [ref=f1e832]: "0"
+            - generic [ref=f1e833]:
+              - text: CPU threads
+              - spinbutton "CPU threads" [ref=f1e834]: "0"
+            - generic [ref=f1e835]:
+              - text: Theme
+              - combobox "Theme" [ref=f1e836]:
+                - option "Dark" [selected]
+                - option "Light"
+            - generic [ref=f1e837]:
+              - text: Prefetch
+              - combobox "Prefetch" [ref=f1e838]:
+                - option "Off" [selected]
+                - option "Conservative"
+                - option "Adaptive"
+            - paragraph [ref=f1e839]: "Model dir: not set · API port: 8711 · Start with Windows: false · Update check: false"
+          - generic [ref=f1e840]:
+            - button "Save settings" [ref=f1e841] [cursor=pointer]
+            - button "Reset to defaults" [ref=f1e842] [cursor=pointer]
+          - paragraph [ref=f1e843]: Every setting has a default, is validated by the service and can be reset. The API token is intentionally not persisted.
+        - generic [ref=f1e844]:
+          - heading "Phone Connect & Quick Self-Test" [level=2] [ref=f1e845]
+          - generic [ref=f1e846]:
+            - button "Refresh Phone Status" [ref=f1e847] [cursor=pointer]
+            - button "Copy pairing code" [ref=f1e848] [cursor=pointer]
+            - button "Run Quick Self-Test" [ref=f1e849] [cursor=pointer]
+          - generic [ref=f1e850]: "LAN: off Pairing code: not available here (start the Phone Connect shortcut) Port: 18765 · Bind: 127.0.0.1 On phone: open SHWTY Mobile, discover this PC, enter the 6-digit code."
+          - generic [ref=f1e851]: Quick self-test not run yet.
+          - paragraph [ref=f1e852]:
+            - text: Desktop
+            - strong [ref=f1e853]: HCSUDA Studio
+            - text: opens this page on loopback.
+            - strong [ref=f1e854]: HCSUDA Phone Connect
+            - text: starts the same page with LAN mode and a fresh 6-digit pairing code; no code is persisted. On the phone, open SHWTY Mobile, discover this PC and enter the displayed code. LAN mode is explicit opt-in and has no TLS.
+        - generic [ref=f1e855]:
+          - heading "Local Setup (One Click)" [level=2] [ref=f1e856]
+          - generic [ref=f1e857]:
+            - button "Check setup" [ref=f1e858] [cursor=pointer]
+            - button "Run setup repair" [ref=f1e859] [cursor=pointer]
+          - generic [ref=f1e860]: Setup status not checked yet.
+          - paragraph [ref=f1e861]: "Setup status reports real component state: settings store, model directory (configured/existing/writable), the active compute backend and whether installer assets are present. The repair step only creates configured directories and resets an unreadable settings store - it never touches drivers, registry or system files."
+        - generic [ref=f1e862]:
+          - generic [ref=f1e863]:
+            - heading "About" [level=2] [ref=f1e864]
+            - paragraph [ref=f1e865]: HCSUDA — HCS Unified Compute Runtime. Made with love by HCSMedia & timfromhcs.
+            - paragraph [ref=f1e866]: Small local models can produce incorrect answers. Every value in this Studio is queried live from the runtime, never invented.
+            - paragraph [ref=f1e867]: Independent project; not affiliated with, endorsed by or sponsored by NVIDIA. “CUDA” is a trademark of NVIDIA and appears here only to describe migration tooling.
+            - paragraph [ref=f1e868]:
+              - text: "Runtime version:"
+              - code [ref=f1e869]: 15.0.0
+              - text: · C ABI
+              - code [ref=f1e870]: "1"
+            - paragraph [ref=f1e871]:
+              - text: "Source & releases:"
+              - link "github.com/timfromhcs/HCSUDA" [ref=f1e872] [cursor=pointer]:
+                - /url: https://github.com/timfromhcs/HCSUDA
+          - generic [ref=f1e873]:
+            - heading "Compatibility & Safety Notice" [level=2] [ref=f1e874]
+            - paragraph [ref=f1e875]: HCSUDA is an independent Vulkan compute runtime with CUDA-source migration tooling. It is not affiliated with NVIDIA, does not replace any GPU driver, and cannot execute CUBIN/SASS binaries on AMD hardware.

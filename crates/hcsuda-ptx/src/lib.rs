@@ -224,6 +224,7 @@ pub fn import_text(text: &str) -> Result<(String, String), ImportError> {
         )));
     }
     if !target.is_empty()
+        && target != "sm_61"
         && target != "sm_70"
         && target != "sm_75"
         && target != "sm_80"
@@ -290,31 +291,6 @@ pub fn import_text(text: &str) -> Result<(String, String), ImportError> {
                 }
                 "mov".to_string()
             }
-            // V19-003 extension: strict integer subset on I32 semantics.
-            "add.s32" => {
-                if inst.args.len() != 3 {
-                    return Err(ImportError::Unsupported(format!(
-                        "wrong operand count for {op}"
-                    )));
-                }
-                "add_i32".to_string()
-            }
-            "mul.lo.s32" => {
-                if inst.args.len() != 3 {
-                    return Err(ImportError::Unsupported(format!(
-                        "wrong operand count for {op}"
-                    )));
-                }
-                "mul_i32".to_string()
-            }
-            "mad.lo.s32" => {
-                if inst.args.len() != 4 {
-                    return Err(ImportError::Unsupported(
-                        "wrong operand count for mad.lo.s32".into(),
-                    ));
-                }
-                "fma_i32".to_string()
-            }
             _ => {
                 return Err(ImportError::Unsupported(format!(
                     "unsupported PTX opcode: {op}"
@@ -331,20 +307,6 @@ pub fn import_text(text: &str) -> Result<(String, String), ImportError> {
         }
         value_count += 1;
         if mapped == "fma" {
-            body.push_str(&format!(
-                "  {dst} = fma {}, {}, {}\n",
-                resolve(&inst.args[1], &mut values, &mut params),
-                resolve(&inst.args[2], &mut values, &mut params),
-                resolve(&inst.args[3], &mut values, &mut params)
-            ));
-        } else if mapped == "add_i32" || mapped == "mul_i32" {
-            body.push_str(&format!(
-                "  {dst} = {} {}, {}\n",
-                mapped.trim_end_matches("_i32"),
-                resolve(&inst.args[1], &mut values, &mut params),
-                resolve(&inst.args[2], &mut values, &mut params)
-            ));
-        } else if mapped == "fma_i32" {
             body.push_str(&format!(
                 "  {dst} = fma {}, {}, {}\n",
                 resolve(&inst.args[1], &mut values, &mut params),

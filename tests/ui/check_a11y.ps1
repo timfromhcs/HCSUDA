@@ -85,7 +85,10 @@ try {
         @('accent/panel', '#14e6d0', $panel),
         @('ok/panel', '#34d399', $panel),
         @('warn/panel', '#fbbf24', $panel),
-        @('button/blue', '#04121a', '#38bdf8')
+        @('button/blue', '#04121a', '#38bdf8'),
+        @('light text/bg', '#0b1220', '#eef2f8'),
+        @('light secondary/surface', '#4b5b73', '#ffffff'),
+        @('light accent/surface', '#0f766e', '#ffffff')
     )
     foreach ($pair in $contrastPairs) {
         $ratio = Get-Contrast $pair[1] $pair[2]
@@ -100,6 +103,8 @@ try {
         $checks += @{ Name = 'semantic token layer present'; Ok = $cssText.Contains('--hcs-bg-primary') -and $cssText.Contains('--hcs-text-primary') -and $cssText.Contains('--hcs-border-default') -and $cssText.Contains('--hcs-status-ok') }
         $checks += @{ Name = 'legacy aliases reference semantic layer'; Ok = $cssText.Contains('--bg:var(--hcs-bg-primary)') -and $cssText.Contains('--text:var(--hcs-text-primary)') -and $cssText.Contains('--accent:var(--hcs-accent)') }
         $checks += @{ Name = 'reduced-motion contract'; Ok = $cssText.Contains('prefers-reduced-motion') -and $cssText.Contains('tabular-nums') }
+        $checks += @{ Name = 'light theme tokens present'; Ok = $cssText.Contains(':root[data-theme="light"]') -and $cssText.Contains('--hcs-text-primary:#0b1220') }
+        $checks += @{ Name = 'reduced-motion value unified'; Ok = -not $cssText.Contains('.001ms') }
     }
 
     $failed = $checks | Where-Object { -not $_.Ok }
