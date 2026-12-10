@@ -1,6 +1,7 @@
 # Agent status — current truth (2026-12-05)
 
-> **Release identity:** product `10.2.0-rc.3` (V19 Rust compiler-frontend port RC), tag `v10.2.0-rc.3`,
+> **Release identity (v11):** product `11.0.0`, tag `v11.0.0`, stable release per `docs/v11/HARD_GATE.md`.
+
 > **252** C++ unit tests (0 failed) on the Vulkan-enabled Windows presets, **224** Linux CPU passed
 > (0 failed), `7/7` CTest on all six presets; 39 C-ABI functions manifest-passed; 48 Rust workspace
 > tests + `cargo clippy -D warnings` clean; full CUDA-clone Rust pipeline byte-identical to the C++

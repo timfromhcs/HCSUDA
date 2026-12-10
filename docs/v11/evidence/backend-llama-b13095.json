@@ -1,0 +1,34 @@
+{
+  "utc": "2026-12-10T08:50:00Z",
+  "wave": "W2-backend-reality",
+  "commands": [
+    "winget search llama.cpp -> Id ggml.llamacpp Version b13095 Source winget",
+    "winget install --id ggml.llamacpp --silent -> exit 0",
+    "llama-server.exe --version",
+    "llama-server.exe --list-devices"
+  ],
+  "installed": {
+    "id": "ggml.llamacpp",
+    "version": "b13095",
+    "reported_version": "1.1.1-dev (build 13095, commit de96f03cd)",
+    "compiler": "Clang 22.1.8 for Windows x86_64",
+    "backend": "vulkan-x64 (winget default)",
+    "exe": "C:/Users/t666m/AppData/Local/Microsoft/WinGet/Packages/ggml.llamacpp_Microsoft.Winget.Source_8wekyb3d8bbwe/llama-server.exe"
+  },
+  "devices_reported": [
+    {"name": "Quadro P400", "vram_total_mib": 2180, "vram_free_mib": 1885, "vulkan_id": "Vulkan0"}
+  ],
+  "nvidia_smi_expected": [
+    {"name": "Tesla P4", "compute_cap": "6.1", "vram_mib": 7680, "driver": "582.78", "mode": "TCC"},
+    {"name": "Quadro P400", "compute_cap": "6.1", "vram_mib": 2048, "driver": "582.78", "mode": "WDDM"}
+  ],
+  "finding": "Vulkan backend exposes only the WDDM Quadro P400; the TCC Tesla P4 is NOT visible as a Vulkan device. The CUDA lane is therefore required for the P4 and must use CUDA 12.x (not CUDA 13.x, which drops Pascal).",
+  "backend_visible": true,
+  "phantom_risk": "A GPU appearing in nvidia-smi does not imply a usable inference backend. hcsdoctor must report backend visibility separately from hardware presence (BACKEND_PHANTOM gate).",
+  "cve_note": "b13095 > b12556 (CVE-2026-133710 fixed) - SAFE; project pin b13099 also SAFE.",
+  "not_performed": [
+    "real model load / benchmark (no model download approved)",
+    "CUDA toolkit install (administrator rights required)",
+    "Vulkan SDK install for the native HCSUDA build (not yet attempted)"
+  ]
+}

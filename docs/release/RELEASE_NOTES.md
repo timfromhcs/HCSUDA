@@ -1,4 +1,18 @@
-# HCSUDA 10.2.0-rc.3 - release notes
+# HCSUDA 11.0.0 - release notes
+
+HCSUDA `v11.0.0` is the first stable release of the 11.x line. It consolidates the V25.3
+self-healing loop work (memory budget ledger, local dLLM facade with denoise canvas,
+two-plane admission design) and the v11 stabilization waves documented in
+[`docs/v11/MASTERPLAN_V11_STABLE.md`](../v11/MASTERPLAN_V11_STABLE.md).
+
+Stable status is **evidence-gated**: see `docs/v11/HARD_GATE.md` for the measured release,
+main, cloud, local-build and README gates, and `docs/v11/PIN_AUDIT.md` for CVE-2026-133710
+(the pinned llama.cpp b13099 is above the fixed build b12556). Known limitations remain
+A1 (unsigned installers), A2 (no clean VM), A3 (no physical NVIDIA/Intel QA), B-007
+(Vulkan full-model/9B halted), and the MinGW-specific `hcs_unit` segfault documented in
+`docs/v25/LOCAL_BUILD.md`; no cross-vendor or CUDA-13-on-Pascal claim is made.
+
+## Historical rc.3 notes
 
 HCSUDA `v10.2.0-rc.3` (HCS Unified Compute Runtime) is a **release candidate** that adds the
 V19 Rust compiler-frontend port on top of the stable `v10.1.0`. The CUDA-clone pipeline now has a
