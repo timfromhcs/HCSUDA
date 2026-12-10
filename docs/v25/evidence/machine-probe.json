@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-10T03:20:02.9744469Z",
+  "local": "2026-12-10T04:20:02.9923815+01:00",
+  "machine": "TIMFROMHCS",
+  "os": "Microsoft Windows 11 Pro for Workstations",
+  "gpu": "Tesla P4, 6.1, 7680 MiB, 582.78 (TCC) | Quadro P400, 6.1, 2048 MiB, 582.78 (WDDM)",
+  "driver": "582.78",
+  "reported_cuda": "13.0 (driver capability, not installed toolkit)",
+  "python": "Python 3.14.7",
+  "pip": "pip 26.2.1",
+  "git": "git version 2.55.0.windows.4",
+  "winget": "v1.30.320",
+  "vulkan": "Vulkan Instance Version 1.4.309",
+  "disk_c": "{\"Name\":\"C\",\"Used\":127353339904,\"Free\":127565967360}",
+  "missing_tools": ["nvcc", "cmake", "rustc", "cargo"],
+  "hf_cache_mb": 354,
+  "note": "Full raw nvidia-smi block and loader warning are in the original local evidence file; this remote copy is the normalised summary."
+}
