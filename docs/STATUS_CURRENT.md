@@ -8,8 +8,8 @@ This is the single source of truth for the **current** state. Older per-version 
 |---|---|
 | Stable release | **v14.0.0** (`prerelease: false`, published 2026-12-10) |
 | Assets | `HCSUDA-v14.0.0-Setup-x64-CPU.exe` SHA-256 `3b9b8b77033d62060ada54f4a8eae97366a282a6cdd04e02470a55468f2411f7`; `HCSUDA-v14.0.0-Setup-x64-Vulkan.exe` SHA-256 `7f5ec58199fc69654cbbb4b705a59f3af5cb11b42e8a2620fa1117b2fe406838`; `hcsuda-14.0.0-py3-none-any.whl` SHA-256 `6831f75073c2c8b542ee2a266ed33ea0c4498602c123e9199f0a949ad57bea62`; per-artifact `.sha256` + `SHA256SUMS-v14.0.0.txt` |
-| main | `6f30b5f17e8f84a05967c04d0783e5ad68d7c65d` |
-| Cloud | Vercel `dpl_FGmefh1YYRK1jzcaygPc9685wvDq` **READY**, production, alias `hcsuda-webgpu-demo.vercel.app`, source = final `main` commit. This is a standalone WebGPU/WASM demo, **not** the native runtime. |
+| main | `a1f1882ba2175c5277a6f5a6a207e58280cd803c` |
+| Cloud | Vercel `dpl_D8b8Ru1iZetZ9zQs4x6PkKwDE6aN` **READY**, production, alias `hcsuda-webgpu-demo.vercel.app`, source = final `main` commit. This is a standalone WebGPU/WASM demo, **not** the native runtime. |
 | Version | 14.0.0 in header/CMake/pyproject/PyInit/README; `DOC_CONSISTENCY_PASS`, `VERSION_MANIFEST_PASS`, `SECRET_SCAN_PASS` (651 files), `git diff --check` exit 0 |
 
 ## Verified in this workspace

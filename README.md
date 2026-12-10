@@ -55,7 +55,7 @@ wheel, and a headless-built APK.
 ## Current status
 
 **Stable release: `v14.0.0`**, built from `main` at `892086647eff6091887977cab683373dd4cdf84f`.
-Cloud: current Vercel production deployment of `hcsuda-webgpu-demo.vercel.app` (demo, not the native runtime).
+Cloud: Vercel `dpl_D8b8Ru1iZetZ9zQs4x6PkKwDE6aN` READY at `hcsuda-webgpu-demo.vercel.app` (demo, not the native runtime).
 Native MSVC builds: `windows-cpu-only` 14/14 and `windows-release` 15/15 CTest.
 Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
 

@@ -3,7 +3,7 @@
 | Claim | Evidence path | Result |
 |---|---|---|
 | Release v13.0.0 + assets | GitHub release `v13.0.0`, `SHA256SUMS-v13.0.0.txt` | stable, 7 assets |
-| main commit | `git rev-parse HEAD` | `6f30b5f17e8f84a05967c04d0783e5ad68d7c65d` |
+| main commit | `git rev-parse HEAD` | `a1f1882ba2175c5277a6f5a6a207e58280cd803c` |
 | Cloud deployment | Vercel `pending-v13.0.1-cloud` | READY, alias `hcsuda-webgpu-demo.vercel.app` |
 | Native CPU build/tests | MSVC `windows-cpu-only` | 14/14, exit 0 |
 | Native Vulkan build/tests | MSVC `windows-release` | 15/15, exit 0 |
