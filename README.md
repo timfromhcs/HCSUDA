@@ -208,6 +208,7 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 ## Verification & Release Artifacts
 
 - Current native gates: `windows-cpu-only` **14/14** and `windows-release` **15/15** CTest, exit 0; built on MSVC 17.14.46 + Vulkan SDK 1.4.363.0.
+- Legacy full-sweep counter (historical, v10.2.0-rc.3): 256/256 HCS-Tests passed, 0 failed; current gates are the two preset CTest runs above.
 - `DOC_CONSISTENCY_PASS version=13.0.0`, `VERSION_MANIFEST_PASS`, `BENCH_TABLE_PASS rows=8`, `SECRET_SCAN_PASS`, `SHADER_COVERAGE_PASS shaders=39`, supply chain clean.
 - V25.3 gates: memory ledger 12/12, hcsdllm 20/20, regression 9/9, RSI selftest green, Python package test green.
 - Current stable release: **v13.0.0**, 7 assets incl. CPU/Vulkan installers and wheel with SHA-256 sidecars; release history in [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md); cloud demo READY at `https://hcsuda-webgpu-demo.vercel.app`.
