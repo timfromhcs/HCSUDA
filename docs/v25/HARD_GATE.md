@@ -1,5 +1,7 @@
 # V25.3 Hard Gate result (2026-12-10T05:25Z)
 
+> **HISTORICAL (reconciled 2026-12-10):** dieses Ergebnis gilt nur für den 05:25Z-Zeitpunkt. Der heutige Stand ist `docs/STATUS_CURRENT.md` (v14.0.0) und `docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md` §11. Kein `SKIP → PASS`.
+
 | Gate | Result | Evidence |
 |---|---|---|
 | Main Merge | **PASS** | V25.3 artifacts pushed to `main` via GitHub MCP; remote HEAD `67537662c1125a330df6879e0603f801e76fdcd3` |

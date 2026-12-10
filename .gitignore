@@ -65,4 +65,9 @@ D:/rea/
 # Rust build outputs
 /target/
 
+# Local tool/agent runtime artifacts — never commit
+/.venv-cuda-pascal/
+/dist/
+/.playwright-mcp/
+
 rea/

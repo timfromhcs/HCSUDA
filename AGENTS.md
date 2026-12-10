@@ -1,9 +1,9 @@
 # HCSUDA — V25 Operating Contract (Qwen3.5 Model-to-Diffusion / DLM)
 
 > **Owner / attribution:** HCSMedia & `timfromhcs`.
-> **Active branch:** `feat/v24-model-factory-dlm-diffusion`.
+> **Active branch:** `build/mingw-portability` @ `51ba2d9` (identisch mit `origin/main`, Stand 2026-12-10). `AGENTS.md` nennt historisch `feat/v24-model-factory-dlm-diffusion`; dieser Branch ist nicht mehr aktiv. Der lokale `main`-Ref `120d10e` ist veraltet — Diffs immer gegen `origin/main` ziehen.
 > **Operating mode:** one engineering controller, one active work item, sequential execution, bounded iterations, durable checkpoints.
-> **Authoritative active plan:** `MODEL_TO_DIFFUSION.md` (root; verbatim archive `docs/dlm/MODEL_TO_DIFFUSION_ORIGINAL.md`). This DLM addendum supersedes the broad V24 plan for active work.
+> **Authoritative active plan:** `MODEL_TO_DIFFUSION.md` (root; verbatim archive `docs/dlm/MODEL_TO_DIFFUSION_ORIGINAL.md`). This DLM addendum supersedes the broad V24 plan for active work. Additional active controller: `docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md` (reconciliation → build/test/fix → hard gate).
 > **Historical plans:** V24 `docs/v24/AGENTS_V24_ORIGINAL.md`, V23 `docs/historical/AGENTS_V23.md`, V9 `docs/historical/AGENTS_V9.md`.
 > **Current state / next action:** `docs/dlm/STATUS.md`. Never rely on chat history.
 > **Owner scope extension (2026-12-09T17:14Z):** `docs/MASTERPLAN_SELF_HEALING_LOOP.md` adds CPU-first diffusion/inference, Studio + SHWTY Mobile GUI upgrades (install button, keyless HF downloader with optional local token) and CLI quality work to the active DLM queue, executed one bounded package at a time with the same gates and halts.

@@ -42,11 +42,10 @@ Hardware + OS + driver: Ryzen 7 7735HS 8c/16t AVX2/FMA; 19.79 GB physical RAM
                    heap 10,034,741,248 B, budget 9,533,003,568 B, subgroup 64;
                    Windows 11 Pro build 26300; D: USB 500 GB NTFS, 79.84 GB free at probe
 Model IDs/revisions: teacher (local, efficient) lukey03/Qwen3.5-9B-abliterated-GGUF
-                   @ dac35c6385d79a6a9fe113d7a3b730348791d37f, text Q4_K_M (DOWNLOADING);
-                   canonical Safetensors teacher @ 6242e344... DEFERRED (owner chose efficient GGUF);
-                   student Qwen/Qwen3.5-0.8B-Base @ dc7cdfe2... (Safetensors DOWNLOADING,
-                   config+tokenizer+support files downloaded and size-checked);
-                   diffusion reference lamm-mit/DiffusionLLM @ f66371d0... (not cloned)
+                    @ dac35c6385d79a6a9fe113d7a3b730348791d37f, text Q4_K_M (SHA-verifiziert, 427 Tensoren);
+                    canonical Safetensors teacher @ 6242e344... DEFERRED (owner chose efficient GGUF);
+                    student Qwen/Qwen3.5-0.8B-Base @ dc7cdfe2... (SHA-verifiziert, 488 Tensoren);
+                    diffusion reference lamm-mit/DiffusionLLM @ f66371d0... (not cloned)
 llama.cpp: b13099 @ 6668410; CPU build DONE (bin/Release); Vulkan build DONE
                    (bin/Release/llama-server.exe, ggml-vulkan.dll 43,608,576 B)
 Backend/offload/MTP/Vision: none active; no inference process launched
@@ -67,7 +66,7 @@ Next single action: none safe without owner decision — DLM-019/020/023 are own
 
 | ID | Package | Status | Evidence / blocker |
 |---|---|---|---|
-| DLM-000 | Freeze source/teacher manifests + licenses | PARTIAL | live revisions/hashes recorded in MODEL_CONTRACT.md; local files not yet downloaded |
+| DLM-000 | Freeze source/teacher manifests + licenses | PARTIAL | live revisions/hashes + SHA verification + tensor inventories recorded in MODEL_CONTRACT.md and evidence/; final license bundle pending |
 | DLM-001 | Hardware/runtime probe | COMPLETE | redacted profile + CTest/Rust baseline archived |
 | DLM-002 | Pin DiffusionLLM + CPU tests | PARTIAL | clone pinned `f66371d0…`; 81/81 tests pass with WSL-path case deselected; one Windows infrastructure failure (FAILURES B-006) |
 | DLM-003 | Qwen3.5 tensor inventory | PARTIAL | teacher GGUF 427 tensors (vision 0, MTP 0) + student Safetensors 488 tensors written to `evidence/`; combined architecture_report pending |

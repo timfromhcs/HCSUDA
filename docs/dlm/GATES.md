@@ -6,12 +6,12 @@ Legend: `GREEN` (measured, artifact-backed), `PARTIAL`, `PENDING`, `BLOCKED` (ex
 
 | ID | Status | Gate evidence / blocker |
 |---|---|---|
-| DLM-000 freeze manifests/licenses | PARTIAL | live revisions + LFS digests in MODEL_CONTRACT.md; local files absent |
+| DLM-000 freeze manifests/licenses | PARTIAL | live revisions + LFS digests + SHA verification + tensor inventories in MODEL_CONTRACT.md/evidence/; final license bundle pending |
 | DLM-001 hardware probe | GREEN | redacted profile + CTest/Rust baseline archived 2026-12-09 |
 | DLM-002 DiffusionLLM pin/tests | PARTIAL | commit `f66371d0…`; 81 tests pass; 1 Windows/WSL path failure recorded (no relabel to PASS) |
-| DLM-003 Qwen3.5 tensor inventory | BLOCKED | teacher/student files not local |
-| DLM-004 AR teacher baseline | BLOCKED | needs DLM-003 + local GGUF |
-| DLM-005 0.8B CPU load/forward | BLOCKED | student Safetensors not local |
+| DLM-003 Qwen3.5 tensor inventory | PARTIAL | 427 GGUF + 488 Safetensors tensors inventoried and hash-verified; combined `architecture_report.json` pending |
+| DLM-004 AR teacher baseline | PARTIAL | CPU llama.cpp smoke green (13.8 prefill / 5.8 decode t/s); Vulkan 9B run HALTED by OOM (B-007) — not a pass |
+| DLM-005 0.8B CPU load/forward | PARTIAL | SHA verified; offline config/tokenizer load; bf16 forward finite, logits (1,3,248320); independent cross-check pending |
 | DLM-006 tiny DLM math reference | GREEN | hand-checked mask/CE/denoise fixtures (`hcs_dlm_reference`), CPU/Vulkan parity kernels (`hcs_dlm_vulkan`); both in CTest 10/10 |
 | DLM-007 design A/B/C ADR | PARTIAL | Design A selected on config+tensor evidence; formal A/B/C comparison later |
 | DLM-008 conversion wrapper | PENDING | `initialized_untrained` contract defined, no promoted wrapper yet |
@@ -20,8 +20,6 @@ Legend: `GREEN` (measured, artifact-backed), `PARTIAL`, `PENDING`, `BLOCKED` (ex
 | DLM-011 short diffusion post-training | GREEN (fixture-only) | bounded CPU LoRA run; held-out synthetic NLL improved; checkpoint/reload exact; not a real-data claim |
 | DLM-012 teacher trajectory cache | GREEN | resumable/deduped cache plus 4 real CPU teacher top-20 logit records with provenance |
 | DLM-013 distillation baseline | GREEN (fixture-scale) | real CPU teacher top-20 logits, tokenizer alignment verified, KL improved, finite grads, atomic checkpoint; not a real-task quality claim |
-| DLM-014 coding/tool specialization | PENDING | schema gates, no tool-execution bypass |
-| DLM-015 sampler optimization | PENDING | parallel/blockwise/infill correctness first |
 | DLM-014 coding/tool specialization | PARTIAL | schema fixtures green with quarantine, no tool execution; model quality not measured |
 | DLM-015 sampler optimization | PARTIAL | bounded reference sampler; correctness first, no speed claim |
 | DLM-016 HCSUDA CPU runtime adapter | PARTIAL | bounded reference sampler with cancellation, memory cap, digest; C ABI/REST wiring pending |
@@ -49,7 +47,7 @@ Legend: `GREEN` (measured, artifact-backed), `PARTIAL`, `PENDING`, `BLOCKED` (ex
 
 ## Numerical gates (addendum §11.1)
 
-All PENDING until DLM-006: mask schedule hand calculation; mask/unmask inverse; attention visibility matrix; deterministic seeded micro-step; finite loss/gradients; CPU vs optimized kernel bounds; checkpoint save/reload identity; tokenizer round-trip; no future-block leakage; no protected-token corruption.
+Fixture-level subset GREEN via DLM-006/009/010/011/012/013: hand mask schedule, mask/unmask inverse, attention visibility matrix, seeded micro-step, finite loss/gradients, checkpoint identity, tokenizer round-trip, no future-block leakage, no protected-token corruption. Full-model numerical gates remain PENDING until a promoted model exists.
 
 ## Quality gates (addendum §11.2/§11.3)
 

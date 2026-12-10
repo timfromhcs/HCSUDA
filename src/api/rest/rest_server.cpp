@@ -153,6 +153,7 @@ bool adapterFileExists(const std::string& candidate)
 
 std::string findOnPath(const char* executable)
 {
+    if (executable == nullptr || *executable == '\0') return {};
     const char* pathValue = std::getenv("PATH");
     if (pathValue == nullptr || *pathValue == '\0') return {};
     const std::string search(pathValue);
@@ -185,16 +186,18 @@ std::string findOnPath(const char* executable)
 }
 
 AdapterResolution resolveAdapter(const char* envName,
-                                 std::initializer_list<const char*> executables,
+                                 const char* const* executables,
+                                 size_t executableCount,
                                  const char* defaultPath,
                                  const char* pythonModule)
 {
+    if (envName == nullptr) return {"none", "", false};
     if (const char* value = std::getenv(envName); value != nullptr && *value != '\0') {
         const std::string candidate(value);
         return {"executable", candidate, adapterFileExists(candidate)};
     }
-    for (const char* executable : executables) {
-        const std::string found = findOnPath(executable);
+    for (size_t i = 0; i < executableCount; ++i) {
+        const std::string found = findOnPath(executables[i]);
         if (!found.empty()) return {"executable", found, true};
     }
     if (defaultPath != nullptr && *defaultPath != '\0' && adapterFileExists(defaultPath)) {
@@ -2460,10 +2463,10 @@ std::string handleRequest(const std::string& method, const std::string& target,
                               "\"loopcd_eligible\":[],\"adapters\":[";
         for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) {
             const auto& row = rows[i];
-            const std::initializer_list<const char*> executables =
-                row.executable != nullptr ? std::initializer_list<const char*>{row.executable}
-                                          : std::initializer_list<const char*>{};
-            const auto resolved = resolveAdapter(row.env, executables, row.default_path, row.python_module);
+            const char* const candidates[1] = {row.executable};
+            const auto resolved = resolveAdapter(row.env, candidates,
+                                                 row.executable != nullptr ? 1u : 0u,
+                                                 row.default_path, row.python_module);
             const bool capable = row.hidden && row.logits;
             std::string unsupported;
             if (capable) {

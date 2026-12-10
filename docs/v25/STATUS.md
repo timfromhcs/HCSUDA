@@ -1,5 +1,7 @@
 # V25.3 Status — living checkpoint
 
+> **HISTORICAL (reconciled 2026-12-10):** dieser Checkpoint beschreibt den Stand 04:55Z (`120d10e`, 10.2.0-rc.3). Aktuell ist `origin/main == HEAD == 51ba2d9`, Produktversion 14.0.0. SSOT: `docs/STATUS_CURRENT.md`; aktiver Loop: `docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md`. `SKIP` bleibt `SKIP`.
+
 > **Authority:** `docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md` §17. Never rely on chat history.
 > **Loop:** Observe → Classify → Choose one package → Hypothesize → Minimal diff → Verify focused → Verify full → Record → Reflect → Repair-bound → Two-plane check → Non-regression first → Repeat.
 

@@ -154,3 +154,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     std::filesystem::remove_all(tempDir, error);
     return exitCode == 0 ? 0 : 1;
 }
+
+#if defined(__MINGW32__)
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR, int nCmdShow)
+{
+    return wWinMain(hInstance, hPrevInstance, nullptr, nCmdShow);
+}
+#endif

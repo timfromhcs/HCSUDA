@@ -2,7 +2,8 @@
 
 | Release | Type | Notes |
 |---|---|---|
-| **v13.0.0** | **stable — current** | Agentic foundation: HF client, converter manifest, train skeleton, agent core; MSVC 14/14 + 15/15; real benchmarks; Cloud READY. See `RELEASE_NOTES.md`. |
+| **v14.0.0** | **stable — current** | Android SDK, hardened links, MCP contract, build/test/fix plan; assets + SHA-256 per `RELEASE_NOTES.md`. |
+| v13.0.0 | stable (historical) | Agentic foundation: HF client, converter manifest, train skeleton, agent core; MSVC 14/14 + 15/15; real benchmarks; Cloud READY. |
 | v12.0.0 | stable | Local proof, real CPU/P400 benchmarks with `gpu_timestamp`, full self-healing plan and loop docs. |
 | v11.0.2 | stable | Scoped REST bearer roles, native installers, MSVC builds green. |
 | v11.0.1 | stable | Vulkan pipeline-cache fix (opaque 6790-byte cache accepted), MSVC 14/14 + 15/15, native installers. |

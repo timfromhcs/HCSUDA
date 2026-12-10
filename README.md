@@ -54,10 +54,10 @@ wheel, and a headless-built APK.
 
 ## Current status
 
-**Stable release: `v14.0.0`**, built from `main` at `892086647eff6091887977cab683373dd4cdf84f`.
+**Stable release: `v14.0.0`**, built from `origin/main` at `51ba2d9bbd61a6098a43a6171631cb2e654689ba` (the local `main` ref is stale).
 Cloud: Vercel `dpl_D8b8Ru1iZetZ9zQs4x6PkKwDE6aN` READY at `hcsuda-webgpu-demo.vercel.app` (demo, not the native runtime).
-Native MSVC builds: `windows-cpu-only` 14/14 and `windows-release` 15/15 CTest.
-Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
+Native builds: historical MSVC `windows-cpu-only` 14/14 and `windows-release` 15/15; current MinGW CPU+Vulkan build 15/15 CTest (2026-12-10).
+Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md`](docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
 
 Still open and **not** claimed as done: unsigned installers (A1), no clean-VM run (A2), no physical Intel/phone QA (A3), B-007/B-006, real diffusion training (needs ≥18 GiB), mobile connector rebuild and production signing — see [`docs/v13/FAILURES.md`](docs/v13/FAILURES.md) and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
@@ -95,7 +95,21 @@ Still open and **not** claimed as done: unsigned installers (A1), no clean-VM ru
 
 ---
 
-## V25.3 Self-Healing Loop
+## V26 Self-Healing Loop — current engineering contract
+
+The active contract is [`docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md`](docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md):
+reconcile the ledgers, then one bounded Build → Test → Fix package at a time, with hard gates and no `SKIP → PASS`.
+Measured result of this round: MinGW `hcs_unit` SIGSEGV fixed, full MinGW build exit 0, CTest 15/15, all doc/secret/version/bench/supply gates green; no commit, merge, release or cloud deploy was claimed before the owner's push instruction.
+
+| Proof | Evidence |
+|---|---|
+| Android VM | [`docs/v26/VISUAL_QA.md`](docs/v26/VISUAL_QA.md) — real Android 35 AVD screenshots via `adb screencap`, plus Studio browser-viewport screenshots labelled truthfully (not Android VM) |
+| Benchmarks | [`docs/v26/BENCHMARK_PROOF.md`](docs/v26/BENCHMARK_PROOF.md) — fresh 30-rep/5-warmup raw JSON for Quadro P400 Vulkan (24/24 verified) and Xeon CPU (18/24 verified, gaps recorded) |
+| Gates / ledger | [`docs/v26/GATES.md`](docs/v26/GATES.md) · [`docs/v26/STATUS.md`](docs/v26/STATUS.md) |
+
+The V25.3 loop below remains historical evidence; superseded counts and stale SHAs were reconciled in V26.
+
+### Historical V25.3 Self-Healing Loop
 
 The active engineering contract is [`docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md`](docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md) — a bounded, evidence-gated
 Observe → Choose → Hypothesize → Minimal diff → Verify → Record → Reflect loop. Its two-plane admission design keeps the evaluator, holdouts, safety checks,
@@ -106,14 +120,14 @@ Two new local-first components shipped with this plan:
 | Component | Status | What it does |
 |---|---|---|
 | [`scripts/hcs_mem_budget.py`](scripts/hcs_mem_budget.py) | GREEN (12/12 selftests) | Fail-closed Memory Budget Ledger shared by CUDA/Vulkan/CPU. mmap is never resident RAM; `UNKNOWN` → `REJECT`; reduction order `gpu_layers → n_batch → ctx → stop`. |
-| [`tools/hcsdllm`](tools/hcsdllm/) | GREEN (14/14 + 9/9 tests) | Local OpenAI-compatible dLLM facade on `127.0.0.1`, bearer token on **every** endpoint, `canvas_frame` SSE, job cancel, preflight + thermal guard, and a self-contained vanilla [denoise canvas](tools/hcsdllm/canvas_player.html) with scrub/replay. |
+| [`tools/hcsdllm`](tools/hcsdllm/) | GREEN (20/20 server selftests + 9/9 contract tests) | Local OpenAI-compatible dLLM facade on `127.0.0.1`, bearer token on **every** endpoint, `canvas_frame` SSE, job cancel, preflight + thermal guard, and a self-contained vanilla [denoise canvas](tools/hcsdllm/canvas_player.html) with scrub/replay. |
 
 The fixture backend is explicitly `synthetic:true`, `supported:false`, `promoted:false` — it is a contract fixture, **not** a model. See
 [`docs/v25/HCSDLLM_API.md`](docs/v25/HCSDLLM_API.md),
 [`docs/v25/OPEN_QUESTIONS.md`](docs/v25/OPEN_QUESTIONS.md) and
 [`docs/v25/STATUS.md`](docs/v25/STATUS.md) for live state, gates, blockers and next actions.
 
-**Machine-scoped note:** a real CUDA lane is authorised only on the owner's Tesla P4 PC (CC 6.1, TCC, driver 582.78). The global "No fake CUDA" rule stays in force everywhere else. On this machine the native C++ build remains `TOOLCHAIN_MISSING` until MSVC is installed with administrator rights; Python gates, the wheel and the cloud WebGPU demo are unaffected.
+**Machine-scoped note:** a real CUDA lane is authorised only on the owner's Tesla P4 PC (CC 6.1, TCC, driver 582.78). The global "No fake CUDA" rule stays in force everywhere else. The current local build is MinGW CPU+Vulkan (15/15 CTest, exit 0); MSVC builds are historical evidence on this machine and are not re-claimed here.
 
 ---
 
@@ -153,16 +167,16 @@ flowchart TB
 
 Measured on Windows 11 x64, Ryzen 7 7735HS + Radeon 680M, `hcsbench --json --reps 30 --warmup 5`:
 
-| Kernel | Shape | Radeon 680M | Ryzen 7 7735HS (CPU) | Speedup |
+| Kernel | Shape | Radeon 680M (Vulkan submit+wait) | Ryzen 7 7735HS (CPU) | Speedup (CPU / Vulkan) |
 |---|---|---|---|---|
-| `vecadd_f32` | `n=1048576` | 0.2748 ms | 1.1702 ms | 4.26x |
-| `scale_f32` | `n=1048576` | 0.2318 ms | 1.1050 ms | 4.77x |
-| `reduce_sum_f32` | `n=1048576, g=256` | 0.1633 ms | 1.1070 ms | 6.78x |
-| `dot_f32` | `n=1048576, g=256` | 0.2690 ms | 1.1665 ms | 4.34x |
-| `matmul_f32` | `256x256x256` | 0.1775 ms | 1.8213 ms | 10.26x |
-| `gemm_f32` | `256x256x256` | 0.3407 ms | 2.9577 ms | 8.68x |
-| `scan_f32` | `n=1048576, g=256` | 0.3029 ms | 1.0423 ms | 3.44x |
-| `transpose_f32` | `256x256` | 0.0907 ms | 1.0140 ms | 11.18x |
+| `vecadd_f32` | `n=1048576` | **0.2748 ms** (45.79 GB/s) | 1.1702 ms (10.75 GB/s) | **4.26x** |
+| `scale_f32` | `n=1048576` | **0.2318 ms** (36.19 GB/s) | 1.1050 ms (7.59 GB/s) | **4.77x** |
+| `reduce_sum_f32` | `n=1048576, g=256` | **0.1633 ms** (25.68 GB/s) | 1.1070 ms (3.79 GB/s) | **6.78x** |
+| `dot_f32` | `n=1048576, g=256` | **0.2690 ms** (31.18 GB/s) | 1.1665 ms (7.19 GB/s) | **4.34x** |
+| `matmul_f32` | `256x256x256` | **0.1775 ms** (4.43 GB/s) | 1.8213 ms (0.43 GB/s) | **10.26x** |
+| `gemm_f32` | `256x256x256` | **0.3407 ms** (2.31 GB/s) | 2.9577 ms (0.27 GB/s) | **8.68x** |
+| `scan_f32` | `n=1048576, g=256` | **0.3029 ms** (27.69 GB/s) | 1.0423 ms (8.05 GB/s) | **3.44x** |
+| `transpose_f32` | `256x256` | **0.0907 ms** (5.78 GB/s) | 1.0140 ms (0.52 GB/s) | **11.18x** |
 
 Raw JSON: [`radeon680m-2026-12-07-v10rc3.json`](benchmarks/baselines/radeon680m-2026-12-07-v10rc3.json), [`ryzen7735hs-cpu-2026-12-07-v10rc3.json`](benchmarks/baselines/ryzen7735hs-cpu-2026-12-07-v10rc3.json).
 
