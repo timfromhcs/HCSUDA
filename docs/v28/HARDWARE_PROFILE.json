@@ -1,0 +1,55 @@
+{
+  "schema": "hcsuda-hardware-profile-v1",
+  "captured_utc": "2026-12-10T22:05Z",
+  "commit": "08fe43d",
+  "method": "live Get-CimInstance / nvidia-smi / --version probes in D:\\HCSUDA",
+  "cpu": {
+    "name": "Intel(R) Xeon(R) CPU E5-1620 0 @ 3.60GHz",
+    "physical_cores": 4,
+    "logical_processors": 8,
+    "source": "Win32_Processor"
+  },
+  "memory": {
+    "total_physical_bytes": 17104470016,
+    "total_physical_gib": 15.93,
+    "source": "Win32_ComputerSystem.TotalPhysicalMemory",
+    "conflict_note": "Historical docs cite 32 GB, 8 GB UMA and 19.79 GB physical; the live probe above is authoritative for this VM."
+  },
+  "gpus": [
+    {
+      "name": "NVIDIA Tesla P4",
+      "compute_capability": "6.1",
+      "driver_version": "582.78",
+      "memory_total": "7680 MiB",
+      "source": "nvidia-smi --query-gpu=name,compute_cap,driver_version,memory.total"
+    },
+    {
+      "name": "NVIDIA Quadro P400",
+      "compute_capability": "6.1",
+      "driver_version": "582.78",
+      "memory_total": "2048 MiB",
+      "source": "nvidia-smi"
+    },
+    {
+      "name": "Parsec Virtual Display Adapter",
+      "driver_version": "0.45.0.0",
+      "note": "display only, not a compute target"
+    }
+  ],
+  "toolchain": {
+    "cmake": "4.4.4",
+    "python": "3.11.9",
+    "mingw_gcc": "16.2.0",
+    "rust_stable_gnu": "1.100.1 (installed earlier this session)",
+    "nvcc": "not installed (no local CUDA toolkit)",
+    "msvc_cl": "not available without admin (historical exit 1602)",
+    "android_emulator": "installed; AVD hcsuda_v26 exists; no device attached at capture time"
+  },
+  "capabilities": {
+    "vulkan_timestamp_queries": "unproven on this host; benchmarks use wall_clock_submit_and_wait",
+    "vulkan_full_model_run": "HALTED — B-007 OOM protect crash; no retry without memory plan + owner approval",
+    "local_model_files": "none (.gguf/.safetensors count 0 under D:\\HCSUDA)"
+  },
+  "last_reviewed": "2026-12-10T22:05Z",
+  "next_single_action": "Use this profile for CUDA_COMPATIBILITY.md and benchmark protocol statements"
+}

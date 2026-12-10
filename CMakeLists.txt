@@ -454,6 +454,9 @@ if(HCS_BUILD_TESTS)
     add_test(NAME hcs_agent_bench_selftest
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/agent_bench/harness.py" self-test)
     set_tests_properties(hcs_agent_bench_selftest PROPERTIES TIMEOUT 180)
+    add_test(NAME hcs_unsupported_catalogue
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/scripts/test_unsupported_catalogue.py")
+    set_tests_properties(hcs_unsupported_catalogue PROPERTIES TIMEOUT 60)
     add_test(NAME hcs_swe_local_selftest
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/agent_bench/swe_local.py" selftest)
     set_tests_properties(hcs_swe_local_selftest PROPERTIES TIMEOUT 180)

@@ -6,12 +6,12 @@ Legend: `GREEN` (measured, artifact-backed), `PARTIAL`, `PENDING`, `BLOCKED` (ex
 
 | ID | Status | Gate evidence / blocker |
 |---|---|---|
-| DLM-000 freeze manifests/licenses | PARTIAL | live revisions + LFS digests + SHA verification + tensor inventories in MODEL_CONTRACT.md/evidence/; final license bundle pending |
+| DLM-000 freeze manifests/licenses | PARTIAL | live revisions + LFS digests documented; `local_verification` corrected to `downloaded:false` — model files absent on disk; final license bundle pending |
 | DLM-001 hardware probe | GREEN | redacted profile + CTest/Rust baseline archived 2026-12-09 |
 | DLM-002 DiffusionLLM pin/tests | PARTIAL | commit `f66371d0…`; 81 tests pass; 1 Windows/WSL path failure recorded (no relabel to PASS) |
-| DLM-003 Qwen3.5 tensor inventory | PARTIAL | 427 GGUF + 488 Safetensors tensors inventoried and hash-verified; combined `architecture_report.json` pending |
+| DLM-003 Qwen3.5 tensor inventory | PARTIAL | 427 GGUF + 488 Safetensors tensor inventories documented from a prior session; files absent, no local hash re-verification; combined `architecture_report.json` pending |
 | DLM-004 AR teacher baseline | PARTIAL | CPU llama.cpp smoke green (13.8 prefill / 5.8 decode t/s); Vulkan 9B run HALTED by OOM (B-007) — not a pass |
-| DLM-005 0.8B CPU load/forward | PARTIAL | SHA verified; offline config/tokenizer load; bf16 forward finite, logits (1,3,248320); independent cross-check pending |
+| DLM-005 0.8B CPU load/forward | PARTIAL | documented prior-session config/tokenizer load and bf16 CPU forward with logits (1,3,248320); files absent on disk, no local re-check; independent cross-check pending |
 | DLM-006 tiny DLM math reference | GREEN | hand-checked mask/CE/denoise fixtures (`hcs_dlm_reference`), CPU/Vulkan parity kernels (`hcs_dlm_vulkan`); both in CTest 10/10 |
 | DLM-007 design A/B/C ADR | PARTIAL | Design A selected on config+tensor evidence; formal A/B/C comparison later |
 | DLM-008 conversion wrapper | PENDING | `initialized_untrained` contract defined, no promoted wrapper yet |

@@ -1,13 +1,14 @@
 # DLM STATUS — current phase and single active work item
 
-## Checkpoint (2026-12-09T14:52Z)
+## Checkpoint (2026-12-10T22:00Z — reconciled)
 
 ```text
-UTC timestamp: 2026-12-09T17:52Z
-Local timestamp/timezone: 2026-12-09 15:33 CET (Europe/Berlin)
-Branch: feat/v24-model-factory-dlm-diffusion (from main @ b64deb0)
-HEAD SHA: b64deb0ceb365ec0c4f34d5db2835c39e9875057 (no DLM commit yet)
-Active work item: DLM-002 (reference tests) + DLM-006/V-DLM Vulkan inference/training lanes
+UTC timestamp: 2026-12-10T22:00Z
+Local timestamp/timezone: 2026-12-10 23:00 CET (Europe/Berlin)
+Branch: build/mingw-portability, equal to origin/main (release commit 73774cb, tag v16.0.2)
+HEAD SHA: 08fe43d… (docs-only follow-up after v16.0.2)
+Model artefacts: none on disk (models/ contains only dlm_runs/trajectory_cache_selftest.jsonl)
+Active work item: V28.1 model-artifact truth + audit artefacts (AGENTS_HCSUDA_V28.md Part B)
 Files changed: AGENTS.md (V25 DLM contract + masterplan pointer), CMakeLists.txt
                (+DLM shaders/tool/tests, hcsdlm, hcs_dlm_cli, hcs_ui_keyless),
                tools/hcsuda/main.cpp (+dlm subcommands), src/service/download_jobs.{h,cpp}

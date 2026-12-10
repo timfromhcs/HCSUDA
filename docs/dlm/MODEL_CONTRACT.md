@@ -33,7 +33,7 @@ All values come from live Hugging Face API / tree responses and GitHub API. Loca
       { "role": "f16_text", "path": "Qwen3.5-9B-abliterated-F16.gguf", "bytes": 17920697184, "lfs_sha256": "6f1af44a2c8bc8b9dcf68cddee30227d1f17f70bf6360be7fd1d45094042ef6f" }
     ],
     "note": "Vision GGUF described as abliterated text weights + original vision path; verify actual tensor table/metadata before use. No separate mmproj file is published here.",
-    "local_verification": { "downloaded": true, "sha256_checked": true, "tensor_inventory": true },
+    "local_verification": { "downloaded": false, "sha256_checked": false, "tensor_inventory": false, "evidence_status": "documented_from_prior_session_files_absent_on_disk" },
     "local_evidence": {
       "text_q4_k_m_sha256": "dba64d0e5cce0739e27535ee0a6b75249eb8006ce8b2d6c060e20750035c4695",
       "tensor_count": 427,
@@ -55,7 +55,7 @@ All values come from live Hugging Face API / tree responses and GitHub API. Loca
       { "path": "tokenizer.json", "bytes": 12807196, "lfs_sha256": "fe000e3ed39ed12b8d2481d527d44f93c65d37e87645d2dcc80d1bf9d50d2927" },
       { "path": "config.json", "bytes": 2907, "git_blob_sha1": "715f0448b9d38103211f0ad88bbb4d6e4f4be8c9" }
     ],
-    "local_verification": { "downloaded": true, "sha256_checked": true, "cpu_forward_checked": true },
+    "local_verification": { "downloaded": false, "sha256_checked": false, "cpu_forward_checked": false, "evidence_status": "documented_from_prior_session_files_absent_on_disk" },
     "local_evidence": {
       "safetensors_sha256": "c2b1e5a17d9c1e27685d92ed9b382911ebb99955ecd89052d1721241adfbab6c",
       "tokenizer_len": 248077,
@@ -83,3 +83,4 @@ All values come from live Hugging Face API / tree responses and GitHub API. Loca
 ```
 
 No placeholder hashes are promoted. Non-LFS files need local SHA-256 computed after download. Never train on a partially downloaded or unverified artifact.
+**On-disk truth (2026-12-10T22:00Z):** `models/` contains only `dlm_runs/trajectory_cache_selftest.jsonl`; no `.gguf` or `.safetensors` file exists under `D:\HCSUDA`. The `local_evidence` fields above are documented values from a prior session, **not** current local proof. Any real pretrained-model load/train requires an owner-approved download with repo, file, size, licence, revision and digest. The 0.8B student vocabulary is **248320** (`evidence/student_safetensors_tensors.json:70`, `ARCHITECTURE_INVENTORY.md:25`); `250112` in older plan text is historical and not used by tests.

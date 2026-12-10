@@ -57,7 +57,15 @@ fn ffi_init_enumerate_dispatch_parity() {
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
         .unwrap_or_else(|| "unknown".into());
     eprintln!("ffi_smoke on commit {sha}");
-    assert_eq!(hcsuda_rt::api_version_string(), "15.0.0");
+    let header_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../include/hcsuda/hcsuda_version.h");
+    let header = std::fs::read_to_string(&header_path).expect("version header must be readable");
+    let expected_version = header
+        .split("HCS_VERSION_STRING")
+        .nth(1)
+        .and_then(|rest| rest.split('"').nth(1))
+        .expect("HCS_VERSION_STRING must be present");
+    assert_eq!(hcsuda_rt::api_version_string(), expected_version);
     assert_eq!(hcsuda_rt::api_version_number(), 1);
 
     let runtime =

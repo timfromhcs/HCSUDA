@@ -10,6 +10,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from hcsagent.core import proposer_diff
+
 ARTIFACTS = ROOT / "artifacts" / "agent_bench_v2"
 LABEL = "hcs-agent-bench local v2 — not comparable to hosted benchmarks"
 TIMEOUT = 20
@@ -93,6 +96,7 @@ def selftest():
     run_root = ARTIFACTS / run_id
     run_root.mkdir(parents=True, exist_ok=True)
     before = fixture_digest(FIXTURES)
+    after = fixture_digest(FIXTURES)
     report = {
         "label": LABEL,
         "run_id": run_id,
@@ -113,14 +117,19 @@ def selftest():
                     for _ in range(2):
                         replays.append(score(root / "replay", fixture, files))
                 stable = all(r["credit"] == first["credit"] for r in replays)
+                two_plane = proposer_diff(
+                    ["fixture", "gates/read_only.json"],
+                    {"fixture": before, "gates/read_only.json": before},
+                    {"fixture": after, "gates/read_only.json": after},
+                )
                 rows.append({
                     "agent": agent_name,
                     "score": first,
                     "protected_replays": len(replays),
                     "replay_stable": stable,
+                    "two_plane": two_plane,
                 })
             report["results"].append({"task_id": fixture["task_id"], "agents": rows})
-    after = fixture_digest(FIXTURES)
     report["fixture_unchanged"] = before == after
     (run_root / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     with (run_root / "trajectory.jsonl").open("w", encoding="utf-8") as handle:
@@ -138,6 +147,11 @@ def selftest():
         raise RuntimeError("partial agent must get partial credit")
     if not all(r["score"]["none"] for r in nones):
         raise RuntimeError("none agent must get zero credit")
+    if not all(not r["two_plane"]["gate_edits"] for _, r in flat):
+        raise RuntimeError("evaluator plane was edited by a proposer")
+    simulated = proposer_diff(["gates/gate.json"], {}, {"gates/gate.json": "x"})
+    if simulated["promotable"] or simulated["gate_edits"] != ["gates/gate.json"]:
+        raise RuntimeError("two-plane gate edit was not blocked")
     protected = [(task, row) for task, row in flat if task == "ab-local-002"]
     if not all(r["protected_replays"] == 3 and r["replay_stable"] for _, r in protected):
         raise RuntimeError("protected replay failed")

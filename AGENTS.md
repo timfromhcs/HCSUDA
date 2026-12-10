@@ -1,11 +1,11 @@
 # HCSUDA — V25 Operating Contract (Qwen3.5 Model-to-Diffusion / DLM)
 
 > **Owner / attribution:** HCSMedia & `timfromhcs`.
-> **Active branch:** `build/mingw-portability` @ `567b06b` (identisch mit `origin/main`, V27-Basis 2026-12-10). `AGENTS.md` nennt historisch `feat/v24-model-factory-dlm-diffusion`; dieser Branch ist nicht mehr aktiv. Der lokale `main`-Ref `120d10e` ist veraltet — Diffs immer gegen `origin/main` ziehen.
+> **Active branch:** `build/mingw-portability`, currently equal to `origin/main`. Published release commit `73774cb` (tag `v16.0.2`); the later docs-only commit `08fe43d` is on `main`. Historical branches: `feat/v24-model-factory-dlm-diffusion`, `feat/v25-cuda-self-healing-loop`, and the stale local `main` ref at clone time are not diff targets — always use `origin/main`.
 > **Operating mode:** one engineering controller, one active work item, sequential execution, bounded iterations, durable checkpoints.
-> **Authoritative active plan:** `MODEL_TO_DIFFUSION.md` (root; verbatim archive `docs/dlm/MODEL_TO_DIFFUSION_ORIGINAL.md`). This DLM addendum supersedes the broad V24 plan for active work. Active patch controller: `docs/v29/STATUS.md` (CI torch-free fallback → v16.0.1). Base plan: `docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md`.
+> **Authoritative active plan:** `AGENTS_HCSUDA_V28.md` (V28.1 research-backed amendment, Part B §17–25). DLM addendum `MODEL_TO_DIFFUSION.md` stays authoritative for model work; historical plans are not re-activated. Published release truth: `docs/STATUS_CURRENT.md`; current ledger: `docs/v29/*`.
 > **Historical plans:** V24 `docs/v24/AGENTS_V24_ORIGINAL.md`, V23 `docs/historical/AGENTS_V23.md`, V9 `docs/historical/AGENTS_V9.md`.
-> **Current state / next action:** `docs/dlm/STATUS.md`. Never rely on chat history.
+> **Current state / next action:** `docs/STATUS_CURRENT.md` (published v16.0.2) and `docs/v29/STATUS.md` (final gate ledger). Never rely on chat history.
 > **Owner scope extension (2026-12-09T17:14Z):** `docs/MASTERPLAN_SELF_HEALING_LOOP.md` adds CPU-first diffusion/inference, Studio + SHWTY Mobile GUI upgrades (install button, keyless HF downloader with optional local token) and CLI quality work to the active DLM queue, executed one bounded package at a time with the same gates and halts.
 > **Status:** research-backed execution specification; no DLM conversion, training run or promotion is claimed.
 > **Owner extension (2026-12-09):** build Vulkan DLM inference and Vulkan DLM training lanes in addition to the CPU reference (ADR-DLM-006). Every Vulkan operator requires CPU-oracle differential parity; PyTorch CPU stays the numerical reference and PyTorch Vulkan is not claimed as a general autograd backend.

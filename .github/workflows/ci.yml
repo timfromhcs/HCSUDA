@@ -201,6 +201,8 @@ jobs:
           cargo test -p hcsuda-ir
           cargo test -p hcsuda-trans --test parity --test end_to_end
           cargo test -p hcsuda-ptx
+          cargo test -p hcsuda-dlm
+          cargo test -p hcsuda-rt
 
   static-analysis:
     name: Windows x64 MSVC static analysis
