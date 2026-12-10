@@ -187,7 +187,7 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 
 ## Verification & Release Artifacts
 
-- Full 6-preset sweep for `10.2.0-rc.3`: 256/256 tests passed, 0 failed (plus 48 Rust tests).
+- Full 6-preset sweep for `10.2.0-rc.3`: 256/256 HCS-Tests passed, 0 failed (plus 48 Rust tests).
 - `DOC_CONSISTENCY_PASS`, `VERSION_MANIFEST_PASS`, `BENCH_TABLE_PASS rows=8`, `SECRET_SCAN_PASS`, `SHADER_COVERAGE_PASS shaders=39`, supply chain clean.
 - V25.3 gates: memory ledger 12/12, hcsdllm 14/14, regression 9/9, RSI selftest green, Python package test green.
 - Native build on this machine: **MinGW CPU-only PASS with caveats** — core binaries built, CTest 13/14 passed (`hcs_unit` segfault under MinGW); the MSVC installer target needs administrator rights. See [`docs/v25/LOCAL_BUILD.md`](docs/v25/LOCAL_BUILD.md).
