@@ -62,6 +62,31 @@ HCS_TEST(rest_requires_random_bearer_token)
                    200));
 }
 
+HCS_TEST(rest_scoped_bearer_roles)
+{
+    const auto config = configWithToken("secret");
+    CHECK_EQ(hcs::rest::tokenRoleRank("Bearer read:secret", "secret"), 0);
+    CHECK_EQ(hcs::rest::tokenRoleRank("Bearer inference:secret", "secret"), 1);
+    CHECK_EQ(hcs::rest::tokenRoleRank("Bearer admin:secret", "secret"), 2);
+    CHECK_EQ(hcs::rest::tokenRoleRank("Bearer secret", "secret"), 2);
+    CHECK_EQ(hcs::rest::tokenRoleRank("Bearer read:wrong", "secret"), -1);
+    CHECK_EQ(hcs::rest::tokenRoleRank("Bearer unknown:secret", "secret"), -1);
+    CHECK_EQ(hcs::rest::tokenRoleRank("Bearer read:secret:extra", "secret"), -1);
+
+    CHECK(statusIs(hcs::rest::handleRequest("GET", "/api/v1/version",
+                                            authHeader("read:secret"), "", config),
+                   200));
+    CHECK(statusIs(hcs::rest::handleRequest("POST", "/api/v1/version",
+                                            authHeader("read:secret"), "{}", config),
+                   403));
+    CHECK(!statusIs(hcs::rest::handleRequest("POST", "/api/v1/version",
+                                             authHeader("inference:secret"), "{}", config),
+                    403));
+    CHECK(statusIs(hcs::rest::handleRequest("DELETE", "/api/v1/version",
+                                            authHeader("inference:secret"), "", config),
+                   403));
+}
+
 HCS_TEST(rest_rejects_cross_origin_oversized_and_traversal)
 {
     const auto config = configWithToken("token");

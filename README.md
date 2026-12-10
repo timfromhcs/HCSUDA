@@ -2,7 +2,7 @@
 
 # HCSUDA
 
-### HCS Unified Compute Runtime · `v11.0.1` · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v11.0.2` · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -193,7 +193,8 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 - Native build: MSVC 17.14.46 + Vulkan SDK 1.4.363.0; `windows-cpu-only` **14/14** and `windows-release` **15/15** CTest, installer targets built. See [`docs/v11.2/EVIDENCE.md`](docs/v11.2/EVIDENCE.md).
 - Supplemental prerelease `v10.2.0-rc.3-v25.3` published from `main` with the pure-Python wheel and SHA-256 sidecars; cloud demo READY at `https://hcsuda-webgpu-demo.vercel.app`.
 - v11.1 backlog: `hcsdllm` now has scoped tokens (`read`/`inference`/`admin`), a shared `plan/dryRun` admission surface and a 20/20 selftest; remaining native/parity/UI waves are documented with precise blockers in [`docs/v11/W5_W6_W7_BACKLOG.md`](docs/v11/W5_W6_W7_BACKLOG.md).
-- v11.3 CUDA lane: real `torch 2.7.1+cu126` on Tesla P4 (cc 6.1) in the isolated venv, FP32 matmul CPU↔GPU max diff `4.196e-05`, thermal peak 43 °C — `docs/v11.3/evidence/cuda-probe.json`; Studio-canvas wiring and REST scoped roles remain documented blockers in `docs/v11.3/EVIDENCE.md`.
+- v11.3 CUDA lane: real `torch 2.7.1+cu126` on Tesla P4 (cc 6.1) in the isolated venv, FP32 matmul CPU↔GPU max diff `4.196e-05`, thermal peak 43 °C — `docs/v11.3/evidence/cuda-probe.json`.
+- v11.4: `hcsbridge-rest` now uses the same `read`/`inference`/`admin` scoped-bearer vocabulary as `hcsdllm` (new C++ test, both presets 100 % green); Studio-canvas embedding remains a documented auth-boundary blocker in `docs/v11.4/EVIDENCE.md`.
 - External blockers A1 (unsigned), A2 (no clean VM), A3 (no physical NVIDIA/Intel QA) remain open.
 
 ---

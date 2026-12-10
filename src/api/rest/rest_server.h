@@ -80,6 +80,10 @@ std::string generateToken();
 /* Constant-time comparison for equal-length inputs. */
 bool constantTimeEquals(const std::string& a, const std::string& b);
 
+/* Scoped bearer tokens: "role:secret" with read=0, inference=1, admin=2.
+ * A plain token keeps the legacy admin role. -1 means invalid credentials. */
+int tokenRoleRank(const std::string& authorization, const std::string& expected);
+
 /* Returns a complete HTTP/1.1 response. Pure and independently testable; the socket layer
  * only reads a bounded request and writes the returned bytes. */
 std::string handleRequest(const std::string& method, const std::string& target,

@@ -1,6 +1,6 @@
-# HCSUDA 11.0.1 - release notes
+# HCSUDA 11.0.2 - release notes
 
-HCSUDA `v11.0.1` is the first stable release of the 11.x line. It consolidates the V25.3
+HCSUDA `v11.0.2` is the first stable release of the 11.x line. It consolidates the V25.3
 self-healing loop work (memory budget ledger, local dLLM facade with denoise canvas,
 two-plane admission design) and the v11 stabilization waves documented in
 [`docs/v11/MASTERPLAN_V11_STABLE.md`](../v11/MASTERPLAN_V11_STABLE.md).

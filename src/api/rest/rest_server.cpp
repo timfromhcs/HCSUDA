@@ -878,6 +878,34 @@ bool constantTimeEquals(const std::string& a, const std::string& b)
     return difference == 0;
 }
 
+int tokenRoleRank(const std::string& authorization, const std::string& expected)
+{
+    const std::string prefix = "Bearer ";
+    if (authorization.compare(0, prefix.size(), prefix) != 0) {
+        return -1;
+    }
+    std::string raw = authorization.substr(prefix.size());
+    std::string role = "admin";
+    const auto sep = raw.find(':');
+    if (sep != std::string::npos) {
+        role = raw.substr(0, sep);
+        raw = raw.substr(sep + 1);
+    }
+    if (!constantTimeEquals(raw, expected)) {
+        return -1;
+    }
+    if (role == "read") {
+        return 0;
+    }
+    if (role == "inference") {
+        return 1;
+    }
+    if (role == "admin") {
+        return 2;
+    }
+    return -1;
+}
+
 std::string handleRequest(const std::string& method, const std::string& target,
                           const std::string& headers, const std::string& body,
                           const RestConfig& config, RateLimitState* limiter)
@@ -933,11 +961,14 @@ std::string handleRequest(const std::string& method, const std::string& target,
                                        "server token is not configured; refusing the request"));
     }
     {
-        const std::string authorization = headerValue(headers, "Authorization");
-        const std::string prefix = "Bearer ";
-        if (authorization.compare(0, prefix.size(), prefix) != 0 ||
-            !constantTimeEquals(authorization.substr(prefix.size()), config.token)) {
+        const int rank = tokenRoleRank(headerValue(headers, "Authorization"), config.token);
+        if (rank < 0) {
             return response(401, errorBody(401, "unauthorized", "valid bearer token required"));
+        }
+        const int needed = method == "GET" ? 0 : (method == "POST" ? 1 : 2);
+        if (rank < needed) {
+            return response(403, errorBody(403, "role_forbidden",
+                                            "bearer token role is insufficient for this method"));
         }
     }
 
