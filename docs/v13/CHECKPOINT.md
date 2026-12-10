@@ -1,7 +1,4 @@
-# v13 CHECKPOINT — state description
-
-- Working copy D:\HCSUDA; C: backup. Version 12.0.0 stable published; v13 work uncommitted.
-- Active: W1 (HF client + token policy). Next: implement `tools/hcshf/client.py` + selftest.
-- Hardware: Tesla P4 8 GiB cc6.1 (torch cu126 FP32), Quadro P400 WDDM, MSVC + Vulkan SDK installed.
+- Active: none; v13.0.0 stable published. Current truth: `docs/STATUS_CURRENT.md` and `docs/PROOFS.md`.
+- Working copy D:\HCSUDA; C: backup. main at `768214bbd827658d490af5fc24cfce685d81bc6d` (docs sync may add a later commit).
 - Must not re-decide: no fake CUDA, no CUDA-13 on Pascal, no bf16/FP8 claim, no abliterated model, no model download/training without visible consent, SKIP never PASS, gates/ read-only for proposer.
-- Read these files and git status, not chat history.
+- Open owner gates: A1/A2/A3, B-007/B-006, real training >18 GiB, mobile connectors, production signing — `docs/v13/FAILURES.md`.

@@ -38,7 +38,8 @@ wheel, and a headless-built APK.
 
 ## Table of Contents
 
-- [Highlights in v10.2.0-rc.3](#highlights-in-v1010)
+- [Current status](#current-status)
+- [Highlights in v13.0.0](#highlights-in-v1300)
 - [V25.3 Self-Healing Loop](#v253-self-healing-loop)
 - [Core Capabilities](#core-capabilities)
 - [Architecture](#architecture)
@@ -54,7 +55,26 @@ wheel, and a headless-built APK.
 
 ---
 
-## Highlights in `v10.2.0-rc.3`
+## Current status
+
+**Stable release: `v13.0.0`**, built from `main` at `768214bbd827658d490af5fc24cfce685d81bc6d`.
+Cloud: [`hcsuda-webgpu-demo.vercel.app`](https://hcsuda-webgpu-demo.vercel.app) (READY demo, not the native runtime).
+Native MSVC builds: `windows-cpu-only` 14/14 and `windows-release` 15/15 CTest.
+Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
+
+Still open and **not** claimed as done: unsigned installers (A1), no clean-VM run (A2), no physical Intel/phone QA (A3), B-007/B-006, real diffusion training (needs ≥18 GiB), mobile connector rebuild and production signing — see [`docs/v13/FAILURES.md`](docs/v13/FAILURES.md) and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
+
+## Highlights in `v13.0.0`
+
+| Area | What is actually in v13.0.0 |
+|---|---|
+| **Agentic foundation** | HF client (10/10 selftests) with token from `HF_TOKEN`/stdin only; GGUF/ONNX conversion manifest (10/10); dQwen/diffusion LoRA train skeleton (5/5 fixture); shared Desktop/Mobile agent core (10/10) with goal/resume, budget, Allow/Ask/Deny and Two-Plane gate. |
+| **Runtime proof** | MSVC `windows-cpu-only` 14/14 and `windows-release` 15/15; real 8-kernel benchmarks on CPU and Quadro P400 Vulkan with `gpu_timestamp`; Tesla P4 FP32 parity with torch cu126. |
+| **Serving/UI** | `hcsdllm` OpenAI-compatible facade with scoped bearer roles, `plan/dryRun` admission, job cancel, thermal guard and same-origin denoise canvas; `hcsbridge-rest` shares the same roles. |
+| **Design** | `docs/v13/DESIGN.md` defines Studio EXE and SHWTY Mobile tokens, embedded icon set, deep-link/tray/auto-update targets and approval UX. |
+| **Honest boundaries** | No real training/conversion executed, no abliterated models, no mobile APK rebuild, no production signing in this release — see `docs/v13/FAILURES.md`. |
+
+### Historical highlights (older releases, kept for provenance)
 
 | Area | What changed (V10 highlights · V13 UI/UX · **V19 Rust port**) |
 |---|---|
@@ -187,11 +207,10 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 
 ## Verification & Release Artifacts
 
-- Full 6-preset sweep for `10.2.0-rc.3`: 256/256 HCS-Tests passed, 0 failed (plus 48 Rust tests).
-- `DOC_CONSISTENCY_PASS`, `VERSION_MANIFEST_PASS`, `BENCH_TABLE_PASS rows=8`, `SECRET_SCAN_PASS`, `SHADER_COVERAGE_PASS shaders=39`, supply chain clean.
+- Current native gates: `windows-cpu-only` **14/14** and `windows-release` **15/15** CTest, exit 0; built on MSVC 17.14.46 + Vulkan SDK 1.4.363.0.
+- `DOC_CONSISTENCY_PASS version=13.0.0`, `VERSION_MANIFEST_PASS`, `BENCH_TABLE_PASS rows=8`, `SECRET_SCAN_PASS`, `SHADER_COVERAGE_PASS shaders=39`, supply chain clean.
 - V25.3 gates: memory ledger 12/12, hcsdllm 20/20, regression 9/9, RSI selftest green, Python package test green.
-- Native build: MSVC 17.14.46 + Vulkan SDK 1.4.363.0; `windows-cpu-only` **14/14** and `windows-release` **15/15** CTest, installer targets built. See [`docs/v11.2/EVIDENCE.md`](docs/v11.2/EVIDENCE.md).
-- Supplemental prerelease `v10.2.0-rc.3-v25.3` published from `main` with the pure-Python wheel and SHA-256 sidecars; cloud demo READY at `https://hcsuda-webgpu-demo.vercel.app`.
+- Current stable release: **v13.0.0**, 7 assets incl. CPU/Vulkan installers and wheel with SHA-256 sidecars; release history in [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md); cloud demo READY at `https://hcsuda-webgpu-demo.vercel.app`.
 - v11.1 backlog: `hcsdllm` now has scoped tokens (`read`/`inference`/`admin`), a shared `plan/dryRun` admission surface and a 20/20 selftest; remaining native/parity/UI waves are documented with precise blockers in [`docs/v11/W5_W6_W7_BACKLOG.md`](docs/v11/W5_W6_W7_BACKLOG.md).
 - v11.3 CUDA lane: real `torch 2.7.1+cu126` on Tesla P4 (cc 6.1) in the isolated venv, FP32 matmul CPU↔GPU max diff `4.196e-05`, thermal peak 43 °C — `docs/v11.3/evidence/cuda-probe.json`.
 - v11.4: `hcsbridge-rest` now uses the same `read`/`inference`/`admin` scoped-bearer vocabulary as `hcsdllm` (new C++ test, both presets 100 % green); Studio-canvas embedding remains a documented auth-boundary blocker in `docs/v11.4/EVIDENCE.md`.
@@ -203,7 +222,7 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 
 ## Documentation
 
-[V25.3 Masterplan](docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md) · [V25.3 status](docs/v25/STATUS.md) · [Open questions](docs/v25/OPEN_QUESTIONS.md) · [dLLM API](docs/v25/HCSDLLM_API.md) · [Test Matrix](docs/TEST_MATRIX.md) · [Known Limitations](docs/KNOWN_LIMITATIONS.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md).
+[Current status](docs/STATUS_CURRENT.md) · [Proof index](docs/PROOFS.md) · [Release notes](docs/release/RELEASE_NOTES.md) · [Release history](docs/release/RELEASE_HISTORY.md) · [v13 plan](docs/v13/MASTERPLAN_V13.md) · [v13 design](docs/v13/DESIGN.md) · [v13 blockers](docs/v13/FAILURES.md) · [v12 plan](docs/v12/MASTERPLAN_V12_STABLE.md) · [V25.3 Masterplan](docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md) · [dLLM API](docs/v25/HCSDLLM_API.md) · [Test Matrix](docs/TEST_MATRIX.md) · [Known Limitations](docs/KNOWN_LIMITATIONS.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md).
 
 ---
 
@@ -211,7 +230,7 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 
 - **A1:** no Authenticode certificate; installers unsigned, SHA-256 only.
 - **A2:** no clean disposable Windows 11 VM run.
-- **A3:** no physical Intel Arc / NVIDIA GeForce run.
+- **A3:** no physical Intel Arc / GeForce QA outside the locally measured Tesla P4 and Quadro P400.
 - **License:** MIT. See [LICENSE](LICENSE), [NOTICE](NOTICE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---

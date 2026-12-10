@@ -9,3 +9,4 @@
 - W6 PASS: same-origin canvas + scoped REST roles from v11.5 built into v12; CTest green.
 - W7/W8 OPEN: clean VM (A2), Intel GPU (A3) — owner gates.
 - W9 pending: release + cloud + README.
+- W9 PASS: v12.0.0 stable release with assets + SHA256SUMS, cloud deployment READY, README current. See `docs/release/RELEASE_HISTORY.md` and `docs/STATUS_CURRENT.md` for the current v13.0.0 state. Historical v12 file kept for provenance.
