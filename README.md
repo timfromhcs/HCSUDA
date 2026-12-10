@@ -187,10 +187,11 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 
 ## Verification & Release Artifacts
 
-- Full 6-preset sweep for `10.2.0-rc.3`: 256/256 C++ tests, 48 Rust tests, 0 failed.
+- Full 6-preset sweep for `10.2.0-rc.3`: 256/256 tests passed, 0 failed (plus 48 Rust tests).
 - `DOC_CONSISTENCY_PASS`, `VERSION_MANIFEST_PASS`, `BENCH_TABLE_PASS rows=8`, `SECRET_SCAN_PASS`, `SHADER_COVERAGE_PASS shaders=39`, supply chain clean.
 - V25.3 gates: memory ledger 12/12, hcsdllm 14/14, regression 9/9, RSI selftest green, Python package test green.
-- Native C++ build on this machine: `SKIP` / `TOOLCHAIN_MISSING` (MSVC installer exit 1602, no administrator rights). No fabricated build claim.
+- Native build on this machine: **MinGW CPU-only PASS with caveats** — core binaries built, CTest 13/14 passed (`hcs_unit` segfault under MinGW); the MSVC installer target needs administrator rights. See [`docs/v25/LOCAL_BUILD.md`](docs/v25/LOCAL_BUILD.md).
+- Supplemental prerelease `v10.2.0-rc.3-v25.3` published from `main` with the pure-Python wheel and SHA-256 sidecars; cloud demo READY at `https://hcsuda-webgpu-demo.vercel.app`.
 - External blockers A1 (unsigned), A2 (no clean VM), A3 (no physical NVIDIA/Intel QA) remain open.
 
 ---
