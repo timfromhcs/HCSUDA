@@ -2,7 +2,8 @@
 
 | Release | Type | Notes |
 |---|---|---|
-| **v14.0.0** | **stable — current** | Android SDK, hardened links, MCP contract, build/test/fix plan; assets + SHA-256 per `RELEASE_NOTES.md`. |
+| **v15.0.0** | **target — tag/assets in V27 final gate** | Big version, Rust/CUDA port extension, perfect visual proofs, fresh benchmarks, SEO and hard gates; single MinGW CPU+Vulkan installer + wheel, SHA-256 sums. |
+| **v14.0.0** | stable (previous) | Hardened agentic foundation, installers + wheel + SHA256SUMS. |
 | v13.0.0 | stable (historical) | Agentic foundation: HF client, converter manifest, train skeleton, agent core; MSVC 14/14 + 15/15; real benchmarks; Cloud READY. |
 | v12.0.0 | stable | Local proof, real CPU/P400 benchmarks with `gpu_timestamp`, full self-healing plan and loop docs. |
 | v11.0.2 | stable | Scoped REST bearer roles, native installers, MSVC builds green. |

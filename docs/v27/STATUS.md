@@ -13,7 +13,7 @@ local main ref: 120d10e… (stale, never a diff target)
 version: 15.0.0 target in CMake/header/pyproject/__init__/Cargo/Cargo.lock/CITATION/SBOM
 active package: V27-000…004 (reconciliation)
 commands: see docs/v27/EVIDENCE_INDEX.md
-next single action: final gate sweep, then commit/tag/release/cloud verification
+next single action: commit release-doc updates, push main, tag v15.0.0, create release, verify cloud
 ```
 
 ## Package ledger
@@ -29,7 +29,7 @@ next single action: final gate sweep, then commit/tag/release/cloud verification
 | V27-010…016 | GREEN* | Rustup 1.29.3 + cargo 1.100.1 (MSVC+GNU), GNU toolchain used; sm_61 in both allowlists; integer ops now explicit UNSUPPORTED; version getter + program/kernel shim forwarders; cargo test/fmt/clippy green, C++ CTest 15/15. R-03 cudaLaunchKernel remains BLOCKED (see FAILURES). |
 | V27-020…026 | GREEN | 6 current screenshots + 3 ARIA snapshots + committed capture script/shotlist + social preview; FIX-004 truthful SKIP; theme/reduced-motion/a11y fixes |
 | V27-030…034 | GREEN* | fresh P400 24/24 + Xeon 18/24 raw JSON and proof doc; live GitHub description/homepage/20 topics verified; README 361 lines; social preview upload = SEO_OWNER_ACTION |
-| G-* | PENDING/IN PROGRESS | see GATES.md |
+| G-LOCAL | GREEN | final tree: `cmake --build build\mingw-cpu` EXIT=0, `ctest` EXIT=0 with 3 explicit Skips; repo gates green |
 
 ## Non-claims
 

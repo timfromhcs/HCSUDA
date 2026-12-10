@@ -23,4 +23,6 @@
 | E-16 | 19:45Z | `powershell -File tests\ui\check_a11y.ps1 -ServerExe build\mingw-cpu\hcsbridge-rest.exe` | `PASS: served Studio a11y contract (22 checks) on port 50086`, EXIT=0 |
 | E-17 | 19:50Z | `hcsbench --json --device {0,1} --reps 30 --warmup 5` | P400 24/24 verified, Xeon 18/24 verified, 30 samples each; UTF-8 no BOM |
 | E-18 | 19:55Z | `gh api -X PATCH repos/timfromhcs/HCSUDA …` + `gh api -X PUT …/topics --input -` | description 111 chars, homepage alias, topics length 20; EXIT=0 |
-| E-19 | 19:56Z | `git diff --check` + full repo gate sweep | see final section of GATES.md |
+| E-19 | 19:59Z | full repo gate sweep | all EXIT=0; see GATES.md |
+| E-20 | 20:50Z | final `cmake --build build\mingw-cpu` + `ctest --test-dir build\mingw-cpu` | BUILD EXIT=0; CTEST EXIT=0, 12 passed + 3 explicit Skips |
+| E-21 | 20:52Z | `pip wheel python/ -w <temp>` + `Get-FileHash SHA256` | wheel 5,492 B `040461f3…`; installer 7,910,814 B `916d00d5…`; SHA256SUMS-v15.0.0.txt |

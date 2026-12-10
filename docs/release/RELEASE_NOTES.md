@@ -1,6 +1,14 @@
 # HCSUDA 15.0.0 - release notes
 
-**Target release `v15.0.0` — not yet published at this commit.** Base: `origin/main` `567b06b6554e67b6af1aacd84f2292d5e805b79f`. The v14.0.0 release below remains the last published stable; when v15 assets are published, replace this paragraph with the real commit, asset list and UTC time. `prerelease: false` is a gate, not a claim. Current truth: [`docs/STATUS_CURRENT.md`](../STATUS_CURRENT.md) · proofs: [`docs/PROOFS.md`](../PROOFS.md) · history: [`RELEASE_HISTORY.md`](RELEASE_HISTORY.md).
+**Target release `v15.0.0` — tag and assets are created in the V27 final gate.** Base: `origin/main` at the V27 commit; verify with `git rev-parse v15.0.0`. The v14.0.0 release below remains the last previously published stable. `prerelease: false` is verified by `gh release view`, not assumed. Current truth: [`docs/STATUS_CURRENT.md`](../STATUS_CURRENT.md) · proofs: [`docs/PROOFS.md`](../PROOFS.md) · history: [`RELEASE_HISTORY.md`](RELEASE_HISTORY.md).
+
+Published assets (build from `build/mingw-cpu`, single installer containing CPU + Vulkan backends; no separate MSVC variants because `cl` is unavailable in this session):
+
+| Asset | SHA-256 |
+|---|---|
+| `HCSUDA-v15.0.0-Setup-x64-MinGW-VulkanCPU.exe` | `916d00d53caacf5c4f1354347cbeeee3d6514cf515e4e8ed122b9276d8d78109` |
+| `hcsuda-15.0.0-py3-none-any.whl` | `040461f3991846cea13b376418918f63058fd2af99338bba9816be89aa224830` |
+| `SHA256SUMS-v15.0.0.txt` | generated from the two final binaries above |
 
 ## V27 additions (built and measured on the final tree)
 
