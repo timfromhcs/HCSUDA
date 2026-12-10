@@ -4,7 +4,7 @@
 
 HCSUDA is a local-first Vulkan and CPU compute runtime with an HCSIR compiler, a Studio cockpit and an Android companion for on-device AI tools.
 
-### HCS Unified Compute Runtime · `v16.0.1` (CI patch) · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v16.0.2` (CI patch) · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -80,7 +80,7 @@ is never `PASS`; no release, main-merge or cloud claim outruns its build and ver
 
 | Area | Real change | Proof |
 |---|---|---|
-| Version identity | 16.0.1 in CMake, header, Python, Rust, SBOM and CITATION; patch for CI torch-free fallback | `VERSION_MANIFEST_PASS base=16.0.1` |
+| Version identity | 16.0.2 in CMake, header, Python, Rust, SBOM and CITATION; patch for Linux CI toolchain | `VERSION_MANIFEST_PASS base=16.0.2` |
 | Rust/CUDA port | `sm_61` added to the Rust and C++ PTX target allowlists; integer PTX opcodes now fail closed instead of being emitted as `f32` IR; real version getter and program/kernel forwarders in the C ABI shim | `cargo test --workspace`, `cargo fmt -- --check`, `cargo clippy --workspace --all-targets`, MinGW CTest |
 | Visual truth | Six current screenshots, three accessibility snapshots, committed deterministic capture contract and shot list; light theme, tablet viewport and reduced motion now have proof | [`docs/v27/VISUAL_QA.md`](docs/v27/VISUAL_QA.md) |
 | CTest truth | UI tests print `SKIP:` and CTest now reports them as Skipped rather than Passed | `SKIP_REGULAR_EXPRESSION "SKIP:"` on all five UI tests |
@@ -147,7 +147,7 @@ only because no SHWTY APK was rebuilt in these work items.
 
 ## Current status
 
-**Stable release target: `v16.0.1` hardened** (CI patch release). Previous stable: `v16.0.0` from `700d811`.
+**Stable release target: `v16.0.2` hardened** (Linux CI patch). Previous stable: `v16.0.1` from `a415c53`.
 Cloud: Vercel alias `hcsuda-webgpu-demo.vercel.app` → live deployment `dpl_8PuJc9vC3QtDwUr3gJ4k1bcjvZk5` (the older `dpl_D8b8…` is historical). This is a standalone WebGPU/WASM demo, not the native runtime.
 Native builds: historical MSVC `windows-cpu-only` 14/14 and `windows-release` 15/15; current MinGW CPU+Vulkan build 15/15 CTest (2026-12-10).
 Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md`](docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).

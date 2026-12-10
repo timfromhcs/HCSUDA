@@ -90,7 +90,14 @@ jobs:
       # Portable core + CPU backend + REST/MCP/IR unit suite. This gate never
       # claims Vulkan or Windows coverage; it catches non-MSVC build breakage.
       - name: Install toolchain
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq cmake ninja-build g++
+        run: |
+          if ! command -v cmake >/dev/null || ! command -v ninja >/dev/null || ! command -v g++ >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq cmake ninja-build g++
+          fi
+          cmake --version
+          ninja --version
+          g++ --version
       - name: Configure
         run: cmake --preset linux-cpu
       - name: Build

@@ -1,6 +1,6 @@
-# Stable gate status - honest, evidence-linked (`v16.0.1` CI patch target)
+# Stable gate status - honest, evidence-linked (`v16.0.2` Linux CI patch target)
 
-Target identity: product version `16.0.1`, tag `v16.0.1`, **pending** until patch gates pass. Previous stable: `v16.0.0`. Measured gates: `docs/v29/GATES.md` once complete; `docs/v28/GATES.md` is historical.
+Target identity: product version `16.0.2`, tag `v16.0.2`, **pending** until patch gates pass. Previous stable: `v16.0.1`. Measured gates: `docs/v29/GATES.md`; earlier patches historical.
 This document maps every mandatory gate in `AGENTSv9.md` §14 to real
 evidence or an open external owner boundary (A1–A3 in `docs/release/EXTERNAL_BLOCKERS.md`).
 Masterplans: `docs/v19/V19_MASTERPLAN.md` (active), `docs/v10/V10_MASTERPLAN.md` and `docs/v9.5/MASTERPLAN.md` (historical).

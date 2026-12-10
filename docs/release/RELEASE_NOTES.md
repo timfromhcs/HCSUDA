@@ -1,6 +1,22 @@
-# HCSUDA 16.0.1 - release notes
+# HCSUDA 16.0.2 - release notes
 
-**Target release `v16.0.1` hardened CI patch — tag/assets are created in the V29 final gate.** Previous stable: `v16.0.0` (`700d811`). Verify with `git rev-parse v16.0.1`. `prerelease:false` must be verified by `gh release view`.
+**Target release `v16.0.2` hardened Linux CI patch — tag/assets are created in the V29 final gate.** Previous stable: `v16.0.1` (`a415c53`). Verify with `git rev-parse v16.0.2`.
+
+## V29 Linux CI patch
+
+- `.github/workflows/ci.yml`: Linux toolchain step now uses the preinstalled `cmake`, `ninja` and `g++` on GitHub runners and only falls back to `apt-get` when a tool is missing. This fixes `E: Unable to locate package cmake` on the hosted Ubuntu runner.
+- Windows CI no longer needs torch for the synthetic diffusion runtime test (v16.0.1 patch).
+- Hosted CI must be green on the release commit for both `windows-tests` and `linux-cpu`.
+
+Final asset hashes from this tree:
+
+| Asset | SHA-256 |
+|---|---|
+| `HCSUDA-v16.0.2-Setup-x64-MinGW-VulkanCPU.exe` | `796ebd9e56aca8255c8646b3563f61e9a3ef3d0393a94613a1b77b5f973770e4` |
+| `hcsuda-16.0.2-py3-none-any.whl` | `764dbeb5cc12f0994c6edaaf6b2ddf0327cb64a851311f4e2502bb84df58f732` |
+| `SHA256SUMS-v16.0.2.txt` | generated from the two final binaries above |
+
+## Historical: v16.0.1
 
 ## V29 patch
 
