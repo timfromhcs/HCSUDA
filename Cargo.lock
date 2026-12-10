@@ -4,26 +4,26 @@ version = 4
 
 [[package]]
 name = "hcsuda-dlm"
-version = "16.0.0"
+version = "16.0.1"
 
 [[package]]
 name = "hcsuda-ir"
-version = "16.0.0"
+version = "16.0.1"
 
 [[package]]
 name = "hcsuda-ptx"
-version = "16.0.0"
+version = "16.0.1"
 dependencies = [
  "hcsuda-ir",
 ]
 
 [[package]]
 name = "hcsuda-rt"
-version = "16.0.0"
+version = "16.0.1"
 
 [[package]]
 name = "hcsuda-trans"
-version = "16.0.0"
+version = "16.0.1"
 dependencies = [
  "hcsuda-ir",
 ]

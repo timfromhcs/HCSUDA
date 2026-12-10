@@ -6,13 +6,14 @@
     "component": {
       "type": "application",
       "name": "HCSUDA",
-      "version": "16.0.0",
+      "version": "16.0.1",
       "description": "HCS Unified Compute Runtime — local-only cross-vendor Vulkan compute runtime with CPU fallback"
     },
     "properties": [
       { "name": "build", "value": "MSVC 19.44, CMake 4.4.0, Windows x64" },
-      { "name": "release", "value": "v16.0.0" },
-      { "name": "artifact_sha256", "value": "7b971527036ca309b9284c25debf2027fe85acc100ae2eb17066302226535ba9" },
+      { "name": "release", "value": "v16.0.1" },
+      { "name": "artifact_sha256", "value": "cddd6d3bbf0953c3869cf69d5b883a3d0fd4f90edefea9364f5a33e810ae3085" },
+      { "name": "artifact_sha256_v16_historical", "value": "7b971527036ca309b9284c25debf2027fe85acc100ae2eb17066302226535ba9" },
       { "name": "artifact_sha256_v15_historical", "value": "916d00d53caacf5c4f1354347cbeeee3d6514cf515e4e8ed122b9276d8d78109" },
       { "name": "artifact_sha256_v14_historical", "value": "3b9b8b77033d62060ada54f4a8eae97366a282a6cdd04e02470a55468f2411f7" },
       { "name": "build_note", "value": "single MinGW installer containing CPU + Vulkan backends; separate MSVC installers not rebuilt in this session" },

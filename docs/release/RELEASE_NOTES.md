@@ -1,6 +1,22 @@
-# HCSUDA 16.0.0 - release notes
+# HCSUDA 16.0.1 - release notes
 
-**Target release `v16.0.0` hardened stable — tag/assets are created in the V28 final gate.** Last published stable: `v15.0.0` (`cda945f`). Verify the final commit with `git rev-parse v16.0.0`. `prerelease: false` must be verified by `gh release view`, not assumed. Current truth: [`docs/STATUS_CURRENT.md`](../STATUS_CURRENT.md) · proofs: [`docs/PROOFS.md`](../PROOFS.md) · history: [`RELEASE_HISTORY.md`](RELEASE_HISTORY.md).
+**Target release `v16.0.1` hardened CI patch — tag/assets are created in the V29 final gate.** Previous stable: `v16.0.0` (`700d811`). Verify with `git rev-parse v16.0.1`. `prerelease:false` must be verified by `gh release view`.
+
+## V29 patch
+
+- Fixed hosted CI failure of `hcs_dlm_runtime_train`: the runner has no `torch`, so the script now uses a stdlib-only synthetic masked-diffusion optimiser (`python-stdlib` backend), while retaining the torch-CPU path where available.
+- `hcs_dlm_runtime_train_test.py` accepts both backends and still enforces finite/decreasing loss, checksum identity, `synthetic:true`, `promoted:false` and no remote fields.
+- Verified locally with `HCS_DLM_RUNTIME_FORCE_STDLIB=1` and CTest 19/19; the hosted CI job must be re-run on the release commit.
+
+Final assets from this tree:
+
+| Asset | SHA-256 |
+|---|---|
+| `HCSUDA-v16.0.1-Setup-x64-MinGW-VulkanCPU.exe` | `cddd6d3bbf0953c3869cf69d5b883a3d0fd4f90edefea9364f5a33e810ae3085` |
+| `hcsuda-16.0.1-py3-none-any.whl` | `f9ffe9846d064a96af2f031360faad1bc52da49e5fe221e87e834404dd06721b` |
+| `SHA256SUMS-v16.0.1.txt` | generated from the two final binaries above |
+
+## Historical: v16.0.0
 
 ## V28 additions (built and measured on the final tree)
 

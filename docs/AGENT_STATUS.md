@@ -1,6 +1,6 @@
 # Agent status — current truth (2026-12-05)
 
-> **Release identity (V28 target):** product `16.0.0`, tag `v16.0.0`, **pending** until V28 hard gates pass. Last published stable: `v15.0.0`. Historical v11 identity below.
+> **Release identity (V28 patch):** product `16.0.1`, tag `v16.0.1`, **pending** until patch gates pass. Previous stable: `v16.0.0`. Historical v11 identity below.
 
 > **252** C++ unit tests (0 failed) on the Vulkan-enabled Windows presets, **224** Linux CPU passed
 > (0 failed), `7/7` CTest on all six presets; 39 C-ABI functions manifest-passed; 48 Rust workspace

@@ -2,7 +2,8 @@
 
 | Release | Type | Notes |
 |---|---|---|
-| **v16.0.0** | **target — hardened stable in V28 final gate** | Diffusion training runtime test, SWE-local/Agent-Bench v2, repeat-build proof, SHA256SUMS and cloud verification. |
+| **v16.0.1** | **target — CI patch in V29 final gate** | Torch-free stdlib fallback for the diffusion runtime test, validation for both backends, hosted CI green required. |
+| **v16.0.0** | stable (previous) | Diffusion training runtime, SWE/Agent Bench v2, repeat-build proof, SHA256SUMS and cloud verification. |
 | **v15.0.0** | stable (previous) | Big version, Rust/CUDA port extension, perfect visual proofs, fresh benchmarks, SEO and hard gates; single MinGW CPU+Vulkan installer + wheel, SHA-256 sums. |
 | **v14.0.0** | stable (previous) | Hardened agentic foundation, installers + wheel + SHA256SUMS. |
 | v13.0.0 | stable (historical) | Agentic foundation: HF client, converter manifest, train skeleton, agent core; MSVC 14/14 + 15/15; real benchmarks; Cloud READY. |
