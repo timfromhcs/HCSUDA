@@ -2,8 +2,8 @@
 
 | Release | Type | Notes |
 |---|---|---|
-| **v16.0.2** | **target — Linux CI patch in V29 final gate** | Ubuntu toolchain install no longer fails on unavailable apt packages; hosted CI green on release commit required. |
-| **v16.0.1** | stable (previous) | Torch-free synthetic diffusion runtime fallback for hosted Windows CI. |
+| **v16.0.2** | **stable — current** | Linux CI patch: preinstalled cmake/ninja/g++ instead of failing apt install; hosted CI run `48651425614` success; assets + SHA256SUMS published. |
+| v16.0.1 | stable (historical) | Torch-free synthetic diffusion runtime fallback for hosted Windows CI. |
 | **v16.0.0** | stable (previous) | Diffusion training runtime, SWE/Agent Bench v2, repeat-build proof, SHA256SUMS and cloud verification. |
 | **v15.0.0** | stable (previous) | Big version, Rust/CUDA port extension, perfect visual proofs, fresh benchmarks, SEO and hard gates; single MinGW CPU+Vulkan installer + wheel, SHA-256 sums. |
 | **v14.0.0** | stable (previous) | Hardened agentic foundation, installers + wheel + SHA256SUMS. |

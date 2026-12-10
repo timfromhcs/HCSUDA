@@ -4,7 +4,7 @@
 
 HCSUDA is a local-first Vulkan and CPU compute runtime with an HCSIR compiler, a Studio cockpit and an Android companion for on-device AI tools.
 
-### HCS Unified Compute Runtime · `v16.0.2` (CI patch) · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v16.0.2` (hardened stable, published) · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -13,7 +13,7 @@ HCSUDA is a local-first Vulkan and CPU compute runtime with an HCSIR compiler, a
 [![Release](https://img.shields.io/github/v/release/timfromhcs/HCSUDA?label=release&color=00d4ff)](https://github.com/timfromhcs/HCSUDA/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Windows%2011%20x64-Vulkan%201.4%20%7C%20CPU%20AVX2-blueviolet)](#architecture)
-[![CTest](https://img.shields.io/badge/CTest-256%20C%2B%2B%20Tests%20%2B%2048%20Rust-brightgreen)](docs/TEST_MATRIX.md)
+[![CTest](https://img.shields.io/badge/CTest-256%20C%2B%2B%20%2B%2053%20Rust-brightgreen)](docs/TEST_MATRIX.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/timfromhcs/HCSUDA/ci.yml?branch=main&label=CI)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
 
 [Quick Start](#quick-start) · [Architecture](#architecture) · [Benchmarks](#measured-benchmarks) · [Current status](#current-status) · [Documentation](#documentation)
@@ -54,10 +54,10 @@ All six current shots, three accessibility snapshots and their SHA-256 prefixes 
 
 ## Table of Contents
 
-- [V27 Self-Healing Loop](#v27-self-healing-loop)
+- [V28/V29 Self-Healing Loop](#v28v29-self-healing-loop)
 - [Current status](#current-status)
-- [Highlights in v14.0.0](#highlights-in-v1400)
-- [V25.3 Self-Healing Loop](#v253-self-healing-loop)
+- [Historical highlights](#historical-highlights)
+- [V26/V27 Self-Healing Loop (historical)](#v26v27-self-healing-loop-historical)
 - [Core Capabilities](#core-capabilities)
 - [Architecture](#architecture)
 - [Measured Benchmarks](#measured-benchmarks)
@@ -69,12 +69,26 @@ All six current shots, three accessibility snapshots and their SHA-256 prefixes 
 
 ---
 
-## V27 Self-Healing Loop
+## V28/V29 Self-Healing Loop
 
-V27 is the active engineering contract: [`docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md`](docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md).
-It follows the web search → project search → written plan → autonomous execution order. One bounded
-package runs at a time; three evidence-backed repairs per failure, then a precise blocker. `SKIP`
-is never `PASS`; no release, main-merge or cloud claim outruns its build and verification.
+The current engineering record is [`docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md`](docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md) with the patch controller [`docs/v29/STATUS.md`](docs/v29/STATUS.md).
+V28 added a synthetic CPU diffusion training runtime test, local SWE-bench-shaped and Agent-Bench v2 harnesses, and a repeat-build proof; V29 fixed two hosted-CI failures. The published result is **v16.0.2 hardened stable** at commit `73774cb`. One bounded package runs at a time; three evidence-backed repairs per failure, then a precise blocker. `SKIP` is never `PASS`.
+
+| V28/V29 package | What is real | Proof |
+|---|---|---|
+| Diffusion training runtime | Tiny seeded CPU masked-diffusion model, real optimizer step, loss 3.392 → 2.144 (stdlib backend) or 3.537 → 0.442 (torch backend), checkpoint SHA + reload delta 0 | [`docs/v28/TRAINING_PROOF.md`](docs/v28/TRAINING_PROOF.md) |
+| SWE-local | `predictions.jsonl`, fresh `run_id`, F2P/P2P grading, gold oracle, partial credit, persisted trajectories — 3 fixtures, gold 3/3 resolved, no-op 0/3 | [`docs/v28/BENCH_PROOF.md`](docs/v28/BENCH_PROOF.md) |
+| Agent-Bench v2 | weighted sub-checks, partial credit, protected case 3× replay, two-plane digest, `promoted:false` | [`docs/v28/BENCH_PROOF.md`](docs/v28/BENCH_PROOF.md) |
+| Hosted CI patches | Windows: torch-free stdlib fallback; Linux: preinstalled cmake/ninja/g++ instead of failing apt install | CI run `48651425614` **success** · [`docs/v29/EVIDENCE_INDEX.md`](docs/v29/EVIDENCE_INDEX.md) |
+| Hardened release | Repeat installer hash `796ebd9e…`, 5 verified assets + SHA256SUMS, tag `v16.0.2` pointing to `73774cb` on `main`, cloud alias from that release commit | [`docs/v29/RELEASE.md`](docs/v29/RELEASE.md) |
+
+This documentation-only update was committed **after** the release; it changes no code and the tag still points to `73774cb`.
+
+These local benchmarks are explicitly **not comparable** to hosted SWE-bench, Terminal-Bench or τ-bench. No pretrained model was trained or downloaded; B-007 remains halted.
+
+### V26/V27 Self-Healing Loop (historical)
+
+V27 was the previous contract; its ledger is historical evidence after v16.0.2. It reconciled stale SHAs, added `sm_61` PTX parity, six visual proofs, SEO metadata, Rust/MSVC/MinGW gates and the v15.0.0 release.
 
 ### What V27 changes in the code
 
@@ -147,14 +161,15 @@ only because no SHWTY APK was rebuilt in these work items.
 
 ## Current status
 
-**Stable release target: `v16.0.2` hardened** (Linux CI patch). Previous stable: `v16.0.1` from `a415c53`.
-Cloud: Vercel alias `hcsuda-webgpu-demo.vercel.app` → live deployment `dpl_8PuJc9vC3QtDwUr3gJ4k1bcjvZk5` (the older `dpl_D8b8…` is historical). This is a standalone WebGPU/WASM demo, not the native runtime.
-Native builds: historical MSVC `windows-cpu-only` 14/14 and `windows-release` 15/15; current MinGW CPU+Vulkan build 15/15 CTest (2026-12-10).
-Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md`](docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
+**Published stable release: `v16.0.2` hardened** (Linux CI patch), commit `73774cbe66a3cb5188e4638e5c9b670db1f57720`, tag pushed and [release published](https://github.com/timfromhcs/HCSUDA/releases/tag/v16.0.2) with 5 assets + `SHA256SUMS-v16.0.2.txt`. Previous stable: `v16.0.1`.
+Hosted CI for the release commit: run `48651425614` **success**, including `windows-tests`, `windows-cpu-only`, `linux-cpu`, Rust, wheel, installer and contract gates.
+Cloud: Vercel alias `hcsuda-webgpu-demo.vercel.app` → live deployment `dpl_Jm1wmaxT6Y3HVkAnGKEPT27nymYM` (built from `73774cb`), HTTP 200 verified. This is a standalone WebGPU/WASM demo, not the native runtime.
+Native build: MinGW CPU+Vulkan full build exit 0, CTest **19/19 targets** (16 passed, 3 explicitly Skipped). MSVC presets are historical evidence on this machine.
+Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/v29/STATUS.md`](docs/v29/STATUS.md) · [`docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md`](docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
 
-Still open and **not** claimed as done: unsigned installers (A1), no clean-VM run (A2), no physical Intel/phone QA (A3), B-007/B-006, real diffusion training (needs ≥18 GiB), mobile connector rebuild and production signing — see [`docs/v13/FAILURES.md`](docs/v13/FAILURES.md) and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
+Still open and **not** claimed as done: unsigned installers (A1), no clean-VM run (A2), no physical Intel/phone QA (A3), B-007/B-006, R-03 `cudaLaunchKernel`, Q-NEW-01, and owner-gated social-preview upload. No **pretrained** DLM was trained or downloaded — `models/` contains no GGUF/Safetensors; the V28 runtime test uses a tiny synthetic CPU model only. See [`docs/v29/FAILURES.md`](docs/v29/FAILURES.md) and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
-## Highlights in `v14.0.0`
+## Historical highlights (v14.0.0)
 
 | Area | What is actually in v14.0.0 |
 |---|---|
@@ -188,11 +203,11 @@ Still open and **not** claimed as done: unsigned installers (A1), no clean-VM ru
 
 ---
 
-## V26 Self-Healing Loop — current engineering contract
+## V26 Self-Healing Loop — historical contract
 
-The active contract is [`docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md`](docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md):
+The contract was [`docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md`](docs/v26/MASTERPLAN_SELF_HEALING_LOOP_V26.md):
 reconcile the ledgers, then one bounded Build → Test → Fix package at a time, with hard gates and no `SKIP → PASS`.
-Measured result of this round: MinGW `hcs_unit` SIGSEGV fixed, full MinGW build exit 0, CTest 15/15, all doc/secret/version/bench/supply gates green; no commit, merge, release or cloud deploy was claimed before the owner's push instruction.
+Its result: MinGW `hcs_unit` SIGSEGV fixed, full build exit 0, CTest 15/15 at that time, all doc/secret/version/bench/supply gates green. Superseded by V28/V29.
 
 | Proof | Evidence |
 |---|---|
@@ -204,7 +219,7 @@ The V25.3 loop below remains historical evidence; superseded counts and stale SH
 
 ### Historical V25.3 Self-Healing Loop
 
-The active engineering contract is [`docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md`](docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md) — a bounded, evidence-gated
+The historical engineering contract is [`docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md`](docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md) — a bounded, evidence-gated
 Observe → Choose → Hypothesize → Minimal diff → Verify → Record → Reflect loop. Its two-plane admission design keeps the evaluator, holdouts, safety checks,
 budgets and audit log outside the loop's write surface; a candidate is rejected when it regresses a protected case even if it fixes its trigger.
 
@@ -220,7 +235,7 @@ The fixture backend is explicitly `synthetic:true`, `supported:false`, `promoted
 [`docs/v25/OPEN_QUESTIONS.md`](docs/v25/OPEN_QUESTIONS.md) and
 [`docs/v25/STATUS.md`](docs/v25/STATUS.md) for live state, gates, blockers and next actions.
 
-**Machine-scoped note:** a real CUDA lane is authorised only on the owner's Tesla P4 PC (CC 6.1, TCC, driver 582.78). The global "No fake CUDA" rule stays in force everywhere else. The current local build is MinGW CPU+Vulkan (15/15 CTest, exit 0); MSVC builds are historical evidence on this machine and are not re-claimed here.
+**Machine-scoped note:** a real CUDA lane is authorised only on the owner's Tesla P4 PC (CC 6.1, TCC, driver 582.78). The global "No fake CUDA" rule stays in force everywhere else. The current local build is MinGW CPU+Vulkan (CTest 19/19 with 3 explicit skips); MSVC builds are historical evidence on this machine and are not re-claimed here.
 
 ---
 
@@ -289,7 +304,7 @@ cmake --build --preset windows-tests --parallel
 ctest --preset windows-tests --output-on-failure
 ```
 
-Python wheel: `pip install hcsuda-10.2.0rc3-py3-none-any.whl`.
+Python wheel: `pip install hcsuda-16.0.2-py3-none-any.whl` (published release asset, SHA-256 `764dbeb5cc12f0994c6edaaf6b2ddf0327cb64a851311f4e2502bb84df58f732`).
 
 Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python tests\scripts\test_hcsdllm.py`.
 
@@ -311,24 +326,27 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 
 ## Verification & Release Artifacts
 
-- Current native gates: `windows-cpu-only` **14/14** and `windows-release` **15/15** CTest, exit 0; built on MSVC 17.14.46 + Vulkan SDK 1.4.363.0.
-- Legacy full-sweep counter (historical, v10.2.0-rc.3): 256/256 HCS-Tests passed, 0 failed; current gates are the two preset CTest runs above.
-- `DOC_CONSISTENCY_PASS version=14.0.0`, `VERSION_MANIFEST_PASS`, `BENCH_TABLE_PASS rows=8`, `SECRET_SCAN_PASS`, `SHADER_COVERAGE_PASS shaders=39`, supply chain clean.
-- V25.3 gates: memory ledger 12/12, hcsdllm 20/20, regression 9/9, RSI selftest green, Python package test green.
-- Current stable release: **v14.0.0**, 7 assets incl. CPU/Vulkan installers and wheel with SHA-256 sidecars; release history in [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md); cloud demo READY at `https://hcsuda-webgpu-demo.vercel.app`.
-- v11.1 backlog: `hcsdllm` now has scoped tokens (`read`/`inference`/`admin`), a shared `plan/dryRun` admission surface and a 20/20 selftest; remaining native/parity/UI waves are documented with precise blockers in [`docs/v11/W5_W6_W7_BACKLOG.md`](docs/v11/W5_W6_W7_BACKLOG.md).
-- v11.3 CUDA lane: real `torch 2.7.1+cu126` on Tesla P4 (cc 6.1) in the isolated venv, FP32 matmul CPU↔GPU max diff `4.196e-05`, thermal peak 43 °C — `docs/v11.3/evidence/cuda-probe.json`.
-- v11.4: `hcsbridge-rest` now uses the same `read`/`inference`/`admin` scoped-bearer vocabulary as `hcsdllm` (new C++ test, both presets 100 % green); Studio-canvas embedding remains a documented auth-boundary blocker in `docs/v11.4/EVIDENCE.md`.
-- v12.0.0: real `hcsbench --json --reps 30 --warmup 5` on CPU (wall clock) and Quadro P400 Vulkan with `gpu_timestamp` (`--gpu-time`), 8 verified kernels each, raw data in `docs/v12/evidence/`; full plan + 3-file self-healing-loop state in `docs/v12/`.
-- v14.0.0: agentic platform foundation — HF client with stdin/keystore token policy (10/10), GGUF/ONNX conversion manifest (10/10), dQwen/diffusion train skeleton (5/5, real training owner-gated), shared Desktop/Mobile agent core with goal/resume, Allow/Ask/Deny and Two-Plane gate (10/10), plus the Studio/Mobile design system in `docs/v13/DESIGN.md`. Real training, mobile connectors and production signing remain documented blockers in `docs/v13/FAILURES.md`.
-- External blockers A1 (unsigned), A2 (no clean VM), A3 (no physical NVIDIA/Intel QA) remain open.
+- **Published stable: `v16.0.2`**, commit `73774cb`, `prerelease:false`, 5 assets: single MinGW CPU+Vulkan installer SHA-256 `796ebd9e56aca8255c8646b3563f61e9a3ef3d0393a94613a1b77b5f973770e4`, wheel SHA-256 `764dbeb5cc12f0994c6edaaf6b2ddf0327cb64a851311f4e2502bb84df58f732`, per-asset `.sha256` sidecars and `SHA256SUMS-v16.0.2.txt`. Downloaded asset hashes were re-verified.
+- Hosted CI run `48651425614`: **success** for Windows tests, Windows CPU-only, Linux CPU-only, Rust (Windows+Ubuntu), wheel builds, installer, WebGPU demo and repository contract gates. Node 20 deprecation annotations are informational.
+- Local final tree: MinGW full build EXIT 0, CTest 19/19 (16 passed, 3 explicitly Skipped), `VERSION_MANIFEST_PASS base=16.0.2`, `DOC_CONSISTENCY_PASS version=16.0.2`, `BENCH_TABLE_PASS rows=8`, secret/shader/openapi/supply-chain gates green, `git diff --check` clean.
+- Repeat build with `SOURCE_DATE_EPOCH=1796938000` produced the installer hash `796ebd9e…` twice; [release proof](docs/v29/RELEASE.md) records the rollback path to v16.0.1.
+- Synthetic diffusion runtime: torch-CPU and stdlib backends, real optimizer step, checkpoint identity — [training proof](docs/v28/TRAINING_PROOF.md). No pretrained model, no download, no 9B/Vulkan run.
+- Local SWE-bench-shaped and Agent-Bench v2 selftests green with run_id, F2P/P2P, partial credit, gold oracle and protected replay — [bench proof](docs/v28/BENCH_PROOF.md); not comparable to hosted leaderboards.
+- Memory ledger 12/12, hcsdllm 20/20, canvas regression 9/9, RSI selftest green, Python package test green, Rust workspace tests/fmt/clippy green.
+- Historical native gates: MSVC `windows-cpu-only` 14/14 and `windows-release` 15/15; legacy counter: 256/256 HCS-Tests passed, 0 failed (v10.2.0-rc.3). Current proof is the 19/19 MinGW CTest above.
+- Historical CUDA probe: torch 2.7.1+cu126 on Tesla P4 (cc 6.1), FP32 CPU↔GPU diff `4.57763671875e-05`, 43 °C — `docs/v11.3/evidence/cuda-probe.json`. No bf16/FP8 hardware claim.
+- External blockers A1 (unsigned), A2 (no clean VM), A3 (no physical Intel/phone QA), B-006, B-007, R-03 and Q-NEW-01 remain open — [v29 failures](docs/v29/FAILURES.md).
 
 ---
 
-## V27 proof index
+## V27–V29 proof index
 
 | Claim | Ledger |
 |---|---|
+| Current published release and CI | [`docs/v29/RELEASE.md`](docs/v29/RELEASE.md) · [`docs/v29/STATUS.md`](docs/v29/STATUS.md) · CI run `48651425614` |
+| Diffusion training runtime | [`docs/v28/TRAINING_PROOF.md`](docs/v28/TRAINING_PROOF.md) |
+| Local SWE/Agent Bench | [`docs/v28/BENCH_PROOF.md`](docs/v28/BENCH_PROOF.md) |
+| V28 masterplan and hard gates | [`docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md`](docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md) · [`docs/v28/GATES.md`](docs/v28/GATES.md) |
 | Plan written after web and project search | [`docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md`](docs/v27/MASTERPLAN_SELF_HEALING_LOOP_V27.md) |
 | Version and SHA reconciliation | [`docs/v27/STATUS.md`](docs/v27/STATUS.md) · [`docs/v27/DECISIONS.md`](docs/v27/DECISIONS.md) |
 | Rust/CUDA port extension and blockers | [`docs/v27/EVIDENCE_INDEX.md`](docs/v27/EVIDENCE_INDEX.md) · [`docs/v27/FAILURES.md`](docs/v27/FAILURES.md) |
@@ -345,7 +363,7 @@ historical evidence; nothing in them was silently relabelled to pass a V27 gate.
 
 ## Documentation
 
-[Current status](docs/STATUS_CURRENT.md) · [Proof index](docs/PROOFS.md) · [Release notes](docs/release/RELEASE_NOTES.md) · [Release history](docs/release/RELEASE_HISTORY.md) · [v13 plan](docs/v13/MASTERPLAN_V13.md) · [v13 design](docs/v13/DESIGN.md) · [v13 blockers](docs/v13/FAILURES.md) · [v12 plan](docs/v12/MASTERPLAN_V12_STABLE.md) · [V25.3 Masterplan](docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md) · [dLLM API](docs/v25/HCSDLLM_API.md) · [Test Matrix](docs/TEST_MATRIX.md) · [Known Limitations](docs/KNOWN_LIMITATIONS.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md).
+[Current status](docs/STATUS_CURRENT.md) · [Proof index](docs/PROOFS.md) · [Release notes](docs/release/RELEASE_NOTES.md) · [Release history](docs/release/RELEASE_HISTORY.md) · [V29 patch ledger](docs/v29/STATUS.md) · [V28 masterplan](docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md) · [V28 training proof](docs/v28/TRAINING_PROOF.md) · [V28 bench proof](docs/v28/BENCH_PROOF.md) · [v13 plan](docs/v13/MASTERPLAN_V13.md) · [v13 design](docs/v13/DESIGN.md) · [v13 blockers](docs/v13/FAILURES.md) · [v12 plan](docs/v12/MASTERPLAN_V12_STABLE.md) · [V25.3 Masterplan](docs/v25/MASTERPLAN_SELF_HEALING_LOOP_V25_3.md) · [dLLM API](docs/v25/HCSDLLM_API.md) · [Test Matrix](docs/TEST_MATRIX.md) · [Known Limitations](docs/KNOWN_LIMITATIONS.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md).
 
 ---
 

@@ -7,10 +7,9 @@
 ## Checkpoint
 
 ```text
-UTC: 2026-12-10T21:06Z
-base: HEAD/main/origin/main = 700d8115753412cacb53b98ccb244e857ccb3238 (v16.0.0)
-target: 16.0.2 hardened Linux CI patch
-hosted failures: Windows torch-missing @700d811; Linux apt-missing @a415c53
+UTC: 2026-12-10T21:45Z
+published: HEAD/main/origin/main = 73774cbe66a3cb5188e4638e5c9b670db1f57720 (v16.0.2)
+tag: v16.0.2 -> 73774cb; hosted CI run 48651425614 success
 fix: stdlib-only synthetic masked-diffusion optimiser fallback; torch path retained where available
 ```
 
@@ -22,7 +21,8 @@ fix: stdlib-only synthetic masked-diffusion optimiser fallback; torch path retai
 | V29-002 | GREEN | fallback implemented and forced locally with `HCS_DLM_RUNTIME_FORCE_STDLIB=1` |
 | V29-003 | GREEN | `hcs_dlm_runtime_train_test.py` accepts both backends |
 | V29-004 | GREEN | CTest 19/19 with forced stdlib backend |
-| V29-005 | GREEN | both hosted CI failures fixed in code; local CTest 19/19; release/tag/cloud/CI verification pending at v16.0.2 |
+| V29-005 | GREEN | release v16.0.2 published, main/tag equality, cloud alias from release commit + HTTP 200, hosted CI success |
+| V29-006 | GREEN | README, STATUS_CURRENT, PROOFS and release docs reconciled to the published state |
 
 ## Non-claims
 

@@ -1,5 +1,7 @@
 # V28 Status — living checkpoint
 
+> **HISTORICAL (reconciled 2026-12-10T21:45Z):** this ledger describes the V28 work that produced v16.0.0. Published stable is now **v16.0.2** (`73774cb`); current truth is `docs/STATUS_CURRENT.md` and `docs/v29/STATUS.md`.
+
 > Authority: `docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md`. Never rely on chat history.
 > Base: `HEAD == main == origin/main == cda945f109a60ebd8cabd88f3446afc1325bdca9`. Last stable: v15.0.0.
 

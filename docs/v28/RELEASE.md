@@ -1,4 +1,6 @@
-# V28 Release proof — v16.0.0 hardened stable
+# V28 Release proof — v16.0.0 (historical)
+
+> Superseded by published stable `v16.0.2`; current release proof is `docs/v29/RELEASE.md`.
 
 > State at the release commit: gates measured, assets built from the final tree, SHA256SUMS generated. The tag/release and cloud deployment are created from this exact commit; verify with `gh release view v16.0.0` and `vercel_get_alias`.
 

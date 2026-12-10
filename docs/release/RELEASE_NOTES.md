@@ -1,12 +1,12 @@
 # HCSUDA 16.0.2 - release notes
 
-**Target release `v16.0.2` hardened Linux CI patch — tag/assets are created in the V29 final gate.** Previous stable: `v16.0.1` (`a415c53`). Verify with `git rev-parse v16.0.2`.
+**Published stable release `v16.0.2` hardened Linux CI patch** — published 2026-12-10, commit `73774cbe66a3cb5188e4638e5c9b670db1f57720`, `prerelease:false`, [release](https://github.com/timfromhcs/HCSUDA/releases/tag/v16.0.2). Hosted CI run `48651425614` completed with `conclusion=success`. Previous stable: `v16.0.1` (`a415c53`).
 
 ## V29 Linux CI patch
 
 - `.github/workflows/ci.yml`: Linux toolchain step now uses the preinstalled `cmake`, `ninja` and `g++` on GitHub runners and only falls back to `apt-get` when a tool is missing. This fixes `E: Unable to locate package cmake` on the hosted Ubuntu runner.
 - Windows CI no longer needs torch for the synthetic diffusion runtime test (v16.0.1 patch).
-- Hosted CI must be green on the release commit for both `windows-tests` and `linux-cpu`.
+- Hosted CI for the release commit succeeded for both `windows-tests` and `linux-cpu` (run `48651425614`).
 
 Final asset hashes from this tree:
 
@@ -18,11 +18,9 @@ Final asset hashes from this tree:
 
 ## Historical: v16.0.1
 
-## V29 patch
-
 - Fixed hosted CI failure of `hcs_dlm_runtime_train`: the runner has no `torch`, so the script now uses a stdlib-only synthetic masked-diffusion optimiser (`python-stdlib` backend), while retaining the torch-CPU path where available.
 - `hcs_dlm_runtime_train_test.py` accepts both backends and still enforces finite/decreasing loss, checksum identity, `synthetic:true`, `promoted:false` and no remote fields.
-- Verified locally with `HCS_DLM_RUNTIME_FORCE_STDLIB=1` and CTest 19/19; the hosted CI job must be re-run on the release commit.
+- Verified locally with `HCS_DLM_RUNTIME_FORCE_STDLIB=1` and CTest 19/19; the fix was confirmed green in hosted CI for the subsequent v16.0.2 release.
 
 Final assets from this tree:
 

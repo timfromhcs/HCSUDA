@@ -1,13 +1,13 @@
-# Known limitations (`v16.0.2` Linux CI patch)
+# Known limitations (`v16.0.2` published stable)
 
-> Target identity: product `16.0.2`, tag `v16.0.2`, pending patch gates. Previous stable: `v16.0.1`.
+> Published stable: `16.0.2` (`v16.0.2`, commit `73774cb`). Earlier patches historical.
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with
 `docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/v9.5/MASTERPLAN.md`, `docs/v10/V10_MASTERPLAN.md`,
 and `docs/v19/V19_MASTERPLAN.md`.
 
-Current release identity: **target `16.0.2` (v16.0.2 patch pending); previous stable `16.0.1` (v16.0.1)**. See `docs/v28/GATES.md` for the V28 measurement ledger and `docs/v11/PIN_AUDIT.md` for CVE-2026-133710 (project pin b13099 is above the fixed b12556). External gates A1 (code signing),
+Current release identity: **published stable `16.0.2` (`v16.0.2`, commit `73774cb`)**. See `docs/v28/GATES.md` for the V28 measurement ledger and `docs/v11/PIN_AUDIT.md` for CVE-2026-133710 (project pin b13099 is above the fixed b12556). External gates A1 (code signing),
 A2 (disposable clean VM) and A3 (physical Intel/NVIDIA hardware) remain owner-only and are
 explicitly disclosed rather than claimed.
 

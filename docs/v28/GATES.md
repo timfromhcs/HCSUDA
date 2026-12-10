@@ -1,4 +1,8 @@
-# V28 Gates — pending until measured
+# V28 Gates — historical
+
+> **HISTORICAL:** V28 produced v16.0.0. Current published gates for v16.0.2 are in `docs/v29/GATES.md`.
+
+V28 final measured status: G-REC/G-TRAIN/G-BENCH2/G-LOCAL/G-REPEAT/G-VISUAL/G-VERSION/G-HONESTY GREEN; G-RELEASE/G-MAIN/G-CLOUD were completed by the v16.0.0 release and are superseded by v16.0.2.
 
 | Gate | Status |
 |---|---|

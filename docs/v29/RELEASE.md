@@ -1,6 +1,6 @@
 # V29 Release proof — v16.0.2 Linux CI patch
 
-Tag/release to be created from the final commit after the gates pass. Previous stable: v16.0.1.
+Published stable release `v16.0.2`; tag/release created from commit `73774cbe66a3cb5188e4638e5c9b670db1f57720`. Previous stable: v16.0.1.
 
 | Field | Value |
 |---|---|

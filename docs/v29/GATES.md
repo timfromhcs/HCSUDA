@@ -1,11 +1,12 @@
-# V29 Gates
+# V29 Gates — final published state
 
 | Gate | Status | Evidence |
 |---|---|---|
-| G-VERSION | GREEN | VERSION_MANIFEST_PASS base=16.0.1, DOC_CONSISTENCY_PASS version=16.0.1 |
-| G-LOCAL | GREEN | E-05 + final CTest 19/19 with forced stdlib backend |
-| G-REPEAT | GREEN | two builds with SOURCE_DATE_EPOCH=1796935000: SHA-256 `cddd6d3bbf0953c3869cf69d5b883a3d0fd4f90edefea9364f5a33e810ae3085` both times |
-| G-RELEASE | PENDING | v16.0.1 tag/release after commit |
-| G-MAIN | PENDING | release commit on main |
-| G-CLOUD | PENDING | alias from release commit + HTTP 200 |
-| G-CI | PENDING | hosted workflow green on release commit |
+| G-VERSION | GREEN | `VERSION_MANIFEST_PASS base=16.0.2`, `DOC_CONSISTENCY_PASS version=16.0.2 tag=v16.0.2` |
+| G-LOCAL | GREEN | MinGW full build EXIT 0; CTest 19/19 (16 passed, 3 explicit Skips) with forced stdlib fallback |
+| G-REPEAT | GREEN | `SOURCE_DATE_EPOCH=1796938000`; installer SHA-256 `796ebd9e56aca8255c8646b3563f61e9a3ef3d0393a94613a1b77b5f973770e4` in both builds |
+| G-RELEASE | GREEN | `gh release view v16.0.2`: stable, 5 assets, downloads hash-verified against `SHA256SUMS-v16.0.2.txt` |
+| G-MAIN | GREEN at release | at publication `main == origin/main == HEAD == 73774cb == v16.0.2`; the later documentation-only commit is newer than the tag |
+| G-CLOUD | GREEN | alias `hcsuda-webgpu-demo.vercel.app` → `dpl_Jm1wmaxT6Y3HVkAnGKEPT27nymYM`, built from `73774cb`, HTTP 200 |
+| G-CI | GREEN | hosted run `48651425614` `conclusion=success` (Windows tests, Windows CPU-only, Linux CPU-only, Rust, wheels, installer, WebGPU, contract gates) |
+| G-HONESTY | GREEN | A1/A2/A3, B-006/B-007, R-03, Q-NEW-01, SEO_OWNER_ACTION and 3 UI skips visible in README/STATUS_CURRENT/PROOFS |
