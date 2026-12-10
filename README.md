@@ -189,9 +189,10 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 
 - Full 6-preset sweep for `10.2.0-rc.3`: 256/256 HCS-Tests passed, 0 failed (plus 48 Rust tests).
 - `DOC_CONSISTENCY_PASS`, `VERSION_MANIFEST_PASS`, `BENCH_TABLE_PASS rows=8`, `SECRET_SCAN_PASS`, `SHADER_COVERAGE_PASS shaders=39`, supply chain clean.
-- V25.3 gates: memory ledger 12/12, hcsdllm 14/14, regression 9/9, RSI selftest green, Python package test green.
+- V25.3 gates: memory ledger 12/12, hcsdllm 20/20, regression 9/9, RSI selftest green, Python package test green.
 - Native build on this machine: **MinGW CPU-only PASS with caveats** — core binaries built, CTest 13/14 passed (`hcs_unit` segfault under MinGW); the MSVC installer target needs administrator rights. See [`docs/v25/LOCAL_BUILD.md`](docs/v25/LOCAL_BUILD.md).
 - Supplemental prerelease `v10.2.0-rc.3-v25.3` published from `main` with the pure-Python wheel and SHA-256 sidecars; cloud demo READY at `https://hcsuda-webgpu-demo.vercel.app`.
+- v11.1 backlog: `hcsdllm` now has scoped tokens (`read`/`inference`/`admin`), a shared `plan/dryRun` admission surface and a 20/20 selftest; remaining native/parity/UI waves are documented with precise blockers in [`docs/v11/W5_W6_W7_BACKLOG.md`](docs/v11/W5_W6_W7_BACKLOG.md).
 - External blockers A1 (unsigned), A2 (no clean VM), A3 (no physical NVIDIA/Intel QA) remain open.
 
 ---

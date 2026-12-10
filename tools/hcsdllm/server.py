@@ -28,7 +28,7 @@ THERMAL_LIMIT_C = 80
 _STABLE_ERRORS = (
     "AUTH_REQUIRED", "AUTH_SURFACE_GAP", "MEMORY_BUDGET", "THERMAL_GUARD",
     "INVALID_INPUT", "NOT_FOUND", "METHOD_NOT_ALLOWED", "CONTRACT_MISMATCH",
-    "JOB_NOT_FOUND", "UNSUPPORTED_BACKEND",
+    "JOB_NOT_FOUND", "UNSUPPORTED_BACKEND", "ROLE_FORBIDDEN",
 )
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -202,14 +202,29 @@ class Handler(BaseHTTPRequestHandler):
     def app(self) -> "App":
         return self.server.app
 
-    def _authorized(self) -> bool:
+    def _token_parts(self) -> tuple:
         header = self.headers.get("Authorization", "")
         prefix = "Bearer "
-        return header.startswith(prefix) and secrets.compare_digest(header[len(prefix):], self.app.token)
+        if not header.startswith(prefix):
+            return "", ""
+        raw = header[len(prefix):]
+        role, sep, secret = raw.partition(":")
+        if not sep:
+            return "admin", raw
+        return role, secret
 
-    def _require(self) -> None:
-        if not self._authorized():
-            raise ApiError("AUTH_REQUIRED", "bearer token required", 401)
+    def _authorized(self, needed: str = "read") -> bool:
+        role, secret = self._token_parts()
+        if not secret or not secrets.compare_digest(secret, self.app.token):
+            return False
+        granted = self.app.roles.get(role)
+        return granted is not None and granted >= self.app.roles[needed]
+
+    def _require(self, needed: str = "read") -> None:
+        if not self._authorized(needed):
+            if not self.headers.get("Authorization"):
+                raise ApiError("AUTH_REQUIRED", "bearer token required", 401)
+            raise ApiError("ROLE_FORBIDDEN", f"role {needed} required", 403)
 
     def _json(self, status: int, payload: dict) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -250,20 +265,27 @@ class Handler(BaseHTTPRequestHandler):
 
     def _route(self, method: str) -> None:
         try:
-            self._require()
             path = urlparse(self.path).path.rstrip("/") or "/"
             if path == "/health" and method == "GET":
+                self._require("read")
                 self._json(200, {"ok": True, "service": "hcsdllm", "version": VERSION,
                                  "auth": "bearer", "synthetic": True})
                 return
             if path == "/v1/models" and method == "GET":
+                self._require("read")
                 self._json(200, {"object": "list", "data": [{"id": self.app.backend.name,
                             "owned_by": "hcsuda", "synthetic": True, "supported": False}]})
                 return
             if path == "/api/v1/dllm/status" and method == "GET":
+                self._require("read")
                 self._json(200, self.app.status())
                 return
+            if path == "/api/v1/admission/plan" and method == "GET":
+                self._require("read")
+                self._json(200, self.app.admission())
+                return
             if path == "/ui/canvas" and method == "GET":
+                self._require("read")
                 body = _CANVAS_PATH.read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -272,16 +294,20 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 return
             if path == "/v1/chat/completions" and method == "POST":
+                self._require("inference")
                 self._chat(self._body())
                 return
             if path == "/api/v1/dllm/generate" and method == "POST":
+                self._require("inference")
                 self._generate(self._body())
                 return
             match = re.fullmatch(r"/api/v1/dllm/jobs/([A-Za-z0-9_-]+)", path)
             if match and method == "GET":
+                self._require("read")
                 self._json(200, self.app.jobs.get(match.group(1)).public())
                 return
             if match and method == "DELETE":
+                self._require("admin")
                 self._json(200, self.app.jobs.cancel(match.group(1)).public())
                 return
             if method not in ("GET", "POST", "DELETE"):
@@ -328,6 +354,10 @@ class Handler(BaseHTTPRequestHandler):
         if backend not in ("cuda", "vulkan", "cpu"):
             raise ApiError("UNSUPPORTED_BACKEND", backend)
         checked = preflight(weights, kv, backend, body.get("confirm") is True)
+        if body.get("dry_run") is True:
+            self._json(200, {"dry_run": True, "job": None, "frames": [],
+                             "preflight": checked, "synthetic": True})
+            return
         job = Job(id=secrets.token_hex(8), prompt=prompt, steps=steps,
                   block_size=block, seed=seed, frames=[], status="running")
         job.frames = self.app.backend.generate(prompt, steps, block, seed)
@@ -353,6 +383,22 @@ class App:
         self.token = token
         self.backend = FixtureBackend()
         self.jobs = JobStore()
+        self.roles = {"read": 0, "inference": 1, "admin": 2}
+
+    def admission(self) -> dict:
+        probe = _BUDGET.nvidia_smi_probe()
+        thermal = thermal_probe()
+        return {
+            "service": "hcsdllm",
+            "backend": self.backend.name,
+            "device": probe.gpu_name or "cpu-only",
+            "budget": probe.to_dict(),
+            "thermal": thermal,
+            "supported": False,
+            "synthetic": True,
+            "scopes": sorted(self.roles),
+            "orphan_processes": 0,
+        }
 
     def status(self) -> dict:
         probe = _BUDGET.nvidia_smi_probe()
@@ -443,6 +489,25 @@ def selftest() -> int:
         check("thermal guard", thermal["allowed"] is False)
         status, _ = _request(port, token, "/does-not-exist")
         check("404 structured", status == 404)
+        status, raw = _request(port, token, "/api/v1/admission/plan")
+        admission = json.loads(raw)
+        check("admission plan", status == 200 and admission["scopes"] == ["admin", "inference", "read"]
+              and admission["orphan_processes"] == 0)
+        status, raw = _request(port, token, "/api/v1/dllm/generate", "POST",
+                               {"prompt": "dry", "steps": 2, "block_size": 16, "dry_run": True})
+        dry = json.loads(raw)
+        check("dry_run no job", status == 200 and dry["dry_run"] is True
+              and dry["job"] is None and dry["frames"] == [])
+        status, _ = _request(port, "read:" + token, "/health")
+        check("read scope allows GET", status == 200)
+        status, _ = _request(port, "read:" + token, "/api/v1/dllm/generate", "POST",
+                             {"prompt": "x"})
+        check("read scope denies POST", status == 403)
+        status, _ = _request(port, "inference:" + token, "/api/v1/dllm/generate", "POST",
+                             {"prompt": "x", "steps": 1})
+        check("inference scope allows POST", status == 200)
+        status, _ = _request(port, "inference:" + token, f"/api/v1/dllm/jobs/{job_id}", "DELETE")
+        check("inference scope denies admin", status == 403)
     finally:
         server.shutdown()
         server.server_close()

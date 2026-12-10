@@ -26,8 +26,8 @@ def main() -> int:
         payload = json.loads(result.stdout)
     except ValueError:
         payload = {}
-    check("selftest 14 checks", payload.get("checks") == 14)
-    check("selftest all passed", payload.get("passed") == 14 and not payload.get("failed"))
+    check("selftest 20 checks", payload.get("checks") == 20)
+    check("selftest all passed", payload.get("passed") == 20 and not payload.get("failed"))
 
     html = CANVAS.read_text(encoding="utf-8")
     check("canvas self-contained", "<script>" in html and "http://" not in html
