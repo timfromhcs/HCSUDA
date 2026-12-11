@@ -136,6 +136,12 @@ async function postJson(path, body) {
   if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + text);
   return JSON.parse(text);
 }
+async function deleteJson(path) {
+  const r = await fetch(path, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + TOKEN } });
+  const text = await r.text();
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + text);
+  return text ? JSON.parse(text) : {};
+}
 function esc(v) {
   return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -559,12 +565,25 @@ async function startHfDownload(repo, file, bytes, statusEl) {
     const payload = { repo, file, bytes, confirm: true };
     const token = hfTokenValue();
     if (token) payload.token = token;
+    const revision = (document.getElementById('hfRevisionInput')?.value || '').trim();
+    const sha = (document.getElementById('hfShaInput')?.value || '').trim();
+    if (revision) payload.revision = revision;
+    if (sha) payload.sha256 = sha;
     const r = await postJson('/api/v1/models/hf/download', payload);
     const jobId = r.id;
     const poll = document.createElement('pre');
     poll.className = 'mono';
     poll.setAttribute('aria-live', 'polite');
     out.appendChild(poll);
+    const cancel = document.createElement('button');
+    cancel.className = 'secondary';
+    cancel.textContent = 'Cancel download';
+    cancel.setAttribute('aria-label', 'Cancel download job ' + jobId);
+    cancel.addEventListener('click', async () => {
+      try { await deleteJson('/api/v1/models/hf/download/' + jobId); poll.textContent += ' — cancel requested'; }
+      catch (e) { poll.textContent += ' — CANCEL_FAIL ' + e.message; }
+    });
+    out.appendChild(cancel);
     const tick = async () => {
       try {
         const s = await get('/api/v1/models/hf/download/' + jobId);
@@ -788,48 +807,134 @@ if (ideJevBtn) ideJevBtn.addEventListener('click', async () => {
 });
 
 const ideRunBtn = document.getElementById('ideRunBtn');
-if (ideRunBtn) ideRunBtn.addEventListener('click', async () => {
-  const prompt = (document.getElementById('idePrompt').value || '').trim();
-  const mode = document.getElementById('ideMode').value || 'shwty';
-  const pinMobile = !!(document.getElementById('pinMobile') && document.getElementById('pinMobile').checked);
-  document.getElementById('ideThoughts').textContent = '';
-  document.getElementById('ideToolsLog').textContent = '';
-  document.getElementById('ideStreamOut').textContent = '';
+const ideStopBtn = document.getElementById('ideStopBtn');
+const ideRegenBtn = document.getElementById('ideRegenBtn');
+const ideThreadSelect = document.getElementById('ideThreadSelect');
+const ideNewThreadBtn = document.getElementById('ideNewThreadBtn');
+let agentController = null;
+const agentThreads = [];
+let activeThreadId = 0;
+
+function renderThreads() {
+  if (!ideThreadSelect) return;
+  ideThreadSelect.innerHTML = '';
+  for (const t of agentThreads) {
+    const o = document.createElement('option');
+    o.value = String(t.id);
+    o.textContent = 'Thread ' + t.id + (t.prompt ? ' — ' + t.prompt.slice(0, 28) : '');
+    ideThreadSelect.appendChild(o);
+  }
+  ideThreadSelect.value = String(activeThreadId);
+}
+function renderThread(t) {
+  if (!t) return;
+  const thoughts = document.getElementById('ideThoughts');
+  const cards = document.getElementById('ideToolCards');
+  const out = document.getElementById('ideStreamOut');
+  if (thoughts) thoughts.textContent = t.events.filter(e => e.ev === 'thought').map(e =>
+    '[' + e.obj.step + '] ' + e.obj.title + ': ' + e.obj.detail).join('\n');
+  if (cards) {
+    cards.innerHTML = '';
+    for (const e of t.events.filter(x => x.ev === 'tool_call' || x.ev === 'tool_result')) {
+      const card = document.createElement('div');
+      card.style.cssText = 'border:1px solid var(--border,#334);border-radius:8px;padding:8px;margin:6px 0;font-size:12px';
+      card.innerHTML = '<strong>' + esc(e.ev) + ': ' + esc(e.obj.name || '') + '</strong><pre>' +
+        esc(JSON.stringify(e.obj, null, 2)) + '</pre>';
+      cards.appendChild(card);
+    }
+  }
+  if (out) out.textContent = t.result;
+}
+async function runAgentStream(prompt, mode, pinMobile) {
+  const t = { id: ++activeThreadId, prompt, events: [], result: '' };
+  agentThreads.push(t);
+  renderThreads();
+  renderThread(t);
+  agentController = new AbortController();
   try {
     const r = await fetch('/api/v1/agent/stream', {
       method: 'POST',
+      signal: agentController.signal,
       headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt, mode, lang: activeLang, include_mobile_frame: pinMobile })
     });
     if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()));
-    const raw = await r.text();
-    const blocks = raw.split(/\n\n/);
-    for (const blk of blocks) {
-      if (!blk.trim()) continue;
-      let ev = 'message', dataStr = '';
-      for (const line of blk.split('\n')) {
-        if (line.startsWith('event: ')) ev = line.slice(7).trim();
-        else if (line.startsWith('data: ')) dataStr = line.slice(6);
-      }
-      if (!dataStr) continue;
-      const obj = JSON.parse(dataStr);
-      if (ev === 'context') {
-        document.getElementById('ideCtxBadge').textContent = obj.used_tokens + ' / ' + obj.max_tokens + ' tok';
-      } else if (ev === 'jev') {
-        document.getElementById('ideJevOut').textContent = JSON.stringify(obj, null, 2);
-      } else if (ev === 'thought') {
-        document.getElementById('ideThoughts').textContent +=
-          '[' + obj.step + '] ' + obj.title + ': ' + obj.detail + '\n';
-      } else if (ev === 'tool_call' || ev === 'tool_result') {
-        document.getElementById('ideToolsLog').textContent += ev + ': ' + JSON.stringify(obj) + '\n';
-      } else if (ev === 'token') {
-        document.getElementById('ideStreamOut').textContent += obj.text;
+    if (!r.body) throw new Error('no streaming body (buffered response)');
+    const reader = r.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let split;
+      while ((split = buffer.indexOf('\n\n')) >= 0) {
+        const block = buffer.slice(0, split);
+        buffer = buffer.slice(split + 2);
+        let ev = 'message', dataStr = '';
+        for (const line of block.split('\n')) {
+          if (line.startsWith('event: ')) ev = line.slice(7).trim();
+          else if (line.startsWith('data: ')) dataStr = line.slice(6);
+        }
+        if (!dataStr) continue;
+        let obj;
+        try { obj = JSON.parse(dataStr); } catch (_) { continue; }
+        t.events.push({ ev, obj });
+        if (ev === 'context') {
+          const badge = document.getElementById('ideCtxBadge');
+          if (badge) badge.textContent = obj.used_tokens + ' / ' + obj.max_tokens + ' tok';
+        } else if (ev === 'jev') {
+          const jev = document.getElementById('ideJevOut');
+          if (jev) jev.textContent = JSON.stringify(obj, null, 2);
+        } else if (ev === 'token') {
+          t.result += obj.text;
+          const out = document.getElementById('ideStreamOut');
+          if (out) out.textContent = t.result;
+        }
+        renderThread(t);
       }
     }
   } catch (e) {
-    document.getElementById('ideStreamOut').textContent = 'SSE error: ' + e.message;
+    t.result += (t.result ? '\n' : '') +
+      (e.name === 'AbortError' ? 'STOPPED' : 'SSE error: ' + e.message);
+    const out = document.getElementById('ideStreamOut');
+    if (out) out.textContent = t.result;
+  } finally {
+    agentController = null;
+  }
+}
+if (ideRunBtn) ideRunBtn.addEventListener('click', () => {
+  const prompt = (document.getElementById('idePrompt').value || '').trim();
+  const mode = document.getElementById('ideMode').value || 'shwty';
+  const pinMobile = !!(document.getElementById('pinMobile') && document.getElementById('pinMobile').checked);
+  runAgentStream(prompt, mode, pinMobile);
+});
+if (ideStopBtn) ideStopBtn.addEventListener('click', () => {
+  if (agentController) agentController.abort();
+});
+if (ideRegenBtn) ideRegenBtn.addEventListener('click', () => {
+  const t = agentThreads.find(x => x.id === activeThreadId);
+  if (t && t.prompt) {
+    runAgentStream(t.prompt, document.getElementById('ideMode').value || 'shwty',
+      !!(document.getElementById('pinMobile') && document.getElementById('pinMobile').checked));
   }
 });
+if (ideNewThreadBtn) ideNewThreadBtn.addEventListener('click', () => {
+  const t = { id: ++activeThreadId, prompt: '', events: [], result: '' };
+  agentThreads.push(t);
+  renderThreads();
+  renderThread(t);
+});
+if (ideThreadSelect) ideThreadSelect.addEventListener('change', () => {
+  activeThreadId = Number(ideThreadSelect.value);
+  const t = agentThreads.find(x => x.id === activeThreadId);
+  if (t) {
+    renderThread(t);
+    const p = document.getElementById('idePrompt');
+    if (p) p.value = t.prompt;
+  }
+});
+renderThreads();
 
 refresh();
 loadSettings();

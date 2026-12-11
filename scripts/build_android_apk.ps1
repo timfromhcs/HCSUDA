@@ -1,12 +1,22 @@
 # Headless Android APK build for SHWTY Mobile (no Gradle/Android Studio).
 # Requires: Android SDK 35 with build-tools 35.0.1 + platform android-35, and JDK 17.
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'
 $repo = Split-Path -Parent $PSScriptRoot
+
+# V29-001: prefer Android Studio JBR for javac/jar/d8/apksigner.
+$jbrHome = 'C:\Program Files\Android\Android Studio\jbr'
+$jbrBin = Join-Path $jbrHome 'bin'
+if (Test-Path -LiteralPath $jbrBin) {
+    $env:JAVA_HOME = $jbrHome
+    $env:PATH = "$jbrBin;$env:PATH"
+}
 
 $sdkCandidates = @(
     (Join-Path $env:LOCALAPPDATA 'Android\Sdk'),
     $env:ANDROID_SDK_ROOT,
-    $env:ANDROID_HOME
+    $env:ANDROID_HOME,
+    'D:\Android\Sdk',
+    'C:\Android\Sdk'
 ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
 $sdk = $null
 foreach ($candidate in $sdkCandidates) {
@@ -64,17 +74,17 @@ $unsigned = Join-Path $work 'shwty-unsigned.apk'
 $aligned = Join-Path $work 'shwty-aligned.apk'
 $outDir = Join-Path $repo 'artifacts'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$outApk = Join-Path $outDir 'SHWTY-Mobile-v10.2.0-rc.3.apk'
+$outApk = Join-Path $outDir 'SHWTY-Mobile-v17.0.0.apk'
 
 Write-Host '1/7 aapt2 link (manifest + assets)'
 & $aapt2 link -o $unsigned --manifest (Join-Path $appDir 'AndroidManifest.xml') `
     -I $androidJar -A $assetsDir.Replace('\', '/') --min-sdk-version 24 --target-sdk-version 35 `
-    --version-code 100100 --version-name 10.1.0
+    --version-code 170000 --version-name 17.0.0
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed ($LASTEXITCODE)" }
 
 Write-Host '2/7 javac (Java 8 bytecode)'
 $sources = Get-ChildItem -Recurse -Filter *.java (Join-Path $appDir 'java') | ForEach-Object { $_.FullName }
-& javac -source 8 -target 8 -encoding UTF-8 -classpath "$androidJar;$ortClasses" -d $classesDir $sources
+& javac -source 8 -target 8 -Xlint:-options -encoding UTF-8 -classpath "$androidJar;$ortClasses" -d $classesDir $sources
 if ($LASTEXITCODE -ne 0) { throw "javac failed ($LASTEXITCODE)" }
 
 Write-Host '3/7 d8 (dex)'

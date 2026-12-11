@@ -26,6 +26,7 @@
 #include <filesystem>
 #include <functional>
 #include <fstream>
+#include <iterator>
 #include <initializer_list>
 #include <random>
 #include <string>
@@ -985,6 +986,51 @@ std::string handleRequest(const std::string& method, const std::string& target,
     if (method == "GET" && path == "/api/v1/health") {
         return response(200, "{\"status\":\"ok\",\"local_only\":true}");
     }
+    /* V29-005: metadata-only skills discovery. Reads name/description from
+     * SKILL.md frontmatter under ./skills; never reads the body, never executes
+     * skill content, never contacts the network. Missing directory = empty list. */
+    if (method == "GET" && path == "/api/v1/skills") {
+        std::string json = "{\"ok\":true,\"skills\":[";
+        std::error_code ec;
+        const std::filesystem::path root = std::filesystem::current_path(ec) / "skills";
+        bool first = true;
+        if (!ec && std::filesystem::is_directory(root, ec)) {
+            for (std::filesystem::directory_iterator it(root, ec), end;
+                 it != end && !ec; it.increment(ec)) {
+                if (!it->is_directory(ec)) continue;
+                std::ifstream in(it->path() / "SKILL.md", std::ios::binary);
+                if (!in) continue;
+                const std::string text((std::istreambuf_iterator<char>(in)),
+                                       std::istreambuf_iterator<char>());
+                auto field = [&text](const std::string& key) -> std::string {
+                    const std::string needle = "\n" + key + ":";
+                    size_t pos = text.find(needle);
+                    if (pos == std::string::npos &&
+                        text.compare(0, key.size() + 1, key + ":") == 0) {
+                        pos = 0;
+                    }
+                    if (pos == std::string::npos) return {};
+                    pos = text.find(':', pos) + 1;
+                    while (pos < text.size() && (text[pos] == ' ' || text[pos] == '\t')) ++pos;
+                    size_t stop = text.find('\n', pos);
+                    if (stop == std::string::npos) stop = text.size();
+                    std::string value = text.substr(pos, stop - pos);
+                    if (!value.empty() && value.back() == '\r') value.pop_back();
+                    return value;
+                };
+                const std::string name = field("name");
+                const std::string description = field("description");
+                if (name.empty() || description.empty()) continue;
+                if (!first) json += ",";
+                first = false;
+                json += "{\"name\":\"" + escapeJson(name) + "\",\"description\":\"" +
+                        escapeJson(description) + "\",\"path\":\"" +
+                        escapeJson(it->path().filename().string()) + "\"}";
+            }
+        }
+        json += "]}";
+        return response(200, json);
+    }
     /* LAN pairing: the only pre-auth, state-changing endpoint, and it exists only when the
      * operator explicitly enabled LAN mode with a pairing code. Loopback defaults never expose it. */
     if (method == "POST" && path == "/api/v1/mobile/pair") {
@@ -1323,6 +1369,8 @@ std::string handleRequest(const std::string& method, const std::string& target,
         const std::string repo = jsonStrField("repo");
         const std::string file = jsonStrField("file");
         const std::string token = jsonStrField("token");
+        const std::string revision = jsonStrField("revision");
+        const std::string sha256 = jsonStrField("sha256");
         /* json.dumps style output can carry a space after the colon; accept both. */
         const bool confirm = body.find("\"confirm\":true") != std::string::npos ||
                              body.find("\"confirm\": true") != std::string::npos;
@@ -1353,7 +1401,8 @@ std::string handleRequest(const std::string& method, const std::string& target,
                                            "downloads are explicit actions; send confirm:true"));
         }
         uint64_t id = 0;
-        switch (config.downloadJobs->submit(repo, file, expectedBytes, confirm, token, id)) {
+        switch (config.downloadJobs->submit(repo, file, expectedBytes, confirm, token,
+                                            revision, sha256, id)) {
         case hcs::service::SubmitDownloadJob::accepted:
             return response(202, "{\"id\":" + std::to_string(id) + "}",
                             "Location: /api/v1/models/hf/download/" + std::to_string(id) + "\r\n");
@@ -1380,8 +1429,10 @@ std::string handleRequest(const std::string& method, const std::string& target,
         std::string json = "{\"id\":" + std::to_string(snap->id) +
                            ",\"state\":\"" + hcs::service::downloadJobStateName(snap->state) +
                            "\",\"repo\":\"" + escapeJson(snap->repo) +
-                           "\",\"file\":\"" + escapeJson(snap->file) +
-                           "\",\"received_bytes\":" + std::to_string(snap->received_bytes) +
+                            "\",\"file\":\"" + escapeJson(snap->file) +
+                            "\",\"revision\":\"" + escapeJson(snap->revision) +
+                            "\",\"sha256\":\"" + escapeJson(snap->expected_sha256) +
+                            "\",\"received_bytes\":" + std::to_string(snap->received_bytes) +
                            ",\"expected_bytes\":" + std::to_string(snap->expected_bytes) +
                            ",\"progress\":" + std::to_string(snap->progress);
         if (!snap->error.empty()) {

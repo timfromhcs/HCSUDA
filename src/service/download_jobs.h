@@ -36,6 +36,8 @@ struct DownloadJobSnapshot {
     DownloadJobState state = DownloadJobState::queued;
     std::string repo;
     std::string file;
+    std::string revision = "main"; /* pinned HF revision, never implicit main */
+    std::string expected_sha256;    /* optional 64-hex digest from HF LFS metadata */
     std::string target_path;      /* final path inside the model dir */
     uint64_t expected_bytes = 0;  /* from HF metadata; 0 = unknown */
     uint64_t received_bytes = 0;  /* helper progress (polled line) */
@@ -61,7 +63,8 @@ public:
     void configure(const StartConfig& config);
     SubmitDownloadJob submit(const std::string& repo, const std::string& file,
                              uint64_t expectedBytes, bool confirm,
-                             const std::string& hfToken, uint64_t& id);
+                             const std::string& hfToken, const std::string& revision,
+                             const std::string& sha256, uint64_t& id);
     std::optional<DownloadJobSnapshot> get(uint64_t id) const;
     CancelDownloadJob cancel(uint64_t id);
 

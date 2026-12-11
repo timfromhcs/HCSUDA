@@ -528,6 +528,10 @@ def openapi_all_routes_contract():
         assert code_of(request(port, "GET", "/api/v1/models/hf/download/1", local)) == 401
         covered.add("/api/v1/models/hf/download/{id}")
 
+        skills = request(port, "GET", "/api/v1/skills", auth, timeout=10)
+        assert code_of(skills) == 200 and b'"skills":[' in skills
+        covered.add("/api/v1/skills")
+
     assert covered == expected_paths, f"missing={expected_paths - covered} extra={covered - expected_paths}"
     print(f"OPENAPI_LIVE_ROUTES_PASS covered={len(covered)}/{len(expected_paths)}")
 

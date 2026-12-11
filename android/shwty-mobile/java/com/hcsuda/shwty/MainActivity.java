@@ -160,12 +160,15 @@ public final class MainActivity extends Activity {
         addChip(row, "Plan", "Draft a short step-by-step plan for a task");
         addChip(row, "Calc", "/calc 2*(3+4)");
         addChip(row, "Status", "/status");
+        addChip(row, "Shell", "/shell pwd");
         addChip(row, "RSI", "/rsi local assistance");
         addChip(row, "Image", "/image neon lab");
         addChip(row, "Train", "/train example");
         addChip(row, "Web", "/web https://example.com");
         addChip(row, "Self-test", "/selftest");
         addActionChip(row, "Install", this::showInstallDialog);
+        addActionChip(row, "Start svc", () -> toggleService(true));
+        addActionChip(row, "Stop svc", () -> toggleService(false));
         addActionChip(row, "Clear", this::confirmClear);
         return hsv;
     }
@@ -200,6 +203,39 @@ public final class MainActivity extends Activity {
         TextView chip = chip(label);
         chip.setOnClickListener(v -> onClick.run());
         row.addView(chip);
+    }
+
+    private void toggleService(boolean start) {
+        if (start && android.os.Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                        android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                    new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 2001);
+            return;
+        }
+        android.content.Intent intent =
+                new android.content.Intent(this, ShwtyForegroundService.class);
+        if (start) {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(intent);
+            } else {
+                startService(intent);
+            }
+            status.setText("Local service: starting");
+        } else {
+            stopService(intent);
+            status.setText("Local service: stopped");
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 2001 && grantResults.length > 0 &&
+                grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            toggleService(true);
+        }
     }
 
     private void showInstallDialog() {
@@ -333,7 +369,7 @@ public final class MainActivity extends Activity {
         bar.setBackground(UiKit.rounded(UiKit.SURFACE, 0));
 
         input = new EditText(this);
-        input.setHint("Message or /calc /rsi /image /train /status /web /selftest");
+        input.setHint("Message or /calc /shell /rsi /image /train /status /web /selftest");
         input.setHintTextColor(UiKit.MUTED);
         input.setTextColor(UiKit.TEXT);
         input.setTextSize(14f);
@@ -671,6 +707,11 @@ public final class MainActivity extends Activity {
             ui.post(() -> addBubble("Tool (gguf catalog)", result));
             return;
         }
+        if (text.startsWith("/shell ")) {
+            final String result = LocalTools.shell(this, text.substring(7).trim());
+            ui.post(() -> addBubble("Tool (app shell)", result));
+            return;
+        }
         if (text.startsWith("/web ")) {
             final String result = LocalTools.web(this, text.substring(5).trim());
             ui.post(() -> addBubble("Tool", result));
@@ -724,6 +765,7 @@ public final class MainActivity extends Activity {
         appendTranscript("SHWTY", shown);
         if (engine != null && engine.lastTiming() != null && !engine.lastTiming().isEmpty()) {
             ui.post(() -> addMeta("Generation: " + engine.lastTiming()));
+            writeProof("last_timing.txt", engine.lastTiming());
         }
     }
 
@@ -753,13 +795,14 @@ public final class MainActivity extends Activity {
         String calc = LocalTools.calc("2*(3+4)");
         String image = "{\"ok\":" + (LocalTools.image(this, "selftest").length() > 1000) + "}";
         String train = LocalTools.train(this, "selftest-example");
+        String shell = LocalTools.shell(this, "pwd");
         /* V21-009: catalog probe proves the GGUF reader survives a real call
            (empty dir -> count:0, ok:true) without loading any weights. */
         String gguf = LocalGgufCatalog.toJson(
                 LocalGgufCatalog.scan(new File(getFilesDir(), "hcsuda-model")));
         String report = "{\"app\":\"SHWTY Mobile\",\"result\":\"SELFTEST_PASS\",\"model\":" + model
                 + ",\"calc\":" + calc + ",\"image\":" + image + ",\"train\":" + train
-                + ",\"gguf\":" + gguf
+                + ",\"gguf\":" + gguf + ",\"shell\":" + shell
                 + ",\"web_default\":false}";
         writeProof("selftest.json", report);
         ui.post(() -> {

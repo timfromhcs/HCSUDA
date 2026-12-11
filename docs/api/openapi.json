@@ -339,10 +339,14 @@
         }
       }
     },
-      "/api/v1/kernels": {
+    "/api/v1/kernels": {
       "get": {
         "summary": "List built-in compute kernels (read-only registry introspection)",
-        "security": [{"bearerAuth": []}],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Kernel registry",
@@ -351,15 +355,23 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "count": {"type": "integer"},
+                    "count": {
+                      "type": "integer"
+                    },
                     "kernels": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "name": {"type": "string"},
-                          "local_size_x": {"type": "integer"},
-                          "semantics": {"type": "string"}
+                          "name": {
+                            "type": "string"
+                          },
+                          "local_size_x": {
+                            "type": "integer"
+                          },
+                          "semantics": {
+                            "type": "string"
+                          }
                         }
                       }
                     }
@@ -368,7 +380,9 @@
               }
             }
           },
-          "401": {"description": "Unauthorized"}
+          "401": {
+            "description": "Unauthorized"
+          }
         }
       }
     },
@@ -767,12 +781,25 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "repo": { "type": "string" },
-                  "file": { "type": "string" },
-                  "bytes": { "type": "integer", "format": "int64" },
-                  "confirm": { "type": "boolean" }
+                  "repo": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string"
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
                 },
-                "required": ["repo", "file", "confirm"]
+                "required": [
+                  "repo",
+                  "file",
+                  "confirm"
+                ]
               }
             }
           }
@@ -885,7 +912,8 @@
             "description": "Unauthorized"
           }
         }
-      },      "post": {
+      },
+      "post": {
         "summary": "Validate, persist and return settings (max 16 KiB body)",
         "requestBody": {
           "required": true,
@@ -1099,6 +1127,31 @@
           },
           "401": {
             "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/skills": {
+      "get": {
+        "security": [],
+        "summary": "Metadata-only local SKILL.md registry discovery",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true,
+                  "skills": [
+                    {
+                      "name": "hcsuda-core",
+                      "description": "Run local Vulkan/CPU compute through HCSUDA.",
+                      "path": "hcsuda-core"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }

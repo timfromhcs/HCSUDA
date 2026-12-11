@@ -86,6 +86,10 @@ This documentation-only update was committed **after** the release; it changes n
 
 These local benchmarks are explicitly **not comparable** to hosted SWE-bench, Terminal-Bench or τ-bench. No pretrained model was trained or downloaded; B-007 remains halted.
 
+### V29 platform work (development ledger — not a published release)
+
+The published stable release remains **v16.0.2** at `73774cb`; the repository version gates still assert 16.0.2. The V29 platform contract (`AGENTS_HCSUDA_V29.md`, §15 amendment) is tracked in `docs/v30/*`. Development artifacts built from it carry a `17.0.0` identity — for example `artifacts/SHWTY-Mobile-v17.0.0.apk` (debug-signed, versionCode 170000, SHA-256 `fdee52a5fb407191…`), installed and selftested in the Android VM — but this is **not** a published release, tag or cloud deployment. Verified: pinned HuggingFace revision/SHA handling with the token moved off the command line, a bounded app-private shell in the Android VM (explicitly **not** Termux and not root), a foreground service with start/stop controls, chunked SSE with threads and tool cards, a `GET /api/v1/skills` registry (OpenAPI 47/47), raw process-restart mobile benchmarks with thermal state, and owner-selectable SVG brand marks. Evidence: [`docs/v30/STATUS.md`](docs/v30/STATUS.md), [`docs/v30/GATES.md`](docs/v30/GATES.md), [`docs/v30/EVIDENCE_INDEX.md`](docs/v30/EVIDENCE_INDEX.md), [`docs/v30/MOBILE_BENCHMARKS.md`](docs/v30/MOBILE_BENCHMARKS.md). Screenshots: [`shwty-selftest.png`](docs/screenshots/v30/shwty-selftest.png), [`shwty-service.png`](docs/screenshots/v30/shwty-service.png), [`studio-agent-stream.png`](docs/screenshots/v30/studio-agent-stream.png). Official Termux embedding still needs an owner licence/ADR, and any tag/release/cloud publication needs explicit owner confirmation; B-007 remains halted.
+
 ### V26/V27 Self-Healing Loop (historical)
 
 V27 was the previous contract; its ledger is historical evidence after v16.0.2. It reconciled stale SHAs, added `sm_61` PTX parity, six visual proofs, SEO metadata, Rust/MSVC/MinGW gates and the v15.0.0 release.

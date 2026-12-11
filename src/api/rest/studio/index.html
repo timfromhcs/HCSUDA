@@ -125,18 +125,27 @@
      </label>
     </div>
     <textarea id="idePrompt" aria-label="Agent IDE Prompt" rows="3">Check my Vulkan devices and optimize a crisp dark cyberpunk lab prompt for SD-Turbo</textarea>
-    <div class="row">
-     <button class="primary" id="ideRunBtn" data-i18n="ide_run">Stream Agent (SSE)</button>
-     <button class="secondary" id="ideJevBtn" data-i18n="ide_jev">System-One JEV Triage</button>
-    </div>
+     <div class="row">
+      <button class="primary" id="ideRunBtn" data-i18n="ide_run">Stream Agent (SSE)</button>
+      <button class="secondary" id="ideStopBtn">Stop</button>
+      <button class="secondary" id="ideRegenBtn">Regenerate</button>
+      <button class="secondary" id="ideJevBtn" data-i18n="ide_jev">System-One JEV Triage</button>
+     </div>
+     <div class="row">
+      <label for="ideThreadSelect">Thread
+        <select id="ideThreadSelect" aria-label="Agent thread"></select>
+      </label>
+      <button class="secondary" id="ideNewThreadBtn">New thread</button>
+     </div>
     <pre id="ideJevOut" aria-live="polite">JEV System-1 standing by (&lt;2ms local routing &amp; rubric score).</pre>
    </section>
   </div>
   <div class="grid">
    <section>
     <h2><span data-i18n="ide_think_t">Sequential Thinking &amp; Tool Execution</span></h2>
-    <pre id="ideThoughts" aria-live="polite">Sequential steps will stream here cleanly.</pre>
-    <pre id="ideToolsLog" aria-live="polite">Tool calls &amp; results appear here.</pre>
+     <pre id="ideThoughts" aria-live="polite">Sequential steps will stream here cleanly.</pre>
+     <pre id="ideToolsLog" aria-live="polite">Tool calls &amp; results appear here.</pre>
+     <div id="ideToolCards" aria-live="polite">Tool cards appear here as structured events arrive.</div>
    </section>
    <section>
     <h2><span data-i18n="ide_out_t">Live Token Output</span></h2>
@@ -314,9 +323,11 @@ hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onn
      <button class="secondary" id="hfSearchBtn">Search Hub</button>
     </div>
     <div class="row">
-     <label for="hfTokenInput">Optional HF token (gated repos, never stored)
-       <input id="hfTokenInput" type="password" autocomplete="off" placeholder="leave empty for keyless access" style="min-width:220px"></label>
-     <button class="primary" id="hfInstallBtn">Install recommended model</button>
+      <label for="hfTokenInput">Optional HF token (gated repos, never stored)
+        <input id="hfTokenInput" type="password" autocomplete="off" placeholder="leave empty for keyless access" style="min-width:220px"></label>
+      <label for="hfRevisionInput">Revision <input id="hfRevisionInput" type="text" placeholder="main or pinned commit SHA" style="min-width:220px"></label>
+      <label for="hfShaInput">Expected SHA-256 <input id="hfShaInput" type="text" placeholder="optional 64 hex digits" style="min-width:220px"></label>
+      <button class="primary" id="hfInstallBtn">Install recommended model</button>
     </div>
     <pre id="hfInstallOut" class="mono" aria-live="polite">Install status not checked yet.</pre>
     <div id="hfResults" aria-live="polite">Search is opt-in: results appear here after you click "Search Hub".</div>
