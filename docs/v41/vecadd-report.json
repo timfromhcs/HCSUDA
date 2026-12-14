@@ -1,0 +1,1 @@
+{"translator":"hcsport/1","translated":1,"translated_construct":"vec_add_f32","operation":"vecadd","index_model":"1d_flat","host_manual":13,"host_unsupported":1,"note":"manual review required for host code and for the i<n guard; dispatch group count must be ceil(n/64)"}

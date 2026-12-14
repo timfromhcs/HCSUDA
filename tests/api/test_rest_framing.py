@@ -532,6 +532,11 @@ def openapi_all_routes_contract():
         assert code_of(skills) == 200 and b'"skills":[' in skills
         covered.add("/api/v1/skills")
 
+        # V40-004: dllm frames endpoint was missing from openapi.json; now documented and covered.
+        frames = request(port, "GET", "/api/v1/dllm/frames", auth, timeout=10)
+        assert code_of(frames) == 200
+        covered.add("/api/v1/dllm/frames")
+
     assert covered == expected_paths, f"missing={expected_paths - covered} extra={covered - expected_paths}"
     print(f"OPENAPI_LIVE_ROUTES_PASS covered={len(covered)}/{len(expected_paths)}")
 

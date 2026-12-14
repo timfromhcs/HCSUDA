@@ -435,3 +435,17 @@ td.num { text-align:right; }
 :root[data-density="compact"] #telemetryOut, :root[data-density="compact"] pre.mono { font-family:ui-monospace, Consolas, monospace; font-size:12px; }
 :root[data-density="compact"] .tab-btn { padding:7px 10px; }
 :root[data-density="compact"] input, :root[data-density="compact"] select, :root[data-density="compact"] textarea { padding:6px 8px; }
+
+/* V42-001 modern responsive polish (additive; pinned tokens/a11y rules above unchanged):
+   fluid type, visible focus, sticky blur appbar, gentle motion (reduced-motion safe). */
+h1 { font-size: clamp(15px, 0.95rem + 0.45vw, 19px); }
+h2 { font-size: clamp(15px, 0.9rem + 0.35vw, 18px); }
+.kpi-v { font-size: clamp(19px, 1.1rem + 0.5vw, 26px); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent); }
+.appbar { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); background: color-mix(in srgb, var(--elevated) 88%, transparent); }
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .card, .preset-card { transition: transform var(--hcs-duration-std) ease, border-color var(--hcs-duration-std) ease; }
+  .card:hover, .preset-card:hover { transform: translateY(-1px); }
+}
