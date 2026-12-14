@@ -173,3 +173,36 @@ fn sm61_target_is_allowed_but_sm60_is_not() {
         "{err:?}"
     );
 }
+
+/* V38-002 corpus expansion: mov.f32 is supported (bit-copy alias) but was
+ * previously untested in this suite; a Pascal sm_61 multi-op chain exercises
+ * the full supported subset on the pinned Pascal target. */
+
+#[test]
+fn mov_f32_aliases_register_and_feeds_later_ops() {
+    let ptx = ".version 7.0\n.target sm_61\n{\n  mov.f32 %r9, %r0;\n  add.f32 %r2, %r9, %r1;\n}\n";
+    let (hcsir, report) = import_text(ptx).expect("import");
+    assert!(hcsir.contains("v0 = add p0, p1"), "{hcsir}");
+    assert!(report.contains("\"operations\":1"), "{report}");
+    hcsuda_ir::parser::compile(&hcsir).expect("compile");
+}
+
+#[test]
+fn sm61_multi_op_chain_lowers_all_supported_opcodes() {
+    let ptx = ".version 7.0\n.target sm_61\n{\n  add.f32 %r0, %r1, %r2;\n  sub.f32 %r3, %r0, %r1;\n  mul.f32 %r4, %r3, %r2;\n  div.approx.f32 %r5, %r4, %r2;\n  min.f32 %r6, %r5, %r1;\n  max.f32 %r7, %r6, %r2;\n  fma.rn.f32 %r8, %r7, %r1, %r2;\n}\n";
+    let (hcsir, report) = import_text(ptx).expect("import");
+    for needle in [
+        "v0 = add p0, p1",
+        "v1 = sub v0, p0",
+        "v2 = mul v1, p1",
+        "v3 = div v2, p1",
+        "v4 = min v3, p0",
+        "v5 = max v4, p1",
+        "v6 = fma v5, p0, p1",
+    ] {
+        assert!(hcsir.contains(needle), "{needle} missing in:\n{hcsir}");
+    }
+    assert!(report.contains("\"target\":\"sm_61\""), "{report}");
+    assert!(report.contains("\"operations\":7"), "{report}");
+    hcsuda_ir::parser::compile(&hcsir).expect("compile");
+}

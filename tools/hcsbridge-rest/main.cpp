@@ -68,6 +68,51 @@ bool sendAll(SOCKET socket, const std::string& bytes)
     return true;
 }
 
+/* V38-003 (partial, honest): SSE responses are framed as HTTP chunked
+ * transfer encoding, one chunk per SSE event, instead of Content-Length.
+ * Generation itself is still buffered inside handleRequest (the handler
+ * builds the full event string) — live producer callbacks are the
+ * documented follow-up in docs/v38/SSE_DESIGN.md. */
+bool sendAnswer(SOCKET socket, const std::string& answer)
+{
+    const size_t split = answer.find("\r\n\r\n");
+    if (split == std::string::npos || answer.find("text/event-stream") == std::string::npos) {
+        return sendAll(socket, answer);
+    }
+    const std::string headers = answer.substr(0, split);
+    const std::string body = answer.substr(split + 4);
+    std::string outHeaders;
+    size_t pos = 0;
+    while (pos < headers.size()) {
+        const size_t eol = headers.find("\r\n", pos);
+        const std::string line = headers.substr(pos, eol == std::string::npos ? std::string::npos : eol - pos);
+        if (line.rfind("Content-Length:", 0) != 0) {
+            outHeaders += line + "\r\n";
+        }
+        if (eol == std::string::npos) {
+            break;
+        }
+        pos = eol + 2;
+    }
+    outHeaders += "Transfer-Encoding: chunked\r\nCache-Control: no-cache\r\n\r\n";
+    if (!sendAll(socket, outHeaders)) {
+        return false;
+    }
+    size_t bpos = 0;
+    while (bpos < body.size()) {
+        const size_t boundary = body.find("\n\n", bpos);
+        const size_t end = boundary == std::string::npos ? body.size() : boundary + 2;
+        const std::string chunk = body.substr(bpos, end - bpos);
+        char sizeLine[32];
+        std::snprintf(sizeLine, sizeof(sizeLine), "%zx\r\n", chunk.size());
+        if (!sendAll(socket, sizeLine) || !sendAll(socket, chunk) || !sendAll(socket, "\r\n")) {
+            return false;
+        }
+        bpos = end;
+    }
+    return sendAll(socket, "0\r\n\r\n");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -335,7 +380,7 @@ int main(int argc, char** argv)
         }
 
         const std::string answer = hcs::rest::respondToFrame(frame, config, &limiter);
-        sendAll(client, answer);
+        sendAnswer(client, answer);
         closesocket(client);
     }
 
