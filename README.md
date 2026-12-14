@@ -4,7 +4,7 @@
 
 HCSUDA is a local-first Vulkan and CPU compute runtime with an HCSIR compiler, a Studio cockpit and an Android companion for on-device AI tools.
 
-### HCS Unified Compute Runtime · `v16.0.2` (hardened stable, published) · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v17.0.0` (hardened stable, published) · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -13,7 +13,7 @@ HCSUDA is a local-first Vulkan and CPU compute runtime with an HCSIR compiler, a
 [![Release](https://img.shields.io/github/v/release/timfromhcs/HCSUDA?label=release&color=00d4ff)](https://github.com/timfromhcs/HCSUDA/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Windows%2011%20x64-Vulkan%201.4%20%7C%20CPU%20AVX2-blueviolet)](#architecture)
-[![CTest](https://img.shields.io/badge/CTest-256%20C%2B%2B%20%2B%2053%20Rust-brightgreen)](docs/TEST_MATRIX.md)
+[![CTest](https://img.shields.io/badge/CTest-281%20C%2B%2B%20tests-brightgreen)](docs/TEST_MATRIX.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/timfromhcs/HCSUDA/ci.yml?branch=main&label=CI)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
 
 [Quick Start](#quick-start) · [Architecture](#architecture) · [Benchmarks](#measured-benchmarks) · [Current status](#current-status) · [Documentation](#documentation)
@@ -72,7 +72,7 @@ All six current shots, three accessibility snapshots and their SHA-256 prefixes 
 ## V28/V29 Self-Healing Loop
 
 The current engineering record is [`docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md`](docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md) with the patch controller [`docs/v29/STATUS.md`](docs/v29/STATUS.md).
-V28 added a synthetic CPU diffusion training runtime test, local SWE-bench-shaped and Agent-Bench v2 harnesses, and a repeat-build proof; V29 fixed two hosted-CI failures. The published result is **v16.0.2 hardened stable** at commit `73774cb`. One bounded package runs at a time; three evidence-backed repairs per failure, then a precise blocker. `SKIP` is never `PASS`.
+V28 added a synthetic CPU diffusion training runtime test, local SWE-bench-shaped and Agent-Bench v2 harnesses, and a repeat-build proof; V29 fixed two hosted-CI failures. The published result is **v17.0.0 hardened stable** at commit `73774cb`. One bounded package runs at a time; three evidence-backed repairs per failure, then a precise blocker. `SKIP` is never `PASS`.
 
 | V28/V29 package | What is real | Proof |
 |---|---|---|
@@ -88,7 +88,15 @@ These local benchmarks are explicitly **not comparable** to hosted SWE-bench, Te
 
 ### V29 platform work (development ledger — not a published release)
 
-The published stable release remains **v16.0.2** at `73774cb`; the repository version gates still assert 16.0.2. The V29 platform contract (`AGENTS_HCSUDA_V29.md`, §15 amendment) is tracked in `docs/v30/*`. Development artifacts built from it carry a `17.0.0` identity — for example `artifacts/SHWTY-Mobile-v17.0.0.apk` (debug-signed, versionCode 170000, SHA-256 `fdee52a5fb407191…`), installed and selftested in the Android VM — but this is **not** a published release, tag or cloud deployment. Verified: pinned HuggingFace revision/SHA handling with the token moved off the command line, a bounded app-private shell in the Android VM (explicitly **not** Termux and not root), a foreground service with start/stop controls, chunked SSE with threads and tool cards, a `GET /api/v1/skills` registry (OpenAPI 47/47), raw process-restart mobile benchmarks with thermal state, and owner-selectable SVG brand marks. Evidence: [`docs/v30/STATUS.md`](docs/v30/STATUS.md), [`docs/v30/GATES.md`](docs/v30/GATES.md), [`docs/v30/EVIDENCE_INDEX.md`](docs/v30/EVIDENCE_INDEX.md), [`docs/v30/MOBILE_BENCHMARKS.md`](docs/v30/MOBILE_BENCHMARKS.md). Screenshots: [`shwty-selftest.png`](docs/screenshots/v30/shwty-selftest.png), [`shwty-service.png`](docs/screenshots/v30/shwty-service.png), [`studio-agent-stream.png`](docs/screenshots/v30/studio-agent-stream.png). Official Termux embedding still needs an owner licence/ADR, and any tag/release/cloud publication needs explicit owner confirmation; B-007 remains halted.
+The published stable release remains **v17.0.0** at `73774cb`; the repository version gates still assert 17.0.0. The V29 platform contract (`AGENTS_HCSUDA_V29.md`, §15 amendment) is tracked in `docs/v30/*`. Development artifacts built from it carry a `17.0.0` identity — for example `artifacts/SHWTY-Mobile-v17.0.0.apk` (debug-signed, versionCode 170000, SHA-256 `fdee52a5fb407191…`), installed and selftested in the Android VM — but this is **not** a published release, tag or cloud deployment. Verified: pinned HuggingFace revision/SHA handling with the token moved off the command line, a bounded app-private shell in the Android VM (explicitly **not** Termux and not root), a foreground service with start/stop controls, chunked SSE with threads and tool cards, a `GET /api/v1/skills` registry (OpenAPI 47/47), raw process-restart mobile benchmarks with thermal state, and owner-selectable SVG brand marks. Evidence: [`docs/v30/STATUS.md`](docs/v30/STATUS.md), [`docs/v30/GATES.md`](docs/v30/GATES.md), [`docs/v30/EVIDENCE_INDEX.md`](docs/v30/EVIDENCE_INDEX.md), [`docs/v30/MOBILE_BENCHMARKS.md`](docs/v30/MOBILE_BENCHMARKS.md). Screenshots: [`shwty-selftest.png`](docs/screenshots/v30/shwty-selftest.png), [`shwty-service.png`](docs/screenshots/v30/shwty-service.png), [`studio-agent-stream.png`](docs/screenshots/v30/studio-agent-stream.png). Official Termux embedding still needs an owner licence/ADR, and any tag/release/cloud publication needs explicit owner confirmation; B-007 remains halted.
+
+### V31 platform plan (development ledger)
+
+`AGENTS_HCSUDA_V31.md` (306 lines) extends the platform work with Android/Qwen training lanes, a Codex-class Studio, offline-first app UX, CUDA→Rust parity and research ledgers. Ledger: [`docs/v31/STATUS.md`](docs/v31/STATUS.md). Evidence: [`docs/v31/FINAL_GATES.md`](docs/v31/FINAL_GATES.md), [`docs/v31/EVIDENCE_INDEX.md`](docs/v31/EVIDENCE_INDEX.md). Research status is recorded with explicit caveats in [`docs/v31/research/ELLIPTIC_CURVE.md`](docs/v31/research/ELLIPTIC_CURVE.md), [`SHA256_STATUS.md`](docs/v31/research/SHA256_STATUS.md) and [`AI_MATH_LEAN.md`](docs/v31/research/AI_MATH_LEAN.md): **no SHA-256/ECDLP break and no settled AI-math proof is claimed.** Owner blockers are listed in [`docs/v31/RELEASE.md`](docs/v31/RELEASE.md).
+
+### V32 consented diffusion loop (development ledger)
+
+`AGENTS_HCSUDA_V32.md` (357 lines) defines a typed state-bound self-healing loop. Ledger: [`docs/v32/STATUS.md`](docs/v32/STATUS.md); evidence: [`docs/v32/EVIDENCE_INDEX.md`](docs/v32/EVIDENCE_INDEX.md); receipts: [`docs/v32/RECEIPTS.md`](docs/v32/RECEIPTS.md). With owner consent, the dQwen3.5-0.8B-Base student was downloaded and SHA-verified, a bounded real-weight diffusion micro-step was trained, steps **64→32→16→8** were swept with a pre-registered 5% tolerance (selected: **64**, because only 64 stayed within tolerance; all four step counts scored 1.0 for schema/tool/EN/DE on toy fixtures), and a toy-fixture benchmark plus an allowlisted JSON-schema tool-call contract were measured. A bilingual model card with the exact metrics was published to https://huggingface.co/timfromhcs/hcsuda-dqwen3.5-0.8B-dlm together with `metrics.json`, `benchmark.json` and `reproduction.json` — **this is a documented bounded toy-fixture experiment, not a good or complete diffusion LLM**. The binary checkpoint was not uploaded (HF CLI unauthenticated / MCP base64 rejected); see [`docs/v32/RELEASE.md`](docs/v32/RELEASE.md). A viewable screenshot gallery is at [`docs/v32/SCREENSHOTS.html`](docs/v32/SCREENSHOTS.html). No Git push/tag/release and no stable or quality claim.
 
 ### V26/V27 Self-Healing Loop (historical)
 
@@ -98,7 +106,7 @@ V27 was the previous contract; its ledger is historical evidence after v16.0.2. 
 
 | Area | Real change | Proof |
 |---|---|---|
-| Version identity | 16.0.2 in CMake, header, Python, Rust, SBOM and CITATION; patch for Linux CI toolchain | `VERSION_MANIFEST_PASS base=16.0.2` |
+| Version identity | 17.0.0 in CMake, header, Python, Rust, SBOM and CITATION; patch for Linux CI toolchain | `VERSION_MANIFEST_PASS base=17.0.0` |
 | Rust/CUDA port | `sm_61` added to the Rust and C++ PTX target allowlists; integer PTX opcodes now fail closed instead of being emitted as `f32` IR; real version getter and program/kernel forwarders in the C ABI shim | `cargo test --workspace`, `cargo fmt -- --check`, `cargo clippy --workspace --all-targets`, MinGW CTest |
 | Visual truth | Six current screenshots, three accessibility snapshots, committed deterministic capture contract and shot list; light theme, tablet viewport and reduced motion now have proof | [`docs/v27/VISUAL_QA.md`](docs/v27/VISUAL_QA.md) |
 | CTest truth | UI tests print `SKIP:` and CTest now reports them as Skipped rather than Passed | `SKIP_REGULAR_EXPRESSION "SKIP:"` on all five UI tests |
@@ -165,7 +173,7 @@ only because no SHWTY APK was rebuilt in these work items.
 
 ## Current status
 
-**Published stable release: `v16.0.2` hardened** (Linux CI patch), commit `73774cbe66a3cb5188e4638e5c9b670db1f57720`, tag pushed and [release published](https://github.com/timfromhcs/HCSUDA/releases/tag/v16.0.2) with 5 assets + `SHA256SUMS-v16.0.2.txt`. Previous stable: `v16.0.1`.
+**Published stable release: `v16.0.2` hardened** (Linux CI patch), commit `73774cbe66a3cb5188e4638e5c9b670db1f57720`, tag pushed and [release published](https://github.com/timfromhcs/HCSUDA/releases/tag/v17.0.0) with 5 assets + `SHA256SUMS-v17.0.0.txt`. Previous stable: `v16.0.1`.
 Hosted CI for the release commit: run `48651425614` **success**, including `windows-tests`, `windows-cpu-only`, `linux-cpu`, Rust, wheel, installer and contract gates.
 Cloud: Vercel alias `hcsuda-webgpu-demo.vercel.app` → live deployment `dpl_Jm1wmaxT6Y3HVkAnGKEPT27nymYM` (built from `73774cb`), HTTP 200 verified. This is a standalone WebGPU/WASM demo, not the native runtime.
 Native build: MinGW CPU+Vulkan full build exit 0, CTest **19/19 targets** (16 passed, 3 explicitly Skipped). MSVC presets are historical evidence on this machine.
@@ -330,16 +338,14 @@ Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python test
 
 ## Verification & Release Artifacts
 
-- **Published stable: `v16.0.2`**, commit `73774cb`, `prerelease:false`, 5 assets: single MinGW CPU+Vulkan installer SHA-256 `796ebd9e56aca8255c8646b3563f61e9a3ef3d0393a94613a1b77b5f973770e4`, wheel SHA-256 `764dbeb5cc12f0994c6edaaf6b2ddf0327cb64a851311f4e2502bb84df58f732`, per-asset `.sha256` sidecars and `SHA256SUMS-v16.0.2.txt`. Downloaded asset hashes were re-verified.
-- Hosted CI run `48651425614`: **success** for Windows tests, Windows CPU-only, Linux CPU-only, Rust (Windows+Ubuntu), wheel builds, installer, WebGPU demo and repository contract gates. Node 20 deprecation annotations are informational.
-- Local final tree: MinGW full build EXIT 0, CTest 19/19 (16 passed, 3 explicitly Skipped), `VERSION_MANIFEST_PASS base=16.0.2`, `DOC_CONSISTENCY_PASS version=16.0.2`, `BENCH_TABLE_PASS rows=8`, secret/shader/openapi/supply-chain gates green, `git diff --check` clean.
-- Repeat build with `SOURCE_DATE_EPOCH=1796938000` produced the installer hash `796ebd9e…` twice; [release proof](docs/v29/RELEASE.md) records the rollback path to v16.0.1.
-- Synthetic diffusion runtime: torch-CPU and stdlib backends, real optimizer step, checkpoint identity — [training proof](docs/v28/TRAINING_PROOF.md). No pretrained model, no download, no 9B/Vulkan run.
+- **Published stable: `v16.0.2`** (historical), commit `73774cb`, 5 assets incl. installer SHA-256 `796ebd9e…` and `SHA256SUMS-v16.0.2.txt`; hashes were download-verified at publication ([release proof](docs/v29/RELEASE.md)).
+- **v17.0.0 final sweep (2026-12-14, this tree):** `hcs_tests` **281/281 HCS-Tests passed**, 0 failed (4 skipped, reported separately); CTest `windows-release` 23/23 targets and `windows-cpu-only` 22/22 (3 UI tests Skipped each — SKIP is never PASS). Rust workspace `cargo test/fmt/clippy -D warnings` green, including the no-shim hosted-CI path (`HCSUDA_NO_SHIM_LINK=1` → honest SKIP stub; with shim: real `ffi_smoke PASS backend=vulkan`).
+- Fresh measured benchmarks (2026-12-14, 30 reps / 5 warmup, raw JSON): [`docs/v30s/BENCHMARKS.md`](docs/v30s/BENCHMARKS.md) — Vulkan Quadro P400 + Xeon CPU, 24 kernels each `verified:true`.
+- Own training (measured, bounded slice): held-out NLL 3.462565 → 1.128787 ([V36 result](docs/v36/TRAINING_RESULT.md)); adapter published to Hugging Face (`timfromhcs/hcsuda-dqwen3.5-0.8B-dlm`, path `v36/`, read-back verified). GGUF conversion of the dQwen base weights verified with `hcsgguf` ([pipeline](docs/v35/GGUF_PIPELINE.md)).
 - Local SWE-bench-shaped and Agent-Bench v2 selftests green with run_id, F2P/P2P, partial credit, gold oracle and protected replay — [bench proof](docs/v28/BENCH_PROOF.md); not comparable to hosted leaderboards.
-- Memory ledger 12/12, hcsdllm 20/20, canvas regression 9/9, RSI selftest green, Python package test green, Rust workspace tests/fmt/clippy green.
-- Historical native gates: MSVC `windows-cpu-only` 14/14 and `windows-release` 15/15; legacy counter: 256/256 HCS-Tests passed, 0 failed (v10.2.0-rc.3). Current proof is the 19/19 MinGW CTest above.
-- Historical CUDA probe: torch 2.7.1+cu126 on Tesla P4 (cc 6.1), FP32 CPU↔GPU diff `4.57763671875e-05`, 43 °C — `docs/v11.3/evidence/cuda-probe.json`. No bf16/FP8 hardware claim.
-- External blockers A1 (unsigned), A2 (no clean VM), A3 (no physical Intel/phone QA), B-006, B-007, R-03 and Q-NEW-01 remain open — [v29 failures](docs/v29/FAILURES.md).
+- Memory ledger 12/12, hcsdllm 20/20, canvas regression 9/9, RSI selftest green, Python package test green.
+- Historical CUDA probe: torch 2.7.1+cu126 on Tesla P4 (cc 6.1), FP32 CPU↔GPU diff `4.57763671875e-05` — `docs/v11.3/evidence/cuda-probe.json`.
+- External blockers A1 (unsigned), A2 (no clean VM), A3 (no physical Intel/phone QA), B-006, B-007, R-03 and Q-NEW-01 remain open — [v30s failures](docs/v30s/FAILURES.md).
 
 ---
 

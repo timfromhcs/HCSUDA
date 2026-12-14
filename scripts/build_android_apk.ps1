@@ -76,9 +76,13 @@ $outDir = Join-Path $repo 'artifacts'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $outApk = Join-Path $outDir 'SHWTY-Mobile-v17.0.0.apk'
 
-Write-Host '1/7 aapt2 link (manifest + assets)'
+Write-Host '1/7 aapt2 compile res + link (manifest + assets + res: adaptive icon/strings, V33-002)'
+$resDir = Join-Path $appDir 'res'
+$resZip = Join-Path $work 'res-compiled.zip'
+& $aapt2 compile --dir $resDir -o $resZip
+if ($LASTEXITCODE -ne 0) { throw "aapt2 compile res failed ($LASTEXITCODE)" }
 & $aapt2 link -o $unsigned --manifest (Join-Path $appDir 'AndroidManifest.xml') `
-    -I $androidJar -A $assetsDir.Replace('\', '/') --min-sdk-version 24 --target-sdk-version 35 `
+    -I $androidJar -A $assetsDir.Replace('\', '/') -R $resZip.Replace('\', '/') --auto-add-overlay --min-sdk-version 24 --target-sdk-version 35 `
     --version-code 170000 --version-name 17.0.0
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed ($LASTEXITCODE)" }
 
@@ -95,6 +99,20 @@ if ($LASTEXITCODE -ne 0) { throw "d8 failed ($LASTEXITCODE)" }
 Write-Host '4/7 add classes.dex and native libraries'
 & jar --update --file $unsigned -C $dexDir 'classes.dex'
 if ($LASTEXITCODE -ne 0) { throw "jar update failed ($LASTEXITCODE)" }
+$ndkRoot = 'D:\Android\Sdk\ndk\29.0.14206865'
+$clang = Join-Path $ndkRoot 'toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe'
+$sysroot = Join-Path $ndkRoot 'toolchains\llvm\prebuilt\windows-x86_64\sysroot'
+if (Test-Path -LiteralPath $clang) {
+    foreach ($spec in @(@('arm64-v8a', 'aarch64-linux-android24'), @('x86_64', 'x86_64-linux-android24'))) {
+        $abi = $spec[0]
+        $triple = $spec[1]
+        $outSo = Join-Path $nativeDir ('lib\' + $abi + '\libshwtytrain.so')
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $outSo) | Out-Null
+        & $clang --target=$triple --sysroot=$sysroot -x c -shared -fPIC -O2 `
+            -o $outSo (Join-Path $appDir 'jni\train_bridge.cpp')
+        if ($LASTEXITCODE -ne 0) { throw "NDK bridge build failed for $abi ($LASTEXITCODE)" }
+    }
+}
 foreach ($lib in Get-ChildItem -Recurse -Filter *.so $nativeDir) {
     $relative = $lib.FullName.Substring($nativeDir.Length + 1).Replace('\', '/')
     & jar --update --file $unsigned -C $nativeDir $relative

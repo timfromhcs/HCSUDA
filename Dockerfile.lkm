@@ -1,0 +1,8 @@
+# V34-001 container lane (declarative; GPU passthrough currently blocked, see docs/v34/CUDA_RE_PROBE.md)
+# CPU lane is runnable today; the GPU smoke needs a working --gpus path on this host.
+FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
+RUN apt-get update && apt-get install -y --no-install-recommends cmake ninja-build g++ python3 python3-pip git && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY . /src
+RUN cmake -S . -B build/linux-cpu -G Ninja -DCMAKE_BUILD_TYPE=Release -DHCS_ENABLE_VULKAN=OFF -DHCS_BUILD_TESTS=ON -DHCS_BUILD_TOOLS=ON && cmake --build build/linux-cpu -j2
+CMD ["ctest", "--test-dir", "build/linux-cpu", "--output-on-failure"]

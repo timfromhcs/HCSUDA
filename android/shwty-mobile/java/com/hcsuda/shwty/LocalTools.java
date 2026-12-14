@@ -173,12 +173,38 @@ final class LocalTools {
             byte[] buffer = new byte[4096];
             java.io.InputStream in = connection.getInputStream();
             int read;
-            while ((read = in.read(buffer)) > 0 && out.size() < 8192) out.write(buffer, 0, Math.min(read, 8192 - out.size()));
+            while ((read = in.read(buffer)) > 0 && out.size() < 65536) out.write(buffer, 0, Math.min(read, 65536 - out.size()));
             in.close();
         }
         connection.disconnect();
+        String html = new String(out.toByteArray(), StandardCharsets.UTF_8);
+        // V34-004 built-in browser tool (bounded): accessibility-lite view —
+        // page title + first links instead of a raw HTML flood. Opt-in and
+        // scheme checks above stay mandatory; no cookies are stored/sent.
+        String title = "";
+        java.util.regex.Matcher tm = java.util.regex.Pattern
+                .compile("(?is)<title[^>]*>(.*?)</title>").matcher(html);
+        if (tm.find()) {
+            title = tm.group(1).replaceAll("\\s+", " ").trim();
+            if (title.length() > 200) title = title.substring(0, 200);
+        }
+        StringBuilder links = new StringBuilder("[");
+        java.util.regex.Matcher lm = java.util.regex.Pattern
+                .compile("(?i)<a\\s[^>]*href\\s*=\\s*\"([^\"]+)\"").matcher(html);
+        int linkCount = 0;
+        while (lm.find() && linkCount < 20) {
+            String href = lm.group(1).trim();
+            if (href.startsWith("http://") || href.startsWith("https://")) {
+                if (linkCount > 0) links.append(',');
+                links.append(quote(href));
+                linkCount++;
+            }
+        }
+        links.append(']');
+        String body = html.length() > 4096 ? html.substring(0, 4096) : html;
         return "{\"ok\":" + (code == 200) + ",\"status\":" + code + ",\"bytes\":" + out.size()
-                + ",\"prompt_sent\":false,\"body\":" + quote(new String(out.toByteArray(), StandardCharsets.UTF_8)) + "}";
+                + ",\"title\":" + quote(title) + ",\"links\":" + links
+                + ",\"prompt_sent\":false,\"body\":" + quote(body) + "}";
     }
 
     static String shell(Context context, String command) {
@@ -260,6 +286,25 @@ final class LocalTools {
         }
         in.close();
         return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    static {
+        System.loadLibrary("shwtytrain");
+    }
+    private static native float[] nativeMicroStep(float[] input, float target, float lr);
+
+    static String trainNative() {
+        float[] input = new float[8];
+        for (int i = 0; i < input.length; i++) input[i] = 1.0f + i * 0.25f;
+        float[] out = nativeMicroStep(input, 0.5f, 0.1f);
+        if (out == null || out.length != input.length) {
+            return "{\"ok\":false,\"error\":\"native step failed\"}";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (float v : out) sb.append(String.format(Locale.US, "%.4f,", v));
+        return "{\"ok\":true,\"synthetic\":true,\"weight_update\":false"
+                + ",\"label\":\"bounded synthetic NDK micro-step, not a trained model\""
+                + ",\"steps\":1,\"n\":" + out.length + ",\"digest\":\"" + sha256(sb.toString()) + "\"}";
     }
 
     static String sha256(String text) {

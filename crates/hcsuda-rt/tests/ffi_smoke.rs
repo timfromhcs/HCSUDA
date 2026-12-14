@@ -8,12 +8,22 @@
 //!
 //! If the shim is not present the test SKIPs honestly — CI runners without a
 //! C++ build report SKIP, not PASS.
+//!
+//! V30-002: the whole FFI body is cfg-gated on `hcsuda_shim_linked`, which
+//! build.rs only emits when it actually linked the shim import library.
+//! Without the gate, the test binary (which links the hcsuda_rt rlib and
+//! thus its `hcsShim*` extern references) fails at link time on hosts
+//! without a built shim — e.g. hosted Ubuntu CI run 48660157365 — before
+//! the runtime SKIP below could ever execute.
 
+#[cfg(hcsuda_shim_linked)]
 use std::path::PathBuf;
+#[cfg(hcsuda_shim_linked)]
 use std::process::Command;
 
 /// Locates and copies the shim next to the test binary so the OS loader finds
 /// it, then returns the temp copy path. Returns None when the shim is missing.
+#[cfg(hcsuda_shim_linked)]
 fn ensure_shim_available() -> Option<PathBuf> {
     let candidates: Vec<PathBuf> = if let Ok(path) = std::env::var("HCSUDA_SHIM_PATH") {
         vec![PathBuf::from(path)]
@@ -23,6 +33,8 @@ fn ensure_shim_available() -> Option<PathBuf> {
             "build/v12-windows-tests/RelWithDebInfo/hcsuda_shim.dll",
             "build/windows-tests/RelWithDebInfo/hcsuda_shim.dll",
             "build/windows-tests/Release/hcsuda_shim.dll",
+            "build/windows-release/Release/hcsuda_shim.dll",
+            "build/windows-cpu-only/Release/hcsuda_shim.dll",
             "build/libhcsuda_shim.so",
         ]
         .iter()
@@ -42,6 +54,7 @@ fn ensure_shim_available() -> Option<PathBuf> {
 /// Checks the shim's exported symbols through `dumpbin`-free means: loading
 /// succeeds only if every referenced symbol resolved. Any missing forwarder
 /// fails the process at load time, which the test surfaces as a panic.
+#[cfg(hcsuda_shim_linked)]
 #[test]
 fn ffi_init_enumerate_dispatch_parity() {
     let Some(_shim) = ensure_shim_available() else {
@@ -153,4 +166,10 @@ fn ffi_init_enumerate_dispatch_parity() {
         if device_index == 1 { "vulkan" } else { "cpu" },
         a.len()
     );
+}
+
+#[cfg(not(hcsuda_shim_linked))]
+#[test]
+fn ffi_skipped_shim_not_linked() {
+    eprintln!("SKIP: hcsuda_shim not linked (no import library found); FFI smoke not run");
 }

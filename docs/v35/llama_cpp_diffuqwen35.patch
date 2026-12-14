@@ -1,0 +1,25 @@
+﻿diff --git a/conversion/__init__.py b/conversion/__init__.py
+index 046a38195..ba1f38c5b 100644
+--- a/conversion/__init__.py
++++ b/conversion/__init__.py
+@@ -308,6 +308,7 @@ TEXT_MODEL_MAP: dict[str, str] = {
+     "Qwen3_5MoeForCausalLM": "qwen",
+     "Qwen3_5MoeForConditionalGeneration": "qwen",
+     "Qwen3_5TextModel": "qwen",
++    "DiffuQwen35": "qwen",
+     "Qwen4ExpForCausalLM": "qwen4exp",
+     "Qwen4ExpForConditionalGeneration": "qwen4exp",
+     "Qwen4MoeForCausalLM": "qwen4exp",
+diff --git a/conversion/qwen.py b/conversion/qwen.py
+index f65aea356..574a0e937 100644
+--- a/conversion/qwen.py
++++ b/conversion/qwen.py
+@@ -758,7 +758,7 @@ class _Qwen35MRopeMixin:
+             self.gguf_writer.add_rope_dimension_sections(self._QWEN35_DEFAULT_MROPE_SECTION)
+ 
+ 
+-@ModelBase.register("Qwen3_5ForConditionalGeneration", "Qwen3_5ForCausalLM", "Qwen3_5TextModel")
++@ModelBase.register("Qwen3_5ForConditionalGeneration", "Qwen3_5ForCausalLM", "Qwen3_5TextModel", "DiffuQwen35")
+ @ModelBase.example("Qwen/Qwen3.5-9B")
+ class Qwen3_5TextModel(_Qwen35MRopeMixin, _LinearAttentionVReorderBase):
+     model_arch = gguf.MODEL_ARCH.QWEN35

@@ -622,6 +622,50 @@ if (__hfQuery) __hfQuery.addEventListener('keydown', (e) => { if (e.key === 'Ent
 const __hfInstallBtn = document.getElementById('hfInstallBtn');
 if (__hfInstallBtn) __hfInstallBtn.addEventListener('click', installRecommendedModel);
 
+// V33-001: beginner Get Started flow reusing the existing HF endpoints above.
+async function runGetStartedCheck() {
+  const out = document.getElementById('gsCheckOut');
+  if (!out) return;
+  out.textContent = 'Checking this PC…';
+  try {
+    const [health, profile] = await Promise.all([
+      get('/api/v1/health').catch(() => ({})),
+      hfProfile().catch(() => ({}))
+    ]);
+    const device = profile.device || health.device || 'your PC';
+    const usable = profile.usable_bytes ? fmtBytes(profile.usable_bytes) : 'unknown';
+    out.textContent = '✅ Ready on ' + device + '. Safe model budget: ' + usable +
+      ' (planning value). Step 2: pick a small model — it will fit.';
+  } catch (e) {
+    out.textContent = '⚠️ Check failed: ' + e.message + ' — the Model Hub below still works.';
+  }
+}
+const __gsCheckBtn = document.getElementById('gsCheckBtn');
+if (__gsCheckBtn) __gsCheckBtn.addEventListener('click', runGetStartedCheck);
+document.querySelectorAll('.gs-repo-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const repo = btn.getAttribute('data-repo');
+    const modelsTab = document.querySelector('.tab-btn[data-tab="models"]');
+    if (modelsTab) modelsTab.click();
+    const q = document.getElementById('hfQuery');
+    if (q) q.value = repo;
+    if (repo === 'UT-IFML/dQwen3.5-0.8B-Base') {
+      // V34 QA fix: this repo ships safetensors, no GGUF — the GGUF tree
+      // endpoint dead-ends (HTTP 502). Download the pinned file directly
+      // through the existing confirmed download job instead.
+      const out = document.getElementById('hfDetail');
+      startHfDownload(repo, 'model.safetensors', 1504822808, out || undefined);
+      return;
+    }
+    loadHfTree(repo);
+  });
+});
+const __gsOpenBtn = document.getElementById('gsOpenModelsBtn');
+if (__gsOpenBtn) __gsOpenBtn.addEventListener('click', () => {
+  const modelsTab = document.querySelector('.tab-btn[data-tab="models"]');
+  if (modelsTab) modelsTab.click();
+});
+
 async function loadSettings() {
   try {
     const s = await get('/api/v1/settings');
@@ -732,7 +776,7 @@ document.getElementById('submitJob').addEventListener('click', async () => {
         : e.message;
   }
 });
-document.getElementById('mcpTools').innerHTML = table([
+const staticMcpTools = [
   { name: 'hcsuda_status', scope: 'Runtime version, device count, active backend' },
   { name: 'hcsuda_list_devices', scope: 'Vulkan and CPU device inventory + capability tiers' },
   { name: 'hcsuda_get_memory_budget', scope: 'Driver-reported heap, budget and usage bytes' },
@@ -745,7 +789,46 @@ document.getElementById('mcpTools').innerHTML = table([
   { name: 'hcsuda_translate_cuda', scope: 'Translate CUDA kernel snippet to HCSIR/GLSL' },
   { name: 'hcsuda_vlm_capabilities', scope: 'Report Vision-Language Model multimodal capabilities' },
   { name: 'hcsuda_qlora_status', scope: 'Report 4-bit/8-bit QLoRA and LoRA adapter support' }
-], [{ key: 'name', label: 'MCP Tool' }, { key: 'scope', label: 'Scope' }]);
+];
+async function loadMcpTools() {
+  const host = document.getElementById('mcpTools');
+  if (!host) return;
+  try {
+    const body = JSON.stringify({
+      jsonrpc: '2.0', id: 1, method: 'tools/list',
+      params: {_meta: {
+        'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+        'io.modelcontextprotocol/clientCapabilities': {}
+      }}
+    });
+    const r = await fetch('/mcp', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + TOKEN,
+        'Content-Type': 'application/json',
+        'MCP-Protocol-Version': '2026-07-28',
+        'Mcp-Method': 'tools/list'
+      },
+      body
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const reply = await r.json();
+    const tools = ((reply.result && reply.result.tools) || []).map(t =>
+      ({ name: t.name, scope: t.description || '' }));
+    if (tools.length) {
+      host.innerHTML = table(tools, [{ key: 'name', label: 'MCP Tool (live)' },
+                                     { key: 'scope', label: 'Scope' }]);
+      host.dataset.live = '1';
+      return;
+    }
+  } catch (e) {
+    host.title = 'Live MCP unavailable: ' + e.message;
+  }
+  host.innerHTML = table(staticMcpTools, [{ key: 'name', label: 'MCP Tool (static)' },
+                                          { key: 'scope', label: 'Scope' }]);
+  host.dataset.live = '0';
+}
+loadMcpTools();
 document.getElementById('saveSettings').addEventListener('click', async () => {
   const themeValue = document.getElementById('theme').value;
   const body = JSON.stringify({
@@ -794,6 +877,36 @@ async function loadIdeTree() {
 }
 const ideRefreshBtn = document.getElementById('ideRefreshTree');
 if (ideRefreshBtn) ideRefreshBtn.addEventListener('click', loadIdeTree);
+
+async function loadSkills() {
+  const sel = document.getElementById('ideSkillSelect');
+  if (!sel) return;
+  try {
+    const r = await get('/api/v1/skills');
+    sel.innerHTML = '';
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = 'No skill';
+    sel.appendChild(empty);
+    for (const s of (r.skills || [])) {
+      const o = document.createElement('option');
+      o.value = s.name;
+      o.textContent = s.name + ' — ' + s.description;
+      sel.appendChild(o);
+    }
+    sel.dataset.ready = '1';
+  } catch (e) {
+    sel.dataset.ready = 'error';
+    sel.title = 'Skills load failed: ' + e.message;
+  }
+}
+const ideSkillSelect = document.getElementById('ideSkillSelect');
+if (ideSkillSelect) ideSkillSelect.addEventListener('change', () => {
+  if (!ideSkillSelect.value) return;
+  const p = document.getElementById('idePrompt');
+  if (p && !p.value.trim()) p.value = 'Use skill ' + ideSkillSelect.value + ': ';
+});
+loadSkills();
 
 const ideJevBtn = document.getElementById('ideJevBtn');
 if (ideJevBtn) ideJevBtn.addEventListener('click', async () => {

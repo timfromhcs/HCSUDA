@@ -9,7 +9,14 @@ import torch
 from peft import LoraConfig, PeftModel, get_peft_model
 from transformers import AutoModelForImageTextToText
 
-BASE = r"D:\HCSUDA\models\Qwen3.5-0.8B-Base"
+# V37-002: prefer an explicit env base; fall back to whichever consented
+# 0.8B weights actually exist on disk (fail closed in run() if neither).
+BASE = os.environ.get(
+    "HCSUDA_DLM_BASE",
+    r"D:\HCSUDA\models\dQwen3.5-0.8B-Base"
+    if os.path.isdir(r"D:\HCSUDA\models\dQwen3.5-0.8B-Base")
+    else r"D:\HCSUDA\models\Qwen3.5-0.8B-Base",
+)
 RUN = r"D:\HCSUDA\models\dlm_runs\posttrain"
 MASK_ID = 248200
 SEQ = 32
@@ -88,16 +95,28 @@ def run():
     positions = mask_positions(SEQ, 0.35)
     train = make_examples(8, 11)
     heldout = make_examples(4, 99)
-    base = AutoModelForImageTextToText.from_pretrained(
-        BASE, local_files_only=True, dtype=torch.bfloat16, low_cpu_mem_usage=True
-    )
+    try:
+        base = AutoModelForImageTextToText.from_pretrained(
+            BASE, local_files_only=True, dtype=torch.float32, low_cpu_mem_usage=True,
+            trust_remote_code=True,
+        )
+        targets = TARGETS
+    except Exception:
+        # V37-002: custom-arch fallbacks (e.g. DiffuQwen35) load via AutoModel.
+        from transformers import AutoModel
+
+        base = AutoModel.from_pretrained(
+            BASE, local_files_only=True, dtype=torch.float32, low_cpu_mem_usage=True,
+            trust_remote_code=True,
+        )
+        targets = ["q_proj", "v_proj"]
     config = LoraConfig(
         r=8,
         lora_alpha=16,
         lora_dropout=0.0,
         bias="none",
         task_type="CAUSAL_LM",
-        target_modules=TARGETS,
+        target_modules=targets,
     )
     model = get_peft_model(base, config)
     model.train()
@@ -125,9 +144,18 @@ def run():
         shutil.rmtree(RUN)
     os.rename(tmp, RUN)
     digest = directory_digest(RUN)
-    base2 = AutoModelForImageTextToText.from_pretrained(
-        BASE, local_files_only=True, dtype=torch.bfloat16, low_cpu_mem_usage=True
-    )
+    try:
+        base2 = AutoModelForImageTextToText.from_pretrained(
+            BASE, local_files_only=True, dtype=torch.float32, low_cpu_mem_usage=True,
+            trust_remote_code=True,
+        )
+    except Exception:
+        from transformers import AutoModel
+
+        base2 = AutoModel.from_pretrained(
+            BASE, local_files_only=True, dtype=torch.float32, low_cpu_mem_usage=True,
+            trust_remote_code=True,
+        )
     reloaded = PeftModel.from_pretrained(base2, RUN)
     reloaded.eval()
     reload_after = eval_loss(reloaded, heldout, positions)

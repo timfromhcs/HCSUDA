@@ -1,4 +1,16 @@
-# HCSUDA 16.0.2 - release notes
+# HCSUDA 17.0.0 - release notes
+
+## V37 unified release (2026-12-14)
+
+- Self-healing consolidation of V28–V37: Rust hosted-CI link fix (Ubuntu `ffi_smoke`),
+  Studio beginner "Get Started" flow + live MCP tools, Android adaptive icon +
+  in-app HuggingFace model downloader (pinned dQwen), own measured training
+  (held-out NLL 3.462565 → 1.128787, HF slice adapter `v36/adapter.pt`),
+  GGUF conversion of dQwen (F16 + Q8_0, verified with `hcsgguf`), PTX coverage ledger.
+- Final asset hashes are recorded here at release time from the tagged tree
+  (installer + wheel + `SHA256SUMS.txt`); unsigned installer (A1 remains open).
+
+## Historical: v16.0.2
 
 **Published stable release `v16.0.2` hardened Linux CI patch** — published 2026-12-10, commit `73774cbe66a3cb5188e4638e5c9b670db1f57720`, `prerelease:false`, [release](https://github.com/timfromhcs/HCSUDA/releases/tag/v16.0.2). Hosted CI run `48651425614` completed with `conclusion=success`. Previous stable: `v16.0.1` (`a415c53`).
 

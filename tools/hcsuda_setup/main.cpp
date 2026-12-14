@@ -82,6 +82,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     }
 
     bool hasInstallScript = false;
+    uint64_t footprint = 0;
     for (uint32_t i = 0; i < count; ++i) {
         uint32_t nameLength = 0;
         if (!readU32(data, size, &offset, &nameLength) || nameLength == 0 ||
@@ -115,6 +116,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             return 1;
         }
         offset += static_cast<size_t>(fileSize);
+        footprint += fileSize;
         if (name == "install.ps1") {
             hasInstallScript = true;
         }
@@ -122,6 +124,28 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     if (!hasInstallScript) {
         std::fprintf(stderr, "payload has no install script\n");
         return 1;
+    }
+
+    /* V32-012: bounded disclosure dialog for interactive runs. /q keeps the
+       previously testable silent path. No system DLL/driver change is made. */
+    const wchar_t* rawArgs = GetCommandLineW();
+    const std::wstring args = rawArgs ? rawArgs : L"";
+    const bool silent = args.find(L"/q") != std::wstring::npos ||
+                        args.find(L"-q") != std::wstring::npos;
+    if (!silent) {
+        const std::wstring message =
+            L"HCSUDA setup is ready.\n\n"
+            L"Components: runtime, CLI tools, Studio UI, local model vault\n"
+            L"Disk footprint: " + std::to_wstring(footprint) + L" bytes payload\n"
+            L"Destination: per-user local application data (no system DLLs)\n"
+            L"Backend: CPU + user-mode Vulkan selected at runtime\n"
+            L"Driver prerequisites: Vulkan 1.4 user-mode runtime; no driver install\n\n"
+            L"Continue with installation?";
+        const int answer = MessageBoxW(nullptr, message.c_str(), L"HCSUDA Setup",
+                                       MB_ICONINFORMATION | MB_OKCANCEL);
+        if (answer != IDOK) {
+            return 0;
+        }
     }
 
     wchar_t systemDir[MAX_PATH]{};

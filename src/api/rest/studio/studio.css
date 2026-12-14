@@ -422,3 +422,16 @@ td.num { text-align:right; }
   label, input, select, textarea, canvas, pre { max-width:100%; min-width:0; }
   pre { max-height:260px; }
 }
+
+/* V33-001 Get Started */
+.card { border:1px solid var(--line, #334155); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+.card h3 { margin:0; }
+.gs-repo-btn { text-align:left; }
+
+/* V34-003 Codex-style density (toggle, not default): flat IDE surfaces,
+   tighter rows, mono accents for telemetry/composer. Own HCSUDA tokens only. */
+:root[data-density="compact"] section { border-radius:8px; box-shadow:none; }
+:root[data-density="compact"] .card { border-radius:8px; padding:10px 12px; }
+:root[data-density="compact"] #telemetryOut, :root[data-density="compact"] pre.mono { font-family:ui-monospace, Consolas, monospace; font-size:12px; }
+:root[data-density="compact"] .tab-btn { padding:7px 10px; }
+:root[data-density="compact"] input, :root[data-density="compact"] select, :root[data-density="compact"] textarea { padding:6px 8px; }

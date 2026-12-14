@@ -30,7 +30,7 @@ try {
     $env:APPDATA = $sandboxRoaming
     $env:HCSUDA_DESKTOP_DIR = $sandboxDesktop
 
-    $proc = Start-Process -FilePath $Exe -Wait -PassThru -WindowStyle Hidden
+    $proc = Start-Process -FilePath $Exe -Wait -PassThru -WindowStyle Hidden -ArgumentList '/q'
     if ($proc.ExitCode -ne 0) { throw "installer exited $($proc.ExitCode)" }
 
     $installDir = Join-Path $sandboxLocal "Programs\HCSUDA"
@@ -63,7 +63,7 @@ try {
     New-Item -ItemType Directory -Force -Path $vault | Out-Null
     $sentinel = Join-Path $vault "user-model.gguf"
     Set-Content -LiteralPath $sentinel -Value "USER-DATA-SENTINEL" -Encoding ascii
-    $proc2 = Start-Process -FilePath $Exe -Wait -PassThru -WindowStyle Hidden
+    $proc2 = Start-Process -FilePath $Exe -Wait -PassThru -WindowStyle Hidden -ArgumentList '/q'
     if ($proc2.ExitCode -ne 0) { throw "reinstall exited $($proc2.ExitCode)" }
     if (-not (Test-Path -LiteralPath $sentinel)) { throw "reinstall removed user model data" }
 
