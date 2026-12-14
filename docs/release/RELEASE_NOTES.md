@@ -7,8 +7,11 @@
   in-app HuggingFace model downloader (pinned dQwen), own measured training
   (held-out NLL 3.462565 → 1.128787, HF slice adapter `v36/adapter.pt`),
   GGUF conversion of dQwen (F16 + Q8_0, verified with `hcsgguf`), PTX coverage ledger.
-- Final asset hashes are recorded here at release time from the tagged tree
-  (installer + wheel + `SHA256SUMS.txt`); unsigned installer (A1 remains open).
+- Final asset hashes (download-verified 2026-12-14 against `SHA256SUMS.txt`):
+  `HCSUDA-Setup-x64.exe` `fa0a5c4f96e020a6ca216530cb0f0924314228a2572eb9dc745315283fea8c31`;
+  `hcsuda-17.0.0-py3-none-any.whl` `67fba77ed6a8395c7e3a8ef24bb9e47e606c9cb56eda0f2dbc5d9971d4c8cd43`;
+  `sbom.json` `89aec303baf7fd9d73b80d35682d0c69801beda46eeb9cdce61dd8165b75aac3`.
+  Unsigned installer (A1 remains open) — the checksum is the verification mechanism.
 
 ## Historical: v16.0.2
 
