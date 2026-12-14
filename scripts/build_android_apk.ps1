@@ -83,7 +83,7 @@ $resZip = Join-Path $work 'res-compiled.zip'
 if ($LASTEXITCODE -ne 0) { throw "aapt2 compile res failed ($LASTEXITCODE)" }
 & $aapt2 link -o $unsigned --manifest (Join-Path $appDir 'AndroidManifest.xml') `
     -I $androidJar -A $assetsDir.Replace('\', '/') -R $resZip.Replace('\', '/') --auto-add-overlay --min-sdk-version 24 --target-sdk-version 35 `
-    --version-code 170000 --version-name 17.0.1
+    --version-code 170001 --version-name 17.0.1
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed ($LASTEXITCODE)" }
 
 Write-Host '2/7 javac (Java 8 bytecode)'

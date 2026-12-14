@@ -1,6 +1,6 @@
 'HCS' bounds=[42,186][152,296] click=false
 'SHWTY Mobile' bounds=[184,189][807,250] click=false
-'Local model ready · ort=1.18.0 vocab=49152' bounds=[184,250][807,293] click=false
+'Loading local model…' bounds=[184,250][807,293] click=false
 '⬇ Modelle' bounds=[807,178][1038,304] click=true
 'Explain' bounds=[42,362][213,442] click=true
 'Plan' bounds=[234,362][366,442] click=true
@@ -9,21 +9,20 @@
 'Shell' bounds=[721,362][860,442] click=true
 'RSI' bounds=[881,362][999,442] click=true
 'Image' bounds=[1020,362][1080,442] click=true
-'Copy' bounds=[47,453][182,469] click=true
-'Retry' bounds=[203,453][342,469] click=true
-'Share' bounds=[363,453][508,469] click=true
-"I'm sorry for the misunderstanding." bounds=[42,487][703,597] click=false
-'Copy' bounds=[47,597][182,713] click=true
-'Retry' bounds=[203,597][342,713] click=true
-'Share' bounds=[363,597][508,713] click=true
-'You · 14:02' bounds=[760,731][1038,778] click=false
-'/train-native' bounds=[760,778][1038,888] click=false
-'Tool (native) · 14:02' bounds=[42,906][949,953] click=false
-'{"ok":true,"synthetic":true,"weight_update":false,"label":"bounded synthetic NDK micro-step, not a trained model","steps' bounds=[42,953][949,1283] click=false
-'You · 14:03' bounds=[825,1301][1038,1348] click=false
-'/shell df' bounds=[825,1348][1038,1458] click=false
-'Tool (app shell) · 14:03' bounds=[42,1476][949,1523] click=false
-'{"ok":true,"command":"df","exit":0,"root":"/data/user/0/com.hcsuda.shwty/files","label":"app-private shell (not Termux)"' bounds=[42,1523][949,1985] click=false
+'{"ok":true,"command":"ls","exit":0,"root":"/data/user/0/com.hcsuda.shwty/files","label":"app-private shell (not Termux)"' bounds=[42,453][949,880] click=false
+'SHWTY · 14:23' bounds=[42,898][661,945] click=false
+'Hello! How can I help you today?' bounds=[42,945][661,1055] click=false
+'Copy' bounds=[47,1055][182,1171] click=true
+'Retry' bounds=[203,1055][342,1171] click=true
+'Share' bounds=[363,1055][508,1171] click=true
+"I'm sorry for the misunderstanding." bounds=[42,1189][703,1299] click=false
+'Copy' bounds=[47,1299][182,1415] click=true
+'Retry' bounds=[203,1299][342,1415] click=true
+'Share' bounds=[363,1299][508,1415] click=true
+'You · 14:23' bounds=[760,1433][1038,1480] click=false
+'/train-native' bounds=[760,1480][1038,1590] click=false
+'Tool (native) · 14:23' bounds=[42,1608][949,1655] click=false
+'{"ok":true,"synthetic":true,"weight_update":false,"label":"bounded synthetic NDK micro-step, not a trained model","steps' bounds=[42,1655][949,1985] click=false
 '/web tool only (no prompt or model data is sent)' bounds=[0,2006][1080,2090] click=true
 'Ask locally, or /guide /models /tools' bounds=[42,2121][781,2222] click=true
 'Send' bounds=[807,2111][1038,2232] click=true
