@@ -1,0 +1,573 @@
+<div align="center">
+
+# HCSUDA
+
+HCSUDA is a local-first Vulkan and CPU compute runtime with an HCSIR compiler, a Studio cockpit and an Android companion for on-device AI tools.
+
+### HCS Unified Compute Runtime · `v17.0.1` (hardened stable, published) · `SHWTY Mobile`
+
+**Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
+
+*Made with love by HCSMedia & timfromhcs*
+
+[![Release](https://img.shields.io/github/v/release/timfromhcs/HCSUDA?label=release&color=00d4ff)](https://github.com/timfromhcs/HCSUDA/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Windows%2011%20x64-Vulkan%201.4%20%7C%20CPU%20AVX2-blueviolet)](#architecture)
+[![CTest](https://img.shields.io/badge/CTest-281%20C%2B%2B%20tests-brightgreen)](docs/TEST_MATRIX.md)
+[![CI](https://img.shields.io/github/actions/workflow/status/timfromhcs/HCSUDA/ci.yml?branch=main&label=CI)](https://github.com/timfromhcs/HCSUDA/actions/workflows/ci.yml)
+
+[Quick Start](#quick-start) · [Architecture](#architecture) · [Benchmarks](#measured-benchmarks) · [Current status](#current-status) · [Documentation](#documentation)
+
+</div>
+
+---
+
+**HCSUDA** is an independent, **user-mode** Vulkan/CPU compute runtime with an HCSIR compiler, a
+tested **CUDA-source migration** path, a local **AI & Agent IDE cockpit** (Studio), and an Android
+companion app (**SHWTY Mobile**). It ships as dual Windows single-file installers, a pure-Python
+wheel, and a headless-built APK.
+
+### Visual proof (current, 2026-12-14)
+
+![HCSUDA Studio Get Started panel after PC check](docs/screenshots/v30s/studio-getstarted-final.png)
+*Studio "Get Started" flow after clicking "Check my PC" — browser viewport from the local loopback server; the check actually runs (result text in-page).*
+
+![HCSUDA Studio MCP live tools table](docs/screenshots/v30s/studio-mcp-live.png)
+*Studio MCP tab with the live `tools/list` table (12 tools) — loaded from the running server, not a static mock.*
+
+![SHWTY Mobile in Android emulator](docs/screenshots/v30s/shwty-avd-main.png)
+*SHWTY Mobile on the `hcsuda_v26` Android emulator — adaptive-icon header build, ONNX engine loaded.*
+
+![SHWTY Mobile model download dialog in emulator](docs/screenshots/v30s/shwty-avd-models.png)
+*In-app model dialog (Android emulator): consent text, pinned dQwen entry, Hugging Face search.*
+
+Shot list with SHA-256 prefixes and capture protocol: [`docs/v30s/SCREENSHOTS.md`](docs/v30s/SCREENSHOTS.md).
+Older studio captures remain under `docs/screenshots/v27/` and are labelled historical there.
+
+> [!IMPORTANT]
+> **Truthful Compatibility & Non-Affiliation Notice**
+> HCSUDA is an independent **user-mode** compute runtime built on top of standard Vulkan ICDs and a
+> CPU fallback. It does **not** install or replace kernel-mode GPU drivers (`vulkan-1.dll`,
+> `nvcuda.dll`, or vendor drivers), and it is **not** a universal CUDA binary (`CUBIN`/`SASS`)
+> emulator. CUDA is a trademark of NVIDIA Corporation; HCSUDA is not affiliated with or endorsed by
+> NVIDIA, AMD, or Khronos. See [Known Limitations](docs/KNOWN_LIMITATIONS.md) and the
+> [CUDA Compatibility Matrix](docs/compatibility/cuda-api-matrix.md) for exact support tiers.
+
+---
+
+## Table of Contents
+
+- [V28/V29 Self-Healing Loop](#v28v29-self-healing-loop)
+- [Current status](#current-status)
+- [Historical highlights](#historical-highlights)
+- [V26/V27 Self-Healing Loop (historical)](#v26v27-self-healing-loop-historical)
+- [Core Capabilities](#core-capabilities)
+- [Architecture](#architecture)
+- [Measured Benchmarks](#measured-benchmarks)
+- [Quick Start](#quick-start)
+- [CLI Tools & Developer Interfaces](#cli-tools--developer-interfaces)
+- [Verification & Release Artifacts](#verification--release-artifacts)
+- [Documentation](#documentation)
+- [External Boundaries & License](#external-boundaries--license)
+
+---
+
+## V28/V29 Self-Healing Loop
+
+The current engineering record is [`docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md`](docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md) with the patch controller [`docs/v29/STATUS.md`](docs/v29/STATUS.md).
+V28 added a synthetic CPU diffusion training runtime test, local SWE-bench-shaped and Agent-Bench v2 harnesses, and a repeat-build proof; V29 fixed two hosted-CI failures. The published result is **v17.0.0 hardened stable** at commit `73774cb`. One bounded package runs at a time; three evidence-backed repairs per failure, then a precise blocker. `SKIP` is never `PASS`.
+
+| V28/V29 package | What is real | Proof |
+|---|---|---|
+| Diffusion training runtime | Tiny seeded CPU masked-diffusion model, real optimizer step, loss 3.392 → 2.144 (stdlib backend) or 3.537 → 0.442 (torch backend), checkpoint SHA + reload delta 0 | [`docs/v28/TRAINING_PROOF.md`](docs/v28/TRAINING_PROOF.md) |
+| SWE-local | `predictions.jsonl`, fresh `run_id`, F2P/P2P grading, gold oracle, partial credit, persisted trajectories — 3 fixtures, gold 3/3 resolved, no-op 0/3 | [`docs/v28/BENCH_PROOF.md`](docs/v28/BENCH_PROOF.md) |
+| Agent-Bench v2 | weighted sub-checks, partial credit, protected case 3× replay, two-plane digest, `promoted:false` | [`docs/v28/BENCH_PROOF.md`](docs/v28/BENCH_PROOF.md) |
+| Hosted CI patches | Windows: torch-free stdlib fallback; Linux: preinstalled cmake/ninja/g++ instead of failing apt install | CI run `48651425614` **success** · [`docs/v29/EVIDENCE_INDEX.md`](docs/v29/EVIDENCE_INDEX.md) |
+| Hardened release | Repeat installer hash `796ebd9e…`, 5 verified assets + SHA256SUMS, tag `v16.0.2` pointing to `73774cb` on `main`, cloud alias from that release commit | [`docs/v29/RELEASE.md`](docs/v29/RELEASE.md) |
+
+This documentation-only update was committed **after** the release; it changes no code and the tag still points to `73774cb`.
+
+These local benchmarks are explicitly **not comparable** to hosted SWE-bench, Terminal-Bench or τ-bench. No pretrained model was trained or downloaded; B-007 remains halted.
+
+### V29 platform work (development ledger — not a published release)
+
+The published stable release remains **v17.0.0** at `73774cb`; the repository version gates still assert 17.0.0. The V29 platform contract (`AGENTS_HCSUDA_V29.md`, §15 amendment) is tracked in `docs/v30/*`. Development artifacts built from it carry a `17.0.0` identity — for example `artifacts/SHWTY-Mobile-v17.0.0.apk` (debug-signed, versionCode 170000, SHA-256 `fdee52a5fb407191…`), installed and selftested in the Android VM — but this is **not** a published release, tag or cloud deployment. Verified: pinned HuggingFace revision/SHA handling with the token moved off the command line, a bounded app-private shell in the Android VM (explicitly **not** Termux and not root), a foreground service with start/stop controls, chunked SSE with threads and tool cards, a `GET /api/v1/skills` registry (OpenAPI 47/47), raw process-restart mobile benchmarks with thermal state, and owner-selectable SVG brand marks. Evidence: [`docs/v30/STATUS.md`](docs/v30/STATUS.md), [`docs/v30/GATES.md`](docs/v30/GATES.md), [`docs/v30/EVIDENCE_INDEX.md`](docs/v30/EVIDENCE_INDEX.md), [`docs/v30/MOBILE_BENCHMARKS.md`](docs/v30/MOBILE_BENCHMARKS.md). Screenshots: [`shwty-selftest.png`](docs/screenshots/v30/shwty-selftest.png), [`shwty-service.png`](docs/screenshots/v30/shwty-service.png), [`studio-agent-stream.png`](docs/screenshots/v30/studio-agent-stream.png). Official Termux embedding still needs an owner licence/ADR, and any tag/release/cloud publication needs explicit owner confirmation; B-007 remains halted.
+
+### V31 platform plan (development ledger)
+
+`AGENTS_HCSUDA_V31.md` (306 lines) extends the platform work with Android/Qwen training lanes, a Codex-class Studio, offline-first app UX, CUDA→Rust parity and research ledgers. Ledger: [`docs/v31/STATUS.md`](docs/v31/STATUS.md). Evidence: [`docs/v31/FINAL_GATES.md`](docs/v31/FINAL_GATES.md), [`docs/v31/EVIDENCE_INDEX.md`](docs/v31/EVIDENCE_INDEX.md). Research status is recorded with explicit caveats in [`docs/v31/research/ELLIPTIC_CURVE.md`](docs/v31/research/ELLIPTIC_CURVE.md), [`SHA256_STATUS.md`](docs/v31/research/SHA256_STATUS.md) and [`AI_MATH_LEAN.md`](docs/v31/research/AI_MATH_LEAN.md): **no SHA-256/ECDLP break and no settled AI-math proof is claimed.** Owner blockers are listed in [`docs/v31/RELEASE.md`](docs/v31/RELEASE.md).
+
+### V32 consented diffusion loop (development ledger)
+
+`AGENTS_HCSUDA_V32.md` (357 lines) defines a typed state-bound self-healing loop. Ledger: [`docs/v32/STATUS.md`](docs/v32/STATUS.md); evidence: [`docs/v32/EVIDENCE_INDEX.md`](docs/v32/EVIDENCE_INDEX.md); receipts: [`docs/v32/RECEIPTS.md`](docs/v32/RECEIPTS.md). With owner consent, the dQwen3.5-0.8B-Base student was downloaded and SHA-verified, a bounded real-weight diffusion micro-step was trained, steps **64→32→16→8** were swept with a pre-registered 5% tolerance (selected: **64**, because only 64 stayed within tolerance; all four step counts scored 1.0 for schema/tool/EN/DE on toy fixtures), and a toy-fixture benchmark plus an allowlisted JSON-schema tool-call contract were measured. A bilingual model card with the exact metrics was published to https://huggingface.co/timfromhcs/hcsuda-dqwen3.5-0.8B-dlm together with `metrics.json`, `benchmark.json` and `reproduction.json` — **this is a documented bounded toy-fixture experiment, not a good or complete diffusion LLM**. The binary checkpoint was not uploaded (HF CLI unauthenticated / MCP base64 rejected); see [`docs/v32/RELEASE.md`](docs/v32/RELEASE.md). A viewable screenshot gallery is at [`docs/v32/SCREENSHOTS.html`](docs/v32/SCREENSHOTS.html). No Git push/tag/release and no stable or quality claim.
+
+### V26/V27 Self-Healing Loop (historical)
+
+V27 was the previous contract; its ledger is historical evidence after v16.0.2. It reconciled stale SHAs, added `sm_61` PTX parity, six visual proofs, SEO metadata, Rust/MSVC/MinGW gates and the v15.0.0 release.
+
+### What V27 changes in the code
+
+| Area | Real change | Proof |
+|---|---|---|
+| Version identity | 17.0.0 in CMake, header, Python, Rust, SBOM and CITATION; patch for Linux CI toolchain | `VERSION_MANIFEST_PASS base=17.0.0` |
+| Rust/CUDA port | `sm_61` added to the Rust and C++ PTX target allowlists; integer PTX opcodes now fail closed instead of being emitted as `f32` IR; real version getter and program/kernel forwarders in the C ABI shim | `cargo test --workspace`, `cargo fmt -- --check`, `cargo clippy --workspace --all-targets`, MinGW CTest |
+| Visual truth | Six current screenshots, three accessibility snapshots, committed deterministic capture contract and shot list; light theme, tablet viewport and reduced motion now have proof | [`docs/v27/VISUAL_QA.md`](docs/v27/VISUAL_QA.md) |
+| CTest truth | UI tests print `SKIP:` and CTest now reports them as Skipped rather than Passed | `SKIP_REGULAR_EXPRESSION "SKIP:"` on all five UI tests |
+| Benchmarks | Fresh 30-repetition/5-warm-up raw JSON for Quadro P400 Vulkan and Xeon CPU | [`docs/v27/BENCHMARK_PROOF.md`](docs/v27/BENCHMARK_PROOF.md) |
+| SEO | GitHub description (111 chars), homepage alias and 20 topics set and verified live; favicon + OG meta in Studio and the WebGPU demo; 1280×640 social preview image | [`docs/v27/SEO.md`](docs/v27/SEO.md) |
+
+### Rust/CUDA port details
+
+The Rust workspace has five crates and no external dependencies. V27 keeps that property: no
+`cudarc`, `cuda-oxide` or `cutile-rs` dependency was imported, because supply-chain rules require
+an exact pin, licence review and SBOM entry, and the web research only establishes these as
+reference architectures. The port extension is therefore additive and offline:
+
+- `crates/hcsuda-ptx/src/lib.rs` and `src/translation/ptx_experimental/ptx_import.cpp` accept
+  `.target sm_61` while still rejecting `sm_60` and unknown targets.
+- Three integer opcodes (`add.s32`, `mul.lo.s32`, `mad.lo.s32`) were previously lowered to `f32`
+  IR with `f32` parameters. That was a parity misrepresentation; they now return
+  `unsupported PTX opcode` in both languages, with positive and negative tests.
+- `src/core/shim/exports.c` forwards `hcsShimGetVersionString` and `hcsShimGetApiVersion`;
+  `hcsuda-rt::api_version_string()` returns the real C ABI version instead of a placeholder.
+  Program/kernel creation forwarders were added to the shim as well.
+- `cudaLaunchKernel` and the always-success CUDA runtime stubs remain explicitly **BLOCKED**
+  in [`docs/v27/FAILURES.md`](docs/v27/FAILURES.md) R-03: a dispatch mapping plus negative tests
+  are required, and B-007 forbids machine-risking GPU runs.
+
+### Reproduce the core gates
+
+```powershell
+git rev-parse HEAD origin/main
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-version-manifest.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-doc-consistency.ps1
+$env:PATH = "C:\Users\t666m\.cargo\bin;C:\msys64\mingw64\bin;D:\HCSUDA\build\mingw-cpu;" + $env:PATH
+$env:RUSTUP_TOOLCHAIN = "stable-x86_64-pc-windows-gnu"
+$env:HCSUDA_SHIM_PATH = "D:\HCSUDA\build\mingw-cpu\libhcsuda_shim.dll"
+$env:RUSTFLAGS = "-L native=D:\HCSUDA\build\mingw-cpu"
+cargo test --workspace
+cargo fmt -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cmake --build D:\HCSUDA\build\mingw-cpu --parallel 4
+ctest --test-dir D:\HCSUDA\build\mingw-cpu --output-on-failure
+```
+
+The GNU Rust target is used locally because the MSVC-hosted test binary needs a Visual C++
+runtime that is not installed on this machine; this is an environment fact, not a CUDA claim.
+The C++ runtime tests are unchanged in scope and the Windows CI definitions remain in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+### Hard-gate order
+
+`G-REC` → `G-RUST` → `G-VISUAL` → `G-BENCH` → `G-LOCAL` → `G-README` → `G-VERSION` →
+`G-RELEASE` → `G-MAIN` → `G-CLOUD` → `G-HONESTY`. A tag is created only after the local build
+and README gates; a cloud claim needs the alias deployment to match the release commit and an
+HTTP 200 fetch. The live ledger is [`docs/v27/GATES
+# HCSUDA — current honest status (2026-12-14)
+
+This is the single source of truth for the **current** state. Older per-version ledgers remain historical evidence; if they contradict this file, this file wins.
+
+## Release
+
+| Item | Value |
+|---|---|
+| Published stable release | **v17.0.1** — published 2026-12-14, [release](https://github.com/timfromhcs/HCSUDA/releases/tag/v17.0.1) (tag on merge commit `c44d6771f0f398fbaac85de34cf0f5652bc9885e`, PRs #7/#8/#11/#12). Previous: v17.0.0 (tag `2e22fae`) |
+| Assets (published, downloaded and hash-verified) | **Signed** `HCSUDA-Setup-x64.exe` (6,968,568 B) SHA-256 `18814d5627be129e3cd2929499a77fdecd5e58b75ea518cd13fd4095d6759709`, Authenticode self-signed `CN=HCSUDA Self-Built` (Status UnknownError/untrusted chain — integrity real, trust chain open, see `docs/v38/SIGNING_OPTIONS.md`); `hcsuda-17.0.1-py3-none-any.whl` `fa6691b61809f7ef95aa04dcec391e4abd01f36bfd62df0a3012eae93d43304b`; `sbom.json` `634286bc…`; `SHA256SUMS.txt` re-download-verified after signing. v17.0.0 assets: installer `fa0a5c4f…`, wheel `67fba77e…` |
+| Version | 17.0.0 in CMake, header, pyproject, `__init__.py`, Cargo.toml/lock, SBOM, CITATION and README; `VERSION_MANIFEST_PASS base=17.0.0`, `DOC_CONSISTENCY_PASS version=17.0.0 tag=v17.0.0 tests=281` |
+| Cloud | Vercel alias `hcsuda-webgpu-demo.vercel.app` HTTP 200 serving deployment `dpl_79gjB7GHsBpBpGbzcwpPUFTNmji5` (commit `446866a`, PR #13) — includes the native-parity section; standalone WebGPU/WASM demo, **not** the native runtime. Note: two Vercel projects exist (`webgpu-demo` Git-auto-deploy, SSO-gated domains; `hcsuda-webgpu-demo` public alias) — production content is deployed to the latter |
+| Hosted CI | PR #7 run `49284021452` **success** (all 11 jobs incl. Rust Ubuntu — the previously red job); PR #8 run `49285200136` success; `main` runs after merges success; Release workflow run `49285863414` success |
+| Historical assets | v16.0.2 installer `796ebd9e…`, wheel `764dbeb5…` (2026-12-10); v16.0.1 `cddd6d3b…`/`f9ffe984…`; earlier tags/assets never overwritten |
+
+## Verified on the v17.0.0 final tree (2026-12-14)
+
+- MSVC `windows-release` CTest **23/23 targets**; `hcs_tests` **281 passed, 4 skipped, 0 failed** (285 selected). `windows-cpu-only` 22/22. `SKIP` is never `PASS`.
+- Rust workspace green in both shim modes (real Vulkan FFI pass with shim; honest SKIP stub without, `HCSUDA_NO_SHIM_LINK=1`). MSVC delay-load stages `hcsuda_shim.dll` correctly.
+- Fresh benchmarks (30 reps): [`docs/v30s/BENCHMARKS.md`](v30s/BENCHMARKS.md). Fresh screenshots + AVD proofs: [`docs/v30s/SCREENSHOTS.md`](v30s/SCREENSHOTS.md).
+- Own measured training: best held-out NLL **1.128787** (slice delta, HF `v36/adapter.pt` read-back verified); LoRA loop and masked post-training proven with reload identity; GGUF F16/Q8_0 conversion verified — ledgers `docs/v34/` … `docs/v37/`.
+- Still open (not PASS): A1 unsigned, A2 clean-VM, A3 physical QA, B-007 9B halt, R-03 narrowed by CUDA-RE probe, Docker GPU passthrough (NVML), Termux licence decision, sampling exact-match of slice model 0.0 (structural).
+
+## Historical verification (v16.0.2 era, kept for provenance)
+
+- MinGW full build EXIT 0; CTest **19/19 targets** (16 passed, 3 explicitly Skipped). `SKIP` is never `PASS`.
+- Synthetic CPU diffusion training runtime: stdlib backend loss 3.392 → 2.144, torch backend 3.537 → 0.442, reload delta 0 — `docs/v28/TRAINING_PROOF.md`.
+- SWE-local and Agent-Bench v2 selftests green — `docs/v28/BENCH_PROOF.md`. Not comparable to hosted benchmarks.
+- Historical hardware probe: Tesla P4 cc 6.1, torch 2.7.1+cu126 FP32 diff `4.57763671875e-05` — `docs/v11.3/evidence/cuda-probe.json`.
+
+## Honest open items (not PASS)
+
+- **A1** installers unsigned; **A2** no clean-VM run; **A3** no physical Intel/phone QA.
+- **B-007** Vulkan full-model/9B halted; **B-006** WSL path test 81/1; **R-03** `cudaLaunchKernel` blocked; **Q-NEW-01** dQwen3.5/llama.cpp diffusion path unverified.
+- `SEO_OWNER_ACTION`: social preview image exists (`docs/assets/social-preview.png`) but no verified upload; not claimed as PASS.
+- No pretrained DLM training, no model download, no 9B conversion, no Vision DLM, no CUBIN/SASS, no Authenticode, no clean-VM/physical-phone QA, no hosted benchmark score.
+
+## Documentation map
+
+`README.md` · this file · `docs/PROOFS.md` · `docs/v29/{STATUS,EVIDENCE_INDEX,FAILURES,GATES,RELEASE}.md` · `docs/v28/{MASTERPLAN_SELF_HEALING_LOOP_V28,STATUS,GATES,TRAINING_PROOF,BENCH_PROOF,RELEASE}.md` · `docs/v27/*` (historical) · `docs/release/{RELEASE_NOTES,RELEASE_HISTORY,sbom.json}` · `docs/KNOWN_LIMITATIONS.md` · `docs/TEST_MATRIX.md`.
+
+*Made with love by HCSMedia & timfromhcs.*
+
+# Known limitations (`v17.0.1 (current cycle; v17.0.0 published stable)` release cycle; `v16.0.2` published stable)
+
+> Release cycle: `17.0.0` (final sweep 2026-12-14, tag/release pending merge). Published stable: `16.0.2` (`v16.0.2`, commit `73774cb`). Earlier patches historical.
+
+This list is part of the release contract. Nothing here is a footnote to hide behind; it is
+the current truth of the code in this repository. It is kept consistent with
+`docs/AGENT_STATUS.md`, `docs/TEST_MATRIX.md`, `docs/v9.5/MASTERPLAN.md`, `docs/v10/V10_MASTERPLAN.md`,
+and `docs/v19/V19_MASTERPLAN.md`.
+
+Current release identity: **published stable `16.0.2` (`v16.0.2`, commit `73774cb`)**. See `docs/v28/GATES.md` for the V28 measurement ledger and `docs/v11/PIN_AUDIT.md` for CVE-2026-133710 (project pin b13099 is above the fixed b12556). External gates A1 (code signing),
+A2 (disposable clean VM) and A3 (physical Intel/NVIDIA hardware) remain owner-only and are
+explicitly disclosed rather than claimed.
+
+## Runtime and compute
+
+* **Async dispatch requires a flow.** `hcsDispatch(kernel, desc, NULL)` still submits and
+  waits synchronously. Passing an `hcsFlow` submits without waiting; the caller must call
+  `hcsFlowSynchronize` (or wait on a recorded `hcsEvent`) before reading host-visible output.
+* **HEvent is a flow-order marker**, not a public timeline object. Since V20-006 a flow on a
+  timeline-capable device (Vulkan 1.2 `timelineSemaphore` queried and `HCS_CAP_TIMELINE_SEMAPHORE`
+  reported) uses a monotone timeline semaphore as its internal master clock: synchronization is
+  one `vkWaitSemaphores` on the highest signaled value instead of per-fence polling, and the
+  legacy `vkQueueSubmit` value is transmitted via `VkTimelineSemaphoreSubmitInfo`. Devices
+  without the capability keep the proven fence path unchanged. `HEvent` itself stays a marker
+  that waits on the flow counter; the public API adds no timeline object or value handles.
+  The fence fallback is code-uncovered on the reference 680M (device is capable); it ran in
+  every pre-V20 release and its code path is untouched.
+* **HCSGraph is a linear-chain subset.** Nodes must be added in topological order with
+  dependencies pointing to earlier nodes; replay is sequential on one flow. No parallel DAG
+  scheduling, no automatic dependency inference, no buffer lifetime tracking.
+* **Buffer memory mode depends on the device.** UMA devices (the reference 680M) keep the
+  direct host-visible, coherent mapping — no staging copy. Devices that expose a DEVICE_LOCAL
+  memory type which is *not* host-visible (discrete-style) get device-local storage buffers
+  with a 4-slot staging ring and synchronous one-shot copy submits (V20-008). `HOST_VISIBLE`
+  in the buffer usage therefore means "read/write through the API", not "always mapped".
+  `HCS_VK_FORCE_DEVICE_LOCAL=1` forces the staging path on UMA for testing. The staging path
+  is verified on the 680M only via that switch; no physical discrete GPU has run it yet.
+  The context budget accounts for live Vulkan allocations (staging slots are fixed-size and
+  excluded from the cap — document-level caveat). Dispatch barriers make shader writes
+  visible to later dispatches and host reads. The caller still waits on flow or event
+  completion before accessing GPU results.
+* **Buffer-count limits differ by backend on purpose.** The public descriptor carries up to
+  `kMaxBuffers` (8) entries, but the Vulkan backend rejects a dispatch above
+  `kStorageBindingCount` (4) with `HCS_E_INVALID_ARGUMENT` because it cannot bind more. The CPU
+  backend follows the kernel's own arity and is not descriptor-limited. Built-in kernels use at
+  most 3 buffers, so neither limit is reached in shipped code.
+* **One descriptor set layout with 4 storage-buffer bindings**, sized to the Vulkan-guaranteed
+  `maxPerStageDescriptorStorageBuffers` minimum so that conforming hardware is not rejected. The
+  largest shipped kernel uses 3 bindings; a kernel needing more than 4 requires raising
+  `kStorageBindingCount` and re-validating the device gate. No images, samplers, specialization
+  constants or push-descriptor support yet.
+* **No arbitrary shader compilation at runtime.** The built-in kernels are compiled from
+  `shaders/hksl/` at build time. The experimental `hcsProgramCreateSpirv` API only accepts
+  SPIR-V produced by the build-time HCSCC path, with no entry-point reflection.
+* **Only a narrow HCSIR subset executes on the GPU.** The verified vecadd-style module runs
+  both in the CPU interpreter and as HCSCC-generated Vulkan SPIR-V (test IR-18). The program
+  API is an explicitly experimental extension, loads only modules produced by the build-time
+  HCSCC path, does not reflect entry points, and returns `HCS_E_UNSUPPORTED_FEATURE` on CPU.
+* **Persistent cache covers Vulkan pipelines, not HCSIR modules.** A bounded, device-fingerprinted
+  on-disk `VkPipelineCache` is used for compute pipelines (VK-06); corrupt/stale/oversized files
+  are ignored. It is configured via the `shader_cache_dir` setting (REST service) or
+  `hcsbench --cache-dir`; other tools default to no cache. HCSIR→GLSL lowering still happens at
+  build time, and HCSIR binary serialization (IR-21..IR-23) is not used as a runtime cache.
+* **HCSIR covers an elementwise subset only.** No integer/bitwise opcodes, no atomics, no
+  subgroup or matrix operations, no structured loops. Binary serialization is implemented and
+  tested; it does not make the IR a general-purpose compiler.
+* **Global scan is a four-stage pipeline, not a single kernel.** `scan_f32` (local prefixes) →
+  `reduce_sum_f32` (chunk totals) → `scan_f32` (offsets) → `scan_add_offsets_f32` (add offsets),
+  all on the selected backend (KC-09/KC-10). No host-side pass over chunk totals is required, but
+  there is still no one-call global scan primitive.
+* **Histogram is a 256-bin single-workgroup kernel** (`histogram_u32`, KC-11/KC-12). Image
+  transforms remain explicitly out of V1 scope, not hidden behind a menu item.
+* **Reduce remains two-stage.** `reduce_sum_f32` writes one partial sum per workgroup and
+  `reduce_final_f32` reduces those partials to `out[0]` in one workgroup (KC-07/KC-08). There is
+  still no single-kernel full reduction over the original input; both stages are required.
+* **Single device per context.** Multi-GPU and peer access are out of scope for V1.
+* **No timestamp queries yet**, so `hcsbench` measures CPU wall-clock around submit+wait.
+  Numbers therefore include dispatch overhead and are not pure kernel durations.
+
+## Memory
+
+* The default context cap is 75% of the driver-reported budget, additionally clamped to 6 GiB.
+  This is deliberately conservative; it may be too small for large future AI models.
+* `VK_EXT_memory_budget` heap usage can read 0 on some AMD drivers even while memory is in
+  use. HCSUDA reports what the driver returns and does not invent a number.
+* There is no allocator pooling yet; every buffer is a separate `vkAllocateMemory`.
+
+## Translation
+
+* `hcsport --scan` reports constructs; `hcsport --convert` translates thirteen documented elementwise
+  and scalar-broadcast CUDA shapes with 1-D and row-major 2-D indexing and fails closed otherwise
+  (PORT-01..03, TR-01..08). It is not a CUDA compiler; only the experimental scalar PTX subset is imported, generic PTX import, multi-kernel files, arbitrary
+  device C++ and CUDA library APIs remain unsupported.
+* `hcsport --inspect` performs bounded read-only classification of CUBIN, fatbin and textual PTX
+  (BIN-01..02). It never extracts, decodes or executes a payload.
+* CUBIN/SASS execution on AMD hardware is explicitly unsupported and will remain so.
+* `docs/compatibility/cuda-api-matrix.md` marks exactly which constructs are tested and leaves
+  everything else unsupported.
+
+## Platform and validation
+
+* **Only AMD Radeon 680M has been tested.** Intel Arc/Iris and NVIDIA Vulkan devices are
+  unverified. Cross-vendor support is capability-driven but not yet evidenced.
+* Vulkan validation layers run in the dedicated `windows-validation` preset with zero errors;
+  hosted runners usually lack the SDK, so real GPU validation remains a self-hosted concern.
+* No Intel/NVIDIA-specific ICD probing or software-adapter filtering policy beyond
+  compute-queue presence and scoring.
+* Windows 11 x64 is the only released target. A portable CPU-only build gate (`linux-cpu`) exists
+  for non-MSVC regression testing of the core, CPU backend, REST/MCP handler, IR and translation;
+  it does **not** provide a Linux Vulkan backend, native UI, installer or release artifact.
+  macOS is not supported.
+
+## Product surface
+
+* The UI is a self-contained local browser page served by REST; there is no Qt/WebView2 shell
+  and no automated screenshot evidence (ADR-0003).
+* REST, MCP, model catalog and a single-file installer exist but cover only the V1 scope listed
+  in `docs/release/v1-scope.md`; there is no **stable** inference adapter.
+* A CycloneDX SBOM exists; the installer is unsigned because no certificate is configured.
+* No telemetry, and none is planned by default.
+
+## Experimental CLI (`hcsinfer`) limitations
+
+* `hcsinfer` depends on externally provided `llama-cli`, `sd-cli`, `whisper-cli` or Python/ONNX
+  tools; it fails closed with an actionable error when a backend binary is missing. Results are
+  not part of the stable C ABI contract.
+* `hcsinfer agent-bench` runs **three hand-written prompts** and checks for a substring in the
+  output. It is a local smoke check, **not SWE-bench**, not a coding-ability benchmark, and its
+  JSON explicitly carries `kind:"3-prompt-local-smoke-not-swe-bench"`. The process exit code is 0
+  when at least one of the three checks passes; for a strict result read `pass_rate` from the JSON.
+* `hcsinfer image` requires `--model` plus a prompt; `--strength` is only accepted together with
+  `--init-img` and must lie in `[0,1]`; `--lora-dir` must be an existing directory; `--vae-tiling`
+  is on by default. Dimensions are snapped to a 16-pixel grid by `autoFitDimensions`.
+* `train`, `train-scratch`, `autoresearch`, `quantize` and `stream-quant` are experimental and were
+  measured only on the reference machine (Ryzen 7 7735HS + Radeon 680M). No cross-vendor or
+  multi-user serving claim is made; see `docs/design/SOTA_LANDSCAPE_2026.md`.
+
+## Security posture
+
+* REST binds only to 127.0.0.1 with a random bearer token, bounded bodies and Origin checks;
+  MCP stdio exposes seven read-only tools and no shell/file/download capability. The local UI
+  embeds the token in its same-origin page so the browser can call the API; any process running as
+  the same user could read that page, so the API is **not** a boundary against same-user processes.
+  No remote binding or cross-origin token exposure exists.
+* HCSIR and CUDA-source parsers are bounded and fuzz-tested. Only the experimental scalar PTX subset importer exists (PTX-01..03); generic PTX is unsupported.
+
+## What would block a final V1 release today
+
+Only external items remain: clean-VM install testing, code signing (no certificate) and
+cross-vendor hardware verification. The current release candidate is `v9.0.0-rc.1`; a stable
+`v9.0.0` is deliberately not claimed while those gates are open. Same-version and cross-version
+upgrade are already verified on the reference machine (INS-03/INS-04). The exact path to stable
+is `docs/v9/RELEASE_GATES.md`.
+
+## Model store (updated Wave 8)
+
+* The catalog indexes and hashes GGUF/ONNX/Safetensors/PyTorch files. In the **stable** catalog
+  every model is `runnable:false` — the catalog itself never executes a file. `hcsinfer` is a
+  **separate experimental** CLI that invokes pinned external `llama-cli` / `sd-cli` tools; it is
+  not a stable inference adapter and always reports the real backend used.
+* GGUF v2/v3 headers are checked and `hcsgguf --tensors` inspects a bounded tensor table, but there
+  is no runtime memory estimate or layer plan in the stable API.
+* No resume-capable downloader, no SSD cache tier, and no SSD/HDD performance policy beyond
+  the documented warning that HDD is storage, not execution memory.
+
+## API surface (updated Wave 9)
+
+* MCP supports stdio only. There is no Streamable HTTP transport and no remote binding. The seven
+  read-only tools include `hcsuda_list_models`, which returns catalog metadata only (id, name,
+  format, size, hash flag, `runnable:false`) and no filesystem paths or file contents.
+* The stdio server negotiates MCP protocol version **2025-11-25**. A newer published revision,
+  `2026-07-28`, supersedes it and removes the `initialize`/`notifications/initialized` handshake
+  in favour of per-request `_meta` versioning plus `server/discover`. Migrating would break V1
+  clients, so it is intentionally a post-V1 decision; no `2026-07-28` compatibility is claimed.
+* The REST API is local-only and token-authenticated. An OpenAPI 3.1 contract exists at
+  `docs/api/openapi.json`; settings endpoints are implemented and UI-tested (SET-05). A
+  process-wide fixed-window limit (120 requests / 10 s, HTTP 429) applies to all endpoints except
+  health (REST-06). `GET /api/v1/models` exposes safe catalog metadata only (REST-07); benchmark
+  and translation endpoints remain out of V1 scope.
+* MCP tool arguments do not open model files or perform downloads; `hcsuda_list_models` reads only
+  the already-indexed catalog and exposes no paths (MCP-07).
+
+## UI (updated Wave 10)
+
+* The V1 UI is a self-contained page served by the local REST service. There is no Qt or
+  WebView2 native shell in this build (see ADR-0003).
+* It currently has Dashboard, Devices, Memory budget, Models (safe catalog metadata via
+  `GET /api/v1/models`), Settings, About and Compatibility sections. Translate, Benchmarks,
+  Visualizer, API/MCP and Diagnostics pages are not present; they are not advertised as working
+  features.
+* A real console screenshot exists (`docs/screenshots/ui-dashboard.png`, UI-04) and an automated
+  CTest capture/regression check exists (`hcs_ui_capture`, UI-05)
+# V37 Training Result — measured 2026-12-14
+
+## Generation 2 (Born-Again, teacher fixtures) — NOT better, no upload
+Command: `hcs_v37_train.py --teacher-fixtures docs/v37/teacher_fixtures.json --fixture-set v34
+--init-adapter artifacts/v36/train-v34-s9501-i480-tw0.25/adapter.pt --iterations 480 --teacher-weight 0.25`
+- Gen-1 model evaluated in-run (baseline): held-out NLL **1.128787** (matches V36 exactly — consistency check passed).
+- After gen-2 training on agent-generated teacher fixtures: **1.373048** — worse.
+  Criterion (pre-registered: < 1.128787) **not met** → gen-2 adapter is NOT uploaded;
+  the gen-1 adapter (HF `v36/adapter.pt`, commit `086e59fd…`) remains the published best.
+- Sampling exact-match: 0.0 before/after (structural slice limitation, as in V36).
+- Checkpoint (local only): `artifacts/v37/v37-s9501-i480-tw0.25/adapter.pt` SHA `47a198c1…`.
+
+## Posttrain (normal model → diffusion-masked objective) — works
+`scripts/hcs_dlm_posttrain.py posttrain` after V37-002 path/loader repair:
+- Held-out NLL **8.867130 → 7.910303** (4 steps, seq32, 319,488 trainable LoRA params),
+  reload delta **0** (`heldout_nll_reloaded` identical), all gradients finite, exit 0.
+- Checkpoint digest `3f515e574c39cec3ad900e8e6c819254ae6b2181c0694ed8eae31c96e32216b3`
+  under `models/dlm_runs/posttrain` (gitignored). This is masked-token post-training
+  of AR weights — the honest "conversion to diffusion" step available locally;
+  full diffusion sampling in the backbone remains future work (see V36 result).
+
+## MoE from scratch (toy pipeline) — runs, task saturates
+`scripts/hcs_v37_moe_scratch.py --steps 300`: dense last_loss 0.0006 (16.7 s),
+MoE last_loss 0.0006 (36.4 s, 2.39× params) — `moe_better: false` at saturation.
+Pipeline (routing, aux loss, training loop) proven; the pattern task is too easy
+to separate architectures. Numbers in `artifacts/v37/moe_scratch.json`.
+
+## Bench/RSI fresh runs
+- CTest selective (swe_local, agent_bench, agent_bench_v2): **Passed**.
+- `hcs_unit` under CTest segfaulted once, then passed standalone and via CTest re-run
+  (281 passed) — recorded as a non-reproduced flake, watched in the final full run.
+- `hcs_v31_rsi.py`: `RSI_HARNESS_PASS`, `promotion:false`.
+- `hcs_rsi2.py --self-test`: ok, `gate_ok:true`, teacher_shift true. (Without `--self-test`
+  it exits 2 by design: "this module never mutates checkpoints".)
+
+# HCSUDA — AGENTS V37: Gesamtplan ab jetzt bis zum Ende — Teacher(ich)→Student(dQwen), Diffusion-Umwandlung, Custom-MoE-Pipeline, SWE/Agent-Bench, RSI-Loop, dann Merge + Release 17.0.0
+
+> **Owner-Auftrag (2026-12-14):** Benchmarks + SWE-Bench + Agentic-Bench; Teacher-Student
+> mit mir (Agent) als Teacher und dem Modell als Student; normale Modelle zu Diffusion/dQwen
+> umwandeln; ich als Teacher für ein ganz eigenes 1B-AI-MoE-SHWY-Modell, von Grund auf
+> trainiert, mit custom HCSUDA-Backend; mehr in GUI/UI/UX/Android/Windows/Installer,
+> mehr Funktionen, Tests, Benchmarks, RSI-Train-Loop, alles Mögliche. Erst Projekt + Netz,
+> 6 Runden offene Fragen; dann ein Plan ab jetzt bis ans Ende **aller** Pläne plus diesem,
+> in Self-Healing-Loops, so ausführlich wie möglich; dann autonom abarbeiten.
+> **Vorgänger:** V28 (Basis), V30 (Gates/Hardware), V33 (Noob-UX/Branding/Mobile/Release-OK),
+> V34 (Codex-Look/Android-Browser/Eigen-Training/Docker/CUDA-RE/Parität),
+> V35 (Train/Quantize/Merge/GGUF/PTX/MCP), V36 (Diffusions-Sampling/LoRA/MoE-Rezept/HF-Upload).
+> Dieser Plan **vereint und beendet** sie: Phase 0 schließt ihre offenen Gates, Phase 1–4
+> die neuen Forderungen, Phase 5 ist Merge + Release 17.0.0. Halts: **B-007**, A1, A2, A3, R-03.
+> *Made with love by HCSMedia & timfromhcs.*
+
+## 0. Ehrliche Leitplanken (vor allem anderen, nicht verhandelbar)
+1. **1B-MoE „from scratch“ ist in dieser Session nicht trainierbar** — und wird nicht vorgetäuscht.
+   Chinchilla-Größenordnung (~20 Tokens/Parameter → ~20 Mrd. Tokens für 1B) bei der auf
+   dieser Maschine gemessenen Geschwindigkeit (CPU-Slice: ~450 Schritte/min bei winzigen
+   Matrizen; Vollmodell seq16: ~2 s/Schritt) ergibt Tage- bis Monatsläufe. V37 liefert daher:
+   (a) eine **echte, lauffähige From-Scratch-MoE-Trainings-Pipeline** (Token-Daten → Experten+Router →
+   Loss-Kurve vs. dense Baseline gleicher Parameterzahl, auf Spielzeug-Sequenzen),
+   (b) die ehrliche Hochrechnung auf 1B (Tokens, Zeit, Hardware), (c) den Weg über
+   HF-Jobs als dokumentierte Option (nicht ausgeführt ohne Freigabe).
+2. **„Ich als Teacher“** heißt konkret: Ich (der Agent) erzeuge einen klar gekennzeichneten
+   Fixture-Datensatz (EN/DE/Tool/Copy-Muster als Token-Sequenzen im Slice-Vokabular plus
+   eine Text-Variante für die Doku). Der Student ist das dQwen-Slice-Modell bzw. das
+   LoRA-Modell. Gemessen wird nur gegen Baselines desselben Laufs. Meine erzeugten Daten
+   sind **synthetisch** und werden als solche gelabelt — keine Qualitätsbehauptung gegenüber
+   echten Benchmarks.
+3. **Normale Modelle → Diffusion umwandeln:** Der ehrliche, existierende Pfad ist
+   Post-Training (Maskierungs-Ziel auf AR-Gewichten), nicht „Umschreiben der Architektur“.
+   `scripts/hcs_dlm_posttrain.py` zeigt auf ein nicht vorhandenes Basismodell
+   (`models\Qwen3.5-0.8B-Base` fehlt; vorhanden ist dQwen) — V37-002 behebt Pfad/Klasse
+   begrenzt oder dokumentiert den Blocker mit Log.
+4. Kein neues Release-/Merge-Gate wird abgeschwächt, um schneller „fertig“ zu wirken.
+
+## 1. Recherche — 6 Runden (3 Projekt, 3 Netz, 2026-12-14)
+
+### Projekt-Runde P1 — Teacher/Student/Distillation-Bestand
+`scripts/hcs_dlm_teacher_logits.py`, `hcs_dlm_trajectory_cache.py`, `hcs_dlm_distill.py`,
+`hcs_distill_student.py`, `hcs_distill_run.py`, `hcs_sdturbo_distill.py` existieren;
+`hcs_dlm_posttrain.py` (LoRA, `AutoModelForImageTextToText`, BASE-Pfad fehlt lokal).
+→ V37 nutzt den bewährten V36-Slice-Harness als Student-Basis (läuft), statt die
+älteren Skripte mit toten Pfaden blind zu reaktivieren; Posttrain-Pfad wird begrenzt geprüft.
+
+### Projekt-Runde P2 — RSI-Train-Loop-Bestand
+`hcs_rsi_loop.py`, `hcs_rsi2.py`, `hcs_v31_rsi.py` (zuletzt `RSI_HARNESS_PASS`,
+`promotion:false` — der Agent promotet nie selbst). → V37 führt den RSI-Lauf frisch aus
+und verknüpft ihn mit dem neuen Teacher-Datensatz (gleicher Seed-Rahmen, ehrliche Scores).
+
+### Projekt-Runde P3 — Bench-Harnesses
+`tools/agent_bench/{swe_local.py, agent_bench_v2.py, harness.py, fixtures/local_v1.json}`
+laufen als CTest-Selftests (zuletzt grün in 23/23 bzw. 22/22). `hcsbench` frisch gemessen
+(48 Kernel-Zeilen, `docs/v30s/bench/`). → V37-004 fährt SWE-local + Agent-Bench v2 frisch,
+ergänzt sie um **von mir erzeugte, als synthetisch gelabelte Zusatz-Tasks** und berichtet
+F2P/P2P + Partial Credit unverändert ehrlich (keine Hosted-Vergleichswerte).
+
+### Web-Runde W1 — SWE-/Agent-Bench-Methodik 2026
+Claw-SWE-Bench (arXiv:2606.12344) misst resolved-rate **plus Kosten**; SWE-bench Verified
+trennt Tiers. → Unsere lokalen Zahlen bleiben „lokal, nicht vergleichbar“, werden aber
+um Laufzeit/Token-Äquivalent (Steps) ergänzt, wo der Harness es hergibt.
+
+### Web-Runde W2 — Self-Distillation (Born-Again)
+Born-Again Networks (arXiv:1805.04770): Student = gleiche Architektur wie Teacher,
+Self-Distillation kann den Teacher schlagen. → Genau unser V36-Muster (Basis-Slice =
+Teacher, Delta = Student) bekommt in V37 eine zweite Generation: Student der Generation 1
+wird Teacher für Generation 2 (Delta₂), gemessen gegen Generation 1. Das ist „ich als
+Teacher“ auf Modelle-reinster Ebene zusätzlich zu meinen Fixture-Daten.
+
+### Web-Runde W3 — Small-MoE-from-scratch-Realität
+HF-MoE-Handbook, OLMoE (arXiv), Smol-Training-Playbook: MoE aus dem Nichts braucht
+Datenmengen im Milliarden-Token-Bereich und Top-K-Router mit Aux-Loss/Load-Balancing.
+→ V37-003 baut die Pipeline auf Spielzeug-Ebene echt (Router lernt, Experten spezialisieren
+sich messbar), rechnet die 1B-Hochrechnung ehrlich vor und überlässt den echten Lauf
+einem Folgeplan mit Daten-/Compute-Budget.
+
+## 2. Pakete V37-000 … 009 (Self-Healing: je Paket Trigger→Hypothese→Fix→2-Ebenen-Verifier→Ledger)
+
+### Phase 0 — Gate-Reparaturen (Blocker für alles)
+- **V37-000a UI-Test-Fix.** `rest_serves_self_contained_local_ui` scheitert am
+  `http://`-Verbot durch mein Logo-`xmlns` (inzwischen entfernt) → Rebuild
+  `windows-release`, `hcs_tests` Exit 0 erwartet (281 passed / 4 skipped / 0 failed).
+- **V37-000b Doc-Gate-Fix.** `check-doc-consistency.ps1`: Release-Identität aus
+  `docs/release/RELEASE_NOTES.md` (auf 17.0.0 mitführen, Historie behalten) und
+  Testmatrix-Zähler (`docs/TEST_MATRIX.md` + README-Paare) auf den **gemessenen**
+  Endstand angleichen (erst nach 000a messen!). *Verifier:* `DOC_CONSISTENCY_PASS`.
+
+### Phase 1 — Teacher(ich) → Student(dQwen)
+- **V37-001 Teacher-Datensatz + Born-Again-Generation-2.** Ich erzeuge
+  `docs/v37/teacher_fixtures.json` (EN/DE/Tool/Copy-Sequenzen im Slice-Vokabular, als
+  agent-generiert gekennzeichnet) und erweitere den Trainer um: (a) Training auf
+  Teacher-Fixtures, (b) Generation-2-Delta ausgehend vom V36-Attempt-2-Adapter
+  (Teacher = Gen-1-Modell). Gemessen: Held-out-NLL vor/nach, Kriterium vorregistriert
+  im Rezept (`docs/v37/TRAINING_RECIPE.md`) **vor** dem Lauf. Upload des besseren
+  Adapters nach HF nur bei gemessener Verbesserung (Read-back-SHA).
+
+### Phase 2 — Umwandlung normaler Modelle zu Diffusion
+- **V37-002 Posttrain-Pfad reparieren oder blockieren.** `hcs_dlm_posttrain.py`:
+  BASE auf das vorhandene dQwen-Verzeichnis zeigen, Klassen-Ladung wie im LoRA-Versuch
+  (`AutoModel` + manuelles Loss-Ziel für Masken-Sequenzen), **ein** begrenzter Lauf
+  (wenige Schritte, Memory-Wache). Erfolg = Loss-Zurve im Log; Misserfolg = Blocker
+  mit exaktem Fehler (z. B. fehlender `causal_conv1d`-Kernel → Fallback-Kosten genannt).
+
+### Phase 3 — Custom-MoE von Grund auf (Pipeline-Ebene)
+- **V37-003 MoE-Scratch-Pipeline.** `scripts/hcs_v37_moe_scratch.py`: winziges
+  Sprachmodell von zufälliger Initialisierung (Embedding, 4 Layer, MLP-Experten ×4,
+  Top-2-Router mit Aux-Loss), Training auf generierten Token-Sequenzen (Copy/Pattern),
+  Vergleich gegen dense Baseline gleicher Parameterzahl (anderer Seed-Rahmen, gleiches
+  Datenbudget). Output: Loss-Kurven beider Modelle + Router-Auslastungs-Histogramm.
+  *Erfolgskriterium:* MoE-Loss ≤ Dense-Loss bei gleichem Budget **oder** ehrlicher
+  Negativbefund mit Zahlen. Dazu `docs/v37/MOE_1B_HOCHRECHNUNG.md` (Tokens/Zeit/Hardware
+  für echtes 1B-MoE, aus den gemessenen Schrittraten extrapoliert).
+
+### Phase 4 — Benchmarks & RSI
+- **V37-004 SWE-local + Agent-Bench v2 frisch.** Beide Harnesses unverändert laufen lassen;
+  zusätzlich 3 von mir erzeugte, als synthetisch markierte Zusatz-Tasks in einer Kopie
+  der Fixture-Datei (Original bleibt unangetastet), Scores getrennt berichten.
+- **V37-005 RSI-Loop frisch.** `hcs_v31_rsi.py` + `hcs_rsi2.py` (falls ohne tote Pfade
+  lauffähig, sonst Blocker) — `promotion:false` bleibt Invariante.
+
+### Phase 5 — Final-Gates, Merge, Release 17.0.0 (Abschluss aller Pläne)
+- **V37-006 Finaler lokaler Lauf:** alle Gates (V30 §8.1 + CTest beide Presets + Rust +
+  APK + Installer-Smoke + Python-Validatoren + neue V37-Skripte), frische Benchmarks,
+  finale Screenshots (Studio + SHWTY-AVD), README-Endstand (17.0.0, V37-Abschnitt,
+  Anti-Veraltungs-Gate PASS), `STATUS_CURRENT.md` auf den Endstand.
+- **V37-007 Push → Cloud-CI → PR → Merge** (alle Jobs `success`, kein `cancelled`).
+- **V37-008 Release 17.0.0:** Tag auf `main`, Release-Assets (Installer via
+  `installer/make_installer.ps1` bzw. Workflow), SHA256SUMS-Download-Verifikation,
+  Vercel-HTTP-200, Ledger-Fortschreibung, deutscher Abschlussbericht mit ehrlicher
+  Offene-Punkte-Liste (B-007, A1–A3, R-03, 1B-MoE-Volltraining, QLoRA-binary, Termux-Lizenz).
+
+## 3. Stop-Regeln
+Je Paket ≤3 Versuche → Blocker-Record. Keine Behauptung ohne Messung im selben Ledger.
+`SKIP ≠ PASS`. Der Release ist der letzte Schritt, nicht ein Zwischen-Label.
+
+*Made with love by HCSMedia & timfromhcs.*
