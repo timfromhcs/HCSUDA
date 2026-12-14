@@ -184,6 +184,13 @@ Ledgers: [`docs/v30s/`](docs/v30s/STATUS.md) · [`docs/v34/`](docs/v34/STATUS.md
 - **GGUF pipeline:** dQwen base weights converted with pinned llama.cpp (recorded 2-line local alias patch) to F16 (1.52 GB) and Q8_0 (812 MB), both verified with `hcsgguf` — see [`docs/v35/GGUF_PIPELINE.md`](docs/v35/GGUF_PIPELINE.md). Note honestly: GGUF/llama.cpp carries the weights as a text architecture; diffusion sampling is not part of that runtime.
 - **CUDA lane:** Tesla P4 (cc 6.1) probed user-mode only — matmul FP32 diff vs CPU ≤ 3.81e-05, `sm_61` PTX allowlisted in C++ and Rust ([probe](docs/v34/CUDA_RE_PROBE.md), [coverage](docs/v35/PTX_COVERAGE.md)). CUDA 13 dropped offline compilation below `sm_75`; our PTX→HCSIR→Vulkan path is the durable tactic. Docker runs CPU containers here; GPU passthrough currently fails in NVML detection (documented blocker, `Dockerfile.lkm` ships the lane).
 
+## V44 formats + from-scratch training (2026-12-14)
+
+- **GGUF ↔ ONNX roundtrip (measured):** GGUF→ONNX weight container (284 tensors, ONNX checker PASS) and back to GGUF with 0.0 sample diffs — honest container conversion, not an executable graph ([ledger](docs/v44/STATUS.md), scripts `scripts/hcs_v44_gguf_to_onnx.py` / `scripts/hcs_v44_onnx_to_gguf.py`). Safetensors→GGUF remains the V35 pinned path.
+- **Train-from-scratch (suite):** dense 5.7437→2.9139 and MoE 5.7016→2.7802 loss over 300 steps on a teacher corpus built from this repo's docs (`docs/v44/teacher_corpus.txt`) — pipeline proof at toy scale, not a 1B claim (extrapolation in `docs/v37/MOE_1B_HOCHRECHNUNG.md`).
+- **GUI progress verified live:** Studio Train tab RSI canvas fed by real `/api/v1/rsi/status` values (browser-verified), fresh viewport matrix in `docs/screenshots/v40/`.
+- **One-command local bench battery:** `python -B scripts/hcs_v44_bench_all.py` → SWE-real-bugs + V32-DLM + RSI + WASM all PASS (`docs/v44/BENCHMARKS.md`).
+
 ## Current status
 
 **Published stable release: `v17.0.0`** (2026-12-14, tag on `2e22fae`, assets download-verified: installer `fa0a5c4f…`, wheel `67fba77e…`). **v17.0.1** (this tree) adds the signed installer + V39 agent-terminal/training work; its tag follows this PR's merge. Previous stable: `v16.0.2` (`73774cb`, 5 assets).
