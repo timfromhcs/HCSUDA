@@ -1163,6 +1163,15 @@ async function loadV11Contract() {
       btn.title = lcSupported ? 'Run LoopCD-Hidden contrast' : (lc.reason || 'LoopCD unavailable');
     }
     if (rsiEl) rsiEl.textContent = JSON.stringify(rs, null, 2);
+    // V45-003: surface real training metrics from /api/v1/rsi/status when present.
+    const lossTextEl = document.getElementById('rsiLossText');
+    if (lossTextEl && rs && rs.training) {
+      const t = rs.training;
+      const parts = [];
+      if (typeof t.slice_heldout_nll === 'number') parts.push('slice held-out NLL ' + t.slice_heldout_nll);
+      if (typeof t.lora_heldout_loss === 'number') parts.push('LoRA held-out loss ' + t.lora_heldout_loss);
+      if (parts.length) lossTextEl.textContent = 'Latest measured training: ' + parts.join(' · ') + ' (artifacts, read-only).';
+    }
   } catch (e) {
     tbl.textContent = 'V11 contract check failed: ' + e.message;
   }

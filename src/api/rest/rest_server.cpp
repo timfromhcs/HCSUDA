@@ -2560,12 +2560,53 @@ std::string handleRequest(const std::string& method, const std::string& target,
     }
     if (path == "/api/v1/rsi/status") {
         const std::filesystem::path reportPath("artifacts/v11/train/rsi-loop-report.json");
+        /* V45-003: surface the latest measured training metrics (read-only).
+         * Missing artifact files simply omit their field — never invented. */
+        auto metricNumber = [](const std::filesystem::path& file, const char* key) -> std::string {
+            std::ifstream in(file);
+            if (!in) return "";
+            const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            const std::string needle = std::string("\"") + key + "\"";
+            const size_t at = text.find(needle);
+            if (at == std::string::npos) return "";
+            const size_t colon = text.find(':', at + needle.size());
+            if (colon == std::string::npos) return "";
+            size_t begin = colon + 1;
+            while (begin < text.size() && (text[begin] == ' ' || text[begin] == '\t')) ++begin;
+            size_t end = begin;
+            while (end < text.size() &&
+                   (std::isdigit(static_cast<unsigned char>(text[end])) || text[end] == '.' ||
+                    text[end] == 'e' || text[end] == 'E' || text[end] == '+' || text[end] == '-')) {
+                ++end;
+            }
+            return end > begin ? text.substr(begin, end - begin) : std::string();
+        };
+        const std::string sliceNll = metricNumber(
+            "artifacts/v45/v45cos-s9501-i2000-tw0.25/metrics.json", "heldout_nll");
+        const std::string loraLoss = metricNumber(
+            "artifacts/v43/lora_long/lora_result.json", "heldout_loss_after");
+        std::string training;
+        int sources = 0;
+        if (!sliceNll.empty() || !loraLoss.empty()) {
+            training = ",\"training\":{";
+            if (!sliceNll.empty()) {
+                training += "\"slice_heldout_nll\":" + sliceNll;
+                ++sources;
+            }
+            if (!loraLoss.empty()) {
+                if (sources) training += ",";
+                training += "\"lora_heldout_loss\":" + loraLoss;
+                ++sources;
+            }
+            training += ",\"sources\":" + std::to_string(sources) + "}";
+        }
         return response(200, "{\"ok\":true,\"gate\":\"v11_integrity\","
                              "\"promotion_policy\":\"heldout_gain+entropy_floor+distinct_4gram+JEV\","
                              "\"promotion_enabled\":false,"
                               "\"report_present\":" +
                                   std::string(std::filesystem::exists(reportPath) ? "true" : "false") +
-                                  ",\"report_path\":\"" + reportPath.generic_string() + "\"}");
+                                  ",\"report_path\":\"" + reportPath.generic_string() + "\"" +
+                                  training + "}");
     }
     if (path == "/api/v1/kernels") {
         /* V21-006: read-only kernel registry introspection (no dispatch). */
