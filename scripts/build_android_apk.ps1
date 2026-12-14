@@ -74,7 +74,7 @@ $unsigned = Join-Path $work 'shwty-unsigned.apk'
 $aligned = Join-Path $work 'shwty-aligned.apk'
 $outDir = Join-Path $repo 'artifacts'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$outApk = Join-Path $outDir 'SHWTY-Mobile-v17.0.1.apk'
+$outApk = Join-Path $outDir 'SHWTY-Mobile-v17.0.2.apk'
 
 Write-Host '1/7 aapt2 compile res + link (manifest + assets + res: adaptive icon/strings, V33-002)'
 $resDir = Join-Path $appDir 'res'
@@ -83,7 +83,7 @@ $resZip = Join-Path $work 'res-compiled.zip'
 if ($LASTEXITCODE -ne 0) { throw "aapt2 compile res failed ($LASTEXITCODE)" }
 & $aapt2 link -o $unsigned --manifest (Join-Path $appDir 'AndroidManifest.xml') `
     -I $androidJar -A $assetsDir.Replace('\', '/') -R $resZip.Replace('\', '/') --auto-add-overlay --min-sdk-version 24 --target-sdk-version 35 `
-    --version-code 170001 --version-name 17.0.1
+    --version-code 170002 --version-name 17.0.2
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed ($LASTEXITCODE)" }
 
 Write-Host '2/7 javac (Java 8 bytecode)'
