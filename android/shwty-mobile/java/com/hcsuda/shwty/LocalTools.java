@@ -229,8 +229,18 @@ final class LocalTools {
                 File target = resolveInside(root, args);
                 if (target == null) return shellError("cat requires a file inside app-private storage");
                 script = "cat " + shellQuote(target.getAbsolutePath());
+            } else if ("df".equals(verb)) {
+                // V39-003 agent-terminal expansion: free space of the app files volume only.
+                if (!args.isEmpty()) return shellError("df takes no arguments");
+                script = "df " + shellQuote(root.getAbsolutePath());
+            } else if ("date".equals(verb)) {
+                if (!args.isEmpty()) return shellError("date takes no arguments");
+                script = "date '+%Y-%m-%d %H:%M:%S %Z'";
+            } else if ("uname".equals(verb)) {
+                if (!args.isEmpty()) return shellError("uname takes no arguments");
+                script = "printf 'Android %s (%s)\\n' \"$(getprop ro.build.version.release)\" \"$(getprop ro.product.model)\"";
             } else {
-                return shellError("command not allowed: " + verb + " (allowlist: echo, pwd, ls, cat)");
+                return shellError("command not allowed: " + verb + " (allowlist: echo, pwd, ls, cat, df, date, uname)");
             }
             ProcessBuilder builder = new ProcessBuilder("/system/bin/sh", "-c", script);
             builder.directory(root);

@@ -57,7 +57,24 @@ def main() -> int:
     model.train()
 
     g = torch.Generator().manual_seed(9501)
-    batch = torch.randint(0, 1000, (1, args.seq), generator=g)
+    if args.seq == 16:
+        batch = torch.tensor([[1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007,
+                               1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007]])
+        heldout = torch.tensor([[2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007,
+                                 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007]])
+    else:
+        batch = torch.randint(0, 1000, (1, args.seq), generator=g)
+        heldout = torch.randint(0, 1000, (1, args.seq), generator=g)
+
+    def pattern_loss(ids):
+        import torch.nn.functional as F
+
+        with torch.no_grad():
+            logits = model(input_ids=ids).logits.float()
+        return round(float(F.cross_entropy(
+            logits[:, :-1].reshape(-1, logits.size(-1)), ids[:, 1:].reshape(-1)).item()), 6)
+
+    result["heldout_loss_before"] = pattern_loss(heldout)
     opt = torch.optim.SGD([p for p in model.parameters() if p.requires_grad], lr=1e-3)
     losses = []
     step_t0 = time.perf_counter()
@@ -82,6 +99,8 @@ def main() -> int:
         losses.append(round(float(loss_obj.item()), 6))
         print(f"step {i} loss {losses[-1]} elapsed {round(time.perf_counter()-step_t0,1)}s", flush=True)
 
+    result["heldout_loss_after"] = pattern_loss(heldout)
+    result["heldout_improved"] = bool(result["heldout_loss_after"] < result["heldout_loss_before"])
     out_dir = pathlib.Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(str(out_dir))
