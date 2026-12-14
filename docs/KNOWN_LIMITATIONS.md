@@ -1,6 +1,6 @@
-# Known limitations (`v16.0.2` published stable)
+# Known limitations (`v17.0.0` release cycle; `v16.0.2` published stable)
 
-> Published stable: `16.0.2` (`v16.0.2`, commit `73774cb`). Earlier patches historical.
+> Release cycle: `17.0.0` (final sweep 2026-12-14, tag/release pending merge). Published stable: `16.0.2` (`v16.0.2`, commit `73774cb`). Earlier patches historical.
 
 This list is part of the release contract. Nothing here is a footnote to hide behind; it is
 the current truth of the code in this repository. It is kept consistent with

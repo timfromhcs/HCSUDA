@@ -92,9 +92,20 @@ void DownloadJobs::configure(const StartConfig& config)
 
 SubmitDownloadJob DownloadJobs::submit(const std::string& repo, const std::string& file,
                                        uint64_t expectedBytes, bool confirm,
-                                       const std::string& hfToken, uint64_t& id)
+                                       const std::string& hfToken, const std::string& revision,
+                                       const std::string& sha256, uint64_t& id)
 {
     if (!confirm || repo.empty() || file.empty()) {
+        return SubmitDownloadJob::invalidRequest;
+    }
+    const std::string rev = revision.empty() ? "main" : revision;
+    if (rev.size() > 128 || rev.find_first_not_of(
+            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") !=
+            std::string::npos) {
+        return SubmitDownloadJob::invalidRequest;
+    }
+    if (!sha256.empty() && (sha256.size() != 64 ||
+        sha256.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos)) {
         return SubmitDownloadJob::invalidRequest;
     }
     /* Repo/file sanity: no traversal, no absolute paths, bounded length. */
@@ -126,6 +137,8 @@ SubmitDownloadJob DownloadJobs::submit(const std::string& repo, const std::strin
     entry.snapshot.state = DownloadJobState::queued;
     entry.snapshot.repo = repo;
     entry.snapshot.file = file;
+    entry.snapshot.revision = rev;
+    entry.snapshot.expected_sha256 = sha256;
     entry.snapshot.expected_bytes = expectedBytes;
     entry.snapshot.createdAtMs = nowMs();
     entry.snapshot.updatedAtMs = entry.snapshot.createdAtMs;
@@ -227,7 +240,9 @@ void DownloadJobs::run()
         DownloadJobSnapshot& snap = next->snapshot;
         snap.state = DownloadJobState::running;
         snap.updatedAtMs = nowMs();
-        const std::string url = "https://huggingface.co/" + snap.repo + "/resolve/main/" + snap.file;
+        const std::string rev = snap.revision.empty() ? "main" : snap.revision;
+        const std::string url = "https://huggingface.co/" + snap.repo + "/resolve/" + rev +
+                                "/" + snap.file;
         const std::string output = config_.modelDir + "/" + snap.file;
         const std::string dest = config_.modelDir;
         std::atomic<bool>* cancelFlag = next->cancelFlag.get();
@@ -261,9 +276,33 @@ void DownloadJobs::run()
             std::string cmd = "\"" + config_.pythonExe + "\" \"" + config_.helperScript +
                               "\" --url \"" + url + "\" --output \"" + output +
                               "\" --dest \"" + dest + "\"";
+            if (!snap.expected_sha256.empty()) {
+                cmd += " --sha256 \"" + snap.expected_sha256 + "\"";
+            }
             const std::string token = !next->hfToken.empty() ? next->hfToken : config_.hfToken;
+            HANDLE inRead = nullptr, inWrite = nullptr;
             if (!token.empty()) {
-                cmd += " --token \"" + token + "\"";
+                /* V29-006: the token must never appear in the command line (argv
+                   is visible to other processes). Pass it through a private
+                   stdin pipe that the helper reads only when --token-stdin is
+                   present. */
+                SECURITY_ATTRIBUTES inSa{};
+                inSa.nLength = sizeof(inSa);
+                inSa.bInheritHandle = TRUE;
+                if (CreatePipe(&inRead, &inWrite, &inSa, 0)) {
+                    SetHandleInformation(inRead, HANDLE_FLAG_INHERIT, 0);
+                    const std::string tokenLine = token + "\n";
+                    DWORD written = 0;
+                    if (WriteFile(inWrite, tokenLine.data(),
+                                  static_cast<DWORD>(tokenLine.size()), &written, nullptr)) {
+                        cmd += " --token-stdin";
+                    } else {
+                        error = "writing token to child stdin failed";
+                    }
+                    CloseHandle(inWrite);
+                } else {
+                    error = "token pipe creation failed";
+                }
             }
             if (snap.expected_bytes > 0) {
                 cmd += " --max-bytes " + std::to_string(snap.expected_bytes + (64ull << 20));
@@ -273,11 +312,11 @@ void DownloadJobs::run()
             si.dwFlags = STARTF_USESTDHANDLES;
             si.hStdOutput = outWrite;
             si.hStdError = outWrite;
-            si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+            si.hStdInput = inRead ? inRead : GetStdHandle(STD_INPUT_HANDLE);
             PROCESS_INFORMATION pi{};
             std::vector<char> cmdBuf(cmd.begin(), cmd.end());
             cmdBuf.push_back('\0');
-            if (CreateProcessA(nullptr, cmdBuf.data(), nullptr, nullptr, TRUE,
+            if (error.empty() && CreateProcessA(nullptr, cmdBuf.data(), nullptr, nullptr, TRUE,
                                CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
                 CloseHandle(outWrite);
                 char buf[4096];
@@ -342,6 +381,7 @@ void DownloadJobs::run()
                 CloseHandle(outWrite);
             }
             CloseHandle(outRead);
+            if (inRead) CloseHandle(inRead);
         } else {
             error = "downloader pipe creation failed";
         }

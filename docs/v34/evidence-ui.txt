@@ -1,0 +1,6 @@
+'Modelle laden (Hugging Face)' bounds=[133,785][947,848] clickable=false
+'Modelle werden erst nach deiner Bestätigung geladen, geprüft (SHA-256) und lokal gespeichert. Nichts wird ohne Tippen heruntergeladen.' bounds=[112,890][968,1027] clickable=false
+'⭐ DQWEN 3.5 · 0.8B (1.5 GB, APACHE-2.0, GEPINNT)' bounds=[112,1027][968,1171] clickable=true
+'Modell suchen, z. B. qwen gguf' bounds=[112,1171][968,1289] clickable=true
+'AUF HUGGING FACE SUCHEN' bounds=[112,1340][968,1466] clickable=true
+'SCHLIESSEN' bounds=[702,1519][978,1661] clickable=true

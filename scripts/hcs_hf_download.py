@@ -170,10 +170,14 @@ def main() -> int:
     parser.add_argument("--sha256", default="")
     parser.add_argument("--max-bytes", type=int, default=0)
     parser.add_argument("--token", default=os.environ.get("HF_TOKEN", ""))
+    parser.add_argument("--token-stdin", action="store_true",
+                        help="read the bearer token from the first stdin line (never argv)")
     args = parser.parse_args()
 
     if args.cmd == "self-test":
         return selftest()
+
+    token = sys.stdin.readline().rstrip("\n") if args.token_stdin else args.token
 
     if not args.url or not args.output or not args.dest:
         return _err("--url, --output and --dest are required for download")

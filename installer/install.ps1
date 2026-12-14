@@ -18,6 +18,8 @@ $items = @(
     "hcsgguf.exe", "hcsinfer.exe", "hcsbridge-mcp.exe", "hcsbridge-rest.exe",
     "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "README.md"
 )
+# V33-002: brand icon for shortcuts (optional payload item).
+$items += "hcsuda-icon.ico"
 foreach ($item in $items) {
     $candidate = Join-Path $source $item
     if (-not (Test-Path $candidate)) {
@@ -53,6 +55,8 @@ try {
             $shortcut.Arguments = $target.Args
             $shortcut.WorkingDirectory = $InstallDir
             $shortcut.Description = $target.Description
+            $brandIcon = Join-Path $InstallDir "hcsuda-icon.ico"
+            if (Test-Path -LiteralPath $brandIcon) { $shortcut.IconLocation = "$brandIcon,0" }
             $shortcut.Save()
         }
     }

@@ -1,4 +1,6 @@
-# Stable gate status - honest, evidence-linked (`v16.0.2` published stable)
+# Stable gate status - honest, evidence-linked (`v17.0.0` release cycle; `v16.0.2` published stable)
+
+Current cycle: **v17.0.0** (2026-12-14 final sweep — see `docs/v30s/GATES.md`, `docs/v37/STATUS.md`); published stable remains v16.0.2 until the v17.0.0 tag/release completes.
 
 Published identity: product version `16.0.2`, tag `v16.0.2`, commit `73774cb`, hosted CI run `48651425614` success, release assets + SHA256SUMS downloaded and verified, cloud alias HTTP 200 from the release commit. Measured gates: `docs/v29/GATES.md`; earlier versions historical.
 This document maps every mandatory gate in `AGENTSv9.md` §14 to real

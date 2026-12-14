@@ -143,7 +143,148 @@ public final class MainActivity extends Activity {
         status.setTextSize(12f);
         col.addView(status);
         bar.addView(col);
+
+        Button modelsBtn = new Button(this);
+        modelsBtn.setText("⬇ Modelle");
+        modelsBtn.setAllCaps(false);
+        modelsBtn.setTextColor(UiKit.ACCENT_INK);
+        modelsBtn.setBackground(UiKit.rounded(UiKit.WARN, UiKit.dp(this, 10)));
+        modelsBtn.setOnClickListener(v -> showModelsDialog());
+        bar.addView(modelsBtn);
         return bar;
+    }
+
+    /** V33-004: beginner model dialog — curated dQwen first, then HF search. */
+    private void showModelsDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad, pad, pad);
+
+        TextView intro = new TextView(this);
+        intro.setText("Modelle werden erst nach deiner Bestätigung geladen, "
+                + "geprüft (SHA-256) und lokal gespeichert. Nichts wird ohne Tippen heruntergeladen.");
+        intro.setTextColor(UiKit.MUTED);
+        box.addView(intro);
+
+        Button curated = new Button(this);
+        curated.setText("⭐ dQwen 3.5 · 0.8B (1.5 GB, Apache-2.0, gepinnt)");
+        curated.setOnClickListener(v -> confirmDownload(HfModelDownloader.DQWEN_ENTRY,
+                HfModelDownloader.DQWEN_REVISION, null));
+        box.addView(curated);
+
+        final EditText query = new EditText(this);
+        query.setHint("Modell suchen, z. B. qwen gguf");
+        box.addView(query);
+
+        final LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        box.addView(results);
+
+        final TextView progress = new TextView(this);
+        progress.setTextColor(UiKit.OK);
+        box.addView(progress);
+
+        Button search = new Button(this);
+        search.setText("Auf Hugging Face suchen");
+        search.setOnClickListener(v -> {
+            progress.setText("Suche…");
+            results.removeAllViews();
+            io.execute(() -> {
+                try {
+                    final java.util.List<String> repos =
+                            HfModelDownloader.search(query.getText().toString().trim());
+                    ui.post(() -> {
+                        progress.setText(repos.isEmpty() ? "Keine Treffer." : repos.size() + " Treffer:");
+                        for (final String repo : repos) {
+                            Button b = new Button(MainActivity.this);
+                            b.setText(repo);
+                            b.setAllCaps(false);
+                            b.setOnClickListener(rv -> {
+                                progress.setText("Lade Dateiliste von " + repo + "…");
+                                io.execute(() -> {
+                                    try {
+                                        final java.util.List<HfModelDownloader.Entry> files =
+                                                HfModelDownloader.tree(repo, "main");
+                                        ui.post(() -> {
+                                            results.removeAllViews();
+                                            progress.setText(files.isEmpty()
+                                                    ? "Keine GGUF/Safetensors-Datei in diesem Repo."
+                                                    : files.size() + " Dateien — tippen zum Laden:");
+                                            for (final HfModelDownloader.Entry e : files) {
+                                                Button fb = new Button(MainActivity.this);
+                                                fb.setText(e.path + " (" + HfModelDownloader.fmtBytes(e.bytes) + ")");
+                                                fb.setAllCaps(false);
+                                                fb.setOnClickListener(fv -> confirmDownload(e, "main", progress));
+                                                results.addView(fb);
+                                            }
+                                        });
+                                    } catch (Exception ex) {
+                                        ui.post(() -> progress.setText("FEHLER: " + ex.getMessage()));
+                                    }
+                                });
+                            });
+                            results.addView(b);
+                        }
+                    });
+                } catch (Exception ex) {
+                    ui.post(() -> progress.setText("FEHLER: " + ex.getMessage()));
+                }
+            });
+        });
+        box.addView(search);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Modelle laden (Hugging Face)")
+                .setView(box)
+                .setNegativeButton("Schließen", null)
+                .show();
+    }
+
+    private void confirmDownload(final HfModelDownloader.Entry e, final String revision,
+                                 final TextView progress) {
+        String msg = "Repo: " + e.repo + "\nDatei: " + e.path
+                + "\nGröße: " + HfModelDownloader.fmtBytes(e.bytes)
+                + "\nRevision: " + revision
+                + "\nSHA-256: " + (e.sha256 == null ? "wird beim Laden geprüft" : e.sha256)
+                + "\n\nJetzt herunterladen und prüfen?";
+        new AlertDialog.Builder(this)
+                .setTitle("Download bestätigen")
+                .setMessage(msg)
+                .setPositiveButton("Herunterladen", (d, w) -> {
+                    if (progress != null) {
+                        progress.setText("Lade " + e.path + "…");
+                    }
+                    Toast.makeText(this, "Download läuft im Hintergrund…", Toast.LENGTH_LONG).show();
+                    io.execute(() -> {
+                        try {
+                            File f = HfModelDownloader.download(this, e, revision,
+                                    (received, total) -> {
+                                        final String txt = "⬇ " + HfModelDownloader.fmtBytes(received)
+                                                + " / " + HfModelDownloader.fmtBytes(total);
+                                        if (progress != null) {
+                                            ui.post(() -> progress.setText(txt));
+                                        }
+                                    });
+                            ui.post(() -> {
+                                addBubble("SHWTY", "✅ Modell geladen & SHA-geprüft: " + f.getName()
+                                        + " (" + HfModelDownloader.fmtBytes(f.length()) + ")");
+                                if (progress != null) {
+                                    progress.setText("✅ Fertig: " + f.getName());
+                                }
+                            });
+                        } catch (Exception ex) {
+                            ui.post(() -> {
+                                if (progress != null) {
+                                    progress.setText("FEHLER: " + ex.getMessage());
+                                }
+                                Toast.makeText(this, "Download fehlgeschlagen: " + ex.getMessage(),
+                                        Toast.LENGTH_LONG).show();
+                            });
+                        }
+                    });
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
     }
 
     private View buildCommandChips() {
@@ -160,12 +301,18 @@ public final class MainActivity extends Activity {
         addChip(row, "Plan", "Draft a short step-by-step plan for a task");
         addChip(row, "Calc", "/calc 2*(3+4)");
         addChip(row, "Status", "/status");
+        addChip(row, "Shell", "/shell pwd");
         addChip(row, "RSI", "/rsi local assistance");
         addChip(row, "Image", "/image neon lab");
         addChip(row, "Train", "/train example");
+        addChip(row, "Native", "/train-native");
         addChip(row, "Web", "/web https://example.com");
         addChip(row, "Self-test", "/selftest");
         addActionChip(row, "Install", this::showInstallDialog);
+        addActionChip(row, "Models", this::showModelVault);
+        addActionChip(row, "Guide", this::showOfflineGuide);
+        addActionChip(row, "Start svc", () -> toggleService(true));
+        addActionChip(row, "Stop svc", () -> toggleService(false));
         addActionChip(row, "Clear", this::confirmClear);
         return hsv;
     }
@@ -200,6 +347,92 @@ public final class MainActivity extends Activity {
         TextView chip = chip(label);
         chip.setOnClickListener(v -> onClick.run());
         row.addView(chip);
+    }
+
+    private void toggleService(boolean start) {
+        if (start && android.os.Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                        android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                    new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 2001);
+            return;
+        }
+        android.content.Intent intent =
+                new android.content.Intent(this, ShwtyForegroundService.class);
+        if (start) {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(intent);
+            } else {
+                startService(intent);
+            }
+            status.setText("Local service: starting");
+        } else {
+            stopService(intent);
+            status.setText("Local service: stopped");
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 2001 && grantResults.length > 0 &&
+                grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            toggleService(true);
+        }
+    }
+
+    private void showOfflineGuide() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Offline local guide\n\n");
+        sb.append("1. What works offline\n");
+        sb.append("   Chat, calculator, image tools, local model info and the app-private shell work without a network connection. Web lookup is opt-in and off by default.\n\n");
+        sb.append("2. Models and consent\n");
+        sb.append("   Chat uses the bundled SmolLM2-135M-int8 model. Qwen entries in the model vault are metadata only; installing any model requires your explicit confirmation and a verified SHA-256.\n\n");
+        sb.append("3. Your data stays here\n");
+        sb.append("   Conversations and proofs are written to this app's private files. Nothing is uploaded, no telemetry is sent, and no remote inference is used.\n\n");
+        sb.append("4. Recovery\n");
+        sb.append("   Use Clear to remove local conversations. Reinstalling the app restores the bundled model. Nothing here is a trained personal model.\n\n");
+        sb.append("Try one of these:\n");
+        sb.append("  /status — local runtime state\n");
+        sb.append("  /models — model vault and digests\n");
+        sb.append("  /calc 12*(3+4) — local arithmetic\n");
+        sb.append("  /rsi check — bounded local loop status\n");
+        TextView text = new TextView(this);
+        text.setTextSize(14f);
+        text.setTextIsSelectable(true);
+        text.setText(sb.toString());
+        ScrollView sv = new ScrollView(this);
+        sv.addView(text);
+        new AlertDialog.Builder(this).setTitle("Offline guide")
+                .setView(sv).setPositiveButton("Start", null).show();
+    }
+
+    private void showModelVault() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Model vault — metadata only, read-only\n\n");
+        sb.append("Chat engine: bundled SmolLM2-135M-int8 (ONNX Runtime 1.18.0)\n\n");
+        sb.append("Qwen3.5-9B-abliterated-GGUF Q4_K_M\n");
+        sb.append("  repo: lukey03/Qwen3.5-9B-abliterated-GGUF\n");
+        sb.append("  revision: dac35c6385d79a6a9fe113d7a3b730348791d37f\n");
+        sb.append("  size: 5,627,044,704 B (5.38 GiB)\n");
+        sb.append("  LFS SHA-256: dba64d0e5cce0739e27535ee0a6b75249eb8006ce8b2d6c060e20750035c4695\n");
+        sb.append("  licence: Apache-2.0 (model card)\n");
+        sb.append("  installed: false\n");
+        sb.append("  loaded by chat: false — vault entry only\n\n");
+        sb.append("Student 0.8B: not on device; download requires owner consent.\n");
+        sb.append("This screen makes no network request and loads no weights.\n\n");
+        File modelDir = new File(getFilesDir(), "hcsuda-model");
+        sb.append("Local GGUF files: ")
+          .append(LocalGgufCatalog.toJson(LocalGgufCatalog.scan(modelDir))).append('\n');
+        TextView text = new TextView(this);
+        text.setTextSize(14f);
+        text.setTextIsSelectable(true);
+        text.setText(sb.toString());
+        ScrollView sv = new ScrollView(this);
+        sv.addView(text);
+        new AlertDialog.Builder(this).setTitle("Models")
+                .setView(sv).setPositiveButton("Close", null).show();
     }
 
     private void showInstallDialog() {
@@ -333,7 +566,7 @@ public final class MainActivity extends Activity {
         bar.setBackground(UiKit.rounded(UiKit.SURFACE, 0));
 
         input = new EditText(this);
-        input.setHint("Message or /calc /rsi /image /train /status /web /selftest");
+        input.setHint("Ask locally, or /guide /models /tools");
         input.setHintTextColor(UiKit.MUTED);
         input.setTextColor(UiKit.TEXT);
         input.setTextSize(14f);
@@ -658,6 +891,10 @@ public final class MainActivity extends Activity {
             ui.post(() -> addBubble("Tool", result));
             return;
         }
+        if (text.equals("/guide")) {
+            showOfflineGuide();
+            return;
+        }
         if (text.startsWith("/status")) {
             final String result = "{\"ok\":true,\"model\":" + LocalTools.quote(engine.version())
                     + ",\"offline_by_default\":true}";
@@ -671,9 +908,19 @@ public final class MainActivity extends Activity {
             ui.post(() -> addBubble("Tool (gguf catalog)", result));
             return;
         }
+        if (text.startsWith("/shell ")) {
+            final String result = LocalTools.shell(this, text.substring(7).trim());
+            ui.post(() -> addBubble("Tool (app shell)", result));
+            return;
+        }
         if (text.startsWith("/web ")) {
             final String result = LocalTools.web(this, text.substring(5).trim());
             ui.post(() -> addBubble("Tool", result));
+            return;
+        }
+        if (text.startsWith("/train-native")) {
+            final String result = LocalTools.trainNative();
+            ui.post(() -> addBubble("Tool (native)", result));
             return;
         }
         if (text.startsWith("/train ")) {
@@ -724,6 +971,7 @@ public final class MainActivity extends Activity {
         appendTranscript("SHWTY", shown);
         if (engine != null && engine.lastTiming() != null && !engine.lastTiming().isEmpty()) {
             ui.post(() -> addMeta("Generation: " + engine.lastTiming()));
+            writeProof("last_timing.txt", engine.lastTiming());
         }
     }
 
@@ -753,13 +1001,14 @@ public final class MainActivity extends Activity {
         String calc = LocalTools.calc("2*(3+4)");
         String image = "{\"ok\":" + (LocalTools.image(this, "selftest").length() > 1000) + "}";
         String train = LocalTools.train(this, "selftest-example");
+        String shell = LocalTools.shell(this, "pwd");
         /* V21-009: catalog probe proves the GGUF reader survives a real call
            (empty dir -> count:0, ok:true) without loading any weights. */
         String gguf = LocalGgufCatalog.toJson(
                 LocalGgufCatalog.scan(new File(getFilesDir(), "hcsuda-model")));
         String report = "{\"app\":\"SHWTY Mobile\",\"result\":\"SELFTEST_PASS\",\"model\":" + model
                 + ",\"calc\":" + calc + ",\"image\":" + image + ",\"train\":" + train
-                + ",\"gguf\":" + gguf
+                + ",\"gguf\":" + gguf + ",\"shell\":" + shell
                 + ",\"web_default\":false}";
         writeProof("selftest.json", report);
         ui.post(() -> {

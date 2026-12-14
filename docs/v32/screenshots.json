@@ -1,0 +1,475 @@
+{
+  "ok": true,
+  "count": 67,
+  "entries": [
+    {
+      "path": "docs/screenshots/android/emulator-chat.png",
+      "name": "emulator-chat.png",
+      "bytes": 83719,
+      "sha256": "8273425721511bdc8bb4b537c36e93849ed4886688b5cc0c9094a29564187e10",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/flux-edited.png",
+      "name": "flux-edited.png",
+      "bytes": 524402,
+      "sha256": "8dff48e16f48f7f237ec6301bf8654b1f9e39e9cb4bfc65171869aa70aa3da80",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/flux-generated.png",
+      "name": "flux-generated.png",
+      "bytes": 571722,
+      "sha256": "04356009e8391dcda5e47f620d89dfb5230c6f689b43ecc64fdb7ecf8dc06d92",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/studio-before.bmp",
+      "name": "studio-before.bmp",
+      "bytes": 122934,
+      "sha256": "2a67b331f8ba931e1dc7cf106799256e6b3d71375e1d94849fedc035a89c95c8",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/studio-upscale-2x.bmp",
+      "name": "studio-upscale-2x.bmp",
+      "bytes": 491574,
+      "sha256": "1ddfeeee2cd1c23868b4e20c7ea44739221c18cfedcda3f1b0ac076267bf541b",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/studio-upscale-2x.png",
+      "name": "studio-upscale-2x.png",
+      "bytes": 87519,
+      "sha256": "ab07197b993872a534b849f3703d432f87efc80446891859575d008d85433388",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/ui-dashboard.png",
+      "name": "ui-dashboard.png",
+      "bytes": 110931,
+      "sha256": "c2fb02c73421f4745f0abcc378dcaf6e5f31252ad70e546940f476eb0c521183",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/route-all-1280x800.png",
+      "name": "route-all-1280x800.png",
+      "bytes": 140336,
+      "sha256": "cfb008c56314a0454b589d7af2db54a621c08ec5730427741c944d5a6561604d",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/route-ide-tab-1280x800.png",
+      "name": "route-ide-tab-1280x800.png",
+      "bytes": 112100,
+      "sha256": "e9577dd2d525641f1878dfaebadbf190c5613ee053a94639462a761182ee6863",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/route-mcp-tab-1280x800.png",
+      "name": "route-mcp-tab-1280x800.png",
+      "bytes": 99064,
+      "sha256": "b388e02095e75414f3ad0324067f2aae82ae6cbe4e3c33edf940c8fd44c0fed8",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/route-migrate-1280x800.png",
+      "name": "route-migrate-1280x800.png",
+      "bytes": 128163,
+      "sha256": "5d0cda75b5ed34708bde25b4d1a4f452bac0d61cfea905e079d3ee69858480a5",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/route-models-1280x800.png",
+      "name": "route-models-1280x800.png",
+      "bytes": 111017,
+      "sha256": "4607aea81d33a676d94ae4a6107fa53f0f31670843692442674e523a9388d12a",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/route-settings-tab-1280x800.png",
+      "name": "route-settings-tab-1280x800.png",
+      "bytes": 111059,
+      "sha256": "60a22a08cf7c72ff951e08560ad290173b9b7fcb7bf5cec9f745d8465a59cbae",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/route-studio-1280x800.png",
+      "name": "route-studio-1280x800.png",
+      "bytes": 114193,
+      "sha256": "febeb542abfb23a4a5bfcdfb1567450250263d4298de007c7529c6aad456cf20",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/route-train-tab-1280x800.png",
+      "name": "route-train-tab-1280x800.png",
+      "bytes": 117753,
+      "sha256": "81e769af2f8289c8279aca3318f6acd2eb94a5b9d5c4b61a010adfcd451342e6",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/route-visuals-tab-1280x800.png",
+      "name": "route-visuals-tab-1280x800.png",
+      "bytes": 207428,
+      "sha256": "0ba44723c0474ec8bf7b94e75834a25ba7fd6a66c31f2c02990834046e105263",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/studio-200pct-zoom-640x400.png",
+      "name": "studio-200pct-zoom-640x400.png",
+      "bytes": 270534,
+      "sha256": "d355237af4dc467aaf5a9fe13d2429006827c8901ab071c56f2731ecda96c8bc",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/studio-cuda-migration-1280x800.png",
+      "name": "studio-cuda-migration-1280x800.png",
+      "bytes": 127883,
+      "sha256": "a052313e572ae8011cc3b13009eb8c06380ebd1324635da9e37261d452dc13d2",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/studio-live-shaders-1280x800.png",
+      "name": "studio-live-shaders-1280x800.png",
+      "bytes": 208356,
+      "sha256": "63f3b5da3ff06345d8f2935a6aaa0e507c98e2547cd4c9a6f537c2c1d7a93834",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/studio-mobile-390x844.png",
+      "name": "studio-mobile-390x844.png",
+      "bytes": 358471,
+      "sha256": "9121a1cdf28bb35ebd99c4004c94bb9cfe7f8c1d480ef79c925dba7fdf6da67d",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/studio-overview-1280x800.png",
+      "name": "studio-overview-1280x800.png",
+      "bytes": 140192,
+      "sha256": "913910026582ad5beb68b6c86c5c749c1632dc2defbb5d797d92943bc03475d3",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/studio-selftest-1280x800.png",
+      "name": "studio-selftest-1280x800.png",
+      "bytes": 92748,
+      "sha256": "99527e8d75bf4ab9c8577ca9bebedb0b46bcb2c2310f08fda644512f78b4c51a",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v10/studio-train-rsi-1280x800.png",
+      "name": "studio-train-rsi-1280x800.png",
+      "bytes": 122892,
+      "sha256": "1645b8f7d41f3a13b5db7038484eb4e3be65e886b8df5f01344fc9022aed4351",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/android-emulator-chat.png",
+      "name": "android-emulator-chat.png",
+      "bytes": 125345,
+      "sha256": "2dc4cf88309126b0fb247e466dd9b86a5f8d297d56c0b963d6dca959d696dd91",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/route-all-1280x800.png",
+      "name": "route-all-1280x800.png",
+      "bytes": 158207,
+      "sha256": "4f955b608eb1974084f34f2c2cec750b417ff1a6ef8637762c356817198c36f5",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/route-ide-tab-1280x800.png",
+      "name": "route-ide-tab-1280x800.png",
+      "bytes": 137403,
+      "sha256": "4ccc7758ec58544eb0111452d6dfec9cef64884bfc2056a6aa6bcce987eada51",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/route-mcp-tab-1280x800.png",
+      "name": "route-mcp-tab-1280x800.png",
+      "bytes": 113552,
+      "sha256": "269bc401367fed7191e2b2de974570687e1ceb2fe5f8b698ff52ebaae29024b3",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/route-migrate-1280x800.png",
+      "name": "route-migrate-1280x800.png",
+      "bytes": 145375,
+      "sha256": "92180729ff40210826c1238367d9a6e7ec04e5803aa47702a418c98fd529627a",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/route-models-1280x800.png",
+      "name": "route-models-1280x800.png",
+      "bytes": 120942,
+      "sha256": "d1e3b8cca8fa8931f25af43a6671f1bb5cff4c2ce82c0d74a1573c0b17b8b938",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/route-settings-tab-1280x800.png",
+      "name": "route-settings-tab-1280x800.png",
+      "bytes": 136423,
+      "sha256": "f37f979d0c4fa5437ae443a600c5a49c03f1d2313bcc2939f22fa69ccd2fbfb7",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/route-studio-1280x800.png",
+      "name": "route-studio-1280x800.png",
+      "bytes": 135179,
+      "sha256": "67ce7915f3abbe7223d644ee8ff8bcf55159b58f306ee35c498d08813c17e3cb",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/route-train-tab-1280x800.png",
+      "name": "route-train-tab-1280x800.png",
+      "bytes": 146281,
+      "sha256": "7f6ad2af1abdb1409aa2739121cec97247c6406f812aff586ac9ba136aaee4f7",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/route-visuals-tab-1280x800.png",
+      "name": "route-visuals-tab-1280x800.png",
+      "bytes": 213441,
+      "sha256": "e1173cf69a5d4a15ee92efd9230db6419faf9df055c15ccd51327dfa7cae2927",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/studio-200pct-zoom-640x400.png",
+      "name": "studio-200pct-zoom-640x400.png",
+      "bytes": 206365,
+      "sha256": "1e387bbf07892ea4db684925d31b17d47e8e3763afe064b610cdcdcb1a33837c",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/studio-kernel-registry-1280x900.png",
+      "name": "studio-kernel-registry-1280x900.png",
+      "bytes": 208652,
+      "sha256": "7572d047642cc4553a25060263b458f47f247f7e416cc8d712f0b8ac6ce6577b",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/studio-mobile-390x844.png",
+      "name": "studio-mobile-390x844.png",
+      "bytes": 344188,
+      "sha256": "3cec5889a003aaa80b085a0f718a06549e8ccfb54f321788c9ba2202559ffb16",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/studio-overview-1440x900.png",
+      "name": "studio-overview-1440x900.png",
+      "bytes": 194585,
+      "sha256": "11d7a3de3e584674487a9e3fd11ca5ef0f6440fea956cf4dcbad5e5a4ea201a4",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v13/studio-selftest-1280x800.png",
+      "name": "studio-selftest-1280x800.png",
+      "bytes": 121347,
+      "sha256": "352903df4aaf6282fc551717be53d2cab921da0551864787cc6592021b38d012",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v14/android-chat-v14.png",
+      "name": "android-chat-v14.png",
+      "bytes": 150027,
+      "sha256": "ddd425816ca134a3b1333e173867d110183dab26ae8d5d3dd9833ee6bfa6bc51",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v14/studio-kpi-1440x900.png",
+      "name": "studio-kpi-1440x900.png",
+      "bytes": 215883,
+      "sha256": "4faaea3b18549ee6642f17e9c05eef54ef749c62aa432a07172c98e5dd23d31c",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v15/android-transcript-replay.png",
+      "name": "android-transcript-replay.png",
+      "bytes": 150203,
+      "sha256": "f568a00d08a6ae77779f3f82d01192c48fcc3d874e366dcc17569d4e6074e1c4",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v16/android-timing.png",
+      "name": "android-timing.png",
+      "bytes": 267948,
+      "sha256": "5b9878d48378583b8c7c7b88876f58cd6c86547c30ce661d0a852116fa91ef84",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v18/studio-models-filter-1280x800.png",
+      "name": "studio-models-filter-1280x800.png",
+      "bytes": 126146,
+      "sha256": "08f981010cf64d6d7e8b4a6bc96565b3a44fb0aec8f53b8f01842436e4f49fcd",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v26/android-vm-boot-1080x2400.png",
+      "name": "android-vm-boot-1080x2400.png",
+      "bytes": 1347200,
+      "sha256": "1230bb76b47811929de949c8e4ae12ba3ed6b9fc7361bb64e018df00640ba627",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v26/android-vm-settings-1080x2400.png",
+      "name": "android-vm-settings-1080x2400.png",
+      "bytes": 141601,
+      "sha256": "f42fb7f8daa40a31f856b46efef2a97242f40ca47afae6954c2407c4d7fa35ae",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v26/studio-desktop-1280x800.png",
+      "name": "studio-desktop-1280x800.png",
+      "bytes": 183470,
+      "sha256": "93e9476b86662004ad048992d9cf4f672436745bf453f3a478210d54db6889cd",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v26/studio-mobile-390x844.png",
+      "name": "studio-mobile-390x844.png",
+      "bytes": 90714,
+      "sha256": "6962a887a2f95076a8a671b86e8859eb53fd399493f0eea3edd18418b275cfc9",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v27/studio-dashboard-1440x900.png",
+      "name": "studio-dashboard-1440x900.png",
+      "bytes": 216048,
+      "sha256": "bf2c93d6982eb902bf0ffd10d75e6462c48a63660fe5acbc8c46020582ce2a94",
+      "scope": "current"
+    },
+    {
+      "path": "docs/screenshots/v27/studio-desktop-dark-1280x800.png",
+      "name": "studio-desktop-dark-1280x800.png",
+      "bytes": 184127,
+      "sha256": "41122630844dc76b8263f98a15c97a5f3e2bf52e62f86606a5e942a542349551",
+      "scope": "current"
+    },
+    {
+      "path": "docs/screenshots/v27/studio-desktop-light-1280x800.png",
+      "name": "studio-desktop-light-1280x800.png",
+      "bytes": 194952,
+      "sha256": "ab04508cc69a6d0101ad808aa9c129c01ab72908aadfb0a55e6d3edd2bcc3c1e",
+      "scope": "current"
+    },
+    {
+      "path": "docs/screenshots/v27/studio-mobile-390x844.png",
+      "name": "studio-mobile-390x844.png",
+      "bytes": 91058,
+      "sha256": "232862908a9ca1350ca5572009bbc59fc4309563da020f0bc182557222529f4c",
+      "scope": "current"
+    },
+    {
+      "path": "docs/screenshots/v27/studio-reduced-motion-1280x800.png",
+      "name": "studio-reduced-motion-1280x800.png",
+      "bytes": 183979,
+      "sha256": "d2e77de409d8d44d35a827625a8381fdffa3afc22a75aa81551e7fdcc59d54f9",
+      "scope": "current"
+    },
+    {
+      "path": "docs/screenshots/v27/studio-tablet-820x1180.png",
+      "name": "studio-tablet-820x1180.png",
+      "bytes": 175582,
+      "sha256": "b7d83e334d867ce5af80d8043fdedae039fbb1afed3f7b7756c253c33dcbcdf6",
+      "scope": "current"
+    },
+    {
+      "path": "docs/screenshots/v30/shwty-selftest.png",
+      "name": "shwty-selftest.png",
+      "bytes": 105316,
+      "sha256": "440e1f41ad0b7875b5ac97e0358a64696413a1c812b86c25420deda32fa2322c",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v30/shwty-service.png",
+      "name": "shwty-service.png",
+      "bytes": 525832,
+      "sha256": "397d7cac7b055578b9e04e24b73488d42af94cc6897c685ecd00580282e0401a",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v30/studio-agent-stream.png",
+      "name": "studio-agent-stream.png",
+      "bytes": 132067,
+      "sha256": "f28bc464906fdceb180db0c97a4f2ea86c6442d85abd650ae986e26ea89e9a64",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v31/V31-005-model-vault.png",
+      "name": "V31-005-model-vault.png",
+      "bytes": 480006,
+      "sha256": "5fea71832b7b3baca9e2e1fea788ecba598e1355f261ebae0a3f63225f385f3c",
+      "scope": "current"
+    },
+    {
+      "path": "docs/screenshots/v31/V31-006-native-step.png",
+      "name": "V31-006-native-step.png",
+      "bytes": 523946,
+      "sha256": "8b4b89b314e55e4d2ecb1d9707d3cba1969b0aec4d769b685f7a591b0e906e93",
+      "scope": "current"
+    },
+    {
+      "path": "docs/screenshots/v31/V31-011-skills-picker.png",
+      "name": "V31-011-skills-picker.png",
+      "bytes": 177512,
+      "sha256": "b7718a64d1c627361881cd803a91811bef83b8f2d83c8575064ec8fb151b373a",
+      "scope": "current"
+    },
+    {
+      "path": "docs/screenshots/v31/V31-014-offline-guide.png",
+      "name": "V31-014-offline-guide.png",
+      "bytes": 486014,
+      "sha256": "7da8c90cde12d1cf677f6c8ae54e3609264244cee4b6486a7b153053096907df",
+      "scope": "current"
+    },
+    {
+      "path": "docs/screenshots/v8-scratch-image-gen.png",
+      "name": "v8-scratch-image-gen.png",
+      "bytes": 81313,
+      "sha256": "5b7ed9ddf17858693e63d243661c37014c4dba667ffc21186ed9a7e8cacab9b9",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v8-sdturbo.png",
+      "name": "v8-sdturbo.png",
+      "bytes": 516605,
+      "sha256": "71bdb455dd3343ffe4a9b31e162da6994150859dce672e116c7ddd3b4783c7c6",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v9.5/studio-cuda-migration-1280x800.png",
+      "name": "studio-cuda-migration-1280x800.png",
+      "bytes": 128088,
+      "sha256": "00d803d3bd8eaf5ed4f08de742ec196d1741129cc6d71863dc14b6d474b369b3",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v9.5/studio-live-shaders-1280x800.png",
+      "name": "studio-live-shaders-1280x800.png",
+      "bytes": 206988,
+      "sha256": "e0b25fc9e675f7afe15d1f473ea24f57731cd9fc115e6331304db0300f24fdf8",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v9.5/studio-overview-1280x800.png",
+      "name": "studio-overview-1280x800.png",
+      "bytes": 140374,
+      "sha256": "d187710c4388a943398f9b7bb5094de3538a1add6c0f931cd2a752a812f74b3c",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/v9.5/studio-train-rsi-1280x800.png",
+      "name": "studio-train-rsi-1280x800.png",
+      "bytes": 122475,
+      "sha256": "512e96a7a7b9a832250b82d73dc0da15ebbd0762b9cc87adb42651705bd50655",
+      "scope": "historical"
+    },
+    {
+      "path": "docs/screenshots/webgpu-studio.png",
+      "name": "webgpu-studio.png",
+      "bytes": 234553,
+      "sha256": "5d866b745c65357c6115562ea7627b91e22836ce151dc89fc7450b5f82ffc9f2",
+      "scope": "historical"
+    }
+  ]
+}

@@ -19,7 +19,7 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="appbar">
   <div class="brand">
-    <div class="badge-mark" aria-hidden="true">HCS</div>
+    <div class="badge-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="40" height="40" role="img" aria-label="HCSUDA logo"><rect width="64" height="64" rx="14" fill="#0f172a"/><path d="M32 8l20 12v24L32 56 12 44V20z" fill="none" stroke="#34d399" stroke-width="4"/><path d="M22 38l10-18 10 18-10-6z" fill="#fbbf24"/></svg></div>
     <div class="brand-text">
       <h1>HCSUDA <span class="tag">Studio v__HCS_VERSION__ · SHWTY AI &amp; Compute Cockpit</span></h1>
       <div class="tagline" data-i18n="tagline">Local-first user-mode runtime · Zero-knowledge presets · Made with love by HCSMedia &amp; timfromhcs</div>
@@ -80,6 +80,32 @@
     </button>
   </div>
 
+  <section id="getStarted" aria-labelledby="gsTitle">
+   <h2 id="gsTitle">🚀 Get Started — in 3 steps <span class="pill pill-blue">New here? Start here</span></h2>
+   <p class="note">No account needed. Everything runs on this PC. A download only starts after you confirm it, and every file is checked (SHA-256) before use.</p>
+   <div class="grid">
+    <div class="card">
+     <h3>Step 1 · Check this PC</h3>
+     <p class="note">Shows your graphics card, CPU and how much memory is safely usable for models.</p>
+     <button class="primary" id="gsCheckBtn" type="button">Check my PC</button>
+     <p id="gsCheckOut" class="note" aria-live="polite">Not checked yet.</p>
+    </div>
+    <div class="card">
+     <h3>Step 2 · Pick a model</h3>
+     <p class="note">Small models first — they fit every PC here. Tap one, then confirm the download in Step 3.</p>
+     <button class="secondary gs-repo-btn" type="button" data-repo="UT-IFML/dQwen3.5-0.8B-Base">dQwen 3.5 · 0.8B diffusion student · 1.5 GB</button>
+     <button class="secondary gs-repo-btn" type="button" data-repo="Qwen/Qwen3.5-0.8B-Base">Qwen 3.5 · 0.8B base · 1.7 GB</button>
+     <button class="secondary gs-repo-btn" type="button" data-repo="lukey03/Qwen3.5-9B-abliterated-GGUF">Qwen 3.5 · 9B large · 5.6 GB (needs a strong PC)</button>
+    </div>
+    <div class="card">
+     <h3>Step 3 · Download safely</h3>
+     <p class="note">You will see the exact file, size and license before anything downloads. Cancel anytime. Big button, no jargon.</p>
+     <button class="secondary" id="gsOpenModelsBtn" type="button">Open Model Hub ↓</button>
+     <p class="note">Search thousands of free models from Hugging Face, see if they fit your PC, then download with one confirm.</p>
+    </div>
+   </div>
+  </section>
+
   <section>
    <h2><span data-i18n="dash_title">Live System Cockpit</span> <span class="pill pill-ok" data-i18n="auth_badge">Loopback Authenticated</span></h2>
     <div id="status" aria-live="polite">Loading…</div>
@@ -108,9 +134,12 @@
      <label><input type="checkbox" id="pinMemory" checked> UMA Budget</label>
      <label><input type="checkbox" id="pinMobile"> SHWTY Mobile LAN</label>
      <span class="pill pill-blue" id="mobileVisionBadge">Mobile Frame: none</span>
-     <button class="secondary" id="ideRefreshTree">Refresh Tree</button>
-    </div>
-    <div id="ideTree" style="max-height:220px;overflow:auto;">Loading workspace…</div>
+      <button class="secondary" id="ideRefreshTree">Refresh Tree</button>
+      <label for="ideSkillSelect">Skill
+        <select id="ideSkillSelect" aria-label="Local skill"><option value="">No skill</option></select>
+      </label>
+     </div>
+     <div id="ideTree" style="max-height:220px;overflow:auto;">Loading workspace…</div>
    </section>
    <section>
     <h2><span data-i18n="ide_chat_t">SHWTY / hcscoder SSE Stream</span> <span class="pill pill-ok">System-One JEV</span></h2>
@@ -125,18 +154,27 @@
      </label>
     </div>
     <textarea id="idePrompt" aria-label="Agent IDE Prompt" rows="3">Check my Vulkan devices and optimize a crisp dark cyberpunk lab prompt for SD-Turbo</textarea>
-    <div class="row">
-     <button class="primary" id="ideRunBtn" data-i18n="ide_run">Stream Agent (SSE)</button>
-     <button class="secondary" id="ideJevBtn" data-i18n="ide_jev">System-One JEV Triage</button>
-    </div>
+     <div class="row">
+      <button class="primary" id="ideRunBtn" data-i18n="ide_run">Stream Agent (SSE)</button>
+      <button class="secondary" id="ideStopBtn">Stop</button>
+      <button class="secondary" id="ideRegenBtn">Regenerate</button>
+      <button class="secondary" id="ideJevBtn" data-i18n="ide_jev">System-One JEV Triage</button>
+     </div>
+     <div class="row">
+      <label for="ideThreadSelect">Thread
+        <select id="ideThreadSelect" aria-label="Agent thread"></select>
+      </label>
+      <button class="secondary" id="ideNewThreadBtn">New thread</button>
+     </div>
     <pre id="ideJevOut" aria-live="polite">JEV System-1 standing by (&lt;2ms local routing &amp; rubric score).</pre>
    </section>
   </div>
   <div class="grid">
    <section>
     <h2><span data-i18n="ide_think_t">Sequential Thinking &amp; Tool Execution</span></h2>
-    <pre id="ideThoughts" aria-live="polite">Sequential steps will stream here cleanly.</pre>
-    <pre id="ideToolsLog" aria-live="polite">Tool calls &amp; results appear here.</pre>
+     <pre id="ideThoughts" aria-live="polite">Sequential steps will stream here cleanly.</pre>
+     <pre id="ideToolsLog" aria-live="polite">Tool calls &amp; results appear here.</pre>
+     <div id="ideToolCards" aria-live="polite">Tool cards appear here as structured events arrive.</div>
    </section>
    <section>
     <h2><span data-i18n="ide_out_t">Live Token Output</span></h2>
@@ -314,9 +352,11 @@ hcsuda tts --model D:\HCSModels\tts\fr\fr_FR\siwis\medium\fr_FR-siwis-medium.onn
      <button class="secondary" id="hfSearchBtn">Search Hub</button>
     </div>
     <div class="row">
-     <label for="hfTokenInput">Optional HF token (gated repos, never stored)
-       <input id="hfTokenInput" type="password" autocomplete="off" placeholder="leave empty for keyless access" style="min-width:220px"></label>
-     <button class="primary" id="hfInstallBtn">Install recommended model</button>
+      <label for="hfTokenInput">Optional HF token (gated repos, never stored)
+        <input id="hfTokenInput" type="password" autocomplete="off" placeholder="leave empty for keyless access" style="min-width:220px"></label>
+      <label for="hfRevisionInput">Revision <input id="hfRevisionInput" type="text" placeholder="main or pinned commit SHA" style="min-width:220px"></label>
+      <label for="hfShaInput">Expected SHA-256 <input id="hfShaInput" type="text" placeholder="optional 64 hex digits" style="min-width:220px"></label>
+      <button class="primary" id="hfInstallBtn">Install recommended model</button>
     </div>
     <pre id="hfInstallOut" class="mono" aria-live="polite">Install status not checked yet.</pre>
     <div id="hfResults" aria-live="polite">Search is opt-in: results appear here after you click "Search Hub".</div>

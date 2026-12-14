@@ -163,6 +163,10 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\release\test_doc_consistency.ps1
       - name: Check shader build-list coverage
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-shader-coverage.ps1
+      - name: Validate local skills registry
+        run: python -B scripts\check_skills_registry.py
+      - name: Validate research ledgers
+        run: python -B scripts\check_research_ledger.py
 
   web-demo:
     name: WebGPU/WASM demo gate

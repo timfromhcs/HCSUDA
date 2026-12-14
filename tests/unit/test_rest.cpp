@@ -490,11 +490,21 @@ HCS_TEST(rest_download_jobs_fail_closed)
         config);
     CHECK(statusIs(oversized, 400));
 
+    /* V29-006: revision and SHA-256 are fail-closed validated. */
+    const std::string badRevision = hcs::rest::handleRequest(
+        "POST", "/api/v1/models/hf/download", headers,
+        "{\"repo\":\"a/b\",\"file\":\"m.gguf\",\"confirm\":true,\"revision\":\"../bad\"}", config);
+    CHECK(statusIs(badRevision, 400));
+    const std::string badSha = hcs::rest::handleRequest(
+        "POST", "/api/v1/models/hf/download", headers,
+        "{\"repo\":\"a/b\",\"file\":\"m.gguf\",\"confirm\":true,\"sha256\":\"nope\"}", config);
+    CHECK(statusIs(badSha, 400));
+
     /* Valid submission is accepted (202) and the job stays queued without
        network progress because the repo/file reference is synthetic. */
     const std::string ok = hcs::rest::handleRequest(
         "POST", "/api/v1/models/hf/download", headers,
-        "{\"repo\":\"local/synthetic\",\"file\":\"never-downloaded.gguf\",\"confirm\":true,\"bytes\":1048576}",
+        "{\"repo\":\"local/synthetic\",\"file\":\"never-downloaded.gguf\",\"confirm\":true,\"bytes\":1048576,\"revision\":\"abc123\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
         config);
     CHECK(statusIs(ok, 202));
     const size_t idPos = ok.find("\"id\":");
@@ -505,6 +515,9 @@ HCS_TEST(rest_download_jobs_fail_closed)
         "GET", "/api/v1/models/hf/download/" + std::to_string(jobId), headers, "", config);
     CHECK(statusIs(status, 200));
     CHECK_MSG(status.find("\"repo\":\"local/synthetic\"") != std::string::npos, status.c_str());
+    CHECK_MSG(status.find("\"revision\":\"abc123\"") != std::string::npos, status.c_str());
+    CHECK_MSG(status.find("\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"") !=
+              std::string::npos, status.c_str());
 
     /* Cancel is accepted for a queued/running job; second cancel is terminal.
        On non-Windows the worker fails unsupported jobs immediately, so the

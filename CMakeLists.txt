@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(HCSUDA
-    VERSION 16.0.2
+    VERSION 17.0.0
     DESCRIPTION "HCS Unified Compute Runtime"
     LANGUAGES C CXX)
 
@@ -335,6 +335,10 @@ if(WIN32 AND HCS_BUILD_TOOLS AND Python3_Interpreter_FOUND)
             COMMAND "${CMAKE_COMMAND}" -E copy_if_different
                     "${CMAKE_CURRENT_SOURCE_DIR}/installer/${script}" "${HCS_SETUP_STAGE}/${script}")
     endforeach()
+    # V33-002: brand icon ships in the payload for shortcut branding.
+    list(APPEND HCS_SETUP_COPY_COMMANDS
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/brand/hcsuda-icon.ico" "${HCS_SETUP_STAGE}/hcsuda-icon.ico")
     add_custom_command(
         OUTPUT "${HCS_SETUP_HEADER}"
         ${HCS_SETUP_COPY_COMMANDS}
@@ -343,6 +347,7 @@ if(WIN32 AND HCS_BUILD_TOOLS AND Python3_Interpreter_FOUND)
         DEPENDS hcsuda hcscoder hcsdoctor hcsbench hcscc hcsport hcsgguf hcsinfer hcsbridge-mcp hcsbridge-rest
                 "${CMAKE_CURRENT_SOURCE_DIR}/installer/install.ps1"
                 "${CMAKE_CURRENT_SOURCE_DIR}/installer/uninstall.ps1"
+                "${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/brand/hcsuda-icon.ico"
                 "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
                 "${CMAKE_CURRENT_SOURCE_DIR}/NOTICE"
                 "${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
@@ -417,6 +422,17 @@ if(HCS_BUILD_TESTS)
         endif()
     endif()
     add_test(NAME hcs_unit COMMAND hcs_tests)
+
+    # V31-011/018: offline registry and research-ledger validators.
+    add_test(NAME hcs_skills_registry
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_skills_registry.py")
+    set_tests_properties(hcs_skills_registry PROPERTIES TIMEOUT 60)
+    add_test(NAME hcs_research_ledger
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_research_ledger.py")
+    set_tests_properties(hcs_research_ledger PROPERTIES TIMEOUT 60)
+    add_test(NAME hcs_v31_rsi
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/hcs_v31_rsi.py")
+    set_tests_properties(hcs_v31_rsi PROPERTIES TIMEOUT 60)
 
     # DLM Vulkan lanes (ADR-DLM-006): CPU-oracle differential parity, tiny
     # denoising inference step and LoRA SGD step. Only present with Vulkan.

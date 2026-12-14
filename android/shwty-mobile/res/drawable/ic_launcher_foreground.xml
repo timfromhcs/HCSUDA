@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HCSUDA mark geometry (docs/brand/hcsuda-mark.svg), safe-zone scaled for adaptive icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M32,14 L46,22.5 L46,41.5 L32,50 L18,41.5 L18,22.5 Z"
+        android:strokeColor="#34D399" android:strokeWidth="3"
+        android:fillColor="#00000000"/>
+    <path android:pathData="M25,39 L32,26 L39,39 L32,34.5 Z"
+        android:fillColor="#FBBF24"/>
+</vector>

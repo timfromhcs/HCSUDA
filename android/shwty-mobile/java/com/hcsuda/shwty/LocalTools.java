@@ -173,12 +173,138 @@ final class LocalTools {
             byte[] buffer = new byte[4096];
             java.io.InputStream in = connection.getInputStream();
             int read;
-            while ((read = in.read(buffer)) > 0 && out.size() < 8192) out.write(buffer, 0, Math.min(read, 8192 - out.size()));
+            while ((read = in.read(buffer)) > 0 && out.size() < 65536) out.write(buffer, 0, Math.min(read, 65536 - out.size()));
             in.close();
         }
         connection.disconnect();
+        String html = new String(out.toByteArray(), StandardCharsets.UTF_8);
+        // V34-004 built-in browser tool (bounded): accessibility-lite view —
+        // page title + first links instead of a raw HTML flood. Opt-in and
+        // scheme checks above stay mandatory; no cookies are stored/sent.
+        String title = "";
+        java.util.regex.Matcher tm = java.util.regex.Pattern
+                .compile("(?is)<title[^>]*>(.*?)</title>").matcher(html);
+        if (tm.find()) {
+            title = tm.group(1).replaceAll("\\s+", " ").trim();
+            if (title.length() > 200) title = title.substring(0, 200);
+        }
+        StringBuilder links = new StringBuilder("[");
+        java.util.regex.Matcher lm = java.util.regex.Pattern
+                .compile("(?i)<a\\s[^>]*href\\s*=\\s*\"([^\"]+)\"").matcher(html);
+        int linkCount = 0;
+        while (lm.find() && linkCount < 20) {
+            String href = lm.group(1).trim();
+            if (href.startsWith("http://") || href.startsWith("https://")) {
+                if (linkCount > 0) links.append(',');
+                links.append(quote(href));
+                linkCount++;
+            }
+        }
+        links.append(']');
+        String body = html.length() > 4096 ? html.substring(0, 4096) : html;
         return "{\"ok\":" + (code == 200) + ",\"status\":" + code + ",\"bytes\":" + out.size()
-                + ",\"prompt_sent\":false,\"body\":" + quote(new String(out.toByteArray(), StandardCharsets.UTF_8)) + "}";
+                + ",\"title\":" + quote(title) + ",\"links\":" + links
+                + ",\"prompt_sent\":false,\"body\":" + quote(body) + "}";
+    }
+
+    static String shell(Context context, String command) {
+        String trimmed = command == null ? "" : command.trim();
+        if (trimmed.isEmpty()) return shellError("empty command");
+        int split = trimmed.indexOf(' ');
+        String verb = split < 0 ? trimmed : trimmed.substring(0, split);
+        String args = split < 0 ? "" : trimmed.substring(split + 1).trim();
+        File root = context.getFilesDir();
+        try {
+            String script;
+            if ("echo".equals(verb)) {
+                if (args.indexOf('\n') >= 0 || args.indexOf('\r') >= 0) return shellError("newline not allowed");
+                script = "printf '%s\\n' " + shellQuote(args);
+            } else if ("pwd".equals(verb)) {
+                if (!args.isEmpty()) return shellError("pwd takes no arguments");
+                script = "pwd";
+            } else if ("ls".equals(verb)) {
+                if (!args.isEmpty()) return shellError("ls takes no arguments");
+                script = "ls -la " + shellQuote(root.getAbsolutePath());
+            } else if ("cat".equals(verb)) {
+                File target = resolveInside(root, args);
+                if (target == null) return shellError("cat requires a file inside app-private storage");
+                script = "cat " + shellQuote(target.getAbsolutePath());
+            } else {
+                return shellError("command not allowed: " + verb + " (allowlist: echo, pwd, ls, cat)");
+            }
+            ProcessBuilder builder = new ProcessBuilder("/system/bin/sh", "-c", script);
+            builder.directory(root);
+            builder.redirectErrorStream(true);
+            Process process = builder.start();
+            String output = readBounded(process.getInputStream(), 16384);
+            long deadline = System.currentTimeMillis() + 3000L;
+            while (process.isAlive() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(20L);
+            }
+            if (process.isAlive()) {
+                process.destroyForcibly();
+                return shellError("command timed out after 3000 ms");
+            }
+            int exit = process.exitValue();
+            return "{\"ok\":" + (exit == 0) + ",\"command\":" + quote(verb)
+                    + ",\"exit\":" + exit + ",\"root\":" + quote(root.getAbsolutePath())
+                    + ",\"label\":\"app-private shell (not Termux)\",\"output\":" + quote(output) + "}";
+        } catch (Exception e) {
+            return shellError(String.valueOf(e.getMessage()));
+        }
+    }
+
+    private static String shellError(String message) {
+        return "{\"ok\":false,\"label\":\"app-private shell (not Termux)\",\"error\":" + quote(message) + "}";
+    }
+
+    private static String shellQuote(String value) {
+        return "'" + value.replace("'", "'\\''") + "'";
+    }
+
+    private static File resolveInside(File root, String name) {
+        if (name == null || name.isEmpty()) return null;
+        File candidate = new File(root, name);
+        try {
+            String canonical = candidate.getCanonicalPath();
+            String base = root.getCanonicalPath();
+            if (!canonical.startsWith(base + File.separator)) return null;
+            return candidate.isFile() ? candidate : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String readBounded(java.io.InputStream in, int limit) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int read;
+        while ((read = in.read(buffer)) > 0) {
+            int room = limit - out.size();
+            if (room <= 0) break;
+            out.write(buffer, 0, Math.min(read, room));
+        }
+        in.close();
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    static {
+        System.loadLibrary("shwtytrain");
+    }
+    private static native float[] nativeMicroStep(float[] input, float target, float lr);
+
+    static String trainNative() {
+        float[] input = new float[8];
+        for (int i = 0; i < input.length; i++) input[i] = 1.0f + i * 0.25f;
+        float[] out = nativeMicroStep(input, 0.5f, 0.1f);
+        if (out == null || out.length != input.length) {
+            return "{\"ok\":false,\"error\":\"native step failed\"}";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (float v : out) sb.append(String.format(Locale.US, "%.4f,", v));
+        return "{\"ok\":true,\"synthetic\":true,\"weight_update\":false"
+                + ",\"label\":\"bounded synthetic NDK micro-step, not a trained model\""
+                + ",\"steps\":1,\"n\":" + out.length + ",\"digest\":\"" + sha256(sb.toString()) + "\"}";
     }
 
     static String sha256(String text) {

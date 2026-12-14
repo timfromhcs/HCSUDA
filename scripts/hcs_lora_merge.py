@@ -18,8 +18,49 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from train_shwty_lora import encode_chatml, evaluate_loss, load_jsonl, sha256_file
 
-CONVERT_HF = Path("D:/AI/work/qvac-fabric/convert_hf_to_gguf.py")
-LLAMA_QUANTIZE = Path("D:/AI/bin/llama-prism-vulkan/llama-quantize.exe")
+
+def _resolve_tool(env_name: str, candidates) -> Path:
+    """V35-001: locate an external tool by env var or pinned-tree default.
+
+    Fail-closed: raises with an actionable message instead of silently
+    pointing at a machine-specific absolute path that may not exist.
+    """
+    import os
+
+    override = os.environ.get(env_name)
+    if override:
+        p = Path(override)
+        if p.is_file():
+            return p
+        raise FileNotFoundError(f"{env_name}={override} does not exist or is not a file")
+    for c in candidates:
+        if c.is_file():
+            return c
+    raise FileNotFoundError(
+        f"external tool not found ({env_name} unset and pinned-tree defaults missing): "
+        + ", ".join(str(c) for c in candidates)
+        + " — clone ggml-org/llama.cpp at the pinned commit (see AGENTS_HCSUDA_V35.md V35-002) or set "
+        + env_name
+    )
+
+
+def convert_hf_path() -> Path:
+    root = Path(__file__).resolve().parent.parent
+    return _resolve_tool(
+        "HCSUDA_CONVERT_HF",
+        [root / "external" / "llama.cpp" / "convert_hf_to_gguf.py"],
+    )
+
+
+def llama_quantize_path() -> Path:
+    root = Path(__file__).resolve().parent.parent
+    return _resolve_tool(
+        "HCSUDA_LLAMA_QUANTIZE",
+        [
+            root / "external" / "llama.cpp" / "build" / "bin" / "Release" / "llama-quantize.exe",
+            root / "external" / "llama.cpp" / "build" / "bin" / "llama-quantize",
+        ],
+    )
 
 
 def load_adapter_tensors(adapter_dir: Path) -> tuple[dict[str, torch.Tensor], dict]:
@@ -188,10 +229,17 @@ def main() -> int:
     gguf_path = Path(args.out_gguf)
     gguf_path.parent.mkdir(parents=True, exist_ok=True)
     gguf_ok = False
-    if CONVERT_HF.is_file():
-        py_exe = Path("D:/HCSModels/train/venv/Scripts/python.exe")
+    gguf_error = ""
+    try:
+        converter = convert_hf_path()
+    except FileNotFoundError as exc:
+        gguf_error = str(exc)
+        print(f"GGUF conversion skipped: {gguf_error}")
+    else:
+        import sys
+
         subprocess.run([
-            str(py_exe), str(CONVERT_HF), str(out_hf),
+            sys.executable, str(converter), str(out_hf),
             "--outfile", str(gguf_path), "--outtype", "q8_0",
         ], check=True)
         gguf_ok = gguf_path.is_file()
@@ -204,6 +252,7 @@ def main() -> int:
         "merged_lora_dir": str(out_lora),
         "merged_hf_dir": str(out_hf),
         "merged_gguf": str(gguf_path) if gguf_ok else "",
+        "merged_gguf_error": gguf_error,
         "merged_gguf_bytes": gguf_path.stat().st_size if gguf_ok else 0,
         "provenance": {
             "data_dir": str(args.data_dir),
