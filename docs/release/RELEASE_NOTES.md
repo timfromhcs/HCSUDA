@@ -1,6 +1,14 @@
-# HCSUDA 17.0.0 - release notes
+# HCSUDA 17.0.1 - release notes
 
-## V37 unified release (2026-12-14)
+## V39 patch release (2026-12-14)
+
+- Agent terminal tools in SHWTY (df/date/uname allowlist, AVD-proven), signing script
+  (`scripts/sign_release.ps1`, self-signed chain — see SIGNING_OPTIONS), new LoRA-30
+  training uploaded to Hugging Face (`v39/lora30/`), Docker-GPU driver finding documented.
+- The installer asset of this release is Authenticode-signed after the workflow build
+  (self-signed CN=HCSUDA Self-Built; status/hash recorded in `docs/STATUS_CURRENT.md`).
+
+## V37 unified release (2026-12-14) — v17.0.0
 
 - Self-healing consolidation of V28–V37: Rust hosted-CI link fix (Ubuntu `ffi_smoke`),
   Studio beginner "Get Started" flow + live MCP tools, Android adaptive icon +
