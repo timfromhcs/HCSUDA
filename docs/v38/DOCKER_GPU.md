@@ -19,3 +19,20 @@ Optionen (alle Owner-Entscheidungen, keine Systemänderung durch Agenten):
 
 Empfehlung: Option 4 bis ein echter GPU-Container-Bedarf entsteht; dann Option 1 als
 dokumentierter, reversibler Versuch mit Vorher/Nachher-Beweis (nvidia-smi + Docker-Smoke).
+
+## Update 2026-12-14 (V39, alle Wege gemessen)
+- Erhöhter Moduswechsel-Versuch (Owner-UAC bestätigt): `nvidia-smi -g 0 -dm 0` →
+  `"Unable to set driver model for GPU 00000000:04:00.0: Not Supported"` —
+  die P4 lässt sich auf diesem Treiber **gar nicht** in den WDDM-Modus schalten
+  (Current/Pending bleiben TCC, kein Reboot ausstehend).
+- Docker mit der **anderen Karte** (Quadro P400, WDDM) versucht: `--gpus all`,
+  nur-P400-UUID und CDI (`nvidia.com/gpu=all`) — alle drei scheitern
+  (Legacy: NVML-Fehler; CDI: unresolvable devices).
+- Ubuntu-WSL2-Distro neu installiert (`wsl --install --no-launch Ubuntu`, UAC bestätigt):
+  `/dev/dxg` + `libcuda` vorhanden, aber `/usr/lib/wsl/lib/nvidia-smi` meldet für
+  **beide** Karten `Unable to determine the device handle … Unknown Error` /
+  `No devices were found`. Die WSL2-GPU-PV-Enumeration selbst ist auf diesem
+  Treiber (582.78) mit dieser Kartenkombination kaputt — kein Docker-Problem.
+- **Nicht** angefasst: der Windows-Treiber selbst. Der funktionierende
+  CUDA-Pfad (Torch auf Tesla P4, gemessen in V34) bleibt unberührt.
+  Nächster Hebel wäre ein Treiberwechsel (älter/neuer) — Owner-Entscheid mit Risiko.

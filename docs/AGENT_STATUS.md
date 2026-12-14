@@ -1,6 +1,6 @@
 # Agent status — current truth (2026-12-14)
 
-> **Release identity:** product `17.0.0`, tag `v17.0.0` (this release cycle; published stable remains `v16.0.2` @ `73774cb` until the v17.0.0 tag/release lands — see `docs/STATUS_CURRENT.md`). Current release v17.0.0 final sweep: 281 C++ tests passed, 0 failed (4 skipped), CTest 23/23 (windows-release) + 22/22 (windows-cpu-only), Rust workspace green incl. no-shim SKIP path. Historical v16.0.2 identity below.
+> **Release identity:** product `17.0.0`, tag `v17.0.1 (current cycle; v17.0.0 published stable)` (this release cycle; published stable remains `v16.0.2` @ `73774cb` until the v17.0.0 tag/release lands — see `docs/STATUS_CURRENT.md`). Current release v17.0.0 final sweep: 281 C++ tests passed, 0 failed (4 skipped), CTest 23/23 (windows-release) + 22/22 (windows-cpu-only), Rust workspace green incl. no-shim SKIP path. Historical v16.0.2 identity below.
 
 > **252** C++ unit tests (0 failed) on the Vulkan-enabled Windows presets, **224** Linux CPU passed
 > (0 failed), `7/7` CTest on all six presets; 39 C-ABI functions manifest-passed; 48 Rust workspace

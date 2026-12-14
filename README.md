@@ -4,7 +4,7 @@
 
 HCSUDA is a local-first Vulkan and CPU compute runtime with an HCSIR compiler, a Studio cockpit and an Android companion for on-device AI tools.
 
-### HCS Unified Compute Runtime · `v17.0.0` (hardened stable, published) · `SHWTY Mobile`
+### HCS Unified Compute Runtime · `v17.0.1` (hardened stable, published) · `SHWTY Mobile`
 
 **Portable Vulkan 1.4 & CPU AVX2/FMA compute runtime · HCSIR compiler · CUDA-source migration · local AI cockpit & Android companion**
 
@@ -186,7 +186,7 @@ Ledgers: [`docs/v30s/`](docs/v30s/STATUS.md) · [`docs/v34/`](docs/v34/STATUS.md
 
 ## Current status
 
-**Published stable release: `v17.0.0`**, tag `v17.0.0` on merge commit `2e22fae`, [release](https://github.com/timfromhcs/HCSUDA/releases/tag/v17.0.0) with installer (SHA-256 `fa0a5c4f…`), wheel (`67fba77e…`), SBOM and `SHA256SUMS.txt` — all download-verified. Previous stable: `v16.0.2` (`73774cb`, 5 assets).
+**Published stable release: `v17.0.0`** (2026-12-14, tag on `2e22fae`, assets download-verified: installer `fa0a5c4f…`, wheel `67fba77e…`). **v17.0.1** (this tree) adds the signed installer + V39 agent-terminal/training work; its tag follows this PR's merge. Previous stable: `v16.0.2` (`73774cb`, 5 assets).
 Hosted CI: latest `main` failure run `48660157365` (Rust-Ubuntu link) is **fixed and green** on PR #7 (run `49284021452`, all 11 jobs pass, incl. Rust windows-2022 + ubuntu).
 Cloud: Vercel alias `hcsuda-webgpu-demo.vercel.app` HTTP 200 (standalone WebGPU/WASM demo, not the native runtime).
 Native build: MSVC `windows-release` CTest **23/23 targets**, `hcs_tests` 281 passed / 4 skipped / 0 failed (2026-12-14).

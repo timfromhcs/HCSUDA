@@ -1,4 +1,4 @@
-# Stable gate status - honest, evidence-linked (`v17.0.0` release cycle; `v16.0.2` published stable)
+# Stable gate status - honest, evidence-linked (`v17.0.1 (current cycle; v17.0.0 published stable)` release cycle; `v16.0.2` published stable)
 
 Current cycle: **v17.0.0** (2026-12-14 final sweep — see `docs/v30s/GATES.md`, `docs/v37/STATUS.md`); published stable remains v16.0.2 until the v17.0.0 tag/release completes.
 
