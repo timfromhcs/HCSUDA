@@ -15,7 +15,7 @@ Use this skill when a task needs the HCSUDA runtime rather than a generic GPU st
 ## Body
 
 1. Probe first: `hcsinfer probe --json` and `GET /api/v1/health`.
-2. Read-only MCP tools: `hcs_runtime_info`, `hcs_list_devices`, `hcs_memory_budget`, `hcs_list_models`.
+2. Read-only MCP tools (actual server names): `hcsuda_status`, `hcsuda_list_devices`, `hcsuda_get_memory_budget`, `hcsuda_list_models`, `hcsuda_inspect_model`, `hcsuda_probe_backends`, `hcsuda_get_diagnostics`, `hcsuda_get_compatibility_report`, `hcsuda_image_autofit`, `hcsuda_translate_cuda`, `hcsuda_vlm_capabilities`, `hcsuda_qlora_status`. Training/distillation workflows: see the `hcsuda-trainer-teacher` skill.
 3. CUDA-source migration is source translation to HCSIR, never CUBIN/SASS emulation. Unsupported opcodes fail closed.
 4. Model vault accesses metadata only; mmap bytes are not resident RAM. Verify SHA-256 before any model is used.
 5. Fail closed on unsupported architecture, tokenizer mismatch, malformed checkpoint or memory-budget overflow.

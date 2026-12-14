@@ -184,6 +184,14 @@ Ledgers: [`docs/v30s/`](docs/v30s/STATUS.md) · [`docs/v34/`](docs/v34/STATUS.md
 - **GGUF pipeline:** dQwen base weights converted with pinned llama.cpp (recorded 2-line local alias patch) to F16 (1.52 GB) and Q8_0 (812 MB), both verified with `hcsgguf` — see [`docs/v35/GGUF_PIPELINE.md`](docs/v35/GGUF_PIPELINE.md). Note honestly: GGUF/llama.cpp carries the weights as a text architecture; diffusion sampling is not part of that runtime.
 - **CUDA lane:** Tesla P4 (cc 6.1) probed user-mode only — matmul FP32 diff vs CPU ≤ 3.81e-05, `sm_61` PTX allowlisted in C++ and Rust ([probe](docs/v34/CUDA_RE_PROBE.md), [coverage](docs/v35/PTX_COVERAGE.md)). CUDA 13 dropped offline compilation below `sm_75`; our PTX→HCSIR→Vulkan path is the durable tactic. Docker runs CPU containers here; GPU passthrough currently fails in NVML detection (documented blocker, `Dockerfile.lkm` ships the lane).
 
+## V42/V43 modernization + training-to-good (2026-12-14)
+
+- **Studio GUI:** fluid typography (`clamp()`), visible `:focus-visible` rings, sticky blur appbar, reduced-motion-safe hover/scroll — verified by a fresh headless viewport matrix (`scripts/capture_headless.py`, 6 shots in `docs/screenshots/v40/`) and green UI tests.
+- **Teacher skill:** new agent skill `hcsuda-trainer-teacher` (`skills/hcsuda-trainer-teacher/SKILL.md`) — generate fixtures as teacher, train bounded slice/LoRA/post-training students, publish only measured improvements. Registry: 3 skills, gate green.
+- **Trained until good (measured):** LoRA long run with plateau stop — held-out pattern loss **11.036 → 6.158** (best 6.100 @ step 125), adapter published at [`timfromhcs/hcsuda-dqwen3.5-0.8B-dlm` → `v43/lora_long/`](https://huggingface.co/timfromhcs/hcsuda-dqwen3.5-0.8B-dlm/tree/main/v43/lora_long). Slice LR sweep confirms lr 0.4 / NLL 1.128787 remains the slice best (0.05→2.80, 0.2→1.55, gen4 0.1→1.19 — all measured, none published).
+- **SWE-bench (local-shaped, not hosted-comparable):** extended with 3 real-repo-bug fixtures (remote-resource check, resume offset, version drift) — gold resolves 3/3, no-op 0/3 (`scripts/hcs_v43_swe_realbugs.py`). RSI harnesses pass with `promotion:false`.
+- Ledgers: [`docs/v42/`](docs/v42/STATUS.md) · [`docs/v43/STATUS.md`](docs/v43/STATUS.md).
+
 ## Current status
 
 **Published stable release: `v17.0.0`** (2026-12-14, tag on `2e22fae`, assets download-verified: installer `fa0a5c4f…`, wheel `67fba77e…`). **v17.0.1** (this tree) adds the signed installer + V39 agent-terminal/training work; its tag follows this PR's merge. Previous stable: `v16.0.2` (`73774cb`, 5 assets).
