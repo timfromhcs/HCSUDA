@@ -1,29 +1,32 @@
-# HCSUDA — current honest status (2026-12-10T21:45Z)
+# HCSUDA — current honest status (2026-12-14)
 
-This is the single source of truth for the **current** state. Older per-version ledgers remain historical evidence; if they contradict this file, this file wins. This document was updated after the v16.0.2 release; the update is documentation-only and changes no code.
+This is the single source of truth for the **current** state. Older per-version ledgers remain historical evidence; if they contradict this file, this file wins.
 
 ## Release
 
 | Item | Value |
 |---|---|
-| Published stable release | **v16.0.2 hardened Linux CI patch** — `prerelease:false`, published 2026-12-10, [release](https://github.com/timfromhcs/HCSUDA/releases/tag/v16.0.2) |
-| Release commit / tag | `73774cbe66a3cb5188e4638e5c9b670db1f57720`; `git rev-list -n 1 v16.0.2` returns the same commit. The tag is on `main`; this documentation-only follow-up commit is newer than the tag. |
-| Assets (published, downloaded and hash-verified) | `HCSUDA-v16.0.2-Setup-x64-MinGW-VulkanCPU.exe` SHA-256 `796ebd9e56aca8255c8646b3563f61e9a3ef3d0393a94613a1b77b5f973770e4`; `hcsuda-16.0.2-py3-none-any.whl` SHA-256 `764dbeb5cc12f0994c6edaaf6b2ddf0327cb64a851311f4e2502bb84df58f732`; per-asset `.sha256` + `SHA256SUMS-v16.0.2.txt` |
-| Determinism | Two builds with `SOURCE_DATE_EPOCH=1796938000` produced installer SHA-256 `796ebd9e…` in both runs |
-| Version | 16.0.0 → 16.0.1 → 16.0.2 patches; 16.0.2 in CMake, header, pyproject, `__init__.py`, Cargo.toml/lock, SBOM, CITATION and README; `VERSION_MANIFEST_PASS base=16.0.2`, `DOC_CONSISTENCY_PASS version=16.0.2 tag=v16.0.2` |
-| Cloud | Vercel alias `hcsuda-webgpu-demo.vercel.app` → deployment `dpl_Jm1wmaxT6Y3HVkAnGKEPT27nymYM` **READY**, built from the release commit, HTTP 200 fetch verified. Standalone WebGPU/WASM demo, **not** the native runtime |
-| Hosted CI | Workflow run `48651425614` **success** on the release commit: Windows tests, Windows CPU-only, Linux CPU-only, Rust (Windows+Ubuntu), wheels, installer, WebGPU demo, contract gates |
-| Historical assets | v16.0.1 installer `cddd6d3b…`, wheel `f9ffe984…`; v16.0.0 installer `7b971527…`, wheel `cd765dbb…`; v15.0.0 installer `916d00d5…`, wheel `040461f3…`. Published tags/assets were never overwritten |
+| Published stable release | **v17.0.0** — published 2026-12-14, [release](https://github.com/timfromhcs/HCSUDA/releases/tag/v17.0.0) (tag on merge commit `2e22fae985377973cf11c0f29f19e82c29296789`, PRs #7 + #8) |
+| Assets (published, downloaded and hash-verified) | `HCSUDA-Setup-x64.exe` (6,957,568 B) SHA-256 `fa0a5c4f96e020a6ca216530cb0f0924314228a2572eb9dc745315283fea8c31`; `hcsuda-17.0.0-py3-none-any.whl` SHA-256 `67fba77ed6a8395c7e3a8ef24bb9e47e606c9cb56eda0f2dbc5d9971d4c8cd43`; `sbom.json` `89aec303…`; `SHA256SUMS.txt` verified by re-download (all 4 hashes match) |
+| Version | 17.0.0 in CMake, header, pyproject, `__init__.py`, Cargo.toml/lock, SBOM, CITATION and README; `VERSION_MANIFEST_PASS base=17.0.0`, `DOC_CONSISTENCY_PASS version=17.0.0 tag=v17.0.0 tests=281` |
+| Cloud | Vercel alias `hcsuda-webgpu-demo.vercel.app` HTTP 200 (standalone WebGPU/WASM demo, **not** the native runtime); PR preview deployments pass |
+| Hosted CI | PR #7 run `49284021452` **success** (all 11 jobs incl. Rust Ubuntu — the previously red job); PR #8 run `49285200136` success; `main` runs after merges success; Release workflow run `49285863414` success |
+| Historical assets | v16.0.2 installer `796ebd9e…`, wheel `764dbeb5…` (2026-12-10); v16.0.1 `cddd6d3b…`/`f9ffe984…`; earlier tags/assets never overwritten |
 
-## Verified on the final tree
+## Verified on the v17.0.0 final tree (2026-12-14)
 
-- MinGW full build EXIT 0; CTest **19/19 targets** (16 passed, 3 explicitly Skipped: `hcs_ui_keyboard`, `hcs_ui_routes`, `hcs_ui_e2e`). `SKIP` is never `PASS`.
-- Synthetic CPU diffusion training runtime: real optimizer step; stdlib backend loss 3.392 → 2.144, torch backend 3.537 → 0.442, checkpoint SHA-256 and reload delta 0 — `docs/v28/TRAINING_PROOF.md`. No pretrained model, no download, no 9B/Vulkan run.
-- SWE-local and Agent-Bench v2: run_id, F2P/P2P, gold oracle, partial credit, protected 3× replay, persisted trajectories — `docs/v28/BENCH_PROOF.md`. Not comparable to hosted benchmarks.
-- Repo gates: `git diff --check`, secret, OpenAPI, doc, version, shader, bench-table, artifact, supply-chain, UI-keyless, hcsdllm 20+9, memory 12, RSI, Python package — all EXIT 0.
-- Rust workspace: `cargo test --workspace`, `cargo fmt -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` — EXIT 0 with the GNU toolchain and MinGW shim PATH.
-- Memory ledger 12/12; dLLM server 20/20; canvas regression 9/9; RSI selftest green.
-- Historical hardware probe: Tesla P4 cc 6.1, torch 2.7.1+cu126 FP32 diff `4.57763671875e-05`, 43 °C — `docs/v11.3/evidence/cuda-probe.json`.
+- MSVC `windows-release` CTest **23/23 targets**; `hcs_tests` **281 passed, 4 skipped, 0 failed** (285 selected). `windows-cpu-only` 22/22. `SKIP` is never `PASS`.
+- Rust workspace green in both shim modes (real Vulkan FFI pass with shim; honest SKIP stub without, `HCSUDA_NO_SHIM_LINK=1`). MSVC delay-load stages `hcsuda_shim.dll` correctly.
+- Fresh benchmarks (30 reps): [`docs/v30s/BENCHMARKS.md`](v30s/BENCHMARKS.md). Fresh screenshots + AVD proofs: [`docs/v30s/SCREENSHOTS.md`](v30s/SCREENSHOTS.md).
+- Own measured training: best held-out NLL **1.128787** (slice delta, HF `v36/adapter.pt` read-back verified); LoRA loop and masked post-training proven with reload identity; GGUF F16/Q8_0 conversion verified — ledgers `docs/v34/` … `docs/v37/`.
+- Still open (not PASS): A1 unsigned, A2 clean-VM, A3 physical QA, B-007 9B halt, R-03 narrowed by CUDA-RE probe, Docker GPU passthrough (NVML), Termux licence decision, sampling exact-match of slice model 0.0 (structural).
+
+## Historical verification (v16.0.2 era, kept for provenance)
+
+- MinGW full build EXIT 0; CTest **19/19 targets** (16 passed, 3 explicitly Skipped). `SKIP` is never `PASS`.
+- Synthetic CPU diffusion training runtime: stdlib backend loss 3.392 → 2.144, torch backend 3.537 → 0.442, reload delta 0 — `docs/v28/TRAINING_PROOF.md`.
+- SWE-local and Agent-Bench v2 selftests green — `docs/v28/BENCH_PROOF.md`. Not comparable to hosted benchmarks.
+- Historical hardware probe: Tesla P4 cc 6.1, torch 2.7.1+cu126 FP32 diff `4.57763671875e-05` — `docs/v11.3/evidence/cuda-probe.json`.
 
 ## Honest open items (not PASS)
 

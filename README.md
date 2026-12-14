@@ -186,7 +186,7 @@ Ledgers: [`docs/v30s/`](docs/v30s/STATUS.md) · [`docs/v34/`](docs/v34/STATUS.md
 
 ## Current status
 
-**Published stable release: `v16.0.2` hardened**, commit `73774cb`, tag and [release](https://github.com/timfromhcs/HCSUDA/releases/tag/v16.0.2) with 5 assets + `SHA256SUMS-v16.0.2.txt`. **v17.0.0** (this tree) completes the consolidation above; its tag/release follows the merge green-CI gate.
+**Published stable release: `v17.0.0`**, tag `v17.0.0` on merge commit `2e22fae`, [release](https://github.com/timfromhcs/HCSUDA/releases/tag/v17.0.0) with installer (SHA-256 `fa0a5c4f…`), wheel (`67fba77e…`), SBOM and `SHA256SUMS.txt` — all download-verified. Previous stable: `v16.0.2` (`73774cb`, 5 assets).
 Hosted CI: latest `main` failure run `48660157365` (Rust-Ubuntu link) is **fixed and green** on PR #7 (run `49284021452`, all 11 jobs pass, incl. Rust windows-2022 + ubuntu).
 Cloud: Vercel alias `hcsuda-webgpu-demo.vercel.app` HTTP 200 (standalone WebGPU/WASM demo, not the native runtime).
 Native build: MSVC `windows-release` CTest **23/23 targets**, `hcs_tests` 281 passed / 4 skipped / 0 failed (2026-12-14).
