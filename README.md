@@ -27,19 +27,22 @@ tested **CUDA-source migration** path, a local **AI & Agent IDE cockpit** (Studi
 companion app (**SHWTY Mobile**). It ships as dual Windows single-file installers, a pure-Python
 wheel, and a headless-built APK.
 
-### Visual proof (current, 2026-12-10)
+### Visual proof (current, 2026-12-14)
 
-![HCSUDA Studio desktop dark, 1280x800](docs/screenshots/v27/studio-desktop-dark-1280x800.png)
-*Studio desktop, dark theme — browser viewport, captured from the local loopback server.*
+![HCSUDA Studio Get Started panel after PC check](docs/screenshots/v30s/studio-getstarted-final.png)
+*Studio "Get Started" flow after clicking "Check my PC" — browser viewport from the local loopback server; the check actually runs (result text in-page).*
 
-![HCSUDA Studio light theme, 1280x800](docs/screenshots/v27/studio-desktop-light-1280x800.png)
-*Studio desktop, light theme — the same controls, token-driven palette.*
+![HCSUDA Studio MCP live tools table](docs/screenshots/v30s/studio-mcp-live.png)
+*Studio MCP tab with the live `tools/list` table (12 tools) — loaded from the running server, not a static mock.*
 
-![HCSUDA Studio mobile viewport, 390x844](docs/screenshots/v27/studio-mobile-390x844.png)
-*Studio mobile viewport — a browser viewport, not an Android or phone screenshot.*
+![SHWTY Mobile in Android emulator](docs/screenshots/v30s/shwty-avd-main.png)
+*SHWTY Mobile on the `hcsuda_v26` Android emulator — adaptive-icon header build, ONNX engine loaded.*
 
-All six current shots, three accessibility snapshots and their SHA-256 prefixes are listed in
-[`docs/v27/VISUAL_QA.md`](docs/v27/VISUAL_QA.md). Historical Android-VM captures are labelled as such there.
+![SHWTY Mobile model download dialog in emulator](docs/screenshots/v30s/shwty-avd-models.png)
+*In-app model dialog (Android emulator): consent text, pinned dQwen entry, Hugging Face search.*
+
+Shot list with SHA-256 prefixes and capture protocol: [`docs/v30s/SCREENSHOTS.md`](docs/v30s/SCREENSHOTS.md).
+Older studio captures remain under `docs/screenshots/v27/` and are labelled historical there.
 
 > [!IMPORTANT]
 > **Truthful Compatibility & Non-Affiliation Notice**
@@ -171,15 +174,25 @@ only because no SHWTY APK was rebuilt in these work items.
 
 ---
 
+## V33–V37 unified work (2026-12-14)
+
+Ledgers: [`docs/v30s/`](docs/v30s/STATUS.md) · [`docs/v34/`](docs/v34/STATUS.md) · [`docs/v35/`](docs/v35/GGUF_PIPELINE.md) · [`docs/v36/`](docs/v36/TRAINING_RESULT.md) · [`docs/v37/`](docs/v37/TRAINING_RESULT.md). Plans: `AGENTS_HCSUDA_V30.md` … `AGENTS_HCSUDA_V37.md` (V37 consolidates all).
+
+- **Beginner UX:** Studio **Get Started** (check PC → pick model → confirmed SHA-verified download), HCSUDA logo + favicon, dense "compact" IDE density; Android adaptive icon + `strings.xml`, in-app model dialog with Hugging Face search and pinned dQwen entry. Installer shows a disclosure dialog (footprint/destination) unless `/q` silent mode is used, and ships the brand icon for shortcuts.
+- **Own training (measured):** bounded real-weight diffusion slice training — held-out NLL 3.462565 → **1.128787** (V36, best). Full-model LoRA loop proven on the custom `DiffuQwen35` backbone (loss 9.0437 → 9.0116 over 3 steps, fixture batch). Masked post-training of AR weights: held-out 8.867 → 7.910, reload delta 0. Generation-2 self-distillation was measured *worse* (1.373048) and is **not** published — numbers stay honest ([V37 result](docs/v37/TRAINING_RESULT.md)).
+- **Published custom model:** [`timfromhcs/hcsuda-dqwen3.5-0.8B-dlm`](https://huggingface.co/timfromhcs/hcsuda-dqwen3.5-0.8B-dlm) — slice adapter + metrics under `v36/` (read-back verified). Toy-fixture bounds are written in the model card; this is a bounded experiment, not a general diffusion LLM. Base weights stay at their pinned upstream repo (consent manifest in `docs/v32/CONSENT.md`); no weights are bundled in Git, the installer, or the APK.
+- **GGUF pipeline:** dQwen base weights converted with pinned llama.cpp (recorded 2-line local alias patch) to F16 (1.52 GB) and Q8_0 (812 MB), both verified with `hcsgguf` — see [`docs/v35/GGUF_PIPELINE.md`](docs/v35/GGUF_PIPELINE.md). Note honestly: GGUF/llama.cpp carries the weights as a text architecture; diffusion sampling is not part of that runtime.
+- **CUDA lane:** Tesla P4 (cc 6.1) probed user-mode only — matmul FP32 diff vs CPU ≤ 3.81e-05, `sm_61` PTX allowlisted in C++ and Rust ([probe](docs/v34/CUDA_RE_PROBE.md), [coverage](docs/v35/PTX_COVERAGE.md)). CUDA 13 dropped offline compilation below `sm_75`; our PTX→HCSIR→Vulkan path is the durable tactic. Docker runs CPU containers here; GPU passthrough currently fails in NVML detection (documented blocker, `Dockerfile.lkm` ships the lane).
+
 ## Current status
 
-**Published stable release: `v16.0.2` hardened** (Linux CI patch), commit `73774cbe66a3cb5188e4638e5c9b670db1f57720`, tag pushed and [release published](https://github.com/timfromhcs/HCSUDA/releases/tag/v17.0.0) with 5 assets + `SHA256SUMS-v17.0.0.txt`. Previous stable: `v16.0.1`.
-Hosted CI for the release commit: run `48651425614` **success**, including `windows-tests`, `windows-cpu-only`, `linux-cpu`, Rust, wheel, installer and contract gates.
-Cloud: Vercel alias `hcsuda-webgpu-demo.vercel.app` → live deployment `dpl_Jm1wmaxT6Y3HVkAnGKEPT27nymYM` (built from `73774cb`), HTTP 200 verified. This is a standalone WebGPU/WASM demo, not the native runtime.
-Native build: MinGW CPU+Vulkan full build exit 0, CTest **19/19 targets** (16 passed, 3 explicitly Skipped). MSVC presets are historical evidence on this machine.
-Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/PROOFS.md`](docs/PROOFS.md) · [`docs/v29/STATUS.md`](docs/v29/STATUS.md) · [`docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md`](docs/v28/MASTERPLAN_SELF_HEALING_LOOP_V28.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
+**Published stable release: `v16.0.2` hardened**, commit `73774cb`, tag and [release](https://github.com/timfromhcs/HCSUDA/releases/tag/v16.0.2) with 5 assets + `SHA256SUMS-v16.0.2.txt`. **v17.0.0** (this tree) completes the consolidation above; its tag/release follows the merge green-CI gate.
+Hosted CI: latest `main` failure run `48660157365` (Rust-Ubuntu link) is **fixed and green** on PR #7 (run `49284021452`, all 11 jobs pass, incl. Rust windows-2022 + ubuntu).
+Cloud: Vercel alias `hcsuda-webgpu-demo.vercel.app` HTTP 200 (standalone WebGPU/WASM demo, not the native runtime).
+Native build: MSVC `windows-release` CTest **23/23 targets**, `hcs_tests` 281 passed / 4 skipped / 0 failed (2026-12-14).
+Authoritative state: [`docs/STATUS_CURRENT.md`](docs/STATUS_CURRENT.md) · [`docs/v30s/STATUS.md`](docs/v30s/STATUS.md) · [`docs/v37/STATUS.md`](docs/v37/STATUS.md) · [`docs/release/RELEASE_HISTORY.md`](docs/release/RELEASE_HISTORY.md).
 
-Still open and **not** claimed as done: unsigned installers (A1), no clean-VM run (A2), no physical Intel/phone QA (A3), B-007/B-006, R-03 `cudaLaunchKernel`, Q-NEW-01, and owner-gated social-preview upload. No **pretrained** DLM was trained or downloaded — `models/` contains no GGUF/Safetensors; the V28 runtime test uses a tiny synthetic CPU model only. See [`docs/v29/FAILURES.md`](docs/v29/FAILURES.md) and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
+Still open and **not** claimed as done: unsigned installers (A1), no clean-VM run (A2), no physical Intel/phone QA (A3), B-007/B-006, R-03 `cudaLaunchKernel`, Q-NEW-01, Termux licence decision, Docker GPU passthrough (NVML detection on Tesla P4). See [`docs/v30s/FAILURES.md`](docs/v30s/FAILURES.md) and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
 ## Historical highlights (v14.0.0)
 
@@ -285,20 +298,20 @@ flowchart TB
 
 ## Measured Benchmarks
 
-Measured on Windows 11 x64, Ryzen 7 7735HS + Radeon 680M, `hcsbench --json --reps 30 --warmup 5`:
+Measured 2026-12-14 on Windows 11 x64, Intel Xeon E5-1620 + NVIDIA Quadro P400 (this project's reference PC), `hcsbench --json --reps 30 --warmup 5`, wall-clock submit+wait, median:
 
-| Kernel | Shape | Radeon 680M (Vulkan submit+wait) | Ryzen 7 7735HS (CPU) | Speedup (CPU / Vulkan) |
+| Kernel | Shape | Quadro P400 (Vulkan) | Xeon E5-1620 (CPU) | Speedup (CPU / Vulkan) |
 |---|---|---|---|---|
-| `vecadd_f32` | `n=1048576` | **0.2748 ms** (45.79 GB/s) | 1.1702 ms (10.75 GB/s) | **4.26x** |
-| `scale_f32` | `n=1048576` | **0.2318 ms** (36.19 GB/s) | 1.1050 ms (7.59 GB/s) | **4.77x** |
-| `reduce_sum_f32` | `n=1048576, g=256` | **0.1633 ms** (25.68 GB/s) | 1.1070 ms (3.79 GB/s) | **6.78x** |
-| `dot_f32` | `n=1048576, g=256` | **0.2690 ms** (31.18 GB/s) | 1.1665 ms (7.19 GB/s) | **4.34x** |
-| `matmul_f32` | `256x256x256` | **0.1775 ms** (4.43 GB/s) | 1.8213 ms (0.43 GB/s) | **10.26x** |
-| `gemm_f32` | `256x256x256` | **0.3407 ms** (2.31 GB/s) | 2.9577 ms (0.27 GB/s) | **8.68x** |
-| `scan_f32` | `n=1048576, g=256` | **0.3029 ms** (27.69 GB/s) | 1.0423 ms (8.05 GB/s) | **3.44x** |
-| `transpose_f32` | `256x256` | **0.0907 ms** (5.78 GB/s) | 1.0140 ms (0.52 GB/s) | **11.18x** |
+| `vecadd_f32` | `n=1048576` | **0.6630 ms** (18.98 GB/s) | 1.4444 ms (8.71 GB/s) | **2.18x** |
+| `scale_f32` | `n=1048576` | **0.6553 ms** (12.80 GB/s) | 1.1697 ms (7.17 GB/s) | **1.79x** |
+| `reduce_sum_f32` | `n=1048576, g=256` | **0.5120 ms** (8.19 GB/s) | 1.2495 ms (3.36 GB/s) | **2.44x** |
+| `dot_f32` | `n=1048576, g=256` | **0.6575 ms** (12.76 GB/s) | 1.2319 ms (6.81 GB/s) | **1.87x** |
+| `matmul_f32` | `256x256x256` | **0.6909 ms** (48.57 GFLOP/s) | 4.6836 ms (7.16 GFLOP/s) | **6.78x** |
+| `gemm_f32` | `256x256x256` | **1.4696 ms** (22.83 GFLOP/s) | 4.6644 ms (7.19 GFLOP/s) | **3.17x** |
+| `scan_f32` | `n=1048576, g=256` | **1.0639 ms** (7.89 GB/s) | 1.1839 ms (7.09 GB/s) | **1.11x** |
+| `transpose_f32` | `256x256` | **0.3618 ms** (1.45 GB/s) | 1.0688 ms (0.49 GB/s) | **2.95x** |
 
-Raw JSON: [`radeon680m-2026-12-07-v10rc3.json`](benchmarks/baselines/radeon680m-2026-12-07-v10rc3.json), [`ryzen7735hs-cpu-2026-12-07-v10rc3.json`](benchmarks/baselines/ryzen7735hs-cpu-2026-12-07-v10rc3.json).
+Raw JSON (24 kernels each, `verified:true`): [`vulkan-p400-20261214.json`](docs/v30s/bench/vulkan-p400-20261214.json), [`device1-20261214.json`](docs/v30s/bench/device1-20261214.json); full table in [`docs/v30s/BENCHMARKS.md`](docs/v30s/BENCHMARKS.md). Historical Radeon/Ryzen numbers remain in `benchmarks/baselines/`.
 
 ---
 
@@ -319,6 +332,12 @@ ctest --preset windows-tests --output-on-failure
 Python wheel: `pip install hcsuda-16.0.2-py3-none-any.whl` (published release asset, SHA-256 `764dbeb5cc12f0994c6edaaf6b2ddf0327cb64a851311f4e2502bb84df58f732`).
 
 Local dLLM facade: `python tools\hcsdllm\server.py --selftest` then `python tests\scripts\test_hcsdllm.py`.
+
+**First run (Studio):** start `hcsbridge-rest.exe --port 18765`, open `http://127.0.0.1:18765/ui/`, then follow **Get Started**: ① Check my PC ② pick a model (small first) ③ confirm the download — every file is SHA-256-verified before use.
+
+**Android (SHWTY Mobile):** install the APK from the release assets, tap **⬇ Modelle** to load models in-app (consent dialog first; downloads land in app-private storage). The bundled ONNX engine works offline; web access is opt-in only.
+
+**Train / convert guides:** [`docs/v37/TRAINING_RECIPE.md`](docs/v37/TRAINING_RECIPE.md) (pre-registered recipes) · [`docs/v36/TRAINING_RESULT.md`](docs/v36/TRAINING_RESULT.md) · [`docs/v35/GGUF_PIPELINE.md`](docs/v35/GGUF_PIPELINE.md) (safetensors → GGUF F16/Q8_0) · [`MODEL_TO_DIFFUSION.md`](MODEL_TO_DIFFUSION.md) (DLM program). Runnable entry points: `scripts/hcs_v36_train.py`, `scripts/hcs_v36_lora.py`, `scripts/hcs_dlm_posttrain.py posttrain`, `scripts/hcs_v37_moe_scratch.py`.
 
 ---
 
