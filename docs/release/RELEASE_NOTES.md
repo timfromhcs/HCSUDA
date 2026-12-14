@@ -5,7 +5,10 @@
 - Long cosine-schedule slice training: held-out NLL **0.981602** (new best, HF `v45/adapter.pt`).
 - Backend wiring: `/api/v1/rsi/status` now surfaces measured training metrics; Studio Train tab displays them.
 - Mobile A11y: 48dp touch targets + content descriptions (AVD-verified).
-- Installer asset is Authenticode-signed after the workflow build (self-signed `CN=HCSUDA Self-Built`, untrusted chain — hashes recorded in `docs/STATUS_CURRENT.md`).
+- Installer asset is Authenticode-signed after the workflow build (self-signed `CN=HCSUDA Self-Built`, untrusted chain). Final hashes (download-verified 2026-12-14):
+  `HCSUDA-Setup-x64.exe` `20788e1b0b075010fc287cdc03362a462a46cf443a2cb9bea913a00cca269539`;
+  `hcsuda-17.0.2-py3-none-any.whl` `16e2199d1a926342f37164343a24e8f6c6cebd16bff8760757578ba94f6e060c`;
+  `sbom.json` `ce6b435d60f7e41015bdaecc00c078971ee6d389522f073dda40e8eea4f7c7af`.
 
 ## V39 patch release (2026-12-14) — v17.0.1
 

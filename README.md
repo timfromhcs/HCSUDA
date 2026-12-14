@@ -208,7 +208,7 @@ Ledgers: [`docs/v30s/`](docs/v30s/STATUS.md) · [`docs/v34/`](docs/v34/STATUS.md
 
 ## Current status
 
-**Published stable release: `v17.0.1`** (2026-12-14, signed installer `18814d56…` self-signed/untrusted chain, wheel `fa6691b6…`, all download-verified; see `docs/STATUS_CURRENT.md`). **v17.0.2** (this tree) adds the long-training + backend-wiring work; its tag follows this PR's merge.
+**Published stable release: `v17.0.2`** (2026-12-14, signed installer `20788e1b…` self-signed/untrusted chain, wheel `16e2199d…`, all download-verified; see `docs/STATUS_CURRENT.md`). Previous stable: `v17.0.1` (signed, `18814d56…`).
 Hosted CI: latest `main` failure run `48660157365` (Rust-Ubuntu link) is **fixed and green** on PR #7 (run `49284021452`, all 11 jobs pass, incl. Rust windows-2022 + ubuntu).
 Cloud: Vercel alias `hcsuda-webgpu-demo.vercel.app` HTTP 200 (standalone WebGPU/WASM demo, not the native runtime).
 Native build: MSVC `windows-release` CTest **23/23 targets**, `hcs_tests` 281 passed / 4 skipped / 0 failed (2026-12-14).
