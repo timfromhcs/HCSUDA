@@ -1,0 +1,24 @@
+<!-- V38-007: disposable clean-VM installer test.
+     Voraussetzungen: Windows Sandbox-Feature aktiv (Windows 11 Pro/Enterprise/Education),
+     Neustart kann nötig sein. Start: Doppelklick auf diese Datei.
+     Die Sandbox loescht sich nach dem Schliessen selbst; Logs landen im gemappten Ordner. -->
+<Configuration>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>D:\HCSUDA\artifacts</HostFolder>
+      <SandboxFolder>C:\Artifacts</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>D:\HCSUDA\logs</HostFolder>
+      <SandboxFolder>C:\Logs</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <Networking>Disable</Networking>
+  <ClipboardRedirection>Disable</ClipboardRedirection>
+  <MemoryInMB>4096</MemoryInMB>
+  <LogonCommand>
+    <Command>C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process C:\Artifacts\HCSUDA-Setup-x64.exe -ArgumentList '/q' -Wait; $LASTEXITCODE | Out-File C:\Logs\sandbox-install-exit.txt; Start-Sleep 2"</Command>
+  </LogonCommand>
+</Configuration>
