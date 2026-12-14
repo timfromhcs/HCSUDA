@@ -199,6 +199,13 @@ Ledgers: [`docs/v30s/`](docs/v30s/STATUS.md) · [`docs/v34/`](docs/v34/STATUS.md
 - **SWE-bench (local-shaped, not hosted-comparable):** extended with 3 real-repo-bug fixtures (remote-resource check, resume offset, version drift) — gold resolves 3/3, no-op 0/3 (`scripts/hcs_v43_swe_realbugs.py`). RSI harnesses pass with `promotion:false`.
 - Ledgers: [`docs/v42/`](docs/v42/STATUS.md) · [`docs/v43/STATUS.md`](docs/v43/STATUS.md).
 
+## V45 long training + backend wiring (2026-12-14)
+
+- **Slice long run (cosine LR):** 2000 iterations, held-out NLL 3.462565 → **0.981602** — new published best ([HF `v45/adapter.pt`](https://huggingface.co/timfromhcs/hcsuda-dqwen3.5-0.8B-dlm/tree/main/v45), read-back verified). LoRA resume at half LR plateaued worse (6.158 → 6.197) and was not published — the V43 LoRA remains best.
+- **Backend on par:** `/api/v1/rsi/status` now surfaces the latest measured trainingsmetriken (`training.slice_heldout_nll`, `training.lora_heldout_loss`) read live from `artifacts/` (fail-closed: fields omitted when absent, promotion remains `false`); the Studio Train tab displays them (browser-verified).
+- **Mobile GUI:** 48dp touch targets + content descriptions on chips/Modelle/Send (Material A11y baseline), AVD-verified in this cycle.
+- **Release 17.0.2** follows this section's merge (bump → tag → signed installer → verified sums).
+
 ## Current status
 
 **Published stable release: `v17.0.1`** (2026-12-14, signed installer `18814d56…` self-signed/untrusted chain, wheel `fa6691b6…`, all download-verified; see `docs/STATUS_CURRENT.md`). Previous stable: `v17.0.0` (`2e22fae`), then `v16.0.2` (`73774cb`).

@@ -146,6 +146,8 @@ public final class MainActivity extends Activity {
 
         Button modelsBtn = new Button(this);
         modelsBtn.setText("⬇ Modelle");
+        modelsBtn.setContentDescription("Modelle laden: Hugging-Face-Download mit Bestätigung und SHA-Prüfung");
+        modelsBtn.setMinimumHeight(UiKit.dp(this, 48));
         modelsBtn.setAllCaps(false);
         modelsBtn.setTextColor(UiKit.ACCENT_INK);
         modelsBtn.setBackground(UiKit.rounded(UiKit.WARN, UiKit.dp(this, 10)));
@@ -319,6 +321,10 @@ public final class MainActivity extends Activity {
 
     private TextView chip(String label) {
         TextView chip = new TextView(this);
+        // V45-004: Material 48dp minimum touch target + spoken label.
+        chip.setMinimumHeight(UiKit.dp(this, 48));
+        chip.setGravity(android.view.Gravity.CENTER);
+        chip.setContentDescription(label);
         chip.setText(label);
         chip.setTextColor(UiKit.TEXT);
         chip.setTextSize(12.5f);
@@ -582,6 +588,8 @@ public final class MainActivity extends Activity {
         Button send = new Button(this);
         sendButton = send;
         send.setText("Send");
+        send.setContentDescription("Nachricht lokal senden");
+        send.setMinimumHeight(UiKit.dp(this, 48));
         send.setAllCaps(false);
         send.setTextColor(UiKit.ACCENT_INK);
         send.setTextSize(14f);
