@@ -1011,6 +1011,19 @@
         }
       }
     },
+    "/api/v1/dllm/frames": {
+      "get": {
+        "summary": "dLLM denoising frame snapshots (canvas/SSE source data)",
+        "responses": {
+          "200": {
+            "description": "Frame list JSON from dllmFramesJson()"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/api/v1/mobile/status": {
       "get": {
         "summary": "Mobile-facing runtime and LAN status",

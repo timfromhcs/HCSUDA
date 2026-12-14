@@ -33,5 +33,7 @@ if ($LASTEXITCODE -ne 0) { throw "signtool sign failed ($LASTEXITCODE)" }
 $sig = Get-AuthenticodeSignature $File
 Write-Host "signature status: $($sig.Status)  signer: $($sig.SignerCertificate.Subject)  sha256: $((Get-FileHash $File -Algorithm SHA256).Hash)"
 Write-Host "NOTE: self-signed chain is UNTRUSTED by design (Status above may be UnknownError/UntrustedRoot)."
+$ErrorActionPreference = "Continue"
 & $signtool.FullName verify /pa $File 2>&1 | Select-Object -Last 3
 Write-Host "signtool verify exit: $LASTEXITCODE (chain-trust failures are expected for self-signed; digest validity is what matters)"
+$ErrorActionPreference = "Stop"

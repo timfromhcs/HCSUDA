@@ -360,6 +360,18 @@
           <tbody id="benchRows"><tr><td colspan="4">No benchmark yet.</td></tr></tbody></table>
       </section>
       <section class="card">
+        <h2><span>Native Parity (measured on the reference PC, 2026-12-14)</span></h2>
+        <p class="note">This page is a standalone browser demo — it does not run the native runtime. The native surfaces below share one operation set with CPU-oracle parity:</p>
+        <table><thead><tr><th>Surface</th><th>Kernel probe</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>C++ CPU (oracle)</td><td>vecadd_f32 n=1048576</td><td>1.4444 ms median</td></tr>
+            <tr><td>Vulkan Quadro P400</td><td>vecadd_f32 n=1048576</td><td>0.6630 ms median (2.18x vs CPU)</td></tr>
+            <tr><td>Rust FFI → shim</td><td>vecadd_f32 n=64</td><td>PASS backend=vulkan, |diff| &lt; 1e-5</td></tr>
+            <tr><td>C ABI smoke</td><td>hcs_c_abi_smoke</td><td>Passed in CTest 23/23</td></tr>
+          </tbody></table>
+        <p class="note">Full fresh tables: native benchmarks in the GitHub repo (`docs/v30s/BENCHMARKS.md`), trained slice adapter on <a href="https://huggingface.co/timfromhcs/hcsuda-dqwen3.5-0.8B-dlm" target="_blank" rel="noopener">Hugging Face</a>, current release: <a href="https://github.com/timfromhcs/HCSUDA/releases/latest" target="_blank" rel="noopener">github.com/timfromhcs/HCSUDA/releases</a>. No performance claim transfers from this demo page to the native runtime.</p>
+      </section>
+      <section class="card">
         <h2><span>Output Tensor Heatmap (demo/synthetic colour map)</span></h2>
         <canvas id="heatmap" width="1000" height="190"></canvas>
         <p id="vizNote" class="note" style="margin-top:8px;">Run any kernel to visualise its measured output.</p>

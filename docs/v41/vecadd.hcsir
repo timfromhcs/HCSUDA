@@ -1,0 +1,15 @@
+hcsir 1
+kernel vec_add_f32
+buffer 0 a : f32
+buffer 1 b : f32
+buffer 2 c : f32
+const alpha : f32 = 1.0
+local_size 64
+
+entry:
+  i = invocation
+  va = load a, i
+  vb = load b, i
+  sum = add va, vb
+  store c, i, sum
+  ret
