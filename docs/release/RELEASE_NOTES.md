@@ -1,6 +1,13 @@
-# HCSUDA 17.0.1 - release notes
+# HCSUDA 17.0.2 - release notes
 
-## V39 patch release (2026-12-14)
+## V45 patch release (2026-12-14)
+
+- Long cosine-schedule slice training: held-out NLL **0.981602** (new best, HF `v45/adapter.pt`).
+- Backend wiring: `/api/v1/rsi/status` now surfaces measured training metrics; Studio Train tab displays them.
+- Mobile A11y: 48dp touch targets + content descriptions (AVD-verified).
+- Installer asset is Authenticode-signed after the workflow build (self-signed `CN=HCSUDA Self-Built`, untrusted chain — hashes recorded in `docs/STATUS_CURRENT.md`).
+
+## V39 patch release (2026-12-14) — v17.0.1
 
 - Agent terminal tools in SHWTY (df/date/uname allowlist, AVD-proven), signing script
   (`scripts/sign_release.ps1`, self-signed chain — see SIGNING_OPTIONS), new LoRA-30

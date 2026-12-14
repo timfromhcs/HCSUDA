@@ -1,4 +1,4 @@
-# Known limitations (`v17.0.1 (current cycle; v17.0.0 published stable)` release cycle; `v16.0.2` published stable)
+# Known limitations (`v17.0.2 (current cycle; v17.0.1 published stable) (current cycle; v17.0.0 published stable)` release cycle; `v16.0.2` published stable)
 
 > Release cycle: `17.0.0` (final sweep 2026-12-14, tag/release pending merge). Published stable: `16.0.2` (`v16.0.2`, commit `73774cb`). Earlier patches historical.
 
